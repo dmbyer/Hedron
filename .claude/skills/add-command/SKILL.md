@@ -79,7 +79,7 @@ public sealed class DrinkCommand : ICommand
    - Public command: `RequiredPrivileges = Array.Empty<IAuthorizationRequirement>()`
    - Admin command: `RequiredPrivileges = new IAuthorizationRequirement[] { new AdminRequirement() }`
    - **Never** call `IAdminAuthorizer.IsPrivileged` inside the command body — the dispatcher handles it.
-6. **Output:** always write via `context.Output.WriteAsync(IOutputMessage)`. Use `PlainMessage(text, severity, category)` for text — three arguments are required. Severity: `Error` for failures, `Confirmation` for success, `System` for neutral messages. Category: `System` for command responses; `Chat` for social messages (triggers immediate flush); `Help` for help content.
+6. **Output:** always write via `context.Output.WriteAsync(IOutputMessage)`. Use `PlainMessage(text, severity, category)` for text — three arguments are required. Severity: `Error` for failures, `Confirmation` for success, `System` for neutral messages. Category: `System` for command responses; `Chat` for social messages (triggers immediate flush); `Help` for help content. **Wording** — voice, refusal phrasing (the lexicon), what bystanders see, and line order — follows [`docs/design/output-standards.md`](../../../docs/design/output-standards.md); match the plan's **Player-facing output** transcript when one exists.
 7. **Register** in the feature module: `services.AddSingleton<ICommand, DrinkCommand>();`
 8. **Subscribe** the handler that consumes the event the command publishes (if any) in `Server/Program.cs`.
 9. **Docs:** add a row to `docs/reference/commands.md`.

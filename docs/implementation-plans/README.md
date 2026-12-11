@@ -16,6 +16,7 @@ Every in-flight plan contains:
 - **Description** — one paragraph
 - **Preconditions** / **Postconditions** — the Postconditions are the coverage contract
 - **Main flow** — numbered steps
+- **Player-facing output** — required when the slice adds or changes anything a player sees; otherwise the single line *None — no player-visible change*. The expected transcript, written before any code in the notation of [`../design/output-standards.md`](../design/output-standards.md#writing-expected-output-in-a-plan): happy path, every refusal, every viewpoint (`[you]` / `[target]` / `[room]`), empty states and the longest consequence chain, each line tagged with its archetype. List any **new** archetype or lexicon row it proposes, and any deliberate deviation from the standard with its reason. The Test plan derives audience/type/order assertions from it (never exact prose).
 - **Events fired** — so an agent can find publishers/subscribers
 - **Systems / handlers involved** — traceable to the [reference catalogs](../reference/)
 - **Implementation plan — work packages** — 1–3 independently-executable packages, each sized for a limited-context sub-agent: scope, files, dependencies, out-of-scope bounds, testable exit criterion. The **primary agent runs `architecture-reviewer` (code mode)** across the combined diff once all packages land.

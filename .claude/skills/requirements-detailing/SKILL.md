@@ -80,6 +80,7 @@ When the intake converges, create `docs/implementation-plans/<slug>.md` as the *
   - **Scope** — in / out, as confirmed.
   - **Behavioral requirements** — numbered `R1…Rn`, each concrete and observable (what the player types/sees, what changes), so downstream docs can cite them by ID.
   - **Edge cases & failure behavior** — the confirmed answers from pass 4.
+  - **Sample output** — for an outcome the player sees, a short transcript of what they type and read (happy path, the main refusal, what bystanders see), in the notation and voice of [`docs/design/output-standards.md`](../../../docs/design/output-standards.md). Show it to the user **while** converging — a mock transcript is often the fastest way for a designer to approve or correct a requirement. It is illustrative; the planner turns it into the full **Player-facing output** section.
   - **Content & authoring needs** — what a designer must be able to author/inspect.
   - **Grounding notes** — what exists/planned that this builds on or collides with, with doc links.
   - **Resolved decisions** — what the user chose and rejected, so the advisor and planner do not relitigate.
