@@ -330,6 +330,14 @@ Deferred because:
 
 Revisit when the ability authoring pipeline lands or when balance closure (Phase 5 R24–R25) shows ability damage falling behind melee for progressed characters.
 
+### ~~🔵 Equal-cell outcome target is too tight~~ — promoted to gap slice 5d (2026-12-12)
+
+Recorded at Phase 5 B1 checkpoint 1 (2026-11-04): in-cell forces every B1 mob to be a coin flip for an unarmed new player, and within-tier reference builds are identical under the compiled standards. Promoted into [`balance-calibration`](../implementation-plans/balance-calibration.md) (outcome-defined band targets + weight calibration), which lands before slice 9.
+
+### 🔵 Slot-class gear budgets (deferred from power-contribution-budget, 2026-11-04)
+
+Gap slice 5c gives gear **one** per-item power range per cell, keyed so a slot-class dimension (weapon / armor / accessory, or per `WornSlot`) can be added as data without reshaping the seam. Split when authored gear shows one range mis-sizing a slot class in practice (e.g. rings reading as over-budget weapons). See [`../implementation-plans/power-contribution-budget.md`](../implementation-plans/power-contribution-budget.md).
+
 ### 🔵 Live balance-standards reload (deferred from balance-standards-registry, sim-1)
 
 The balance-standards registry's oracle-tunables composition happens once, at DI-construction time (`PowerBudgetSystem`'s ctor-injected `PowerBudgetTunables`, sourced from `IBalanceStandardsRegistry`) — the correct shape for a snapshot-only, no-service-dependency oracle (INV-2, [`../design/power-model.md`](../design/power-model.md)). A saved Standards-page edit therefore applies on the **next host start** (restart-to-apply), not immediately; the page states this. A live-reload path — either a `reload`-triggered re-composition of the registry/oracle singletons, or a provider indirection (`IPowerBudgetTunablesProvider` the oracle re-reads per call) — was evaluated at sim-1 planning and rejected for that slice: it works against the resolved ctor-injection shape and the editing cadence (occasional balance tuning, not live iteration) doesn't yet justify it. Revisit if/when balance tuning becomes frequent enough during a single session that a restart between edits is real friction — likely alongside or after the sim-2/sim-3 engine + editor integration, once designers are iterating against real sim output. See [`../features/progression/power-budget-system.md`](../features/progression/power-budget-system.md) and [`completed/balance-standards-registry.md`](completed/balance-standards-registry.md).
