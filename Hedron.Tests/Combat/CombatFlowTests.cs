@@ -129,7 +129,8 @@ namespace Hedron.Tests.Combat
 
             const uint roomId = 1u;
 
-            // Player entity must have lower ID so dedup makes player the attacker.
+            // Player has the lower ID here, so dedup makes its strike the pair's opening strike.
+            // The mob-lower-ID case (a boot-spawned mob) is covered by the Counterattack_* tests below.
             var playerId = new EntityBuilder(world.Ecs)
                 .AsPlayer()
                 .WithAttributes(body: 10)
@@ -218,6 +219,92 @@ namespace Hedron.Tests.Combat
             Assert.False(
                 world.EntityState.IsInState(playerId, EntityStateFlags.InCombat),
                 "Surviving player must no longer be InCombat after mob dies");
+        }
+
+        // ── Flow: the killing blow lands on the counterattack ────────────────────
+
+        /// <summary>
+        /// Builds the live-world shape: a boot-spawned mob (lower entity id) fights a player who
+        /// connected later (higher id). Dedup makes the mob's strike the pair's opening strike, so
+        /// the player's blow is the counterattack. Rolls: mob d20=1 (miss vs threshold 10), player
+        /// d20=20 (hit), damage 1 → the 1-HP mob dies on the counterattack.
+        /// </summary>
+        private static (TestWorld World, uint MobId, uint PlayerId) MobFirstWorld()
+        {
+            var world = new TestWorld(new FakeRandom(1, 20, 1, 1, 20, 1));
+
+            const uint roomId = 1u;
+            var mobId = new EntityBuilder(world.Ecs)
+                .AsMob("rat").WithAttributes(body: 10).WithPools(hp: 1).InRoom(roomId)
+                .With(new BlueprintComponent { BlueprintId = "mob.rat" })
+                .Build();
+            var playerId = new EntityBuilder(world.Ecs)
+                .AsPlayer().WithAttributes(body: 10).WithPools(hp: 100).InRoom(roomId).Build();
+
+            Assert.True(mobId < playerId, "precondition: the mob holds the lower entity id");
+
+            world.EntityState.TryEnterState(playerId, EntityStateFlags.InCombat, out _);
+            world.EntityState.TryEnterState(mobId, EntityStateFlags.InCombat, out _);
+            world.Combat.StartCombat(playerId, mobId);
+            return (world, mobId, playerId);
+        }
+
+        [Fact]
+        public async Task Counterattack_kill_publishes_CombatEndedEvent_MobDied_with_player_as_attacker()
+        {
+            var (world, mobId, playerId) = MobFirstWorld();
+
+            await world.Bus.PublishAsync(Ticks.At(1));
+
+            var mobDied = Assert.Single(world.Bus.Published.OfType<CombatEndedEvent>(),
+                e => e.Outcome == CombatEndOutcome.MobDied);
+            Assert.Equal(playerId, mobDied.AttackerEntityId);
+            Assert.Equal(mobId, mobDied.DefenderEntityId);
+            Assert.Equal("rat", mobDied.DefenderName);
+        }
+
+        [Fact]
+        public async Task Counterattack_kill_destroys_mob_and_releases_player_from_combat()
+        {
+            var (world, mobId, playerId) = MobFirstWorld();
+
+            await world.Bus.PublishAsync(Ticks.At(1));
+
+            Assert.False(world.Ecs.HasComponent<MobDataComponent>(mobId),
+                "the mob killed on the counterattack must be destroyed");
+            Assert.False(world.Ecs.HasComponent<CombatStateComponent>(playerId),
+                "the surviving player must have no opponent left");
+            Assert.False(world.EntityState.IsInState(playerId, EntityStateFlags.InCombat),
+                "the surviving player must no longer be InCombat");
+        }
+
+        [Fact]
+        public async Task Opening_strike_by_lower_id_mob_incapacitates_player_and_ends_combat()
+        {
+            // Mob (lower id) strikes first: d20=20 hits, damage 6 drops the 1-HP player. No counterattack follows.
+            var world = new TestWorld(new FakeRandom(20, 6));
+
+            const uint roomId = 1u;
+            var mobId = new EntityBuilder(world.Ecs)
+                .AsMob("rat").WithAttributes(body: 10).WithPools(hp: 50).InRoom(roomId).Build();
+            var playerId = new EntityBuilder(world.Ecs)
+                .AsPlayer().WithAttributes(body: 10).WithPools(hp: 1).InRoom(roomId).Build();
+            Assert.True(mobId < playerId, "precondition: the mob holds the lower entity id");
+
+            world.EntityState.TryEnterState(playerId, EntityStateFlags.InCombat, out _);
+            world.EntityState.TryEnterState(mobId, EntityStateFlags.InCombat, out _);
+            world.Combat.StartCombat(playerId, mobId);
+
+            await world.Bus.PublishAsync(Ticks.At(1));
+
+            var ended = Assert.Single(world.Bus.Published.OfType<CombatEndedEvent>());
+            Assert.Equal(CombatEndOutcome.PlayerIncapacitated, ended.Outcome);
+            Assert.Equal(mobId, ended.AttackerEntityId);
+            Assert.Equal(playerId, ended.DefenderEntityId);
+            Assert.Single(world.Bus.Published.OfType<CombatRoundEvent>());
+            Assert.False(world.EntityState.IsInState(playerId, EntityStateFlags.InCombat));
+            Assert.False(world.EntityState.IsInState(mobId, EntityStateFlags.InCombat));
+            Assert.False(world.Ecs.HasComponent<CombatStateComponent>(mobId));
         }
 
         // ── INV-21: BlueprintComponent not explicitly cleared before DestroyEntity ──

@@ -18,7 +18,7 @@
 
 ### Round deduplication
 
-`CombatTickHandler` processes a pair only when `entityId < opponentEntityId`. This prevents A→B and B→A from each running as separate rounds per tick. The lower entity id is designated the attacker for ordering; the defender counterstacks in the same tick.
+`CombatTickHandler` processes a pair only when `entityId < opponentEntityId`. This prevents A→B and B→A from each running as separate rounds per tick. The lower entity id only orders the two strikes: it strikes first, and the other entity counterattacks in the same tick unless the first strike ended the fight. Both strikes route their terminal outcome the same way, so a mob dies (and a player is incapacitated) whichever strike lands the blow. This matters because boot-spawned mobs always hold lower ids than players who connect later, so in the live world the player's blow is usually the counterattack.
 
 ### Hit and damage formula
 

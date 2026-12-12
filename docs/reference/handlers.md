@@ -54,9 +54,9 @@ Ask:
 ### CombatTickHandler
 **Events:** `HeartbeatTickEvent`
 **Priority:** 20 (`HandlerPriority.Domain`)
-**Responsibilities:** Bridge between the time system and the combat domain. On each tick: snapshots all entities with `CombatStateComponent`, deduplicates pairs (lower entity id = attacker, prevents double-processing), calls `ICombatSystem.ExecuteRound` for each pair, publishes `CombatRoundEvent`. Handles terminal outcomes inline before publishing: for `MobDied` — captures mob name from `MobDataComponent.Name`, calls `ICombatSystem.EndCombat`, publishes `CombatEndedEvent(MobDied)`; for `PlayerIncapacitated` — clamps player HP to 1, calls `ICombatSystem.EndCombat` + `IEntityStateService.ExitState(InCombat)` on both entities, publishes `CombatEndedEvent(PlayerIncapacitated)`.
+**Responsibilities:** Bridge between the time system and the combat domain. On each tick: snapshots all entities with `CombatStateComponent` and deduplicates pairs (processed once, from the lower entity id). Per pair, the lower id strikes first (`ICombatSystem.ExecuteRound`), then the other entity counterattacks unless the first strike ended the fight; each strike publishes `CombatRoundEvent`. Both strikes route terminal outcomes the same way: for `MobDied` — captures the mob name from `MobDataComponent.Name`, calls `ICombatSystem.EndCombat`, publishes `CombatEndedEvent(MobDied)` with the striker as attacker; for `PlayerIncapacitated` — calls `ICombatSystem.EndCombat` + `IEntityStateService.ExitState(InCombat)` on both, publishes `CombatEndedEvent(PlayerIncapacitated)`, then calls `IDeathSystem.OnHpChanged` with the struck entity's HP captured before the strike and publishes `PlayerIncapacitatedEvent` on `BecameIncapacitated`. Boot-spawned mobs hold lower ids than players, so a player's killing blow is usually the counterattack.
 **Location:** `Core/Modules/Combat/Handlers/CombatTickHandler.cs`
-**Uses:** `EntityService`, `ICombatSystem`, `IEntityStateService`, `IAttributeSystem`, `IEventBus`, `ILogger<CombatTickHandler>`
+**Uses:** `EntityService`, `ICombatSystem`, `IEntityStateService`, `IDeathSystem`, `IStatSystem`, `IEventBus`, `ILogger<CombatTickHandler>`
 
 ### CombatHandler
 **Events:** `CombatStartedEvent`, `CombatRoundEvent`, `CombatEndedEvent`
