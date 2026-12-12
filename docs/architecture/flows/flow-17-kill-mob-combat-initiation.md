@@ -4,7 +4,7 @@
 
 ## Summary
 
-Before a fight, `ConsiderCommand` (`consider`, alias `con`) lets the player judge it: the same room lookup and `CanBeAttacked` gate `kill` uses, then one `IRelativePowerSystem.Relate` read, one descriptive label line, and — on a successful label only — a `MobConsideredEvent` observation (no subscriber yet). It changes no state and starts nothing. `KillCommand` validates state, prefix-matches the target mob in the room via `ICombatSystem`, transitions both entities to `InCombat` via `IEntityStateService`, attaches `CombatStateComponent`, and publishes `CombatStartedEvent`. Each heartbeat tick, `CombatTickHandler` (priority 20) snapshots all `CombatStateComponent` entities, deduplicates into unique pairs (lower entity id = attacker), and calls `ICombatSystem.ExecuteRound` per pair. Results route to `CombatRoundEvent` for output; terminal outcomes (mob death, player incapacitation) publish `CombatEndedEvent` and branch to the [death & respawn journey](flow-20-mob-death-respawn.md). `flee` calls `ICombatSystem.EndCombat` + `IEntityStateService.ExitState` on both participants and publishes `CombatEndedEvent(PlayerFled)`.
+Before a fight, `ConsiderCommand` (`consider`, alias `con`) lets the player judge it: the same room lookup and `CanBeAttacked` gate `kill` uses, then one `IRelativePowerSystem.Relate` read, one descriptive label line, and — on a successful label only — a `MobConsideredEvent` observation (no subscriber yet). It changes no state and starts nothing. `KillCommand` validates state, prefix-matches the target mob in the room via `ICombatSystem`, transitions both entities to `InCombat` via `IEntityStateService`, attaches `CombatStateComponent`, and publishes `CombatStartedEvent`. Each heartbeat tick, `CombatTickHandler` (priority 20) snapshots all `CombatStateComponent` entities, deduplicates into unique pairs (lower entity id strikes first), and calls `ICombatSystem.ExecuteRound` per pair — the lower id strikes first, then the other counterattacks unless that strike ended the fight; either strike can end it. Results route to `CombatRoundEvent` for output; terminal outcomes (mob death, player incapacitation) publish `CombatEndedEvent` and branch to the [death & respawn journey](flow-20-mob-death-respawn.md). `flee` calls `ICombatSystem.EndCombat` + `IEntityStateService.ExitState` on both participants and publishes `CombatEndedEvent(PlayerFled)`.
 
 ```mermaid
 sequenceDiagram
@@ -45,18 +45,20 @@ sequenceDiagram
     Bus->>CH: HandleAsync → "You attack X!" + room broadcast
 
     loop HeartbeatTickEvent each tick
-        CTH->>CS: ExecuteRound(attacker, defender) → CombatRoundResult
-        CTH->>Bus: PublishAsync(CombatRoundEvent)
-        Bus->>CH: HandleAsync → hit/miss narrative + HP status
-        alt MobDied
-            CTH->>CS: EndCombat
-            CTH->>Bus: PublishAsync(CombatEndedEvent MobDied)
-            Bus->>CH: HandleAsync (p=20) → "You have slain X!"
-            Bus->>MDH: HandleAsync (p=80) → ExitState + MobDiedEvent + DestroyEntity
-        else PlayerIncapacitated
-            CTH->>CS: EndCombat + ExitState on both
-            CTH->>Bus: PublishAsync(CombatEndedEvent PlayerIncapacitated)
-            CTH->>Bus: PublishAsync(PlayerIncapacitatedEvent) → death journey
+        loop each strike: lower id first, then the counterattack unless the fight ended
+            CTH->>CS: ExecuteRound(striker, struck) → CombatRoundResult
+            CTH->>Bus: PublishAsync(CombatRoundEvent)
+            Bus->>CH: HandleAsync → hit/miss narrative + HP status
+            alt MobDied
+                CTH->>CS: EndCombat
+                CTH->>Bus: PublishAsync(CombatEndedEvent MobDied)
+                Bus->>CH: HandleAsync (p=20) → "You have slain X!"
+                Bus->>MDH: HandleAsync (p=80) → ExitState + MobDiedEvent + DestroyEntity
+            else PlayerIncapacitated
+                CTH->>CS: EndCombat + ExitState on both
+                CTH->>Bus: PublishAsync(CombatEndedEvent PlayerIncapacitated)
+                CTH->>Bus: PublishAsync(PlayerIncapacitatedEvent) → death journey
+            end
         end
     end
 
@@ -74,9 +76,9 @@ sequenceDiagram
 
 1. **Initiation.** `KillCommand` guards `IsInState(InCombat)`, prefix-matches the target via `ICombatSystem.TryFindTargetInRoom`, then calls `ICombatSystem.CanBeAttacked(targetEntityId)` (**Gate A — protection check**): if the target carries `ProtectionFlags.Untargetable`, the command writes "X is protected and cannot be attacked." and returns — no state transition, no `StartCombat`, no `CombatStartedEvent`. For unprotected targets, calls `TryEnterState(InCombat)` on both entities, calls `ICombatSystem.StartCombat` to attach `CombatStateComponent { OpponentEntityId }` on both, and publishes `CombatStartedEvent`.
 
-2. **Round pulse.** On each `HeartbeatTickEvent`, `CombatTickHandler` snapshots all `CombatStateComponent` entities. For each pair with `entityId < opponentEntityId`: calls `ICombatSystem.ExecuteRound` (hit check `d20 + Get(Body)/2 ≥ 10 + Get(Defense)`, damage from `Get(AttackPower)`, then aspect resolution — every input an **effective** score, so progression, passives, buffs, tier and gear all count; `AttackPower`/`Defense` derive from effective `Body`) and publishes `CombatRoundEvent`. `CombatHandler` broadcasts the hit/miss narrative and the per-round HP status to the player.
+2. **Round pulse.** On each `HeartbeatTickEvent`, `CombatTickHandler` snapshots all `CombatStateComponent` entities. For each pair with `entityId < opponentEntityId`: calls `ICombatSystem.ExecuteRound` (hit check `d20 + Get(Body)/2 ≥ 10 + Get(Defense)`, damage from `Get(AttackPower)`, then aspect resolution — every input an **effective** score, so progression, passives, buffs, tier and gear all count; `AttackPower`/`Defense` derive from effective `Body`) and publishes `CombatRoundEvent`; unless that strike ended the fight, the other entity counterattacks with a second `ExecuteRound` routed the same way. `CombatHandler` broadcasts the hit/miss narrative and the per-round HP status to the player.
 
-3. **Mob death.** When `CombatRoundResult.Outcome == MobDied`: `CombatTickHandler` captures `MobDataComponent.Name` (before destruction), calls `EndCombat`, publishes `CombatEndedEvent(MobDied, DefenderName)`. `CombatHandler` (p=20) broadcasts the kill narrative. `CombatMobDeathHandler` (p=80) exits the attacker's `InCombat` state, publishes `MobDiedEvent` (with `KillerEntityId`), then calls `EntityService.DestroyEntity`. See also the [death & respawn journey](flow-20-mob-death-respawn.md) for the respawn side.
+3. **Mob death.** When either strike's `CombatRoundResult.Outcome == MobDied` (the opening strike or the counterattack — a boot-spawned mob's lower id usually makes the player's blow the counterattack): `CombatTickHandler` captures `MobDataComponent.Name` (before destruction), calls `EndCombat`, publishes `CombatEndedEvent(MobDied, DefenderName)`. `CombatHandler` (p=20) broadcasts the kill narrative. `CombatMobDeathHandler` (p=80) exits the attacker's `InCombat` state, publishes `MobDiedEvent` (with `KillerEntityId`), then calls `EntityService.DestroyEntity`. See also the [death & respawn journey](flow-20-mob-death-respawn.md) for the respawn side.
 
 4. **Player incapacitation.** When `CombatRoundResult.Outcome == PlayerIncapacitated`: `CombatTickHandler` calls `EndCombat` + `ExitState(InCombat)` on both, publishes `CombatEndedEvent(PlayerIncapacitated)`, then calls `IDeathSystem.OnHpChanged` and publishes `PlayerIncapacitatedEvent` to open the bleed-out lifecycle. See the [death & respawn journey](flow-20-mob-death-respawn.md).
 

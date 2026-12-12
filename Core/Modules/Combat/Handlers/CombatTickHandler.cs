@@ -59,92 +59,85 @@ namespace Hedron.Core.Modules.Combat.Handlers
             foreach (var (entityId, state) in combatants)
             {
                 // Deduplicate: only process when entityId < opponentEntityId so each pair is handled once.
+                // The lower id only orders the two strikes; either strike can end the fight.
                 if (entityId >= state.OpponentEntityId)
                     continue;
 
-                var attackerEntityId = entityId;
-                var defenderEntityId = state.OpponentEntityId;
+                var firstStrikerId = entityId;
+                var secondStrikerId = state.OpponentEntityId;
 
-                if (!_entityService.TryGet<LocationComponent>(attackerEntityId, out var loc))
+                if (!_entityService.TryGet<LocationComponent>(firstStrikerId, out var loc))
                     continue;
 
                 var roomEntityId = loc.RoomEntityId;
 
-                // Capture HP before the round so IDeathSystem.OnHpChanged has accurate previousHp.
-                var defenderHpBefore = _statSystem.GetCurrentHp(defenderEntityId);
-                var result = _combatSystem.ExecuteRound(attackerEntityId, defenderEntityId);
+                if (await StrikeAsync(firstStrikerId, secondStrikerId, roomEntityId).ConfigureAwait(false))
+                    continue;
 
-                await _eventBus.PublishAsync(new CombatRoundEvent(
-                    attackerEntityId, defenderEntityId, roomEntityId, result,
-                    AspectComposition: result.AspectComposition))
-                    .ConfigureAwait(false);
+                // Counterattack: the entity that was struck this round now strikes back.
+                await StrikeAsync(secondStrikerId, firstStrikerId, roomEntityId).ConfigureAwait(false);
+            }
+        }
 
-                if (result.Outcome == CombatRoundOutcome.MobDied)
+        /// <summary>
+        /// Runs one strike, publishes its <see cref="CombatRoundEvent"/>, and routes a terminal outcome.
+        /// The same routing applies to the opening strike and the counterattack, so a mob dies — and a
+        /// player is incapacitated — whichever of the pair's two strikes lands the blow.
+        /// </summary>
+        /// <returns><c>true</c> when the strike ended the fight.</returns>
+        private async Task<bool> StrikeAsync(uint strikerEntityId, uint struckEntityId, uint roomEntityId)
+        {
+            // Capture HP before the round so IDeathSystem.OnHpChanged has accurate previousHp.
+            var struckHpBefore = _statSystem.GetCurrentHp(struckEntityId);
+            var result = _combatSystem.ExecuteRound(strikerEntityId, struckEntityId);
+
+            await _eventBus.PublishAsync(new CombatRoundEvent(
+                strikerEntityId, struckEntityId, roomEntityId, result,
+                AspectComposition: result.AspectComposition))
+                .ConfigureAwait(false);
+
+            switch (result.Outcome)
+            {
+                case CombatRoundOutcome.MobDied:
                 {
-                    var mobName = _entityService.TryGet<MobDataComponent>(defenderEntityId, out var mobData)
+                    var mobName = _entityService.TryGet<MobDataComponent>(struckEntityId, out var mobData)
                         ? mobData.Name
                         : "the creature";
 
-                    _combatSystem.EndCombat(attackerEntityId, defenderEntityId);
+                    _combatSystem.EndCombat(strikerEntityId, struckEntityId);
 
                     await _eventBus.PublishAsync(new CombatEndedEvent(
-                        attackerEntityId, defenderEntityId,
+                        strikerEntityId, struckEntityId,
                         CombatEndOutcome.MobDied, roomEntityId,
                         DefenderName: mobName))
                         .ConfigureAwait(false);
+                    return true;
                 }
-                else if (result.Outcome == CombatRoundOutcome.PlayerIncapacitated)
+
+                case CombatRoundOutcome.PlayerIncapacitated:
                 {
-                    _combatSystem.EndCombat(attackerEntityId, defenderEntityId);
-                    _entityStateService.ExitState(attackerEntityId, EntityStateFlags.InCombat);
-                    _entityStateService.ExitState(defenderEntityId, EntityStateFlags.InCombat);
+                    _combatSystem.EndCombat(strikerEntityId, struckEntityId);
+                    _entityStateService.ExitState(strikerEntityId, EntityStateFlags.InCombat);
+                    _entityStateService.ExitState(struckEntityId, EntityStateFlags.InCombat);
 
                     await _eventBus.PublishAsync(new CombatEndedEvent(
-                        attackerEntityId, defenderEntityId,
+                        strikerEntityId, struckEntityId,
                         CombatEndOutcome.PlayerIncapacitated, roomEntityId))
                         .ConfigureAwait(false);
 
-                    var defenderHpAfter = _statSystem.GetCurrentHp(defenderEntityId);
-                    var transition = _deathSystem.OnHpChanged(defenderEntityId, defenderHpBefore, defenderHpAfter);
+                    var struckHpAfter = _statSystem.GetCurrentHp(struckEntityId);
+                    var transition = _deathSystem.OnHpChanged(struckEntityId, struckHpBefore, struckHpAfter);
                     if (transition == DeathTransition.BecameIncapacitated)
                     {
                         await _eventBus.PublishAsync(
-                            new PlayerIncapacitatedEvent(defenderEntityId, roomEntityId))
+                            new PlayerIncapacitatedEvent(struckEntityId, roomEntityId))
                             .ConfigureAwait(false);
                     }
+                    return true;
                 }
-                else
-                {
-                    // Counterattack: the entity that was struck this round now strikes back.
-                    var attackerHpBefore = _statSystem.GetCurrentHp(attackerEntityId);
-                    var counterResult = _combatSystem.ExecuteRound(defenderEntityId, attackerEntityId);
 
-                    await _eventBus.PublishAsync(new CombatRoundEvent(
-                        defenderEntityId, attackerEntityId, roomEntityId, counterResult,
-                        AspectComposition: counterResult.AspectComposition))
-                        .ConfigureAwait(false);
-
-                    if (counterResult.Outcome == CombatRoundOutcome.PlayerIncapacitated)
-                    {
-                        _combatSystem.EndCombat(defenderEntityId, attackerEntityId);
-                        _entityStateService.ExitState(defenderEntityId, EntityStateFlags.InCombat);
-                        _entityStateService.ExitState(attackerEntityId, EntityStateFlags.InCombat);
-
-                        await _eventBus.PublishAsync(new CombatEndedEvent(
-                            defenderEntityId, attackerEntityId,
-                            CombatEndOutcome.PlayerIncapacitated, roomEntityId))
-                            .ConfigureAwait(false);
-
-                        var attackerHpAfter = _statSystem.GetCurrentHp(attackerEntityId);
-                        var transition = _deathSystem.OnHpChanged(attackerEntityId, attackerHpBefore, attackerHpAfter);
-                        if (transition == DeathTransition.BecameIncapacitated)
-                        {
-                            await _eventBus.PublishAsync(
-                                new PlayerIncapacitatedEvent(attackerEntityId, roomEntityId))
-                                .ConfigureAwait(false);
-                        }
-                    }
-                }
+                default:
+                    return false;
             }
         }
     }
