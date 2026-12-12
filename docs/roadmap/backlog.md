@@ -156,6 +156,10 @@ The blueprint-id-editing slice ([`completed/blueprint-id-editing.md`](completed/
 
 The deferred work is a rename that reaches **beyond YAML**: rewriting SQLite `LocationComponent.RoomBlueprintId` on persistent entities, re-keying the live `TemplateRegistry`, and/or a telnet `rename` command that mutates the running world so a rename lands without a `reload` and without orphaning parked players. It crosses INV-22/23 and the editor's YAML-only boundary, needs its own persistence + concurrency design (it mutates the persistent-entity domain and would add a new live-world writer — relates to the [world-state threading-model decision](#-world-state-threading-model-ecs-component-storage) above), and pairs naturally with the [live / instant-preview editing](#-full-featured-content-editor-transition-from-command-driven-authoring) deferral. Lands when live-world rename (or a config-aware rename) is an actual need rather than a `reload`-tolerable inconvenience.
 
+### 🔵 Player-facing message catalog (configurable phrasing)
+
+From the output standard ([`../design/output-standards.md`](../design/output-standards.md#message-catalog--configurable-phrasing), decided 2026-12-12). Highly repeatable player-facing phrasing — the lexicon (refusals, argument prompts, parse errors) and the combat damage-verb scale — moves out of call sites into one keyed catalog: engine defaults ship generic (the `content/help/` precedent), an operator overrides any key from their world, tokens and damage bands are validated at load, and an operator can inspect each key's effective value and origin (INV-18). **Trigger:** the first slice that needs a configurable phrasing — expected to be the damage-verb scale (D4) — builds it; PT-1's `RefusalKind` is the natural key for refusals. Until then, keep each lexicon meaning in one place in code rather than repeating the literal.
+
 ### 🔵 Locale enhancements
 
 Deferred from slice 5a (bare-bones content spawning). Remaining capabilities:

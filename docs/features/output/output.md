@@ -37,7 +37,7 @@ The full rendering model — pipeline shape, buffer threading guarantees, flush 
 
 ## Related
 
-- [`../../design/output-standards.md`](../../design/output-standards.md) — **draft standard** for what the player reads: voice, message archetypes, perspective, ordering, lexicon. Plans write expected output against it.
+- [`../../design/output-standards.md`](../../design/output-standards.md) — **target standard** for what the player reads: voice, message archetypes, perspective, ordering, lexicon. Plans write expected output against it.
 - [`../../architecture/03-events.md`](../../architecture/03-events.md) — handler priorities; `OutputFlushTickHandler` runs at priority 85.
 - [`../../architecture/checklist.md`](../../architecture/checklist.md) — INV-2 (no core-tier domain read), INV-24 (contributor seam: `IPromptSource` as the core-owned domain port).
 - [`../../roadmap/completed/slice-4-output-framework.md`](../../roadmap/completed/slice-4-output-framework.md) · [`../../roadmap/completed/output-batching.md`](../../roadmap/completed/output-batching.md) — as-built history and design decisions.
