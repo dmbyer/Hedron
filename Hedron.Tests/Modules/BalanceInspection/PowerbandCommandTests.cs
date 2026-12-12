@@ -72,6 +72,9 @@ namespace Hedron.Tests.Modules.BalanceInspection
                     Assert.Equal(tier, row.Tier);
                     Assert.Equal(band, row.Band);
                     Assert.Equal(powerBudget.TargetRange(tier, band), row.Range);
+                    Assert.Equal(
+                        powerBudget.ContributionRange(ContributionKind.Item, tier, band),
+                        row.ContributionRanges[ContributionKind.Item]);
                 }
             }
         }
@@ -95,6 +98,9 @@ namespace Hedron.Tests.Modules.BalanceInspection
                 Assert.Equal(3, row.Tier);
                 Assert.Equal(band, row.Band);
                 Assert.Equal(powerBudget.TargetRange(3, band), row.Range);
+                Assert.Equal(
+                    powerBudget.ContributionRange(ContributionKind.Item, 3, band),
+                    row.ContributionRanges[ContributionKind.Item]);
             }
         }
 

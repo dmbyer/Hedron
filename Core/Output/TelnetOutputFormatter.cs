@@ -277,8 +277,19 @@ namespace Hedron.Core.Output
         {
             var sb = new StringBuilder();
             sb.AppendLine(ApplyColor($"<system>Power: {m.TargetLabel}</system>", color));
-            sb.AppendLine($"  Power : {m.Power}");
-            sb.Append($"  Tier/Band  : {m.Computed.Tier}/{m.Computed.Band}");
+            if (m.BandSteps.HasValue)
+            {
+                // Contribution form (item): the part's own power, never a whole-block estimate.
+                var steps = m.BandSteps.Value.ToString("+0.00;-0.00;+0.00", CultureInfo.InvariantCulture);
+                var power = m.Power.ToString("+0;-0;+0", CultureInfo.InvariantCulture);
+                sb.AppendLine($"  Contribution : {power} power ({steps} band)");
+                sb.Append($"  Item cell    : {m.Computed.Tier}/{m.Computed.Band}");
+            }
+            else
+            {
+                sb.AppendLine($"  Power : {m.Power}");
+                sb.Append($"  Tier/Band  : {m.Computed.Tier}/{m.Computed.Band}");
+            }
             if (m.AuthoredTier.HasValue && m.AuthoredBand.HasValue)
             {
                 sb.Append(m.AuthoredTier.Value == m.Computed.Tier && m.AuthoredBand.Value == m.Computed.Band
@@ -298,10 +309,13 @@ namespace Hedron.Core.Output
         private string FormatPowerband(PowerbandMessage m, bool color)
         {
             var sb = new StringBuilder();
-            sb.AppendLine(ApplyColor("<system>Power bands</system>", color));
+            sb.AppendLine(ApplyColor("<system>=== Power bands ===</system>", color));
             foreach (var row in m.Rows)
             {
-                sb.AppendLine($"  Tier {row.Tier} Band {row.Band}: {row.Range.MinPower}-{row.Range.MaxPower}");
+                sb.Append($"  Tier {row.Tier} Band {row.Band}: {row.Range.MinPower}-{row.Range.MaxPower}");
+                foreach (var (kind, range) in row.ContributionRanges.OrderBy(entry => entry.Key))
+                    sb.Append($"   {kind.ToString().ToLowerInvariant()}: {range.MinPower}-{range.MaxPower}");
+                sb.AppendLine();
             }
             return sb.ToString().TrimEnd();
         }

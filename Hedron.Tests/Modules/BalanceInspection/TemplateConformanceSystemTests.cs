@@ -128,15 +128,27 @@ namespace Hedron.Tests.Modules.BalanceInspection
             var preview = system.Preview(BalanceAuditKind.Item, item.BlueprintId);
 
             Assert.Equal(ConformanceStatus.Fitted, preview.Status);
+            // Re-golded (power-contribution-budget): the item is a part — a 160 contribution
+            // → (2,3) — fitted into ContributionRange(Item,2,2) = [140,160), midpoint 150:
+            // k = 0.9375 → +14/+5 = 152.
+            Assert.Equal(160, preview.PowerBefore);
+            Assert.Equal(new PowerBand(2, 3), preview.CellBefore);
+            Assert.InRange(preview.PowerAfter, 140, 159);
+            Assert.Equal(new PowerBand(2, 2), preview.CellAfter);
             var powerBudget = new PowerBudgetSystem(PowerBudgetTunables.Default);
-            Assert.Equal(new PowerBand(2, 2), powerBudget.Classify(preview.PowerAfter));
+            Assert.Equal(new PowerBand(2, 2),
+                PowerBudgetMath.ClassifyContribution(PowerBudgetTunables.Default, ContributionKind.Item, preview.PowerAfter));
 
             var atk = Assert.Single(preview.FieldChanges, c => c.Field == ScoreId.AttackPower);
             var def = Assert.Single(preview.FieldChanges, c => c.Field == ScoreId.Defense);
             Assert.Equal(15, atk.Before);
             Assert.Equal(5, def.Before);
-            // Ratio preserved exactly here (no correction step needed for this input).
-            Assert.Equal(3 * def.After, atk.After);
+            // Ratio preserved within rounding (15:5 scaled by 0.9375 → 14:5).
+            Assert.Equal(14, atk.After);
+            Assert.Equal(5, def.After);
+            Assert.Equal(152, powerBudget.MeasureContribution(
+                ContributionKind.Item,
+                new PowerSnapshot(new Dictionary<ScoreId, int> { [ScoreId.AttackPower] = atk.After, [ScoreId.Defense] = def.After })).Power);
 
             // Apply and assert every non-StatBonuses field is byte-identical.
             var applyResult = await system.ApplyAsync(BalanceAuditKind.Item, item.BlueprintId);
@@ -148,6 +160,29 @@ namespace Hedron.Tests.Modules.BalanceInspection
             Assert.Equal(2, saved.Tier);
             Assert.Equal(2, saved.Band);
             Assert.Equal(500, saved.Value);
+        }
+
+        [Fact]
+        public void Preview_fits_an_item_to_its_contribution_range_not_the_character_scale()
+        {
+            var (system, catalog, _) = Build();
+            // (0,2)-tagged +1 attack power (8 → (0,1)). On the whole-character scale the fitter
+            // would have grown it to ≈ 426 power; on the item ladder it targets [20,40).
+            var item = new ItemTemplate("item.small.test")
+            {
+                Tier = 0,
+                Band = 2,
+                StatBonuses = { new EquipmentStatBonus(ScoreId.AttackPower, 1) },
+            };
+            catalog.Seed(ContentKind.Item, item);
+
+            var preview = system.Preview(BalanceAuditKind.Item, item.BlueprintId);
+
+            Assert.Equal(ConformanceStatus.Fitted, preview.Status);
+            Assert.InRange(preview.PowerAfter, 20, 39);
+            Assert.Equal(new PowerBand(0, 2), preview.CellAfter);
+            var atk = Assert.Single(preview.FieldChanges);
+            Assert.Equal(4, atk.After); // midpoint 30 / 8 = 3.75 → 4 → 32
         }
 
         // ── 2. Mob fit ──────────────────────────────────────────────────────────────
@@ -290,13 +325,15 @@ namespace Hedron.Tests.Modules.BalanceInspection
         public async Task AlreadyInRange_template_yields_no_field_changes_and_zero_SaveAsync_calls()
         {
             var (system, catalog, _) = Build();
-            // Already classifies as (2, 2) under Default tunables (see the item-fit test above —
-            // this is that test's fitted output, seeded directly).
+            // Already classifies as (2, 2) on the item ladder under Default tunables (see the
+            // item-fit test above — this is that test's fitted output, +14/+5 = 152 ∈ [140,160),
+            // seeded directly). Re-golded (power-contribution-budget) from +42/+14, which is a 448
+            // contribution clamping to (6,3).
             var item = new ItemTemplate("item.already-in-range.test")
             {
                 Tier = 2,
                 Band = 2,
-                StatBonuses = { new EquipmentStatBonus(ScoreId.AttackPower, 42), new EquipmentStatBonus(ScoreId.Defense, 14) },
+                StatBonuses = { new EquipmentStatBonus(ScoreId.AttackPower, 14), new EquipmentStatBonus(ScoreId.Defense, 5) },
             };
             catalog.Seed(ContentKind.Item, item);
 

@@ -47,8 +47,11 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
                 {
                     case ItemTemplate item:
                     {
-                        var power = _powerBudget.Estimate(_itemProjection.Project(item), item.Tier);
-                        var computed = _powerBudget.Classify(power);
+                        // An item is a part, not a whole: measure it as a contribution on the item
+                        // ladder (no tier baseline), never Classify(Estimate(item, tier)).
+                        var computed = _powerBudget
+                            .MeasureContribution(ContributionKind.Item, _itemProjection.Project(item))
+                            .Cell;
                         Bucket(bucketCounts, computed);
                         TryAddDrifted(drifted, BalanceAuditKind.Item, blueprintId, item.Tier, item.Band, computed);
                         break;

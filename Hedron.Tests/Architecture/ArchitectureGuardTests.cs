@@ -664,6 +664,8 @@ namespace Hedron.Tests.Architecture
                 Path.Combine(coreDir!, "Systems", "PowerSnapshot.cs"),
                 Path.Combine(coreDir!, "Systems", "PowerBand.cs"),
                 Path.Combine(coreDir!, "Systems", "PowerRange.cs"),
+                Path.Combine(coreDir!, "Systems", "ContributionKind.cs"),
+                Path.Combine(coreDir!, "Systems", "ContributionReading.cs"),
             };
 
             // The only Core/Modules/<Feature>/ namespace the oracle may import — ScoreId is a
@@ -692,6 +694,92 @@ namespace Hedron.Tests.Architecture
                 violations.Count == 0,
                 "INV-2 violated — the power-budget oracle must not import any Core/Modules/<Feature>/ " +
                 "domain type other than Hedron.Core.Modules.Stats (ScoreId). Violations:\n" +
+                string.Join("\n", violations));
+        }
+
+        // ── power-contribution-budget: one home for the band step and its index inverse ──
+
+        /// <summary>
+        /// INV-27 / power-contribution-budget Postcondition 4: <c>PowerBudgetTunables.BandStep()</c>
+        /// (<c>TierSpan() / BandsPerTier</c>) and <c>CellAt</c> (the inverse of
+        /// <c>GlobalBandIndex</c>) are the only places in <c>Core/</c> that divide (or take the
+        /// remainder) by <c>BandsPerTier</c>. Three hand-rolled <c>thirdStep</c> copies preceded
+        /// this home; a new one would let the band step and the ladder disagree.
+        /// </summary>
+        [Fact]
+        public void Band_step_is_computed_only_in_PowerBudgetTunables()
+        {
+            var coreDir = FindCoreSourceDirectory();
+            Assert.True(coreDir != null, "INV-27 pre-check: could not locate the Core/ source directory.");
+
+            var pattern = new System.Text.RegularExpressions.Regex(@"[/%]\s*([A-Za-z_][A-Za-z0-9_]*\.)*BandsPerTier\b");
+            var sep = Path.DirectorySeparatorChar;
+            var violations = new List<string>();
+            foreach (var file in Directory.EnumerateFiles(coreDir!, "*.cs", SearchOption.AllDirectories))
+            {
+                if (file.Contains($"{sep}bin{sep}") || file.Contains($"{sep}obj{sep}"))
+                    continue;
+                if (Path.GetFileName(file) == "PowerBudgetTunables.cs")
+                    continue;
+
+                var lines = File.ReadAllLines(file);
+                for (var i = 0; i < lines.Length; i++)
+                {
+                    if (lines[i].TrimStart().StartsWith("//", StringComparison.Ordinal))
+                        continue;
+                    if (pattern.IsMatch(lines[i]))
+                        violations.Add($"{Path.GetFileName(file)}:{i + 1}: '{lines[i].Trim()}'");
+                }
+            }
+
+            Assert.True(
+                violations.Count == 0,
+                "INV-27 violated — divide by BandsPerTier only via PowerBudgetTunables.BandStep() / CellAt(). " +
+                "Violations:\n" + string.Join("\n", violations));
+        }
+
+        /// <summary>
+        /// power-contribution-budget Postcondition 12: an item is a <em>part</em>, measured with
+        /// <c>MeasureContribution</c> on its contribution ladder — never <c>Estimate</c>d on the
+        /// whole-character scale (which floors every realistic item to (0,1) and adds a tier
+        /// baseline that isn't the item's power). Five consumers hand-composed exactly that before
+        /// this slice; this scan stops a sixth. Matches an <c>Estimate(</c> call whose argument
+        /// contains an item projection — the projection seam (<c>temProjection.Project(</c>) or
+        /// the fitter's field projector (<c>ProjectItemFields(</c>).
+        /// </summary>
+        [Fact]
+        public void No_item_snapshot_is_estimated_on_the_character_scale()
+        {
+            var roots = new[] { FindCoreSourceDirectory(), FindWebSourceDirectory() };
+            Assert.True(roots.All(r => r != null), "P12 pre-check: could not locate the Core/ and Hedron.Web/ source directories.");
+
+            var pattern = new System.Text.RegularExpressions.Regex(@"Estimate\([^;]*(temProjection\.Project\(|ProjectItemFields\()");
+            var sep = Path.DirectorySeparatorChar;
+            var violations = new List<string>();
+            foreach (var root in roots)
+            {
+                foreach (var file in Directory.EnumerateFiles(root!, "*.*", SearchOption.AllDirectories))
+                {
+                    if (!file.EndsWith(".cs", StringComparison.Ordinal) && !file.EndsWith(".razor", StringComparison.Ordinal))
+                        continue;
+                    if (file.Contains($"{sep}bin{sep}") || file.Contains($"{sep}obj{sep}"))
+                        continue;
+
+                    var lines = File.ReadAllLines(file);
+                    for (var i = 0; i < lines.Length; i++)
+                    {
+                        if (lines[i].TrimStart().StartsWith("//", StringComparison.Ordinal))
+                            continue;
+                        if (pattern.IsMatch(lines[i]))
+                            violations.Add($"{Path.GetFileName(file)}:{i + 1}: '{lines[i].Trim()}'");
+                    }
+                }
+            }
+
+            Assert.True(
+                violations.Count == 0,
+                "An item snapshot is Estimate()d on the whole-character scale — measure a part with " +
+                "IPowerBudgetSystem.MeasureContribution(ContributionKind.Item, …) instead. Violations:\n" +
                 string.Join("\n", violations));
         }
 

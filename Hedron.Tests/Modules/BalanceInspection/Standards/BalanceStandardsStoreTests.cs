@@ -52,6 +52,7 @@ namespace Hedron.Tests.Modules.BalanceInspection.Standards
 
             Assert.Same(BalanceStandardsDefaults.Document, document);
             Assert.Empty(warnings);
+            Assert.Equal(0.5, document.Tunables.ContributionLadder[ContributionKind.Item]);
         }
 
         // ── Band-ordering structural rule (Postcondition 4, item 3) ───────────────
@@ -144,6 +145,67 @@ namespace Hedron.Tests.Modules.BalanceInspection.Standards
             Assert.Contains(warnings, w => w.Contains("not_a_real_ability"));
         }
 
+        // ── Contribution ladder (power-contribution-budget, Postcondition 5) ─────
+
+        [Theory]
+        [InlineData("0")]
+        [InlineData("-0.1")]
+        public void Non_positive_contribution_ladder_fraction_throws(string fraction)
+        {
+            File.WriteAllText(_path, $"tunables:\n  contributionLadder:\n    item: {fraction}\n");
+            var store = BuildStore();
+
+            var ex = Assert.Throws<InvalidOperationException>(() => store.Load());
+            Assert.Contains("contributionLadder.item must be > 0", ex.Message);
+        }
+
+        [Theory]
+        [InlineData(".nan")]
+        [InlineData(".inf")]
+        [InlineData("-.inf")]
+        public void Non_finite_contribution_ladder_fraction_throws(string fraction)
+        {
+            File.WriteAllText(_path, $"tunables:\n  contributionLadder:\n    item: {fraction}\n");
+            var store = BuildStore();
+
+            var ex = Assert.Throws<InvalidOperationException>(() => store.Load());
+            Assert.Contains("contributionLadder.item must be a finite number", ex.Message);
+        }
+
+        [Fact]
+        public void Unknown_contribution_kind_throws()
+        {
+            File.WriteAllText(_path, "tunables:\n  contributionLadder:\n    spell: 0.3\n");
+            var store = BuildStore();
+
+            var ex = Assert.Throws<InvalidOperationException>(() => store.Load());
+            Assert.Contains("unknown contribution kind 'spell'", ex.Message);
+        }
+
+        [Fact]
+        public void Non_positive_band_step_throws()
+        {
+            // tierBaselineStep 0 → TierSpan 0 → BandStep 0. A negative bandSpan keeps the existing
+            // "bandSpan strictly below the band step" check quiet, so only the new check can fire.
+            File.WriteAllText(_path, "tunables:\n  tierBaselineStep: 0\n  bandSpan: -1\n");
+            var store = BuildStore();
+
+            var ex = Assert.Throws<InvalidOperationException>(() => store.Load());
+            Assert.Contains("band step", ex.Message);
+            Assert.DoesNotContain("must be strictly below", ex.Message);
+        }
+
+        [Fact]
+        public void Omitted_contribution_ladder_merges_the_compiled_default()
+        {
+            File.WriteAllText(_path, "tunables:\n  bandSpan: 20\n");
+            var store = BuildStore();
+
+            var (document, _) = store.Load();
+
+            Assert.Equal(0.5, document.Tunables.ContributionLadder[ContributionKind.Item]);
+        }
+
         // ── Save → load round-trip + atomicity (Postcondition 8) ──────────────────
 
         [Fact]
@@ -177,6 +239,30 @@ namespace Hedron.Tests.Modules.BalanceInspection.Standards
         }
 
         [Fact]
+        public async Task SaveAsync_then_Load_round_trips_a_non_default_contribution_ladder()
+        {
+            var store = BuildStore();
+            var tunables = PowerBudgetTunables.Default with
+            {
+                ContributionLadder = new System.Collections.Generic.Dictionary<ContributionKind, double>
+                {
+                    [ContributionKind.Item] = 0.4,
+                },
+            };
+            var document = new BalanceStandardsDocument(
+                tunables, BandDriftTolerance: 1,
+                Outcomes: BalanceStandardsDefaults.Outcomes, Cells: Array.Empty<BalanceStandard>());
+
+            var saveResult = await store.SaveAsync(document);
+            Assert.True(saveResult.Success);
+            Assert.Contains("contributionLadder", File.ReadAllText(_path));
+
+            var (loaded, _) = store.Load();
+
+            Assert.Equal(0.4, loaded.Tunables.ContributionLadder[ContributionKind.Item]);
+        }
+
+        [Fact]
         public async Task SaveAsync_writes_atomically_with_no_leftover_tmp_file()
         {
             var store = BuildStore();
@@ -188,6 +274,28 @@ namespace Hedron.Tests.Modules.BalanceInspection.Standards
 
             Assert.True(File.Exists(_path));
             Assert.False(File.Exists(_path + ".tmp"));
+        }
+
+        [Fact]
+        public async Task SaveAsync_refuses_a_zero_contribution_fraction_and_writes_nothing()
+        {
+            var store = BuildStore();
+            var tunables = PowerBudgetTunables.Default with
+            {
+                ContributionLadder = new System.Collections.Generic.Dictionary<ContributionKind, double>
+                {
+                    [ContributionKind.Item] = 0,
+                },
+            };
+            var invalid = new BalanceStandardsDocument(
+                tunables, BandDriftTolerance: 1,
+                Outcomes: BalanceStandardsDefaults.Outcomes, Cells: Array.Empty<BalanceStandard>());
+
+            var result = await store.SaveAsync(invalid);
+
+            Assert.False(result.Success);
+            Assert.Contains(result.Errors, e => e.Contains("contributionLadder.item must be > 0"));
+            Assert.False(File.Exists(_path));
         }
 
         [Fact]

@@ -97,7 +97,13 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
             if (tunables.BandsPerTier >= 1)
             {
                 var tierSpan = tunables.TierSpan();
-                var thirdStep = tierSpan / tunables.BandsPerTier;
+                var thirdStep = tunables.BandStep();
+                if (thirdStep <= 0)
+                {
+                    errors.Add(
+                        $"tunables band step (tierSpan/bandsPerTier = {tierSpan}/{tunables.BandsPerTier} = {thirdStep}) " +
+                        "must be > 0 or bands and the contribution ladder have no width.");
+                }
                 if (tunables.BandSpan >= thirdStep)
                 {
                     errors.Add(
@@ -105,6 +111,14 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
                         $"tierSpan/bandsPerTier ({tierSpan}/{tunables.BandsPerTier} = {thirdStep}) or the " +
                         "band subdivision stops being strictly ordered.");
                 }
+            }
+
+            foreach (var (kind, fraction) in tunables.ContributionLadder)
+            {
+                if (double.IsNaN(fraction) || double.IsInfinity(fraction))
+                    errors.Add($"tunables.contributionLadder.{KindName(kind)} must be a finite number (was {fraction}).");
+                else if (fraction <= 0)
+                    errors.Add($"tunables.contributionLadder.{KindName(kind)} must be > 0 (was {fraction}).");
             }
 
             if (document.BandDriftTolerance < 0)
@@ -241,6 +255,20 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
                 ? ParseScoreList(tunablesDto.TrackedScores, "tunables.trackedScores", errors)
                 : new List<ScoreId>(defaults.TrackedScores);
 
+            // The contribution ladder merges sparsely too: an omitted kind inherits its compiled
+            // default (so the merged ladder is always complete); an unknown kind is an error.
+            var contributionLadder = new Dictionary<ContributionKind, double>(defaults.ContributionLadder);
+            if (tunablesDto?.ContributionLadder is not null)
+            {
+                foreach (var (key, value) in tunablesDto.ContributionLadder)
+                {
+                    if (Enum.TryParse<ContributionKind>(key, ignoreCase: true, out var kind) && Enum.IsDefined(kind))
+                        contributionLadder[kind] = value;
+                    else
+                        errors.Add($"tunables.contributionLadder: unknown contribution kind '{key}'.");
+                }
+            }
+
             var tunables = new PowerBudgetTunables(
                 Weights: weights,
                 BandSpan: tunablesDto?.BandSpan ?? defaults.BandSpan,
@@ -248,7 +276,8 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
                 ReferenceBaseScores: referenceBaseScores,
                 MaxTier: tunablesDto?.MaxTier ?? defaults.MaxTier,
                 TierBaselineStep: tunablesDto?.TierBaselineStep ?? defaults.TierBaselineStep,
-                TrackedScores: trackedScores);
+                TrackedScores: trackedScores,
+                ContributionLadder: contributionLadder);
 
             var outcomes = ToOutcomeTolerances(dto.Outcomes) ?? BalanceStandardsDefaults.Outcomes;
 
@@ -348,6 +377,8 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
                     MaxTier = document.Tunables.MaxTier,
                     TierBaselineStep = document.Tunables.TierBaselineStep,
                     TrackedScores = document.Tunables.TrackedScores.Select(ScoreName).ToList(),
+                    ContributionLadder = document.Tunables.ContributionLadder
+                        .ToDictionary(entry => KindName(entry.Key), entry => entry.Value),
                 },
                 BandDriftTolerance = document.BandDriftTolerance,
                 Outcomes = ToOutcomeTolerancesDto(document.Outcomes),
@@ -383,6 +414,8 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
 
         private static string ScoreName(ScoreId score) => score.ToString().ToLowerInvariant();
 
+        private static string KindName(ContributionKind kind) => kind.ToString().ToLowerInvariant();
+
         // ── YAML DTOs ──────────────────────────────────────────────────────────────
 
         private sealed class StandardsFileDto
@@ -402,6 +435,7 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
             public int? MaxTier { get; set; }
             public int? TierBaselineStep { get; set; }
             public List<string>? TrackedScores { get; set; }
+            public Dictionary<string, double>? ContributionLadder { get; set; }
         }
 
         private sealed class OutcomeTolerancesDto

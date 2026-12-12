@@ -37,6 +37,17 @@ one of two ways:
   `IEffectContributor` precedent — the oracle stays the dumb weighted-sum step; the domain module
   owns translating its own state into a number.
 
+### Wholes vs. parts (power-contribution-budget)
+
+A source that is a **part** judged on its own — gear today, an ability's estimated contribution
+later — is not a whole stat block and is never classified on the character scale
+(`Classify(Estimate(part, tier))` floors every realistic part to (0,1) and counts a tier baseline the
+part doesn't have). It is measured as a **contribution** through `MeasureContribution(kind, part)`:
+its own weighted sum with **no tier baseline**, classified on that kind's contribution ladder (one
+tunable fraction per kind, in `PowerBudgetTunables.ContributionLadder`). The **kind is a plain data
+key** (`ContributionKind`), never a domain type in the oracle — a new kind is a new enum member plus
+a ladder default, so this extension still satisfies the rule above.
+
 What never happens: `IPowerBudgetSystem` gaining a reference to `Core/Modules/Abilities`,
 `Core/Modules/Effects`, `Core/Modules/Combat`, or any other domain system to compute a
 contribution itself. If a future slice is tempted to do that, it has violated this principle —

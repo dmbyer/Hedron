@@ -117,7 +117,10 @@ namespace Hedron.Tests.Web
             var template = new ItemTemplate("item.test.trinket") { Name = "trinket", Tier = 0, Band = 0 };
             template.StatBonuses.Add(new EquipmentStatBonus(ScoreId.Defense, 3));
 
-            var expectedCell = powerBudget.Classify(powerBudget.Estimate(itemProjection.Project(template), template.Tier));
+            // Re-golded (power-contribution-budget): Defense 3 = 24 contribution → item ladder (0,2)
+            // (was (0,1) on the whole-character scale).
+            var expectedCell = powerBudget.MeasureContribution(ContributionKind.Item, itemProjection.Project(template)).Cell;
+            Assert.Equal(new PowerBand(0, 2), expectedCell);
 
             var scenario = SimulationPrefill.ForItem(template, registry, powerBudget, itemProjection);
 

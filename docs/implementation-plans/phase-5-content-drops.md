@@ -1,6 +1,6 @@
 # Phase 5 content drops B1 → B2 → B3 (slices 6–8)
 
-- **Status:** `partial` — **B1 parked on a blocking gap** (2026-11-04). Work package 1 (guard, profile pins, docs) is done and green. Maintainer checkpoint 1 ran; see [Blocking finding](#blocking-finding-power-contribution-budget). Work packages 2–3 resume only after gap slice 5c ([`power-contribution-budget`](power-contribution-budget.md)) merges, in a **local desktop session with the browser pane** (D19: the editor is driven in the browser directly, never by scripts). B2/B3 run off the checklist.
+- **Status:** `partial` — B1 was parked on a blocking gap (2026-11-04) that gap slice 5c ([`power-contribution-budget`](../roadmap/completed/power-contribution-budget.md)) closed on 2026-12-11. Work package 1 (guard, profile pins, docs) is done and green. Maintainer checkpoint 1 ran; see [Blocking finding](#blocking-finding-power-contribution-budget). Work packages 2–3 resume once 5c merges, in a **local desktop session with the browser pane** (D19: the editor is driven in the browser directly, never by scripts). B2/B3 run off the checklist.
 - **Actors:**
   - Administrator: the agent authoring through the real tooling, and the maintainer approving numbers and reviewing each drop.
   - Player: a fresh character walking the loop.
@@ -224,7 +224,7 @@ None. No events, handlers or contributors are added, and no heartbeat work chang
 - B2 item tags drift by 1 band (inside tolerance, but the readout flags a mismatch);
 - B3 item tags drift by 2, which fails `BandDriftAuditIsClean`.
 
-The editor readout can't size gear at all. The maintainer widened the fix to one mechanism that balances character stats, skills/spells and gear together. It's gap slice **5c**, [`power-contribution-budget`](power-contribution-budget.md) (program R30), and it **blocks the drops**: B1 stays parked until it merges (advisor call: "a gap that blocks a drop parks the drop's branch").
+The editor readout can't size gear at all. The maintainer widened the fix to one mechanism that balances character stats, skills/spells and gear together. It's gap slice **5c**, [`power-contribution-budget`](../roadmap/completed/power-contribution-budget.md) (program R30, shipped 2026-12-11: items are now contributions on a per-kind ladder, default item rung 20 power), and it **blocks the drops**: B1 stays parked until it merges (advisor call: "a gap that blocks a drop parks the drop's branch").
 
 **Authoring environment (D19).** The drop must drive the Blazor editor **in the browser pane directly**. Playwright or other scripted driving doesn't count as the real tooling. A cloud session has no browser pane, so WP2–WP3 resume in a local desktop session. The telnet script (builder verbs, D27 walk) stays a scratchpad tool.
 
@@ -568,7 +568,7 @@ Each package is sized for one sub-agent. Work packages 2 and 3 are **authoring w
 
 ## Open questions
 
-- **Blocking: gap slice 5c** ([`power-contribution-budget`](power-contribution-budget.md)). Item gear can't be banded honestly until it ships; B1 WP2–WP3 wait on it (see [Blocking finding](#blocking-finding-power-contribution-budget)).
+- **Blocking: gap slice 5c** ([`power-contribution-budget`](../roadmap/completed/power-contribution-budget.md), shipped 2026-12-11). Item gear can't be banded honestly until it merges; B1 WP2–WP3 wait on it (see [Blocking finding](#blocking-finding-power-contribution-budget)).
 - **Human-pass drop (user, later).** Which drop gets the maintainer's own authoring-friction note before the client-tier gate (requirements resolved decision 7)?
 - ~~**Reference build vs. fresh character (planner, B1).**~~ **Resolved (planner):** one subject, the `(0,1)` reference build, which under dev-world's standards *is* the ungeared fresh character. `melee-only` both sides. No `Inline` armed variant. See **B1 — Design notes (planner)**.
 - ~~**Guard extend vs. sibling (planner, B1).**~~ **Resolved (planner):** a sibling `DevWorldConformanceTests`, plus an extracted `DevWorldContentFixture` shared with `DevWorldFixtureTests`. See **B1 — Design notes (planner)**.

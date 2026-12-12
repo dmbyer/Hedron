@@ -20,7 +20,10 @@ Balance in Hedron is anchored to one shared vocabulary and one oracle:
   snapshot plus an additive per-tier baseline. Snapshot-only by rule — see [`power-model.md`](power-model.md).
 - **Tier × Band** — `Classify(power)` maps a power scalar onto **Tier 0–6** (character-wide,
   Ascension-gated, mechanical) × **Band 1–3** (low/mid/high within a tier, descriptive). The
-  inverse `TargetRange(tier, band)` gives the authored power range for forward design.
+  inverse `TargetRange(tier, band)` gives the authored power range for forward design. A *part*
+  (an item; later an ability) is measured as a **contribution** — its own power, no tier
+  baseline, in band steps — on a per-kind contribution ladder whose inverse
+  `ContributionRange(kind, tier, band)` is its design target.
 - **Standards** — the designer-authored expected values: reference builds per (Tier, Band),
   outcome tolerances, drift tolerance, and the oracle's tunables, all in the YAML
   balance-standards document (see catalog below).
@@ -29,7 +32,9 @@ Balance in Hedron is anchored to one shared vocabulary and one oracle:
   the standards; a thin subset of derived invariants is CI-pinned in `Hedron.Tests/Simulation/`.
 - **Correction** — the band-drift audit (`IBalanceAuditSystem`) flags content whose projected
   power has drifted from its authored (Tier, Band); the conformance fitter
-  (`ITemplateConformanceSystem`) scales it back. Both soft/advisory, never a build gate.
+  (`ITemplateConformanceSystem`) scales it back. Both soft/advisory, never a build gate on authored
+  content — the one CI use is the committed dev-world fixture
+  (`DevWorldConformanceTests.Band_drift_audit_is_clean`), which keeps the shipped baseline in-cell.
 
 The loop: **author → observe (oracle) → validate (sim) → correct (conformance) → re-pin (CI)**.
 
@@ -60,6 +65,7 @@ once at boot — see [live-reload deferral](../roadmap/backlog.md)). Compiled fa
 | Reference builds per (Tier, Band) | Gear-equivalent stat bonuses + ability-kit field per cell — the sim's canonical combatants |
 | Outcome tolerances | Expected sim outcomes (equal-cell win-rate window, higher-band win-rate floor) |
 | `BandDriftTolerance` | How many bands off authored (Tier, Band) content may project before the audit flags it |
+| `ContributionLadder` (`tunables.contributionLadder`, per contribution kind — today `item`) | The share of one band step a single part of that kind is worth per band level: sets the rung (`w · BandStep()`, 20 power for items at the default `0.5`) of the ladder a part is classified on. Must be `> 0`; sparse (an omitted kind inherits its default). **Provisional** — gap slice 5d re-sets it from calibrated weights |
 
 ### System-math constants — Category 3 (compiled, co-located)
 
@@ -95,11 +101,11 @@ power and cell fit shows in the editor readout as it is edited.
 
 | Surface | What it shows |
 |---|---|
-| `power` / `powerband` (admin commands) | An entity's/definition's estimated power + Tier×Band; the band anchor table. For a mob, a `vs you : ratio <r> → <label>` relation line — the in-game check of the relative-power cut-points |
+| `power` / `powerband` (admin commands) | An entity's/definition's estimated power + Tier×Band; the band anchor table. For a mob, a `vs you : ratio <r> → <label>` relation line — the in-game check of the relative-power cut-points. For an item, its contribution in power and band steps plus its item-ladder cell; `powerband` rows carry each cell's `item:` contribution range |
 | `consider` (player command) | The relative-power label as a player sees it — descriptive only, no numbers |
-| Blazor `ItemEditor` / `MobEditor` readout | Live projected power + cell fit (band-mismatch flag) while authoring |
+| Blazor `ItemEditor` / `MobEditor` readout | Live projected power + cell fit (band-mismatch flag) while authoring; the `ItemEditor` shows the item's contribution (`+16 power (+0.40 band)`), its item cell and the authored cell's "build toward" range |
 | Blazor **Integrity** page — band-drift audit | Every item/mob past `BandDriftTolerance`, plus content counts per (Tier, Band); per-row and bulk conformance preview/apply |
-| Blazor **Standards** page | The standards document + live derived target-range preview |
+| Blazor **Standards** page | The standards document + live derived target-range preview, the item ladder fraction with its derived rung ("one item step = 20 power (0.50 band)") and each cell's item range |
 | Blazor **Simulation** page / `simulate` CLI run-mode | Batch scenario runs (combat outcome, progression rate) graded against the standards; JSON report artifacts |
 | `progress` (player command) | Per-track XP/improvements — the progression curve as experienced |
 | `Hedron.Tests/Simulation/` CI invariants | Pinned golden outcomes (win rates, kills-to-improvement) that catch balance regressions on every PR |
@@ -113,7 +119,9 @@ model or tunes against it. The rules, each enforced at the normal per-slice gate
    gear mechanic folds in per [`power-model.md`](power-model.md): a new `ScoreId` weight, or a
    caller-summed estimated contribution. The advisor/planner ask this question at intake.
 2. **New content is authored against a cell.** Give items/mobs a (Tier, Band), check the editor
-   readout, and let the audit/conformance loop catch drift. `TargetRange(tier, band)` is the
+   readout, and let the audit/conformance loop catch drift. For items the forward-design query is
+   `ContributionRange(Item, tier, band)` (a part is judged on the item ladder); for mobs and
+   characters, `TargetRange(tier, band)` is the
    forward-design query (and the seam future procedural generation will consume).
 3. **A tuning change re-validates and re-pins.** Constants and standards edits run the relevant
    sim scenario (combat sweep or progression-rate sweep) and re-pin any affected CI goldens in

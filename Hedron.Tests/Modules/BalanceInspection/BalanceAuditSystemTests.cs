@@ -51,12 +51,15 @@ namespace Hedron.Tests.Modules.BalanceInspection
         public void Audit_flags_an_item_whose_drift_exceeds_tolerance()
         {
             var (system, registry) = Build();
+            // Re-golded (power-contribution-budget): the old (2,2) +15/+5 item is a 160 contribution
+            // → (2,3), drift 1 — no longer flagged. A genuinely mis-tagged item: +2 attack power
+            // (16 → (0,1)) tagged (1,1) is 3 cells off.
             var item = new ItemTemplate("item.drifted.test")
             {
                 Name = "Drifted Blade",
-                Tier = 2,
-                Band = 2,
-                StatBonuses = { new EquipmentStatBonus(ScoreId.AttackPower, 15), new EquipmentStatBonus(ScoreId.Defense, 5) },
+                Tier = 1,
+                Band = 1,
+                StatBonuses = { new EquipmentStatBonus(ScoreId.AttackPower, 2) },
             };
             registry.Register(item.BlueprintId, item);
 
@@ -65,9 +68,32 @@ namespace Hedron.Tests.Modules.BalanceInspection
             var entry = Assert.Single(report.Drifted);
             Assert.Equal(BalanceAuditKind.Item, entry.Kind);
             Assert.Equal("item.drifted.test", entry.BlueprintId);
-            Assert.Equal(2, entry.AuthoredTier);
-            Assert.Equal(2, entry.AuthoredBand);
-            Assert.True(entry.Drift > 1); // default bandDriftTolerance from Build()
+            Assert.Equal(1, entry.AuthoredTier);
+            Assert.Equal(1, entry.AuthoredBand);
+            Assert.Equal(0, entry.ComputedTier);
+            Assert.Equal(1, entry.ComputedBand);
+            Assert.Equal(3, entry.Drift);
+        }
+
+        [Fact]
+        public void Audit_classifies_items_on_the_contribution_ladder_not_the_character_scale()
+        {
+            var (system, registry) = Build();
+            // +8 attack power = 64 → ladder index 3 → (1,1). On the whole-character scale it
+            // read (0,1) whatever its tag.
+            var item = new ItemTemplate("item.ladder.test")
+            {
+                Name = "Ladder Blade",
+                Tier = 1,
+                Band = 1,
+                StatBonuses = { new EquipmentStatBonus(ScoreId.AttackPower, 8) },
+            };
+            registry.Register(item.BlueprintId, item);
+
+            var report = system.Audit();
+
+            Assert.Empty(report.Drifted);
+            Assert.Equal(1, report.BucketCounts[(1, 1)]);
         }
 
         [Fact]

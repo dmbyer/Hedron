@@ -27,7 +27,8 @@ namespace Hedron.Core.Modules.BalanceInspection.Commands
         public CommandMatchingMode MatchingMode => CommandMatchingMode.Full;
         public string ShortDescription => "List Tier×Band target power ranges.";
         public string LongDescription =>
-            "With no argument, lists every (Tier, Band) cell (tiers 0-6, bands 1-3) with its target power range. " +
+            "With no argument, lists every (Tier, Band) cell (tiers 0-6, bands 1-3) with its target power range " +
+            "and each cell's item contribution range. " +
             "With a tier argument, lists just that tier's three band rows.";
         public string Usage => "powerband [tier]";
         public IReadOnlyList<IAuthorizationRequirement> RequiredPrivileges { get; } =
@@ -75,7 +76,12 @@ namespace Hedron.Core.Modules.BalanceInspection.Commands
         {
             var rows = new List<PowerBandRow>(_tunables.BandsPerTier);
             for (var band = 1; band <= _tunables.BandsPerTier; band++)
-                rows.Add(new PowerBandRow(tier, band, _powerBudget.TargetRange(tier, band)));
+            {
+                var contributionRanges = new Dictionary<ContributionKind, PowerRange>();
+                foreach (var kind in _tunables.ContributionLadder.Keys)
+                    contributionRanges[kind] = _powerBudget.ContributionRange(kind, tier, band);
+                rows.Add(new PowerBandRow(tier, band, _powerBudget.TargetRange(tier, band), contributionRanges));
+            }
             return rows;
         }
     }

@@ -403,7 +403,7 @@ anything new you find.
   damage-numbers preference exists yet.
 - **Combat bystanders see every swing** rather than only the room-changing beats (D5).
 - **Room view order** is exits → players → items → mobs; target is exits → items → players → mobs.
-- **Readout headers vary**: `Progression` and `Power bands` are bare words rather than the A6/A7 styles.
+- **Readout headers vary**: `Progression` and `Power:` are bare words rather than the A6/A7 styles.
 - **Speech** renders `Ann says: hello`; target is `Ann says, 'hello'`.
 - **Refusal phrasing is inlined** at each call site rather than drawn from one source.
 - **`output-framework.md` catalog is stale:** inventory, equipment, score, progress, power and

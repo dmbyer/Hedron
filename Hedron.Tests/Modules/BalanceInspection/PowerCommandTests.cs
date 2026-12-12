@@ -7,6 +7,8 @@ using Hedron.Core.Commands.Authorization;
 using Hedron.Core.ECS;
 using Hedron.Core.ECS.Components;
 using Hedron.Core.Modules.Aspects;
+using Hedron.Core.Modules.BalanceInspection.Standards;
+using Hedron.Core.Modules.BalanceInspection.Systems;
 using Hedron.Core.Modules.BalanceInspection.Commands;
 using Hedron.Core.Modules.Combat;
 using Hedron.Core.Modules.Combat.Systems;
@@ -94,11 +96,14 @@ namespace Hedron.Tests.Modules.BalanceInspection
             public TestWorld()
             {
                 var itemSystem = new ItemSystem(Ecs);
-                var itemProjection = new ItemPowerProjectionSystem();
                 var combatSystem = new StubCombatSystem(Ecs);
                 var powerBudget = new PowerBudgetSystem(PowerBudgetTunables.Default);
+                var itemReadout = new ItemPowerReadoutSystem(
+                    powerBudget,
+                    new ItemPowerProjectionSystem(),
+                    new BalanceStandardsRegistry(BalanceStandardsDefaults.Document));
                 RelativePower = new RelativePowerSystem(Ecs, Stats, powerBudget);
-                Command = new PowerCommand(powerBudget, RelativePower, itemSystem, itemProjection, combatSystem, Ecs);
+                Command = new PowerCommand(powerBudget, RelativePower, itemSystem, itemReadout, combatSystem, Ecs);
             }
         }
 
@@ -162,6 +167,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
             Assert.Null(readout.AuthoredBand);
             Assert.Null(readout.RelationRatio);
             Assert.Null(readout.RelationLabel);
+            Assert.Null(readout.BandSteps); // whole-block readout, not a contribution
         }
 
         [Fact]
@@ -181,7 +187,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
         }
 
         [Fact]
-        public async Task Item_target_computes_power_from_StatBonuses_and_echoes_authored_tier_and_band()
+        public async Task Item_target_reads_its_contribution_on_the_item_ladder_and_echoes_authored_tier_and_band()
         {
             var world = new TestWorld();
             var roomId = new EntityBuilder(world.Ecs).Build();
@@ -204,12 +210,17 @@ namespace Hedron.Tests.Modules.BalanceInspection
 
             await world.Command.ExecuteAsync(ctx);
 
+            // Written to the invoker only.
+            Assert.DoesNotContain(output.All, r => r.RecipientEntityId != invokerId);
             var readout = Assert.Single(GetMessages<PowerReadoutMessage>(output, invokerId));
             Assert.Equal("Ancient Blade", readout.TargetLabel);
-            // golden number: (8*15 + 8*5) + tier(2)*(weight(Body)+weight(HpMax))*TierBaselineStep
-            Assert.Equal(400, readout.Power);
-            Assert.Equal(0, readout.Computed.Tier); // 400 is below BandAnchor(1)=486 — authored tier 2 does not match
-            Assert.Equal(1, readout.Computed.Band);
+            // Re-golded (power-contribution-budget): a contribution — 8*15 + 8*5 = 160, no tier
+            // baseline — on the item ladder (rung 20): index 8 → (2,3). Was 400 → (0,1) on the
+            // whole-character scale.
+            Assert.Equal(160, readout.Power);
+            Assert.Equal(2, readout.Computed.Tier);
+            Assert.Equal(3, readout.Computed.Band);
+            Assert.Equal(4.0, readout.BandSteps!.Value, 10);
             Assert.Equal(2, readout.AuthoredTier);
             Assert.Equal(2, readout.AuthoredBand);
             Assert.Null(readout.RelationRatio);
@@ -243,6 +254,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
             Assert.Equal(3, readout.Computed.Band);
             Assert.Equal(3, readout.AuthoredTier);
             Assert.Equal(3, readout.AuthoredBand);
+            Assert.Null(readout.BandSteps); // whole-block readout, not a contribution
         }
 
         [Fact]
