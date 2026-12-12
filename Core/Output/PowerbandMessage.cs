@@ -3,8 +3,16 @@ using Hedron.Core.Systems;
 
 namespace Hedron.Core.Output
 {
-    /// <summary>One (Tier, Band) cell's row in the <c>powerband</c> command output.</summary>
-    public sealed record PowerBandRow(int Tier, int Band, PowerRange Range);
+    /// <summary>
+    /// One (Tier, Band) cell's row in the <c>powerband</c> command output: the whole-block target
+    /// <paramref name="Range"/> plus, per contribution-ladder kind (today: item), that cell's
+    /// contribution range.
+    /// </summary>
+    public sealed record PowerBandRow(
+        int Tier,
+        int Band,
+        PowerRange Range,
+        IReadOnlyDictionary<ContributionKind, PowerRange> ContributionRanges);
 
     /// <summary>
     /// Carries the Tier×Band definition table written by the <c>powerband</c> command. With no

@@ -72,6 +72,10 @@ namespace Hedron.Core.Modules.BalanceInspection
             // API's power endpoint render (INV-19).
             services.AddSingleton<IMobPowerReadoutSystem, MobPowerReadoutSystem>();
 
+            // The item counterpart: projection + contribution measure + contribution range + drift
+            // tolerance, shared by the ItemEditor and `power <item>` (power-contribution-budget).
+            services.AddSingleton<IItemPowerReadoutSystem, ItemPowerReadoutSystem>();
+
             // sim-5: the conformance fitter. Depends on IContentDefinitionCatalog (Authoring
             // module) — both hosts register AuthoringModule alongside this one, so resolution
             // order across AddXModule calls doesn't matter (DI resolves lazily).

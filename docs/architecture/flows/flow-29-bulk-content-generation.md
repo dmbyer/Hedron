@@ -282,7 +282,7 @@ sequenceDiagram
     UI->>Store: Load()
     Store-->>UI: (BalanceStandardsDocument, Warnings)
     Note over UI: designer edits tunables / cells / tolerances (in-memory form)
-    UI->>UI: new PowerBudgetSystem(candidateTunables).TargetRange(...) — live preview, no DI mutation
+    UI->>UI: PowerBudgetMath.TargetRange / ContributionRange(candidateTunables, ...) — live preview, no DI mutation
     UI->>Store: SaveAsync(document)
     alt structural failure
         Store-->>UI: BalanceStandardsSaveResult(Success: false, Errors)
@@ -297,13 +297,18 @@ sequenceDiagram
 1. Page calls `IBalanceStandardsStore.Load()` on init — the same store the boot-time DI factory
    uses (Flow 1, step 2), so the page always reflects on-disk truth, not the frozen boot-time
    singleton.
-2. Designer edits tunables (weights, band span, reference base scores, tracked scores), per-cell
+2. Designer edits tunables (weights, band span, reference base scores, tracked scores, the
+   contribution ladder's per-kind fraction — today the item fraction), per-cell
    reference builds (gear bonuses, ability kit) and their "authored" flag, global/per-cell outcome
    tolerances, and the band-drift tolerance — all in an in-memory form.
-3. The page previews derived `TargetRange` per cell live by constructing a throwaway
-   `PowerBudgetSystem` over the candidate tunables — never touching the DI-composed oracle.
+3. The page previews each cell's derived whole-block `TargetRange` and its item contribution
+   range (`ContributionRange(Item, …)`), plus the derived "one item step" rung, live through the
+   pure `PowerBudgetMath` statics over the candidate tunables (hoisted once per render) — never
+   touching the DI-composed oracle. An invalid in-progress fraction or an out-of-table cell
+   renders "—".
 4. On save: `SaveAsync(document)` re-validates. Structural failure (unknown score id,
-   out-of-range/duplicate cell, `BandSpan` calibration violation, negative tolerance) refuses the
+   out-of-range/duplicate cell, `BandSpan` calibration violation, a band step ≤ 0, a non-positive or
+   non-finite contribution-ladder fraction, an unknown contribution kind, negative tolerance) refuses the
    write and returns errors — no partial file. A structural pass always writes atomically
    (tmp → rename), even when mirror-drift or unknown-ability-kit warnings are present
    (warn-but-allow).
@@ -327,7 +332,7 @@ sequenceDiagram
     Fit->>Cat: Load(kind, blueprintId)  [catalog index — coherent with catalog writes, not the boot-time registry]
     Cat-->>Fit: ContentDefinition
     Fit->>Proj: Project(template)
-    Fit->>PB: Estimate / Classify / TargetRange
+    Fit->>PB: Estimate / Classify / TargetRange (mob) · MeasureContribution / ContributionRange (item)
     alt already on target
         Fit-->>UI: ConformancePreview(AlreadyInRange)
     else scales toward the cell midpoint, verifies + bounded ±1 correction via Proj/PB
@@ -344,9 +349,9 @@ sequenceDiagram
 
 **Steps.**
 1. Designer clicks **Preview fit** on a row the audit sweep flagged (or **Preview all flagged**, which loops this same call over every flagged entry). The page calls `ITemplateConformanceSystem.Preview(kind, blueprintId)` (or `PreviewFlagged()`).
-2. The fitter loads the template through `IContentDefinitionCatalog.Load` — never the audit's boot-time registry; the catalog's index is invalidated by every catalog write, so this reflects the latest catalog-mediated state (see leg B's *Read semantics*) — projects it, and classifies its current power. Already on target → `AlreadyInRange`, no further work.
-3. Otherwise it computes a closed-form uniform scale factor toward the target cell's midpoint (the oracle's `Estimate`/`Classify`/`TargetRange` are the only source of target math), rounds per field, and verifies/corrects via the real projection seam — `Fitted` with a field-by-field diff, or `NotFittable` with a reason.
-4. The page renders the preview inline under the row: status, power/cell before→after, per-field diff.
+2. The fitter loads the template through `IContentDefinitionCatalog.Load` — never the audit's boot-time registry; the catalog's index is invalidated by every catalog write, so this reflects the latest catalog-mediated state (see leg B's *Read semantics*) — projects it, and classifies its current power — a mob as a whole stat block (`Estimate` at its tier + `Classify`), an item as a **contribution** on the item ladder (`MeasureContribution(Item, …)`, no tier baseline). Already on target → `AlreadyInRange`, no further work.
+3. Otherwise it computes a closed-form uniform scale factor toward the target cell's midpoint (the oracle is the only source of target math: `Estimate`/`Classify`/`TargetRange` with the tier term for a mob; `MeasureContribution`/`ContributionRange(Item, …)` with tier term 0 for an item), rounds per field, and verifies/corrects via the real projection seam — `Fitted` with a field-by-field diff, or `NotFittable` with a reason.
+4. The page renders the preview inline under the row: status, power/cell before→after (labelled "Contribution" for an item), per-field diff.
 5. Designer clicks **Apply** (or **Apply all flagged**). The page calls `ApplyAsync`/`ApplyFlaggedAsync`, which **re-derives the fit through the catalog** (idempotent — a stale preview is never trusted) and, for a `Fitted` outcome, calls `IContentDefinitionCatalog.SaveAsync` — the identical validate-then-write, warn-but-allow path Flow B's editor save uses. `AlreadyInRange`/`NotFittable` write nothing.
 6. The row is marked **applied — pending reload**; the audit table itself does not refresh (it still reflects the boot-time registry) until the designer runs the existing **Apply to live** page ([Flow 5](flow-05-content-reload.md)) — the same restart/reload-to-apply model as B2.
 

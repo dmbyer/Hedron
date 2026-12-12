@@ -5,6 +5,7 @@ using Hedron.Core.Commands;
 using Hedron.Core.Commands.Authorization;
 using Hedron.Core.ECS;
 using Hedron.Core.ECS.Components;
+using Hedron.Core.Modules.BalanceInspection.Systems;
 using Hedron.Core.Modules.Combat.Systems;
 using Hedron.Core.Modules.Items.Systems;
 using Hedron.Core.Modules.Progression.Systems;
@@ -24,7 +25,9 @@ namespace Hedron.Core.Modules.BalanceInspection.Commands
     /// Live targets (self, mob) are measured through <see cref="IRelativePowerSystem.GetEffectivePower"/>
     /// — the same read <c>consider</c> and anti-grind use — and a mob target adds a relation line
     /// (ratio and label vs. the invoker) from <see cref="IRelativePowerSystem.Relate(uint, uint)"/>.
-    /// Items stay on <see cref="IItemPowerProjectionSystem"/>.
+    /// An item is a part, read through <see cref="IItemPowerReadoutSystem"/> as a <em>contribution</em>
+    /// (its own power with no tier baseline, in band steps) on the item ladder — the same
+    /// composition the ItemEditor shows.
     /// </para>
     /// </summary>
     public sealed class PowerCommand : ICommand
@@ -32,7 +35,7 @@ namespace Hedron.Core.Modules.BalanceInspection.Commands
         private readonly IPowerBudgetSystem _powerBudget;
         private readonly IRelativePowerSystem _relativePower;
         private readonly IItemSystem _itemSystem;
-        private readonly IItemPowerProjectionSystem _itemProjection;
+        private readonly IItemPowerReadoutSystem _itemReadout;
         private readonly ICombatSystem _combatSystem;
         private readonly EntityService _entityService;
 
@@ -45,6 +48,8 @@ namespace Hedron.Core.Modules.BalanceInspection.Commands
             "Resolves a runtime-in-world target — self (default), an item in your inventory/room, " +
             "or a mob in your room — to a score snapshot, then prints its computed power scalar " +
             "and classified (Tier, Band) alongside the authored (Tier, Band), when the target carries one. " +
+            "An item shows its contribution (its own power, with no tier baseline, and in band steps) " +
+            "and its cell on the item contribution ladder. " +
             "Blueprint/template inspection lives in the Blazor editor.";
         public string Usage => "power [target]";
         public IReadOnlyList<IAuthorizationRequirement> RequiredPrivileges { get; } =
@@ -59,14 +64,14 @@ namespace Hedron.Core.Modules.BalanceInspection.Commands
             IPowerBudgetSystem powerBudget,
             IRelativePowerSystem relativePower,
             IItemSystem itemSystem,
-            IItemPowerProjectionSystem itemProjection,
+            IItemPowerReadoutSystem itemReadout,
             ICombatSystem combatSystem,
             EntityService entityService)
         {
             _powerBudget = powerBudget;
             _relativePower = relativePower;
             _itemSystem = itemSystem;
-            _itemProjection = itemProjection;
+            _itemReadout = itemReadout;
             _combatSystem = combatSystem;
             _entityService = entityService;
         }
@@ -90,8 +95,12 @@ namespace Hedron.Core.Modules.BalanceInspection.Commands
                 (location != null && _itemSystem.TryFindItemInRoom(location.RoomEntityId, target, out invItemId)))
             {
                 var item = _entityService.Get<ItemDataComponent>(invItemId);
-                await WriteReadout(context, item.Name, _powerBudget.Estimate(_itemProjection.Project(item), item.Tier),
-                    item.Tier, item.Band).ConfigureAwait(false);
+                var readout = _itemReadout.Read(item);
+                await context.Output.WriteAsync(new PowerReadoutMessage(
+                        item.Name, readout.Contribution.Power, readout.Contribution.Cell,
+                        readout.AuthoredTier, readout.AuthoredBand,
+                        BandSteps: readout.Contribution.BandSteps))
+                    .ConfigureAwait(false);
                 return;
             }
 

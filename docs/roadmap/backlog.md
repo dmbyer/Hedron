@@ -336,7 +336,7 @@ Recorded at Phase 5 B1 checkpoint 1 (2026-11-04): in-cell forces every B1 mob to
 
 ### 🔵 Slot-class gear budgets (deferred from power-contribution-budget, 2026-11-04)
 
-Gap slice 5c gives gear **one** per-item power range per cell, keyed so a slot-class dimension (weapon / armor / accessory, or per `WornSlot`) can be added as data without reshaping the seam. Split when authored gear shows one range mis-sizing a slot class in practice (e.g. rings reading as over-budget weapons). See [`../implementation-plans/power-contribution-budget.md`](../implementation-plans/power-contribution-budget.md).
+Gap slice 5c gives gear **one** per-item power range per cell, keyed so a slot-class dimension (weapon / armor / accessory, or per `WornSlot`) can be added as data without reshaping the seam. Split when authored gear shows one range mis-sizing a slot class in practice (e.g. rings reading as over-budget weapons). See [`completed/power-contribution-budget.md`](completed/power-contribution-budget.md) and the [contribution ladder](../features/progression/power-budget-system.md#wholes-vs-parts--the-contribution-ladder-power-contribution-budget).
 
 ### 🔵 Live balance-standards reload (deferred from balance-standards-registry, sim-1)
 

@@ -192,6 +192,8 @@ namespace Hedron.Tests.Systems.Definitions
             "  maxTier: 6\n" +
             "  tierBaselineStep: 10\n" +
             "  trackedScores:\n  - body\n  - hpmax\n" +
+            // power-contribution-budget: the deliberate new shape (contribution ladder, compiled default).
+            "  contributionLadder:\n    item: 0.5\n" +
             "bandDriftTolerance: 1\n" +
             "outcomes:\n  equalCellWinRate: 0.5\n  winRateTolerance: 0.1\n  higherBandWinRateFloor: 0.65\n" +
             "cells: []\n";

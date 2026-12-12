@@ -16,6 +16,12 @@ namespace Hedron.Core.Output
     /// ratio with a null label is an unreadable relation. Primitives, so <c>Core/Output</c>
     /// imports no module type.
     /// </para>
+    ///
+    /// <para>
+    /// <c>BandSteps</c> is non-null only for an item target, and marks the <em>contribution</em>
+    /// form: <c>Power</c> is then the item's own contribution (no tier baseline) and
+    /// <c>Computed</c> its item-ladder cell. Self and mob readouts leave it <see langword="null"/>.
+    /// </para>
     /// </summary>
     public sealed record PowerReadoutMessage(
         string TargetLabel,
@@ -24,7 +30,8 @@ namespace Hedron.Core.Output
         int? AuthoredTier,
         int? AuthoredBand,
         double? RelationRatio = null,
-        string? RelationLabel = null) : IOutputMessage
+        string? RelationLabel = null,
+        double? BandSteps = null) : IOutputMessage
     {
         public OutputCategory Category => OutputCategory.System;
     }

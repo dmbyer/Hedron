@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using Hedron.Core.Modules.Stats;
 
 namespace Hedron.Core.Systems
@@ -18,8 +20,32 @@ namespace Hedron.Core.Systems
         IReadOnlyDictionary<ScoreId, int> ReferenceBaseScores,
         int MaxTier,
         int TierBaselineStep,
-        IReadOnlyList<ScoreId> TrackedScores)
+        IReadOnlyList<ScoreId> TrackedScores,
+        IReadOnlyDictionary<ContributionKind, double>? ContributionLadder = null)
     {
+        /// <summary>
+        /// Compiled default contribution ladder: one fraction per <see cref="ContributionKind"/>.
+        /// Must carry every kind (unit-tested) — the standards store merges sparsely over it, so a
+        /// complete default is what makes every merged ladder complete. Provisional: gap slice 5d
+        /// (balance-calibration) re-sets these from calibrated weights. Declared before
+        /// <see cref="Default"/> because static initializers run in textual order.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<ContributionKind, double> DefaultContributionLadder =
+            new ReadOnlyDictionary<ContributionKind, double>(new Dictionary<ContributionKind, double>
+            {
+                [ContributionKind.Item] = 0.5,
+            });
+
+        /// <summary>
+        /// Per-kind ladder fraction: the share of one band step (<see cref="BandStep"/>) a single
+        /// part of that kind is worth per band level. Cell <c>k</c> (by
+        /// <see cref="GlobalBandIndex"/>) of kind <c>K</c> covers contributions in
+        /// <c>[k·w·step, (k+1)·w·step)</c>. Optional in the constructor — <c>null</c> normalizes to
+        /// <see cref="DefaultContributionLadder"/>, so pre-ladder call sites keep their meaning.
+        /// </summary>
+        public IReadOnlyDictionary<ContributionKind, double> ContributionLadder { get; init; } =
+            ContributionLadder ?? DefaultContributionLadder;
+
         /// <summary>
         /// Compiled fallback — the pre-slice constant values, used when no standards file is
         /// present (Postcondition 3) and as the golden-number baseline for oracle tests.
@@ -69,6 +95,27 @@ namespace Hedron.Core.Systems
         /// former <c>BalanceAuditConstants.GlobalBandIndex</c>.
         /// </summary>
         public int GlobalBandIndex(int tier, int band) => tier * BandsPerTier + (band - 1);
+
+        /// <summary>
+        /// The inverse of <see cref="GlobalBandIndex"/>: the (Tier, Band) cell at a flattened
+        /// index, clamped to the table — below 0 → (0, 1), past the top → (<see cref="MaxTier"/>,
+        /// <see cref="BandsPerTier"/>). Computed <c>Band</c> is never 0. One home for the inverse
+        /// index math (INV-27), alongside <see cref="BandStep"/>.
+        /// </summary>
+        public PowerBand CellAt(int globalIndex)
+        {
+            var top = GlobalBandIndex(MaxTier, BandsPerTier);
+            var k = Math.Clamp(globalIndex, 0, Math.Max(0, top));
+            return new PowerBand(k / BandsPerTier, k % BandsPerTier + 1);
+        }
+
+        /// <summary>
+        /// One band's share of a tier's power span (<see cref="TierSpan"/> / <see cref="BandsPerTier"/>,
+        /// integer division) — 40 power at the defaults. The single home for this division (INV-27):
+        /// <c>TargetRange</c>, the within-tier band classifier, the standards store's
+        /// <c>BandSpan</c> calibration check and the contribution ladder all call it.
+        /// </summary>
+        public int BandStep() => TierSpan() / BandsPerTier;
 
         /// <summary>
         /// The per-tier power step (Σ weight[TrackedScores] × TierBaselineStep) — constant across

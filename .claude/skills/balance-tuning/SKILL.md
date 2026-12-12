@@ -29,7 +29,7 @@ the change mechanics:
 
 | Home | Change mechanics |
 |---|---|
-| **Balance-standards document** (path from `Balance:StandardsPath`, default `data/balance/standards.yaml` — oracle weights/bands, reference builds, tolerances; the `DevWorld` profile pins it to the absent `content/dev-world/balance/standards.yaml`, so saving one there commits dev-world standards and is itself a balance-tuning change; dev-world sim scenarios live in `content/dev-world/sim/`) | Edit via the Blazor Standards page (`/standards`) or the YAML directly; structural validation refuses bad shapes; **restart-to-apply**. Keep the `AscensionConstants`/`CharacterDefaultsOptions` mirrors in sync or the load-time drift warning fires |
+| **Balance-standards document** (path from `Balance:StandardsPath`, default `data/balance/standards.yaml` — oracle weights/bands, the contribution ladder (`tunables.contributionLadder`, one fraction per contribution kind — today `item`), reference builds, tolerances; the `DevWorld` profile pins it to the absent `content/dev-world/balance/standards.yaml`, so saving one there commits dev-world standards and is itself a balance-tuning change; dev-world sim scenarios live in `content/dev-world/sim/`) | Edit via the Blazor Standards page (`/standards`) or the YAML directly; structural validation refuses bad shapes; **restart-to-apply**. Keep the `AscensionConstants`/`CharacterDefaultsOptions` mirrors in sync or the load-time drift warning fires |
 | **Category-3 constants** (`ProgressionConstants`, `AscensionConstants`, combat/regen inline math) | Edit the constant in the same commit as any dependent change; these are compiled — promotion to data happens only at a real OD-2 need |
 | **`ProgressionConstants.GlobalXpScalar`** (prog-6) | The **macro** progression knob — multiplies every award from every source inside `ProgressionSystem`, so `2.0` exactly doubles progression speed. Reach for this to move overall pacing, not to fix one source |
 | **`ProgressionConstants.Rules`** — the advancement table (prog-6) | One `AdvancementRule` per `XpSource`: `BaseAwardMin`/`Max`, `BaseChance`, `ChanceDecayPerImprovement`, `SourceScale`, `StaticTracks`, `AdvancementEligibility`. Read through `IAdvancementRuleRegistry`. Compiled precisely *because* these are golden-pinned; promotion to YAML needs the pinning contract reworked first. **`BaseChance`/`ChanceDecayPerImprovement` is the use rows' rate-slowing curve** (the per-step XP cost is flat; the *cumulative* threshold grows), composing with anti-grind on opponent-bearing rows — move one at a time |
@@ -80,10 +80,14 @@ strong an entity effectively is:
 
 ## Recipe: land content in a cell
 
-1. Author the item/mob with a `Tier` + `Band`; watch the live power/cell readout in the Blazor
-   editor (or `power`/`powerband` in-game).
-2. Off-target? Use `IPowerBudgetSystem.TargetRange(tier, band)` as the design target, or let the
-   Integrity page's conformance **preview/apply** scale the stat vector to the cell.
+1. Author the item/mob with a `Tier` + `Band`; watch the live readout in the Blazor editor (or
+   `power`/`powerband` in-game). A **mob** reads whole-block power and its (Tier, Band) cell; an
+   **item** reads its **contribution** — its own power with no tier baseline, in band steps
+   (`+16 power (+0.40 band)`) — and its cell on the item contribution ladder.
+2. Off-target? The design target is `IPowerBudgetSystem.TargetRange(tier, band)` for a mob and
+   `IPowerBudgetSystem.ContributionRange(ContributionKind.Item, tier, band)` for an item (the
+   editor's "build toward" range; `powerband`'s `item:` column). Or let the Integrity page's
+   conformance **preview/apply** scale the stat vector to the cell.
 3. After bulk content changes, run the band-drift audit (Integrity page) — it doubles as a
    "content per cell" census.
 
@@ -104,13 +108,19 @@ strong an entity effectively is:
 - **The oracle stays snapshot-only** (INV-2 / power-model rule). If a tuning task tempts you to
   inject a service or domain type into `PowerBudgetSystem`, the design is wrong — route the
   contribution through the snapshot.
+- **Wholes vs. parts.** Classify a *part* (an item; later an ability's estimated contribution)
+  with `MeasureContribution(kind, part)` on its contribution ladder, never `Estimate(part, tier)` —
+  the character scale floors every realistic part to (0,1) and adds a tier baseline that isn't the
+  part's power. An architecture guard scans for item projections fed to `Estimate(`.
 - **One number, one home** (INV-27). The two deliberate mirrors (standards ↔ `AscensionConstants`
   / `CharacterDefaultsOptions`) are guarded by load-time drift warnings — change both sides.
 - **Curve shape discipline:** progression slows via the *threshold* curve, never by curving the
   power step — see [`edit-progression-system`](../edit-progression-system/SKILL.md) for anything
   touching XP sources/tracks/curves (that skill owns progression mechanics; this one owns the
   numbers-and-validation loop).
-- **Audit and conformance are advisory** — never wire band-drift into a build/CI gate; variance
+- **Audit and conformance are advisory** — never wire band-drift into a build/CI gate on authored
+  (operator) content; the one deliberate CI use is the committed dev-world fixture
+  (`DevWorldConformanceTests.Band_drift_audit_is_clean`), which keeps the shipped baseline in-cell. Variance
   within tolerance is expected content texture.
 - **Tier reaches combat, but its step is untuned:** since combat-effective-scores combat reads
   effective `Body` and the effective `HpMax` cap, so the Ascension baseline (and every `Body`/`HpMax`

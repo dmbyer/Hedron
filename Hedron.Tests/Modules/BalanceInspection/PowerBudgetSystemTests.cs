@@ -381,5 +381,236 @@ namespace Hedron.Tests.Modules.BalanceInspection
             Assert.NotEqual(before, candidateRange);
             Assert.Equal(before, System.TargetRange(1, 2));
         }
+
+        // ── Contribution ladder (power-contribution-budget, gap slice 5c) ─────────────
+        // Defaults: AttackPower/Defense weigh 8, TierSpan = 120, BandStep = 40, item w = 0.5 → rung 20.
+
+        private static PowerSnapshot Part(int attackPower = 0, int defense = 0) =>
+            new(new Dictionary<ScoreId, int> { [ScoreId.AttackPower] = attackPower, [ScoreId.Defense] = defense });
+
+        [Fact]
+        public void MeasureContribution_power_is_the_weighted_sum_with_no_tier_baseline()
+        {
+            var part = Part(attackPower: 2);
+
+            var reading = System.MeasureContribution(ContributionKind.Item, part);
+
+            Assert.Equal(16, reading.Power);
+            Assert.Equal(System.Estimate(part, 0), reading.Power);
+            Assert.Equal(new PowerBand(0, 1), reading.Cell);
+        }
+
+        [Fact]
+        public void MeasureContribution_band_steps_are_power_over_the_band_step()
+        {
+            Assert.Equal(0.40, System.MeasureContribution(ContributionKind.Item, Part(attackPower: 2)).BandSteps, 10);
+            Assert.Equal(-0.20, System.MeasureContribution(ContributionKind.Item, Part(defense: -1)).BandSteps, 10);
+        }
+
+        [Theory]
+        [InlineData(0, 0, 1)]
+        [InlineData(19, 0, 1)]
+        [InlineData(20, 0, 2)]
+        [InlineData(59, 0, 3)]
+        [InlineData(60, 1, 1)]
+        [InlineData(359, 5, 3)]
+        [InlineData(360, 6, 1)]
+        [InlineData(399, 6, 2)]
+        [InlineData(400, 6, 3)]  // the top cell (index 20) begins at 20 x 20
+        public void ClassifyContribution_walks_the_ladder_tier_major(int power, int tier, int band)
+        {
+            Assert.Equal(new PowerBand(tier, band),
+                PowerBudgetMath.ClassifyContribution(PowerBudgetTunables.Default, ContributionKind.Item, power));
+        }
+
+        [Fact]
+        public void ClassifyContribution_is_monotonic_over_every_rung_of_the_table()
+        {
+            var t = PowerBudgetTunables.Default;
+            var previous = -1;
+            for (var power = -40; power <= 500; power++)
+            {
+                var cell = PowerBudgetMath.ClassifyContribution(t, ContributionKind.Item, power);
+                var index = t.GlobalBandIndex(cell.Tier, cell.Band);
+                Assert.True(index >= previous, $"Ladder went backwards at power {power}.");
+                Assert.NotEqual(0, cell.Band);
+                previous = index;
+            }
+        }
+
+        [Theory]
+        [InlineData(-1)]
+        [InlineData(-8)]
+        [InlineData(int.MinValue)]
+        public void ClassifyContribution_clamps_below_zero(int power)
+        {
+            Assert.Equal(new PowerBand(0, 1),
+                PowerBudgetMath.ClassifyContribution(PowerBudgetTunables.Default, ContributionKind.Item, power));
+        }
+
+        [Theory]
+        [InlineData(420)]  // past the top rung
+        [InlineData(10_000)]
+        [InlineData(int.MaxValue)]
+        public void ClassifyContribution_clamps_above_the_top_rung(int power)
+        {
+            var t = PowerBudgetTunables.Default;
+            Assert.Equal(new PowerBand(t.MaxTier, t.BandsPerTier),
+                PowerBudgetMath.ClassifyContribution(t, ContributionKind.Item, power));
+        }
+
+        [Theory]
+        [InlineData(0.5)]   // integer rung (20)
+        [InlineData(0.33)]  // non-integer rung (13.2)
+        [InlineData(0.07)]  // non-integer rung (2.8)
+        public void ContributionRange_inverts_ClassifyContribution_for_every_cell(double fraction)
+        {
+            var t = PowerBudgetTunables.Default with
+            {
+                ContributionLadder = new Dictionary<ContributionKind, double> { [ContributionKind.Item] = fraction },
+            };
+
+            for (var tier = 0; tier <= t.MaxTier; tier++)
+            {
+                for (var band = 1; band <= t.BandsPerTier; band++)
+                {
+                    var range = PowerBudgetMath.ContributionRange(t, ContributionKind.Item, tier, band);
+                    var cell = new PowerBand(tier, band);
+
+                    Assert.True(range.MinPower < range.MaxPower, $"Empty range for {cell} at w={fraction}.");
+                    Assert.Equal(cell, PowerBudgetMath.ClassifyContribution(t, ContributionKind.Item, range.MinPower));
+                    Assert.Equal(cell, PowerBudgetMath.ClassifyContribution(t, ContributionKind.Item, range.MaxPower - 1));
+
+                    var isTop = tier == t.MaxTier && band == t.BandsPerTier;
+                    if (!isTop)
+                    {
+                        var next = band == t.BandsPerTier ? (tier + 1, 1) : (tier, band + 1);
+                        var nextRange = PowerBudgetMath.ContributionRange(t, ContributionKind.Item, next.Item1, next.Item2);
+                        Assert.Equal(nextRange.MinPower, range.MaxPower);
+                    }
+                }
+            }
+        }
+
+        [Fact]
+        public void ContributionRange_matches_the_provisional_item_table()
+        {
+            Assert.Equal(new PowerRange(0, 20), System.ContributionRange(ContributionKind.Item, 0, 1));
+            Assert.Equal(new PowerRange(20, 40), System.ContributionRange(ContributionKind.Item, 0, 2));
+            Assert.Equal(new PowerRange(40, 60), System.ContributionRange(ContributionKind.Item, 0, 3));
+            Assert.Equal(new PowerRange(60, 80), System.ContributionRange(ContributionKind.Item, 1, 1));
+            Assert.Equal(new PowerRange(140, 160), System.ContributionRange(ContributionKind.Item, 2, 2));
+        }
+
+        [Theory]
+        [InlineData(-1, 1)]
+        [InlineData(7, 1)]
+        [InlineData(0, 0)]
+        [InlineData(0, 4)]
+        public void ContributionRange_rejects_an_out_of_table_cell(int tier, int band)
+        {
+            Assert.Throws<System.ArgumentOutOfRangeException>(
+                () => System.ContributionRange(ContributionKind.Item, tier, band));
+        }
+
+        [Fact]
+        public void Contribution_members_reject_a_kind_missing_from_the_ladder()
+        {
+            var t = PowerBudgetTunables.Default with { ContributionLadder = new Dictionary<ContributionKind, double>() };
+            var system = new PowerBudgetSystem(t);
+
+            Assert.Throws<System.ArgumentOutOfRangeException>(
+                () => system.MeasureContribution(ContributionKind.Item, Part(attackPower: 1)));
+            Assert.Throws<System.ArgumentOutOfRangeException>(
+                () => system.ContributionRange(ContributionKind.Item, 0, 1));
+        }
+
+        [Fact]
+        public void Contribution_statics_reject_a_non_positive_unit()
+        {
+            // TierBaselineStep 0 → TierSpan 0 → BandStep 0 → rung 0.
+            var zeroStep = PowerBudgetTunables.Default with { TierBaselineStep = 0 };
+            Assert.Equal(0, zeroStep.BandStep());
+
+            Assert.Throws<System.ArgumentOutOfRangeException>(
+                () => PowerBudgetMath.MeasureContribution(zeroStep, ContributionKind.Item, Part(attackPower: 1)));
+            Assert.Throws<System.ArgumentOutOfRangeException>(
+                () => PowerBudgetMath.ClassifyContribution(zeroStep, ContributionKind.Item, 16));
+            Assert.Throws<System.ArgumentOutOfRangeException>(
+                () => PowerBudgetMath.ContributionRange(zeroStep, ContributionKind.Item, 0, 1));
+            Assert.Throws<System.ArgumentOutOfRangeException>(
+                () => PowerBudgetMath.BandSteps(zeroStep, 16));
+
+            var zeroFraction = PowerBudgetTunables.Default with
+            {
+                ContributionLadder = new Dictionary<ContributionKind, double> { [ContributionKind.Item] = 0 },
+            };
+            Assert.Throws<System.ArgumentOutOfRangeException>(
+                () => PowerBudgetMath.ClassifyContribution(zeroFraction, ContributionKind.Item, 16));
+        }
+
+        [Fact]
+        public void The_ladder_scales_with_the_fraction()
+        {
+            var t = PowerBudgetTunables.Default with
+            {
+                ContributionLadder = new Dictionary<ContributionKind, double> { [ContributionKind.Item] = 0.25 },
+            };
+
+            Assert.Equal(new PowerRange(10, 20), PowerBudgetMath.ContributionRange(t, ContributionKind.Item, 0, 2));
+            Assert.Equal(new PowerBand(0, 2), PowerBudgetMath.ClassifyContribution(t, ContributionKind.Item, 16));
+        }
+
+        [Fact]
+        public void PowerBudgetMath_contribution_statics_match_the_composed_instance()
+        {
+            var part = Part(attackPower: 5, defense: 3);
+            var t = PowerBudgetTunables.Default;
+
+            Assert.Equal(System.MeasureContribution(ContributionKind.Item, part),
+                PowerBudgetMath.MeasureContribution(t, ContributionKind.Item, part));
+            Assert.Equal(System.ContributionRange(ContributionKind.Item, 1, 3),
+                PowerBudgetMath.ContributionRange(t, ContributionKind.Item, 1, 3));
+        }
+
+        [Fact]
+        public void BandStep_is_tier_span_over_bands_per_tier()
+        {
+            var t = PowerBudgetTunables.Default;
+            Assert.Equal(40, t.BandStep());
+            Assert.Equal(t.TierSpan() / t.BandsPerTier, t.BandStep());
+        }
+
+        [Theory]
+        [InlineData(0, 0, 1)]
+        [InlineData(2, 0, 3)]
+        [InlineData(3, 1, 1)]
+        [InlineData(20, 6, 3)]
+        [InlineData(-5, 0, 1)]
+        [InlineData(99, 6, 3)]
+        public void CellAt_inverts_GlobalBandIndex_and_clamps_to_the_table(int index, int tier, int band)
+        {
+            var t = PowerBudgetTunables.Default;
+            Assert.Equal(new PowerBand(tier, band), t.CellAt(index));
+            if (index is >= 0 and <= 20)
+                Assert.Equal(index, t.GlobalBandIndex(tier, band));
+        }
+
+        [Fact]
+        public void Default_ladder_carries_every_contribution_kind()
+        {
+            foreach (var kind in global::System.Enum.GetValues<ContributionKind>())
+                Assert.True(PowerBudgetTunables.Default.ContributionLadder.ContainsKey(kind), $"Default ladder lacks '{kind}'.");
+        }
+
+        [Fact]
+        public void Omitting_the_ladder_in_the_constructor_normalizes_to_the_default_ladder()
+        {
+            var t = new PowerBudgetTunables(
+                PowerBudgetTunables.Default.Weights, 20, 3, PowerBudgetTunables.Default.ReferenceBaseScores,
+                6, 10, PowerBudgetTunables.Default.TrackedScores);
+
+            Assert.Same(PowerBudgetTunables.DefaultContributionLadder, t.ContributionLadder);
+        }
     }
 }

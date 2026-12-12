@@ -134,9 +134,11 @@ namespace Hedron.Tests.Modules.BalanceInspection
             var reloaded = catalog.Load(ContentKind.Item, item.BlueprintId);
             var reloadedItem = Assert.IsType<ItemTemplate>(reloaded!.Template);
 
+            // Re-golded (power-contribution-budget): an item reclassifies on the item ladder.
             var powerBudget = new PowerBudgetSystem(PowerBudgetTunables.Default);
-            var reprojected = powerBudget.Estimate(new ItemPowerProjectionSystem().Project(reloadedItem), reloadedItem.Tier);
-            Assert.Equal(new PowerBand(2, 2), powerBudget.Classify(reprojected));
+            var reading = powerBudget.MeasureContribution(
+                ContributionKind.Item, new ItemPowerProjectionSystem().Project(reloadedItem));
+            Assert.Equal(new PowerBand(2, 2), reading.Cell);
         }
 
         [Fact]

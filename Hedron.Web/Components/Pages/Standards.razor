@@ -83,6 +83,34 @@ else
         </table>
     </fieldset>
 
+    <fieldset class="contribution-ladder">
+        <legend>Contribution ladder</legend>
+        <p class="hint">
+            Parts (gear; later abilities) are judged by their own contribution &mdash; the power they add
+            to a build, with no tier baseline &mdash; on a ladder of one rung per (Tier, Band) cell.
+            Each kind's fraction is the share of one band step a single such part is worth per band
+            level (must be &gt; 0). Provisional until weight calibration re-sets it.
+        </p>
+        <div class="field-row">
+            @foreach (var kind in AllContributionKinds)
+            {
+                <div class="field">
+                    <label>@kind fraction</label>
+                    <input type="number" step="0.05" value="@GetLadderFraction(kind)"
+                           @onchange="e => SetLadderFraction(kind, e.Value?.ToString())" />
+                </div>
+            }
+        </div>
+        @{
+            // One candidate-tunables composition for every kind's rung line (not one per kind).
+            var ladderTunables = _tunables.ToTunables();
+        }
+        @foreach (var kind in AllContributionKinds)
+        {
+            <p class="hint-inline">@LadderRungLine(ladderTunables, kind)</p>
+        }
+    </fieldset>
+
     <fieldset class="outcomes">
         <legend>Global expected-outcome tolerances <span class="hint-inline">(inert until sim-2)</span></legend>
         <div class="field-row">
@@ -116,7 +144,7 @@ else
     <table class="grid">
         <thead>
             <tr>
-                <th>Tier</th><th>Band</th><th>Target range</th><th>Authored</th>
+                <th>Tier</th><th>Band</th><th>Target range</th><th>Item range</th><th>Authored</th>
                 <th>Gear bonuses</th><th>Ability kit</th><th>Outcomes override</th>
             </tr>
         </thead>
@@ -130,10 +158,12 @@ else
             @foreach (var cell in _cells)
             {
                 var range = TargetRangeFor(candidateTunables, cell.Tier, cell.Band);
+                var itemRange = ContributionRangeFor(candidateTunables, ContributionKind.Item, cell.Tier, cell.Band);
                 <tr>
                     <td>@cell.Tier</td>
                     <td>@cell.Band</td>
                     <td class="mono">@(range is null ? "—" : $"{range.Value.MinPower}–{range.Value.MaxPower}")</td>
+                    <td class="mono">@(itemRange is null ? "—" : $"{itemRange.Value.MinPower}–{itemRange.Value.MaxPower}")</td>
                     <td>
                         <input type="checkbox" checked="@cell.Authored"
                                @onchange="e => cell.Authored = (bool?)e.Value ?? false" />
@@ -225,9 +255,11 @@ else
         public int MaxTier;
         public int TierBaselineStep;
         public HashSet<ScoreId> TrackedScores = new();
+        public Dictionary<ContributionKind, double> ContributionLadder = new();
 
         public PowerBudgetTunables ToTunables() => new(
-            Weights, BandSpan, BandsPerTier, ReferenceBaseScores, MaxTier, TierBaselineStep, TrackedScores.ToList());
+            Weights, BandSpan, BandsPerTier, ReferenceBaseScores, MaxTier, TierBaselineStep, TrackedScores.ToList(),
+            new Dictionary<ContributionKind, double>(ContributionLadder));
     }
 
     private sealed class CellForm
@@ -284,6 +316,7 @@ else
             MaxTier = document.Tunables.MaxTier,
             TierBaselineStep = document.Tunables.TierBaselineStep,
             TrackedScores = new HashSet<ScoreId>(document.Tunables.TrackedScores),
+            ContributionLadder = new Dictionary<ContributionKind, double>(document.Tunables.ContributionLadder),
         };
         _bandDriftTolerance = document.BandDriftTolerance;
         _equalCellWinRate = document.Outcomes.EqualCellWinRate;
@@ -397,6 +430,55 @@ else
         catch (ArgumentOutOfRangeException)
         {
             return null;
+        }
+    }
+
+    // Same pure-preview precedent as TargetRangeFor: an invalid in-progress fraction (≤ 0) or an
+    // out-of-table cell renders "—" — the contribution statics throw ArgumentOutOfRangeException.
+    private static PowerRange? ContributionRangeFor(PowerBudgetTunables tunables, ContributionKind kind, int tier, int band)
+    {
+        try
+        {
+            return PowerBudgetMath.ContributionRange(tunables, kind, tier, band);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return null;
+        }
+    }
+
+    // ── Contribution ladder helpers ───────────────────────────────────────────
+
+    private static readonly ContributionKind[] AllContributionKinds = Enum.GetValues<ContributionKind>();
+
+    private double GetLadderFraction(ContributionKind kind) =>
+        _tunables.ContributionLadder.TryGetValue(kind, out var fraction) ? fraction : 0;
+
+    private void SetLadderFraction(ContributionKind kind, string? raw)
+    {
+        if (double.TryParse(raw, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var fraction))
+            _tunables.ContributionLadder[kind] = fraction;
+    }
+
+    // "one item step = 20 power (0.50 band)", derived from the candidate tunables through the pure
+    // PowerBudgetMath.LadderRung (the one home for the rung and its validity rule). Store
+    // validation (on save) is the authority on an invalid fraction; this line just says so.
+    private static string LadderRungLine(PowerBudgetTunables tunables, ContributionKind kind)
+    {
+        var name = kind.ToString().ToLowerInvariant();
+        if (tunables.BandsPerTier < 1)
+            return $"one {name} step = —";
+
+        try
+        {
+            var rung = PowerBudgetMath.LadderRung(tunables, kind);
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            return $"one {name} step = {rung.ToString("0.##", inv)} power ({tunables.ContributionLadder[kind].ToString("0.00", inv)} band)";
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return $"one {name} step = — (fraction must be > 0)";
         }
     }
 

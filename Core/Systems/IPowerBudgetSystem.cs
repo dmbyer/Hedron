@@ -46,5 +46,28 @@ namespace Hedron.Core.Systems
         /// maxed lower-tier build can reach into the next band before formally ascending).
         /// </summary>
         int BandAnchor(int tier);
+
+        /// <summary>
+        /// Measures a <em>part</em> (an item's own bonuses; later an ability's estimated
+        /// contribution) as a <b>contribution</b>: the power it adds to a build. <c>Power</c> is the
+        /// part's weighted sum with <b>no tier baseline</b> (equal to <c>Estimate(part, 0)</c>);
+        /// <c>BandSteps</c> is <c>Power / BandStep()</c>; <c>Cell</c> is the
+        /// <paramref name="kind"/>'s contribution-ladder cell, clamped to (0, 1) below zero and to
+        /// (<c>MaxTier</c>, <c>BandsPerTier</c>) past the top rung. Takes no tier by design — never
+        /// classify a part with <c>Classify(Estimate(part, tier))</c> (the whole-character scale).
+        /// Throws <see cref="System.ArgumentOutOfRangeException"/> for a kind missing from the
+        /// ladder or a non-positive rung.
+        /// </summary>
+        ContributionReading MeasureContribution(ContributionKind kind, PowerSnapshot part);
+
+        /// <summary>
+        /// Inverts a cell to its <paramref name="kind"/> contribution range — the "build toward"
+        /// target for a part authored at (<paramref name="tier"/>, <paramref name="band"/>).
+        /// Half-open; <c>MaxPower</c> is the next cell's <c>MinPower</c>; every integer power in the
+        /// range classifies back into the cell. Throws
+        /// <see cref="System.ArgumentOutOfRangeException"/> for an out-of-table cell, a kind missing
+        /// from the ladder, or a non-positive rung.
+        /// </summary>
+        PowerRange ContributionRange(ContributionKind kind, int tier, int band);
     }
 }

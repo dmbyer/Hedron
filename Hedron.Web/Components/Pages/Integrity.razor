@@ -187,7 +187,15 @@
                                         }
                                     </p>
                                     <p class="hint-inline">
-                                        Power @preview.PowerBefore &rarr; @preview.PowerAfter
+                                        @if (preview.Kind == BalanceAuditKind.Item)
+                                        {
+                                            @* An item is measured as a contribution (no tier baseline), on the item ladder. *@
+                                            <text>Contribution @SignedPower(preview.PowerBefore) &rarr; @SignedPower(preview.PowerAfter)</text>
+                                        }
+                                        else
+                                        {
+                                            <text>Power @preview.PowerBefore &rarr; @preview.PowerAfter</text>
+                                        }
                                         &middot; Cell @preview.CellBefore.Tier/@preview.CellBefore.Band
                                         &rarr; @preview.CellAfter.Tier/@preview.CellAfter.Band
                                     </p>
@@ -273,6 +281,9 @@
 }
 
 @code {
+    private static string SignedPower(int power) =>
+        power.ToString("+0;-0;+0", System.Globalization.CultureInfo.InvariantCulture);
+
     private bool _sweeping;
     private bool _swept;
     private IReadOnlyList<BrokenReference> _broken = Array.Empty<BrokenReference>();

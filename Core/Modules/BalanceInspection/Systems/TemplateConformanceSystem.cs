@@ -23,6 +23,13 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
     /// seams and corrects, so a future oracle change degrades to more correction steps, never to
     /// silent drift (see docs/roadmap/completed/conformance-tooling.md Decisions).
     /// </summary>
+    /// <remarks>
+    /// The scale/verify/correct loop is generic over a per-kind <em>measure</em> and tier term:
+    /// a mob (a whole stat block) is measured by <c>Estimate(…, tier)</c> + <c>Classify</c> and
+    /// targets <c>TargetRange</c> with the tier term; an item (a part) is measured by
+    /// <c>MeasureContribution(Item, …)</c> and targets <c>ContributionRange(Item, …)</c> with tier
+    /// term 0 — a part carries no tier baseline (power-contribution-budget).
+    /// </remarks>
     public sealed class TemplateConformanceSystem : ITemplateConformanceSystem
     {
         private const string ScratchBlueprintId = "~conformance-scratch~";
@@ -111,14 +118,17 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
 
         private FitOutcome FitItem(string blueprintId, ItemTemplate template)
         {
-            var powerBefore = _powerBudget.Estimate(_itemProjection.Project(template), template.Tier);
-            var cellBefore = _powerBudget.Classify(powerBefore);
+            // An item is a part: measured as a contribution (no tier baseline) and fitted to its
+            // authored cell's contribution range, never to the whole-character scale.
+            var before = _powerBudget.MeasureContribution(ContributionKind.Item, _itemProjection.Project(template));
+            var powerBefore = before.Power;
+            var cellBefore = before.Cell;
 
             if (template.Band == 0)
                 return FitOutcome.NotFittable(
                     BalanceAuditKind.Item, blueprintId, ConformanceNotFittableReason.UnbandedTemplate, powerBefore, cellBefore);
 
-            var targetRange = _powerBudget.TargetRange(template.Tier, template.Band);
+            var targetRange = _powerBudget.ContributionRange(ContributionKind.Item, template.Tier, template.Band);
             if (OnTarget(cellBefore, template.Tier, template.Band))
                 return FitOutcome.AlreadyInRange(BalanceAuditKind.Item, blueprintId, powerBefore, cellBefore);
 
@@ -126,13 +136,13 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
                 .Select(b => new FieldValue(b.TargetScore, b.Magnitude))
                 .ToArray();
 
-            var variablePower = _powerBudget.Estimate(ProjectItemFields(originalFields), tier: 0);
+            var variablePower = MeasureItemFields(originalFields).Power;
             if (variablePower == 0)
                 return FitOutcome.NotFittable(
                     BalanceAuditKind.Item, blueprintId, ConformanceNotFittableReason.ZeroWeightedPowerVector, powerBefore, cellBefore);
 
-            var scaledFields = ScaleFields(originalFields, template.Tier, targetRange, variablePower);
-            var converged = Converge(scaledFields, template.Tier, template.Band, targetRange, ProjectItemFields);
+            var scaledFields = ScaleFields(originalFields, tierTerm: 0, targetRange, variablePower);
+            var converged = Converge(scaledFields, template.Tier, template.Band, targetRange, MeasureItemFields);
             if (!converged.Converged)
                 return FitOutcome.NotFittable(
                     BalanceAuditKind.Item, blueprintId, ConformanceNotFittableReason.RoundingDidNotConverge, powerBefore, cellBefore);
@@ -167,8 +177,16 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
                 return FitOutcome.NotFittable(
                     BalanceAuditKind.Mob, blueprintId, ConformanceNotFittableReason.ZeroWeightedPowerVector, powerBefore, cellBefore);
 
-            var scaledFields = ScaleFields(originalFields, template.Tier, targetRange, variablePower);
-            var converged = Converge(scaledFields, template.Tier, template.Band, targetRange, ProjectMobFields);
+            var tier = template.Tier;
+            (int Power, PowerBand Cell) MeasureMobFields(FieldValue[] fields)
+            {
+                var power = _powerBudget.Estimate(ProjectMobFields(fields), tier);
+                return (power, _powerBudget.Classify(power));
+            }
+
+            var tierTerm = _powerBudget.Estimate(EmptySnapshot, template.Tier);
+            var scaledFields = ScaleFields(originalFields, tierTerm, targetRange, variablePower);
+            var converged = Converge(scaledFields, template.Tier, template.Band, targetRange, MeasureMobFields);
             if (!converged.Converged)
                 return FitOutcome.NotFittable(
                     BalanceAuditKind.Mob, blueprintId, ConformanceNotFittableReason.RoundingDidNotConverge, powerBefore, cellBefore);
@@ -186,10 +204,11 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
         /// <summary>
         /// Closed-form uniform scale toward the target cell's midpoint:
         /// <c>k = (targetMid - tierTerm) / variablePower</c>, rounded half-away-from-zero per field.
+        /// <paramref name="tierTerm"/> is the measure's fixed (field-independent) power: a mob's
+        /// tier baseline, or 0 for an item contribution.
         /// </summary>
-        private FieldValue[] ScaleFields(FieldValue[] fields, int tier, PowerRange targetRange, int variablePower)
+        private static FieldValue[] ScaleFields(FieldValue[] fields, int tierTerm, PowerRange targetRange, int variablePower)
         {
-            var tierTerm = _powerBudget.Estimate(EmptySnapshot, tier);
             var targetMid = Midpoint(targetRange);
             var k = (targetMid - tierTerm) / (double)variablePower;
 
@@ -205,11 +224,11 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
         /// <see cref="MaxCorrectionIterations"/> times.
         /// </summary>
         private ConvergeResult Converge(
-            FieldValue[] scaledFields, int tier, int band, PowerRange targetRange, Func<FieldValue[], PowerSnapshot> project)
+            FieldValue[] scaledFields, int tier, int band, PowerRange targetRange,
+            Func<FieldValue[], (int Power, PowerBand Cell)> measure)
         {
             var fields = scaledFields;
-            var power = _powerBudget.Estimate(project(fields), tier);
-            var cell = _powerBudget.Classify(power);
+            var (power, cell) = measure(fields);
 
             for (var i = 0; i <= MaxCorrectionIterations; i++)
             {
@@ -218,14 +237,13 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
                 if (i == MaxCorrectionIterations)
                     break;
 
-                var nudgeField = PickLargestContributionField(fields, tier, project, power);
+                var nudgeField = PickLargestContributionField(fields, measure, power);
                 var direction = power < targetRange.MinPower ? 1 : -1;
                 fields = fields
                     .Select(f => f.Field == nudgeField ? f with { Value = f.Value + direction } : f)
                     .ToArray();
 
-                power = _powerBudget.Estimate(project(fields), tier);
-                cell = _powerBudget.Classify(power);
+                (power, cell) = measure(fields);
             }
 
             return new ConvergeResult(false, fields, power, cell);
@@ -236,8 +254,8 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
         /// Body-driven AttackPower/Defense) and returns the field with the largest swing. First
         /// field wins ties — deterministic (INV-26), no ambient ordering dependency.
         /// </summary>
-        private ScoreId PickLargestContributionField(
-            FieldValue[] fields, int tier, Func<FieldValue[], PowerSnapshot> project, int basePower)
+        private static ScoreId PickLargestContributionField(
+            FieldValue[] fields, Func<FieldValue[], (int Power, PowerBand Cell)> measure, int basePower)
         {
             var bestField = fields[0].Field;
             var bestDelta = -1;
@@ -247,7 +265,7 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
                 var probe = fields
                     .Select(f => f.Field == field.Field ? f with { Value = f.Value + 1 } : f)
                     .ToArray();
-                var delta = Math.Abs(_powerBudget.Estimate(project(probe), tier) - basePower);
+                var delta = Math.Abs(measure(probe).Power - basePower);
                 if (delta > bestDelta)
                 {
                     bestDelta = delta;
@@ -256,6 +274,12 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
             }
 
             return bestField;
+        }
+
+        private (int Power, PowerBand Cell) MeasureItemFields(FieldValue[] fields)
+        {
+            var reading = _powerBudget.MeasureContribution(ContributionKind.Item, ProjectItemFields(fields));
+            return (reading.Power, reading.Cell);
         }
 
         private PowerSnapshot ProjectItemFields(FieldValue[] fields)

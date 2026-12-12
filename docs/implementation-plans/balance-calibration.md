@@ -15,7 +15,7 @@ This slice makes the **simulator the judge** and the oracle a **checked stand-in
 1. It defines bands by expected outcomes (a reference ladder).
 2. It ships a report that measures what each stat actually does and the weight that implies.
 
-The maintainer then adopts numbers through the Standards page, as balance-tuning changes. It also re-sets gap slice 5c's provisional item ladder fraction ([`power-contribution-budget`](power-contribution-budget.md)).
+The maintainer then adopts numbers through the Standards page, as balance-tuning changes. It also re-sets gap slice 5c's provisional item ladder fraction ([`power-contribution-budget`](../roadmap/completed/power-contribution-budget.md), shipped: `tunables.contributionLadder.item`, default `0.5`).
 
 ## Design notes
 

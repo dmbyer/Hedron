@@ -63,7 +63,9 @@ namespace Hedron.Web.Services
         {
             var cell = ResolveCell(
                 template.Tier, template.Band,
-                () => powerBudget.Classify(powerBudget.Estimate(itemProjection.Project(template), template.Tier)));
+                // An unbanded item resolves its cell on the item contribution ladder (a part, no
+                // tier baseline) — never Classify(Estimate(item, tier)).
+                () => powerBudget.MeasureContribution(ContributionKind.Item, itemProjection.Project(template)).Cell);
 
             var baseline = standards.ReferenceSnapshot(cell.Tier, cell.Band);
             var itemSnapshot = itemProjection.Project(template);
