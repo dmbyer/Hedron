@@ -330,9 +330,9 @@ Deferred because:
 
 Revisit when the ability authoring pipeline lands or when balance closure (Phase 5 R24–R25) shows ability damage falling behind melee for progressed characters.
 
-### 🔵 Equal-cell outcome target is too tight (maintainer call at Phase 5 B1 checkpoint 1, 2026-11-04)
+### ~~🔵 Equal-cell outcome target is too tight~~ — promoted to gap slice 5d (2026-12-12)
 
-The sim grades an in-cell mob against the cell's reference build at `EqualCellWinRate` 50% ± `WinRateTolerance` 10% ([`../design/balance.md`](../design/balance.md)). Under the compiled defaults the `(0,1)` reference build *is* an unarmed fresh character, so "in-cell" forces every B1 mob to be a coin flip for a new player. The maintainer considers that too tight. B1 deliberately ships easier, graded mobs below the reference (rat and snake read *easy*), and their advisory combat FAILs are recorded as descriptive. **Redesign the outcome targets through design** (e.g. a per-band expected win-rate ramp, or a target against the cell's *geared* reference once [`power-contribution-budget`](../implementation-plans/power-contribution-budget.md) gives reference gear a meaning), then re-grade the dev-world scenarios. A standards change under `balance-tuning`, not a content edit. Lands before slice 9 (acceptance golden) grades against the standards family.
+Recorded at Phase 5 B1 checkpoint 1 (2026-11-04): in-cell forces every B1 mob to be a coin flip for an unarmed new player, and within-tier reference builds are identical under the compiled standards. Promoted into [`balance-calibration`](../implementation-plans/balance-calibration.md) (outcome-defined band targets + weight calibration), which lands before slice 9.
 
 ### 🔵 Slot-class gear budgets (deferred from power-contribution-budget, 2026-11-04)
 

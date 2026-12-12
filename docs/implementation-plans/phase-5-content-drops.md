@@ -230,9 +230,12 @@ The editor readout can't size gear at all. The maintainer widened the fix to one
 
 **Checkpoint-1 decisions (maintainer, 2026-11-04):**
 1. **Graded B1 mobs are approved.** Easy mobs below the reference build are wanted: rat and snake read *easy*, wild dog and boar read *even*.
-   - The sim's equal-cell expectation (50% ± 10% win rate vs. the unarmed reference) is **considered too tight**. Better targets will be set through design ([backlog](../roadmap/backlog.md)).
+   - The sim's equal-cell expectation (50% ± 10% win rate vs. the unarmed reference) is **considered too tight**. Better, outcome-defined targets come from gap slice 5d ([`balance-calibration`](balance-calibration.md)).
    - Until then, the easy mobs' advisory combat FAILs are expected and recorded as descriptive (D25).
-2. **The provisional numbers below stand as the proposal.** Mob stats and coin are approved in shape. **Gear stats and values are re-derived after 5c**, against the new per-item gear range. Spawn counts and delays stay provisional until checkpoint 2.
+2. **The provisional numbers below stand as the proposal.** Mob stats and coin are approved in shape. **Gear stats and values are re-derived after 5c**, against its item contribution ladder; 5c's provisional default is chosen so this sheet's gear reads (0,1). Spawn counts and delays stay provisional until checkpoint 2.
+3. **Reframe (2026-12-12).** The fix splits in two:
+   - **5c (blocking)** measures items as contributions in band steps on a tunable ladder.
+   - **5d ([`balance-calibration`](balance-calibration.md), not blocking B1)** makes the simulator the judge. It calibrates the oracle's weights against outcomes and sets outcome-defined band targets. 5d's numbers may later re-grade B1 as a balance-tuning pass, not a content redo.
 
 **Provisional B1 derivation sheet** (from headless sim probes of candidate stat blocks; fresh character = 386 power; `(0,1)` = up to 425, and lower also reads Band 1):
 
