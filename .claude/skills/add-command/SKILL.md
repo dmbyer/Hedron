@@ -46,7 +46,7 @@ public sealed class DrinkCommand : ICommand
         if (!result.Success)
         {
             await context.Output.WriteAsync(
-                new PlainMessage(result.ErrorMessage ?? "You don't have that.", OutputSeverity.Error, OutputCategory.System))
+                new PlainMessage(result.ErrorMessage ?? "You aren't carrying that.", OutputSeverity.Confirmation, OutputCategory.System))
                 .ConfigureAwait(false);
             return;
         }
@@ -79,7 +79,7 @@ public sealed class DrinkCommand : ICommand
    - Public command: `RequiredPrivileges = Array.Empty<IAuthorizationRequirement>()`
    - Admin command: `RequiredPrivileges = new IAuthorizationRequirement[] { new AdminRequirement() }`
    - **Never** call `IAdminAuthorizer.IsPrivileged` inside the command body — the dispatcher handles it.
-6. **Output:** always write via `context.Output.WriteAsync(IOutputMessage)`. Use `PlainMessage(text, severity, category)` for text — three arguments are required. Severity: `Error` for failures, `Confirmation` for success, `System` for neutral messages. Category: `System` for command responses; `Chat` for social messages (triggers immediate flush); `Help` for help content.
+6. **Output:** always write via `context.Output.WriteAsync(IOutputMessage)`. Use `PlainMessage(text, severity, category)` for text — three arguments are required. Severity: `Error` (red) only for parse-level errors the dispatcher reports (unknown/ambiguous verb, bad syntax, not authorized); `Confirmation` (uncolored) for in-game refusals and successful actions alike; `System` (cyan) for system notices. Category: `System` for command responses; `Chat` for social messages (triggers immediate flush); `Help` for help content. **Wording** — voice, refusal phrasing (the lexicon), what bystanders see, and line order — follows [`docs/design/output-standards.md`](../../../docs/design/output-standards.md); match the plan's **Player-facing output** transcript when one exists. A refusal or prompt with a lexicon meaning uses that one shared phrasing (and the message catalog once it exists), never a fresh literal.
 7. **Register** in the feature module: `services.AddSingleton<ICommand, DrinkCommand>();`
 8. **Subscribe** the handler that consumes the event the command publishes (if any) in `Server/Program.cs`.
 9. **Docs:** add a row to `docs/reference/commands.md`.
