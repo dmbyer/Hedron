@@ -78,7 +78,7 @@ namespace Hedron.Tests.Combat
                 Ecs = new EntityService();
 
                 var noEffects = new EffectSystem(Ecs, System.Array.Empty<IEffectContributor>());
-                var deathOpts = Options.Create(new DeathOptions { HpFloor = -10 });
+                var deathOpts = Options.Create(new DeathOptions());
 
                 Attributes = new AttributeSystem(Ecs, noEffects, deathOpts);
                 Stats = new StatSystem(Attributes, noEffects);
@@ -123,8 +123,8 @@ namespace Hedron.Tests.Combat
         [Fact]
         public async Task Kill_flow_publishes_CombatEndedEvent_MobDied_and_destroys_mob()
         {
-            // roll=20 (d20 hit guaranteed), then damage=1 (kills 1-HP mob)
-            var rng = new FakeRandom(20, 1, 20, 1, 20, 1, 20, 1); // extra pairs for safety
+            // face 400 (hit guaranteed), then the minimum damage (kills 1-HP mob)
+            var rng = new FakeRandom(400, CombatConstants.DamageRollMin, 400, CombatConstants.DamageRollMin, 400, CombatConstants.DamageRollMin, 400, CombatConstants.DamageRollMin); // extra pairs for safety
             var world = new TestWorld(rng);
 
             const uint roomId = 1u;
@@ -133,14 +133,14 @@ namespace Hedron.Tests.Combat
             // The mob-lower-ID case (a boot-spawned mob) is covered by the Counterattack_* tests below.
             var playerId = new EntityBuilder(world.Ecs)
                 .AsPlayer()
-                .WithAttributes(body: 10)
-                .WithPools(hp: 100)
+                .WithAttributes(body: 200)
+                .WithPools(hp: 2000)
                 .InRoom(roomId)
                 .Build();
 
             var mobId = new EntityBuilder(world.Ecs)
                 .AsMob("rat")
-                .WithAttributes(body: 10)
+                .WithAttributes(body: 200)
                 .WithPools(hp: 1)         // 1 HP → dies on any hit
                 .InRoom(roomId)
                 .With(new BlueprintComponent { BlueprintId = "mob.rat" })
@@ -170,15 +170,15 @@ namespace Hedron.Tests.Combat
         [Fact]
         public async Task Kill_flow_mob_entity_is_destroyed_after_MobDied()
         {
-            var rng = new FakeRandom(20, 1, 20, 1);
+            var rng = new FakeRandom(400, CombatConstants.DamageRollMin, 400, CombatConstants.DamageRollMin);
             var world = new TestWorld(rng);
 
             const uint roomId = 1u;
             var playerId = new EntityBuilder(world.Ecs)
-                .AsPlayer().WithAttributes(body: 10).WithPools(hp: 100).InRoom(roomId).Build();
+                .AsPlayer().WithAttributes(body: 200).WithPools(hp: 2000).InRoom(roomId).Build();
 
             var mobId = new EntityBuilder(world.Ecs)
-                .AsMob("rat").WithAttributes(body: 10).WithPools(hp: 1).InRoom(roomId)
+                .AsMob("rat").WithAttributes(body: 200).WithPools(hp: 1).InRoom(roomId)
                 .With(new BlueprintComponent { BlueprintId = "mob.rat" })
                 .Build();
 
@@ -198,15 +198,15 @@ namespace Hedron.Tests.Combat
         [Fact]
         public async Task Kill_flow_survivor_exits_InCombat_after_MobDied()
         {
-            var rng = new FakeRandom(20, 1, 20, 1);
+            var rng = new FakeRandom(400, CombatConstants.DamageRollMin, 400, CombatConstants.DamageRollMin);
             var world = new TestWorld(rng);
 
             const uint roomId = 1u;
             var playerId = new EntityBuilder(world.Ecs)
-                .AsPlayer().WithAttributes(body: 10).WithPools(hp: 100).InRoom(roomId).Build();
+                .AsPlayer().WithAttributes(body: 200).WithPools(hp: 2000).InRoom(roomId).Build();
 
             var mobId = new EntityBuilder(world.Ecs)
-                .AsMob("rat").WithAttributes(body: 10).WithPools(hp: 1).InRoom(roomId)
+                .AsMob("rat").WithAttributes(body: 200).WithPools(hp: 1).InRoom(roomId)
                 .With(new BlueprintComponent { BlueprintId = "mob.rat" })
                 .Build();
 
@@ -226,20 +226,20 @@ namespace Hedron.Tests.Combat
         /// <summary>
         /// Builds the live-world shape: a boot-spawned mob (lower entity id) fights a player who
         /// connected later (higher id). Dedup makes the mob's strike the pair's opening strike, so
-        /// the player's blow is the counterattack. Rolls: mob d20=1 (miss vs threshold 10), player
-        /// d20=20 (hit), damage 1 → the 1-HP mob dies on the counterattack.
+        /// the player's blow is the counterattack. Rolls: mob face 1 (miss vs threshold 231), player
+        /// face 400 (hit), minimum damage → the 1-HP mob dies on the counterattack.
         /// </summary>
         private static (TestWorld World, uint MobId, uint PlayerId) MobFirstWorld()
         {
-            var world = new TestWorld(new FakeRandom(1, 20, 1, 1, 20, 1));
+            var world = new TestWorld(new FakeRandom(1, 400, CombatConstants.DamageRollMin, 1, 400, CombatConstants.DamageRollMin));
 
             const uint roomId = 1u;
             var mobId = new EntityBuilder(world.Ecs)
-                .AsMob("rat").WithAttributes(body: 10).WithPools(hp: 1).InRoom(roomId)
+                .AsMob("rat").WithAttributes(body: 200).WithPools(hp: 1).InRoom(roomId)
                 .With(new BlueprintComponent { BlueprintId = "mob.rat" })
                 .Build();
             var playerId = new EntityBuilder(world.Ecs)
-                .AsPlayer().WithAttributes(body: 10).WithPools(hp: 100).InRoom(roomId).Build();
+                .AsPlayer().WithAttributes(body: 200).WithPools(hp: 2000).InRoom(roomId).Build();
 
             Assert.True(mobId < playerId, "precondition: the mob holds the lower entity id");
 
@@ -281,14 +281,14 @@ namespace Hedron.Tests.Combat
         [Fact]
         public async Task Opening_strike_by_lower_id_mob_incapacitates_player_and_ends_combat()
         {
-            // Mob (lower id) strikes first: d20=20 hits, damage 6 drops the 1-HP player. No counterattack follows.
-            var world = new TestWorld(new FakeRandom(20, 6));
+            // Mob (lower id) strikes first: face 400 hits, damage 120 drops the 1-HP player. No counterattack follows.
+            var world = new TestWorld(new FakeRandom(400, 120));
 
             const uint roomId = 1u;
             var mobId = new EntityBuilder(world.Ecs)
-                .AsMob("rat").WithAttributes(body: 10).WithPools(hp: 50).InRoom(roomId).Build();
+                .AsMob("rat").WithAttributes(body: 200).WithPools(hp: 1000).InRoom(roomId).Build();
             var playerId = new EntityBuilder(world.Ecs)
-                .AsPlayer().WithAttributes(body: 10).WithPools(hp: 1).InRoom(roomId).Build();
+                .AsPlayer().WithAttributes(body: 200).WithPools(hp: 1).InRoom(roomId).Build();
             Assert.True(mobId < playerId, "precondition: the mob holds the lower entity id");
 
             world.EntityState.TryEnterState(playerId, EntityStateFlags.InCombat, out _);
@@ -329,17 +329,17 @@ namespace Hedron.Tests.Combat
         [Fact]
         public async Task INV21_BlueprintComponent_not_explicitly_cleared_before_DestroyEntity()
         {
-            var rng = new FakeRandom(20, 1, 20, 1);
+            var rng = new FakeRandom(400, CombatConstants.DamageRollMin, 400, CombatConstants.DamageRollMin);
             var world = new TestWorld(rng);
 
             const uint roomId = 1u;
             const string blueprintId = "mob.goblin.test";
 
             var playerId = new EntityBuilder(world.Ecs)
-                .AsPlayer().WithAttributes(body: 10).WithPools(hp: 100).InRoom(roomId).Build();
+                .AsPlayer().WithAttributes(body: 200).WithPools(hp: 2000).InRoom(roomId).Build();
 
             var mobId = new EntityBuilder(world.Ecs)
-                .AsMob("goblin").WithAttributes(body: 10).WithPools(hp: 1).InRoom(roomId)
+                .AsMob("goblin").WithAttributes(body: 200).WithPools(hp: 1).InRoom(roomId)
                 .With(new BlueprintComponent { BlueprintId = blueprintId })
                 .Build();
 
@@ -379,18 +379,18 @@ namespace Hedron.Tests.Combat
         public async Task Dedup_pair_processed_exactly_once_as_primary_attacker_per_tick()
         {
             // Scripted for hit then a counter-attack miss to keep both alive across 2 rounds.
-            // roll sequence: hit=20, damage=1 (for primary round, non-lethal), then counter miss=1
-            var rng = new FakeRandom(20, 1, 1);   // hit, damage, counter miss
+            // roll sequence: hit=400, minimum damage (for primary round, non-lethal), then counter miss=1
+            var rng = new FakeRandom(400, CombatConstants.DamageRollMin, 1);   // hit, damage, counter miss
             var world = new TestWorld(rng);
 
             const uint roomId = 5u;
 
             // Build player first so playerId < mobId (deterministic ordering).
             var playerId = new EntityBuilder(world.Ecs)
-                .AsPlayer().WithAttributes(body: 10).WithPools(hp: 100).InRoom(roomId).Build();
+                .AsPlayer().WithAttributes(body: 200).WithPools(hp: 2000).InRoom(roomId).Build();
 
             var mobId = new EntityBuilder(world.Ecs)
-                .AsMob("troll").WithAttributes(body: 10).WithPools(hp: 100).InRoom(roomId).Build();
+                .AsMob("troll").WithAttributes(body: 200).WithPools(hp: 2000).InRoom(roomId).Build();
 
             // Verify the dedup assumption: player was created first → lower id.
             Assert.True(playerId < mobId,
@@ -419,23 +419,23 @@ namespace Hedron.Tests.Combat
         [Fact]
         public void HP_cannot_go_below_HpFloor_after_overkill_hit()
         {
-            // Large damage roll to overkill; verify hp is clamped at -10 (HpFloor).
-            // Body=20 → attackPower=10 → damage roll Next(1, 12), range [1,11].
-            // Use roll=20 (d20 hit), damage=11 (max valid for attackPower=10).
-            // Mob has 1 HP; damage of 11 → HP goes to -10 at most (HpFloor clamp).
-            var rng = new FakeRandom(20, 11);   // hit roll, then damage=11 (overkill on 1-HP mob)
+            // Large damage roll to overkill; verify hp is clamped at -200 (HpFloor).
+            // Body=400 → attackPower=200 → damage roll Next(20, 221), range [20,220].
+            // Use face 400 (hit), damage=220 (max valid for attackPower=200).
+            // Mob has 1 HP; damage of 220 → HP goes to -200 at most (HpFloor clamp).
+            var rng = new FakeRandom(400, 220);   // hit roll, then damage=220 (overkill on 1-HP mob)
             var (directCombat, directAttributes, directEcs) = BuildDirectWorld(rng);
 
             var directPlayerId = new EntityBuilder(directEcs)
-                .AsPlayer().WithAttributes(body: 20).WithPools(hp: 100).Build();
+                .AsPlayer().WithAttributes(body: 400).WithPools(hp: 2000).Build();
             var directMobId = new EntityBuilder(directEcs)
-                .AsMob("rat").WithAttributes(body: 10).WithPools(hp: 1).Build();
+                .AsMob("rat").WithAttributes(body: 200).WithPools(hp: 1).Build();
 
             directCombat.ExecuteRound(directPlayerId, directMobId);
 
             var hpAfter = directAttributes.GetCurrentHp(directMobId);
-            Assert.True(hpAfter >= -10,
-                $"HP {hpAfter} must not go below HpFloor (-10) after overkill");
+            Assert.True(hpAfter >= new DeathOptions().HpFloor,
+                $"HP {hpAfter} must not go below HpFloor ({new DeathOptions().HpFloor}) after overkill");
         }
 
         // ── No-bus-in-system (combat-scoped context) ─────────────────────────────
@@ -487,7 +487,7 @@ namespace Hedron.Tests.Combat
         {
             var ecs = new EntityService();
             var noEffects = new EffectSystem(ecs, System.Array.Empty<IEffectContributor>());
-            var deathOpts = Options.Create(new DeathOptions { HpFloor = -10 });
+            var deathOpts = Options.Create(new DeathOptions());
             var attributes = new AttributeSystem(ecs, noEffects, deathOpts);
             var stats = new StatSystem(attributes, noEffects);
             var aspects = new AspectSystem(ecs);
@@ -502,7 +502,7 @@ namespace Hedron.Tests.Combat
         {
             var ecs = new EntityService();
             var effects = new EffectSystem(ecs, new IEffectContributor[] { new EquipmentEffectContributor(ecs) });
-            var deathOpts = Options.Create(new DeathOptions { HpFloor = -10 });
+            var deathOpts = Options.Create(new DeathOptions());
             var attributes = new AttributeSystem(ecs, effects, deathOpts);
             var stats = new StatSystem(attributes, effects);
             var aspects = new AspectSystem(ecs);
@@ -515,35 +515,35 @@ namespace Hedron.Tests.Combat
         /// <summary>
         /// Regression guard for the DamageBonus→effect migration's read-path repoint: the combat
         /// round must read attack power through <c>Get(AttackPower)</c> (which folds the equipment
-        /// contributor), not the base-only <c>GetEffectiveAttackPower</c>. Attacker Body=10 (base
-        /// attack 5) wields a weapon granting +6 AttackPower → gear-inclusive attack 11 → damage roll
-        /// <c>Next(1, 13)</c>. We prescribe damage=10, which is in range ONLY because the weapon
-        /// bonus landed; without the repoint attack power would be 5, <c>Next(1, 7)</c>, and FakeRandom
-        /// would throw on the out-of-range 10.
+        /// contributor), not the base-only <c>GetEffectiveAttackPower</c>. Attacker Body=200 (base
+        /// attack 100) wields a weapon granting +120 AttackPower → gear-inclusive attack 220 → damage roll
+        /// <c>Next(20, 241)</c>. We prescribe damage=200, which is in range ONLY because the weapon
+        /// bonus landed; without the repoint attack power would be 100, <c>Next(20, 121)</c>, and FakeRandom
+        /// would throw on the out-of-range 200.
         /// </summary>
         [Fact]
         public void Combat_round_uses_equipment_attack_power_via_Get()
         {
-            var rng = new FakeRandom(20, 10);   // d20 hit roll, then damage=10 (valid only with the +6 weapon)
+            var rng = new FakeRandom(400, 200);   // hit roll, then damage=200 (valid only with the +120 weapon)
             var (combat, attributes, ecs) = BuildDirectWorldWithEquipment(rng);
 
             var weapon = ecs.CreateEntity();
             ecs.AddComponent(weapon.Id, new ItemDataComponent
             {
                 Name = "greatsword",
-                StatBonuses = { new EquipmentStatBonus(ScoreId.AttackPower, 6) },
+                StatBonuses = { new EquipmentStatBonus(ScoreId.AttackPower, 120) },
             });
 
             var attacker = new EntityBuilder(ecs)
-                .AsPlayer().WithAttributes(body: 10).WithPools(hp: 100).Wielding(weapon.Id).Build();
+                .AsPlayer().WithAttributes(body: 200).WithPools(hp: 2000).Wielding(weapon.Id).Build();
             var defender = new EntityBuilder(ecs)
-                .AsMob("dummy").WithAttributes(body: 8).WithPools(hp: 100).Build();
+                .AsMob("dummy").WithAttributes(body: 160).WithPools(hp: 2000).Build();
 
             var result = combat.ExecuteRound(attacker, defender);
 
             Assert.True(result.AttackerHit);
-            Assert.Equal(10, result.DamageDealt);
-            Assert.Equal(90, attributes.GetCurrentHp(defender));
+            Assert.Equal(200, result.DamageDealt);
+            Assert.Equal(1800, attributes.GetCurrentHp(defender));
         }
     }
 }

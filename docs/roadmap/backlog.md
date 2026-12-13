@@ -304,7 +304,7 @@ and respawning at the raw `HpMax` — not the death check. Combat now reads effe
 
 **What remains (Phase 6, with Tier 1 content and the player-facing ascension trigger):**
 - **Tier step magnitude.** One tier up now wins almost every reference-build fight
-  (`SimulationInvariantTests.OneBandHigher_ReferenceBuild_WinRate_Pinned`: 199/1 at seed 2026, N 200;
+  (`SimulationInvariantTests.OneBandHigher_ReferenceBuild_WinRate_Pinned`: 197/3 at seed 2026, N 200;
   2000-run sweep 98.9%, T1B1 vs T0B3 100%), and equal tier-2 fights end in ~15 ticks instead of ~44.
   Tune `AscensionConstants.TierBaselineStep`/`TrackedScores` (and its mirror in the standards
   tunables) and/or `HigherBandWinRateFloor` against Tier-1 content, under the `balance-tuning` skill.
@@ -353,10 +353,10 @@ Recorded at Phase 5 B1 checkpoint 1 (2026-11-04): in-cell forces every B1 mob to
 ### 🔵 B1 pacing: rest downtime and coin to first upgrade (D25, from the Phase 5 B1 walk, 2026-12-12)
 
 Measured on the dev-world Field:
-- A fight takes about 75–100 s since gap slice 5d's closing pass (was 40–60 s): every Field mob now sits in the mob-scale (0,1) cell, so the rat and snake grew from 50/70 HP to ≈ 95. Resting back to full takes up to about 2 min (1 HP per 2-second tick while resting), so rest is most of the hunting time.
+- A fight takes about 75–100 s since gap slice 5d's closing pass (was 40–60 s): every Field mob now sits in the mob-scale (0,1) cell, so the rat and snake grew from 50/70 HP to ≈ 95. Resting back to full takes up to about 2 min (20 HP per 2-second tick while resting, for a typical post-fight deficit), so rest is most of the hunting time.
 - The band's first upgrade (short sword + leather vest, 120 copper) is about 20 rat/snake kills — now well over an hour of play at the longer fights.
 
-Neither number is wrong yet; both are recorded *descriptive* in the [dev-world README](../../content/dev-world/README.md#band-targets). Gap slice 5d fixed the **difficulty** targets (the hunting ladder) and deliberately left **pacing** out of scope (R21): decide fight length, rest and coin-per-hour with the `playtestExpectations` standards family in **PT-2**, with [configurable regeneration](#-configurable--richer-resource-regeneration-deferred-from-slice-11-c) for the rest rate. Fight length is now a stat-magnitude question too — gap slice 5e (combat stat scale) changes how many hits a fight takes.
+Neither number is wrong yet; both are recorded *descriptive* in the [dev-world README](../../content/dev-world/README.md#band-targets). Gap slice 5d fixed the **difficulty** targets (the hunting ladder) and deliberately left **pacing** out of scope (R21): decide fight length, rest and coin-per-hour with the `playtestExpectations` standards family in **PT-2**, with [configurable regeneration](#-configurable--richer-resource-regeneration-deferred-from-slice-11-c) for the rest rate. Gap slice 5e (combat stat scale) was a pure units change: it multiplied every combat number by 20 and left fight length and rest time where they were. So pacing is still entirely PT-2's question.
 
 ### 🔵 Further power scales: elite and boss (shaped for later, from balance-calibration)
 
@@ -372,7 +372,7 @@ No builder verb shows a live mob's current HP/pools, combat state or entity id; 
 
 ### 🔵 DevWorld character creation logs unknown starting abilities (found by the Phase 5 B1 walk)
 
-On the `DevWorld` profile, every new character logs "Unknown starting ability id 'kick' / 'empower' — skipped." `CharacterDefaults:StartingAbilities` defaults to abilities dev-world doesn't define. Either the profile pins an empty (or dev-world-valid) list, or dev-world ships those abilities once ability authoring exists.
+On the `DevWorld` profile, every new character logs "Unknown starting ability id 'kick' / 'empower' — skipped." `CharacterDefaults:StartingAbilities` defaults to abilities dev-world doesn't define. Either the profile pins an empty (or dev-world-valid) list, or dev-world ships those abilities once ability authoring exists. A related quirk was found by gap slice 5e. The .NET configuration binder **appends** a bound array onto the initializer's array, so with both appsettings files the bound `StartingAbilities` reads `[kick, empower, kick, empower]`. `AppsettingsParityTests` excludes the field for that reason. Fix both together, e.g. with an empty initializer or a post-bind distinct.
 
 ### 🔵 Player-facing output nits from the B1 walk
 

@@ -270,5 +270,55 @@ namespace Hedron.Tests.Authoring
             // All 6 rooms reachable from the first room across both areas.
             Assert.Equal(rooms.Count, visited.Count);
         }
+
+        // ── Generation curve at the combat stat scale (gap slice 5e, Postcondition 10) ──
+
+        [Fact]
+        public async Task Generated_mob_stats_follow_the_scaled_linear_curve()
+        {
+            var h = NewSystem();
+            await h.System.GenerateAsync(SampleProfile(seed: 42));
+
+            Assert.NotEmpty(h.Mobs.Written);
+            foreach (var mob in h.Mobs.Written)
+            {
+                var l = System.Math.Max(1, mob.Level);
+                Assert.InRange(mob.MaxHp, 1000 + 200 * l, 1200 + 200 * l); // HpForLevel + jitter [0, 200]
+                Assert.Equal(200 + 40 * l, mob.Body);
+                Assert.Equal(200 + 40 * l, mob.Mind);
+                Assert.Equal(200 + 40 * l, mob.Spirit);
+                Assert.Equal(200 + 40 * l, mob.Attunement);
+            }
+        }
+
+        [Fact]
+        public async Task Generated_item_attack_power_rolls_within_0_to_80()
+        {
+            var h = NewSystem();
+            await h.System.GenerateAsync(SampleProfile(seed: 42) with { ItemDensity = 3.0 });
+
+            Assert.NotEmpty(h.Items.Written);
+            foreach (var item in h.Items.Written)
+            {
+                var bonus = Assert.Single(item.StatBonuses);
+                Assert.Equal(Hedron.Core.Modules.Stats.ScoreId.AttackPower, bonus.TargetScore);
+                Assert.InRange(bonus.Magnitude, 0, 80);
+            }
+        }
+
+        [Fact]
+        public async Task Generated_mob_stats_follow_the_scaled_quadratic_curve()
+        {
+            var h = NewSystem();
+            await h.System.GenerateAsync(SampleProfile(seed: 42) with { Scaling = ScalingCurve.Quadratic });
+
+            Assert.NotEmpty(h.Mobs.Written);
+            foreach (var mob in h.Mobs.Written)
+            {
+                var l = System.Math.Max(1, mob.Level);
+                Assert.InRange(mob.MaxHp, 1000 + 40 * l * l, 1200 + 40 * l * l);
+                Assert.Equal(200 + 20 * l * l, mob.Body);
+            }
+        }
     }
 }

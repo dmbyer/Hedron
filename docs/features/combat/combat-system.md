@@ -22,7 +22,7 @@
 
 ### Hit and damage formula
 
-Hit check: `Random.Next(1,21) + Get(Body)/2 >= 10 + Get(Defense)`. If hit: raw damage = `Random.Next(1, Get(AttackPower)+2)`. Every input is an **effective** score read through `IStatSystem.Get`: `Body` folds progression, passives, buffs and tier; `AttackPower`/`Defense` derive from that effective `Body` plus their own modifiers (worn gear included), floored at 0 ([stat-system.md](../character-stats/stat-system.md#formulas)). HP writes go through `IAttributeSystem.SetCurrentHp`, clamped to the defender's effective `HpMax`; the HP ≤ 0 outcome check is independent of max. `IRandom` is the injected seam (INV-26) — no `Random.Shared` calls in the system.
+Hit check: `Random.Next(1, HitDieSides + 1) + Get(Body)/2 >= HitThresholdBase + Get(Defense)`. If hit: raw damage = `Random.Next(DamageRollMin, Get(AttackPower) + DamageRollMin + 1)` — uniform over `[20, AttackPower + 20]`. The literals live in [`CombatConstants`](../../../Core/Modules/Combat/CombatConstants.cs): `HitDieSides` 400, `HitThresholdBase` 181, `DamageRollMin` 20, `AbilityStrikeMinDamage` 20. Every input is an **effective** score read through `IStatSystem.Get`: `Body` folds progression, passives, buffs and tier; `AttackPower`/`Defense` derive from that effective `Body` plus their own modifiers (worn gear included), floored at 0 ([stat-system.md](../character-stats/stat-system.md#formulas)). HP writes go through `IAttributeSystem.SetCurrentHp`, clamped to the defender's effective `HpMax`; the HP ≤ 0 outcome check is independent of max. `IRandom` is the injected seam (INV-26) — no `Random.Shared` calls in the system.
 
 ### Aspect resolution
 
@@ -47,6 +47,12 @@ After raw damage is computed, `IAspectSystem.Affinity(attackerId)` returns the a
 - **`DefenderName` point-in-time capture.** `CombatTickHandler` reads `MobDataComponent.Name` from the mob entity **before** publishing `CombatEndedEvent(MobDied)` so `CombatHandler` can render the kill narrative from the payload without accessing a destroyed entity.
 - **`flee` always succeeds.** No fail-chance roll. A skills slice can add a chance-to-fail mechanic if needed.
 - **No mob aggro.** `StartCombat` is a public seam; a future mob-AI tick calls it directly when aggro conditions are met.
+- **The combat stat scale (gap slice 5e).** Every score is ×20, so +1 is a small step that fits a gear slot's rung. The round's stat-unit literals scale with the scores, which keeps the odds of a fight unchanged.
+  - **The hit check is a scaled die,** not a d20 with the stat difference divided by 20. Integer division would make most +1 Defense items do nothing.
+  - **The threshold is 181 (9×20 + 1), not 200.** A d20 face *r* maps to the scaled faces `[20(r−1)+1, 20r]`, so "≥ 10 + Defense" becomes "≥ 181 + Defense" exactly. A threshold of 200 would cost 19/400 of hit chance at every stat pair.
+  - **Odd attacker Body is the one exception.** It keeps the half point that `Body/2` truncation used to drop: +1/40 hit chance in the contested range.
+  - **`DamageRollMin` expresses both the old floor (1) and the old headroom** (+1 over Attack Power), so mean melee damage is exactly ×20.
+  - **`CombatScaleEquivalenceTests` pins all of this:** the Body × Defense sweep against the closed forms, and the damage draw bounds.
 
 ## Extensibility
 

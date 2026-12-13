@@ -14,7 +14,7 @@ namespace Hedron.Core.Modules.Progression
     public static class ProgressionConstants
     {
         /// <summary>Linear power step granted per improvement, folded by <see cref="ProgressionEffectContributor"/>.</summary>
-        public const int PowerPerImprovement = 2;
+        public const int PowerPerImprovement = 40;
 
         /// <summary>Cumulative XP required to cross the first threshold (improvement 0 → 1).</summary>
         public const int ThresholdBase = 100;

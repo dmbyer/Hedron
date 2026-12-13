@@ -29,6 +29,8 @@
 | `Defense` | `max(0, Get(Body) / 4 + modifiers(Defense))` | interim base; dedicated evasion/armor score lands with combat-depth/aspect slices |
 | `<Pool>Max` / `<Pool>Current` | delegated to `IAttributeSystem.GetEffectiveMax` / `GetCurrent` | one cap shared by display and writes — see [attribute-system.md](attribute-system.md#the-pool-cap-seam-keyed-by-resourcetype) |
 
+The divisors truncate. At the combat stat scale (gap slice 5e, every score ×20) truncation drops far less than it did. A fresh character's Body 200 gives Defense 50, which is 2.5 of the old points, where Body 10 gave 2. Likewise an odd old Body (9 → 180) keeps the half point of Attack Power that truncation used to drop.
+
 **"Effective" means effective, at this one seam** (combat-effective-scores). Every typed getter (`GetEffectiveBody`, `GetEffectiveAttackPower`, `GetEffectiveDefense`, `GetCurrentHp`, `GetMaxHp`, …) is a thin wrapper over `Get(entityId, ScoreId)`. The derived scores take their base from *effective* `Body`, so progression improvements, passives, buffs and the Ascension tier baseline reach combat exactly as worn gear does (authored as `ItemDataComponent.StatBonuses`, folded by [`EquipmentEffectContributor`](../items/equipment-system.md) through the [effect contributor seam](../effects/effect-system.md#the-contributor-seam), INV-24). The floor at 0 keeps a heavy `Body` debuff from producing a negative attack power, which would break the damage roll's range. (Before this slice the typed getters read the raw `AttributesComponent` under an "Effective" name and the derived base came from raw `Body` — which is why progression and tier had no combat effect.)
 
 ### The effect modifier fold (S2 hook)
@@ -54,11 +56,11 @@ Starting defaults for new characters bind from `CharacterDefaults:` in `appsetti
 
 | Key | Default |
 |---|---|
-| `CharacterDefaults:AttributeDefault` | 10 |
-| `CharacterDefaults:MaxHp` | 100 |
-| `CharacterDefaults:MaxMana` | 50 |
-| `CharacterDefaults:MaxStamina` | 50 |
-| `CharacterDefaults:MaxAstra` | 10 |
+| `CharacterDefaults:AttributeDefault` | 200 |
+| `CharacterDefaults:MaxHp` | 2000 |
+| `CharacterDefaults:MaxMana` | 1000 |
+| `CharacterDefaults:MaxStamina` | 1000 |
+| `CharacterDefaults:MaxAstra` | 200 |
 
 ## Interface
 

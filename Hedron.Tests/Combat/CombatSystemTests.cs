@@ -41,8 +41,8 @@ namespace Hedron.Tests.Combat
             // EffectSystem with no contributors (no active effects in these unit tests).
             var noEffects = new EffectSystem(ecs, System.Array.Empty<IEffectContributor>());
 
-            // DeathOptions: standard floor.
-            var deathOpts = Options.Create(new DeathOptions { HpFloor = -10 });
+            // DeathOptions: the shipped floor (-200).
+            var deathOpts = Options.Create(new DeathOptions());
 
             var attributes = new AttributeSystem(ecs, noEffects, deathOpts);
             var stats = new StatSystem(attributes, noEffects);
@@ -55,29 +55,29 @@ namespace Hedron.Tests.Combat
         // ── ExecuteRound — hit / miss ────────────────────────────────────────────
 
         /// <summary>
-        /// The attack roll is: FakeRandom.Next(1,21) + Body/2.
-        /// The defense threshold is: 10 + Body/4.
+        /// The attack roll is: Next(1, HitDieSides + 1) + Body/2.
+        /// The defense threshold is: HitThresholdBase + Defense (Body/4).
         ///
-        /// With Body=10:  effective attack modifier = 5, defense threshold = 12.
-        /// A roll of 20 → 20+5 = 25 ≥ 12 → hit.
+        /// With Body=200: attack modifier = 100, defense threshold = 181 + 50 = 231.
+        /// A face of 400 → 400+100 = 500 ≥ 231 → hit.
         /// </summary>
         [Fact]
         public void ExecuteRound_hit_when_roll_meets_or_exceeds_threshold()
         {
-            // roll=20 (d20) then roll for damage=1 (d(attackPower+1))
-            var rng = new FakeRandom(20, 1);
+            // face 400 (hit die) then the damage roll's minimum (DamageRollMin)
+            var rng = new FakeRandom(400, CombatConstants.DamageRollMin);
             var (combat, _, ecs) = Build(rng);
 
             var attackerId = new EntityBuilder(ecs)
                 .AsPlayer()
-                .WithAttributes(body: 10)
-                .WithPools(hp: 100)
+                .WithAttributes(body: 200)
+                .WithPools(hp: 2000)
                 .Build();
 
             var defenderId = new EntityBuilder(ecs)
                 .AsMob("rat")
-                .WithAttributes(body: 10)
-                .WithPools(hp: 100)
+                .WithAttributes(body: 200)
+                .WithPools(hp: 2000)
                 .Build();
 
             var result = combat.ExecuteRound(attackerId, defenderId);
@@ -88,26 +88,26 @@ namespace Hedron.Tests.Combat
         }
 
         /// <summary>
-        /// With Body=10: attack modifier=5, threshold=12.
-        /// A roll of 1 → 1+5=6 &lt; 12 → miss.
+        /// With Body=200: attack modifier=100, threshold=231.
+        /// A face of 1 → 1+100=101 &lt; 231 → miss.
         /// </summary>
         [Fact]
         public void ExecuteRound_miss_when_roll_below_threshold()
         {
-            // roll=1 → miss path (no damage roll consumed)
-            var rng = new FakeRandom(1);
+            // face 1 → miss path (no damage roll consumed)
+            var rng = new FakeRandom(new[] { 1 });
             var (combat, _, ecs) = Build(rng);
 
             var attackerId = new EntityBuilder(ecs)
                 .AsPlayer()
-                .WithAttributes(body: 10)
-                .WithPools(hp: 100)
+                .WithAttributes(body: 200)
+                .WithPools(hp: 2000)
                 .Build();
 
             var defenderId = new EntityBuilder(ecs)
                 .AsMob("rat")
-                .WithAttributes(body: 10)
-                .WithPools(hp: 100)
+                .WithAttributes(body: 200)
+                .WithPools(hp: 2000)
                 .Build();
 
             var result = combat.ExecuteRound(attackerId, defenderId);
@@ -122,20 +122,20 @@ namespace Hedron.Tests.Combat
         [Fact]
         public void ExecuteRound_hit_reduces_defender_hp()
         {
-            // roll=20 (d20 hit), then roll=5 (damage roll)
-            var rng = new FakeRandom(20, 5);
+            // face 400 (hit), then a damage roll of 100
+            var rng = new FakeRandom(400, 100);
             var (combat, attributes, ecs) = Build(rng);
 
             var attackerId = new EntityBuilder(ecs)
                 .AsPlayer()
-                .WithAttributes(body: 10)
-                .WithPools(hp: 100)
+                .WithAttributes(body: 200)
+                .WithPools(hp: 2000)
                 .Build();
 
             var defenderId = new EntityBuilder(ecs)
                 .AsMob("rat")
-                .WithAttributes(body: 10)
-                .WithPools(hp: 100)
+                .WithAttributes(body: 200)
+                .WithPools(hp: 2000)
                 .Build();
 
             var hpBefore = attributes.GetCurrentHp(defenderId);
@@ -152,21 +152,21 @@ namespace Hedron.Tests.Combat
         [Fact]
         public void ExecuteRound_MobDied_when_mob_defender_hp_drops_to_zero_or_below()
         {
-            // roll=20 (hit), then damage roll covers all HP
-            // Mob has 1 HP; Body=10 → attackPower = 5; damage roll 1..6. Use roll=1 (≥1 damage).
-            var rng = new FakeRandom(20, 1);
+            // face 400 (hit), then damage roll covers all HP
+            // Mob has 1 HP; Body=200 → attackPower = 100; damage roll 20..120. Use the minimum.
+            var rng = new FakeRandom(400, CombatConstants.DamageRollMin);
             var (combat, _, ecs) = Build(rng);
 
             var attackerId = new EntityBuilder(ecs)
                 .AsPlayer()
-                .WithAttributes(body: 10)
-                .WithPools(hp: 100)
+                .WithAttributes(body: 200)
+                .WithPools(hp: 2000)
                 .Build();
 
             // Mob with 1 HP so any hit kills it.
             var defenderId = new EntityBuilder(ecs)
                 .AsMob("rat")
-                .WithAttributes(body: 10)
+                .WithAttributes(body: 200)
                 .WithPools(hp: 1)
                 .Build();
 
@@ -183,18 +183,18 @@ namespace Hedron.Tests.Combat
         public void ExecuteRound_PlayerIncapacitated_when_player_defender_hp_drops_to_zero_or_below()
         {
             // Player has 1 HP; any hit incapacitates them.
-            var rng = new FakeRandom(20, 1);
+            var rng = new FakeRandom(400, CombatConstants.DamageRollMin);
             var (combat, _, ecs) = Build(rng);
 
             var attackerId = new EntityBuilder(ecs)
                 .AsMob("goblin")
-                .WithAttributes(body: 10)
-                .WithPools(hp: 100)
+                .WithAttributes(body: 200)
+                .WithPools(hp: 2000)
                 .Build();
 
             var defenderId = new EntityBuilder(ecs)
                 .AsPlayer()
-                .WithAttributes(body: 10)
+                .WithAttributes(body: 200)
                 .WithPools(hp: 1)
                 .Build();
 
@@ -208,28 +208,28 @@ namespace Hedron.Tests.Combat
         [Fact]
         public void ExecuteRound_hp_clamped_to_HpFloor_not_below()
         {
-            // Mob has 1 HP; Body=10 → attackPower=5 max damage=6; overkill should clamp.
-            var rng = new FakeRandom(20, 5);  // damage roll of 5 overkills a 1-HP mob
+            // Mob has 1 HP; Body=200 → attackPower=100, max damage 120; overkill should clamp.
+            var rng = new FakeRandom(400, 100);  // damage roll of 100 overkills a 1-HP mob
             var (combat, attributes, ecs) = Build(rng);
 
             var attackerId = new EntityBuilder(ecs)
                 .AsPlayer()
-                .WithAttributes(body: 10)
-                .WithPools(hp: 100)
+                .WithAttributes(body: 200)
+                .WithPools(hp: 2000)
                 .Build();
 
             var defenderId = new EntityBuilder(ecs)
                 .AsMob("rat")
-                .WithAttributes(body: 10)
+                .WithAttributes(body: 200)
                 .WithPools(hp: 1)
                 .Build();
 
             combat.ExecuteRound(attackerId, defenderId);
 
             var hpAfter = attributes.GetCurrentHp(defenderId);
-            // HpFloor is -10; must be >= floor, not arbitrary negative
-            Assert.True(hpAfter >= -10,
-                $"HP {hpAfter} must not go below HpFloor (-10) after overkill");
+            // HpFloor is -200; must be >= floor, not arbitrary negative
+            Assert.True(hpAfter >= new DeathOptions().HpFloor,
+                $"HP {hpAfter} must not go below HpFloor ({new DeathOptions().HpFloor}) after overkill");
         }
 
         // ── ExecuteRound — aspect resolution applied ─────────────────────────────
@@ -240,14 +240,14 @@ namespace Hedron.Tests.Combat
             // Attacker has 100% Fire affinity; defender has 50% Fire resistance.
             // Untyped damage X → typed X stays reduced. We verify the result carries
             // AspectComposition (not null / not Empty) when the attacker has affinity.
-            // Body=10 → attackPower=5 → Next(1, 7); damage roll must be in [1,6].
-            var rng = new FakeRandom(20, 5);   // guaranteed hit; damage roll 5 (within [1,7))
+            // Body=200 → attackPower=100 → Next(20, 121); damage roll must be in [20,120].
+            var rng = new FakeRandom(400, 100);   // guaranteed hit; damage roll 100 (within [20,121))
             var (combat, _, ecs) = Build(rng);
 
             var attackerId = new EntityBuilder(ecs)
                 .AsPlayer()
-                .WithAttributes(body: 10)
-                .WithPools(hp: 100)
+                .WithAttributes(body: 200)
+                .WithPools(hp: 2000)
                 .With(new AspectAffinitiesComponent
                 {
                     AffinityWeights = new Dictionary<AspectId, int> { [AspectId.Fire] = 100 },
@@ -256,8 +256,8 @@ namespace Hedron.Tests.Combat
 
             var defenderId = new EntityBuilder(ecs)
                 .AsMob("ice golem")
-                .WithAttributes(body: 10)
-                .WithPools(hp: 200)
+                .WithAttributes(body: 200)
+                .WithPools(hp: 4000)
                 .With(new AspectAffinitiesComponent
                 {
                     BaseResistances = new Dictionary<AspectId, int> { [AspectId.Fire] = 0 },
@@ -284,17 +284,17 @@ namespace Hedron.Tests.Combat
 
             var attackerId = new EntityBuilder(ecs)
                 .AsPlayer()
-                .WithAttributes(body: 10)
-                .WithPools(hp: 100)
+                .WithAttributes(body: 200)
+                .WithPools(hp: 2000)
                 .Build();
 
             var defenderId = new EntityBuilder(ecs)
                 .AsMob("rat")
-                .WithAttributes(body: 10)
-                .WithPools(hp: 100)
+                .WithAttributes(body: 200)
+                .WithPools(hp: 2000)
                 .Build();
 
-            var result = combat.ResolveAbilityStrike(attackerId, defenderId, basePower: 10);
+            var result = combat.ResolveAbilityStrike(attackerId, defenderId, basePower: 200);
 
             Assert.True(result.AttackerHit,
                 "ResolveAbilityStrike must always mark AttackerHit = true");
@@ -304,55 +304,53 @@ namespace Hedron.Tests.Combat
         [Fact]
         public void ResolveAbilityStrike_damage_is_defense_mitigated()
         {
-            // basePower=20; defense = Body/4 = 10/4 = 2.
-            // rawDamage = Max(1, roll - defense); roll is scripted to 5 → raw = Max(1,5-2)=3.
-            var rng = new FakeRandom(5);
+            // basePower=400; defense = Body/4 = 200/4 = 50.
+            // rawDamage = Max(20, roll - defense); roll is scripted to 100 → raw = Max(20,100-50)=50.
+            var rng = new FakeRandom(new[] { 100 });
             var (combat, attributes, ecs) = Build(rng);
 
             var attackerId = new EntityBuilder(ecs)
                 .AsPlayer()
-                .WithAttributes(body: 10)
-                .WithPools(hp: 100)
+                .WithAttributes(body: 200)
+                .WithPools(hp: 2000)
                 .Build();
 
             var defenderId = new EntityBuilder(ecs)
                 .AsMob("rat")
-                .WithAttributes(body: 10)     // defense = 10/4 = 2
-                .WithPools(hp: 100)
+                .WithAttributes(body: 200)     // defense = 200/4 = 50
+                .WithPools(hp: 2000)
+                .Build();
+
+            var result = combat.ResolveAbilityStrike(attackerId, defenderId, basePower: 400);
+
+            Assert.True(result.AttackerHit);
+            // Defense was applied: the 100 roll lands as 100 - 50
+            Assert.Equal(50, result.DamageDealt);
+        }
+
+        [Fact]
+        public void ResolveAbilityStrike_damage_minimum_is_AbilityStrikeMinDamage()
+        {
+            // basePower=20; defense=200/4=50; roll=20 → rawDamage = Max(20, 20-50) = 20.
+            var rng = new FakeRandom(new[] { CombatConstants.DamageRollMin });
+            var (combat, attributes, ecs) = Build(rng);
+
+            var attackerId = new EntityBuilder(ecs)
+                .AsPlayer()
+                .WithAttributes(body: 200)
+                .WithPools(hp: 2000)
+                .Build();
+
+            var defenderId = new EntityBuilder(ecs)
+                .AsMob("armored crab")
+                .WithAttributes(body: 200)     // defense = 50
+                .WithPools(hp: 2000)
                 .Build();
 
             var result = combat.ResolveAbilityStrike(attackerId, defenderId, basePower: 20);
 
             Assert.True(result.AttackerHit);
-            // Defense was applied: damage < basePower
-            Assert.True(result.DamageDealt < 20,
-                "Ability strike damage must be reduced by defense");
-        }
-
-        [Fact]
-        public void ResolveAbilityStrike_damage_minimum_is_1()
-        {
-            // basePower=1; defense=10/4=2; roll=1 → rawDamage = Max(1, 1-2) = Max(1,-1)=1.
-            var rng = new FakeRandom(1);
-            var (combat, attributes, ecs) = Build(rng);
-
-            var attackerId = new EntityBuilder(ecs)
-                .AsPlayer()
-                .WithAttributes(body: 10)
-                .WithPools(hp: 100)
-                .Build();
-
-            var defenderId = new EntityBuilder(ecs)
-                .AsMob("armored crab")
-                .WithAttributes(body: 10)     // defense = 2
-                .WithPools(hp: 100)
-                .Build();
-
-            var result = combat.ResolveAbilityStrike(attackerId, defenderId, basePower: 1);
-
-            Assert.True(result.AttackerHit);
-            Assert.True(result.DamageDealt >= 1,
-                "Ability strike must deal at least 1 damage (min 1 guard)");
+            Assert.Equal(CombatConstants.AbilityStrikeMinDamage, result.DamageDealt);
         }
 
         // ── StartCombat / EndCombat ───────────────────────────────────────────────
@@ -507,24 +505,24 @@ namespace Hedron.Tests.Combat
         // ── combat-effective-scores: the hit roll uses effective Body ───────────
 
         /// <summary>
-        /// Attacker and defender Body 10: raw roll term 10/2 = 5, threshold 10 + 10/4 = 12.
-        /// A d20 of 6 misses on raw Body (11) but hits with a +4 Body modifier (6 + 14/2 = 13);
-        /// a d20 of 7 hits on raw Body (12) but misses with a -4 Body debuff (7 + 6/2 = 10).
+        /// Attacker and defender Body 200: raw roll term 200/2 = 100, threshold 181 + 200/4 = 231.
+        /// A face of 130 misses on raw Body (230) but hits with a +80 Body modifier (130 + 280/2 = 270);
+        /// a face of 131 hits on raw Body (231) but misses with a -80 Body debuff (131 + 120/2 = 191).
         /// </summary>
         [Theory]
-        [InlineData(6, 0, false)]
-        [InlineData(6, 4, true)]
-        [InlineData(7, 0, true)]
-        [InlineData(7, -4, false)]
-        public void Hit_roll_uses_effective_Body(int d20, int bodyModifier, bool expectHit)
+        [InlineData(130, 0, false)]
+        [InlineData(130, 80, true)]
+        [InlineData(131, 0, true)]
+        [InlineData(131, -80, false)]
+        public void Hit_roll_uses_effective_Body(int face, int bodyModifier, bool expectHit)
         {
             var ecs = new EntityService();
             var effects = new EffectSystem(ecs, System.Array.Empty<IEffectContributor>());
-            var attributes = new AttributeSystem(ecs, effects, Options.Create(new DeathOptions { HpFloor = -10 }));
-            var combat = new CombatSystem(ecs, new StatSystem(attributes, effects), attributes, new AspectSystem(ecs), new FakeRandom(d20, 1));
+            var attributes = new AttributeSystem(ecs, effects, Options.Create(new DeathOptions()));
+            var combat = new CombatSystem(ecs, new StatSystem(attributes, effects), attributes, new AspectSystem(ecs), new FakeRandom(face, CombatConstants.DamageRollMin));
 
-            var attacker = new EntityBuilder(ecs).AsPlayer().WithAttributes(body: 10).WithPools(hp: 100).Build();
-            var defender = new EntityBuilder(ecs).AsMob("rat").WithAttributes(body: 10).WithPools(hp: 100).Build();
+            var attacker = new EntityBuilder(ecs).AsPlayer().WithAttributes(body: 200).WithPools(hp: 2000).Build();
+            var defender = new EntityBuilder(ecs).AsMob("rat").WithAttributes(body: 200).WithPools(hp: 2000).Build();
             if (bodyModifier != 0)
                 TestEffects.ApplyStatModifier(effects, attacker, ScoreId.Body, bodyModifier);
 
@@ -538,17 +536,17 @@ namespace Hedron.Tests.Combat
         {
             var ecs = new EntityService();
             var effects = new EffectSystem(ecs, System.Array.Empty<IEffectContributor>());
-            var attributes = new AttributeSystem(ecs, effects, Options.Create(new DeathOptions { HpFloor = -10 }));
-            var combat = new CombatSystem(ecs, new StatSystem(attributes, effects), attributes, new AspectSystem(ecs), new FakeRandom(20, 1));
+            var attributes = new AttributeSystem(ecs, effects, Options.Create(new DeathOptions()));
+            var combat = new CombatSystem(ecs, new StatSystem(attributes, effects), attributes, new AspectSystem(ecs), new FakeRandom(400, CombatConstants.DamageRollMin));
 
-            var attacker = new EntityBuilder(ecs).AsPlayer().WithAttributes(body: 10).WithPools(hp: 100).Build();
-            var defender = new EntityBuilder(ecs).AsMob("rat").WithAttributes(body: 0).WithPools(hp: 100).Build();
-            TestEffects.ApplyStatModifier(effects, attacker, ScoreId.AttackPower, -50); // AttackPower floors at 0
+            var attacker = new EntityBuilder(ecs).AsPlayer().WithAttributes(body: 200).WithPools(hp: 2000).Build();
+            var defender = new EntityBuilder(ecs).AsMob("rat").WithAttributes(body: 0).WithPools(hp: 2000).Build();
+            TestEffects.ApplyStatModifier(effects, attacker, ScoreId.AttackPower, -1000); // AttackPower floors at 0
 
             var result = combat.ExecuteRound(attacker, defender);
 
             Assert.True(result.AttackerHit);
-            Assert.Equal(1, result.DamageDealt); // Next(1, 0 + 2) → 1
+            Assert.Equal(CombatConstants.DamageRollMin, result.DamageDealt); // Next(20, 0 + 21) → 20
         }
     }
 }

@@ -13,7 +13,7 @@ namespace Hedron.Core.Modules.Effects
             ["byAttunement"] = (def, entityService, sourceEntityId) =>
             {
                 var attunement = entityService.TryGet<AttributesComponent>(sourceEntityId, out var a)
-                    ? a.Attunement : 10;
+                    ? a.Attunement : 200;
                 return def.Params.BaseMagnitude + attunement / 5;
             },
         };

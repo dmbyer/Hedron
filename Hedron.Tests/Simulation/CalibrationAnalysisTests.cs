@@ -6,6 +6,7 @@ using Hedron.Core.Modules.Simulation;
 using Hedron.Core.Modules.Simulation.Systems;
 using Hedron.Core.Modules.Stats;
 using Hedron.Core.Systems;
+using Hedron.Tests.Harness;
 using Xunit;
 
 namespace Hedron.Tests.Simulation
@@ -14,7 +15,7 @@ namespace Hedron.Tests.Simulation
     public sealed class CalibrationAnalysisTests
     {
         private const int N = 400;
-        private static readonly IBalanceStandardsRegistry Registry = new BalanceStandardsRegistry(BalanceStandardsDefaults.Document);
+        private static readonly IBalanceStandardsRegistry Registry = new BalanceStandardsRegistry(TestTunables.FrozenDocument);
 
         private static BatchCounts Wins(int wins) => new(wins, N - wins, 0);
 
@@ -78,8 +79,8 @@ namespace Hedron.Tests.Simulation
         [Fact]
         public void The_yardstick_size_is_read_from_the_oracle_not_recomputed()
         {
-            var tunables = PowerBudgetTunables.Default with { BandsPerTier = 4, BandSpan = 15 };
-            var registry = new BalanceStandardsRegistry(BalanceStandardsDefaults.Document with { Tunables = tunables });
+            var tunables = TestTunables.Frozen with { BandsPerTier = 4, BandSpan = 15 };
+            var registry = new BalanceStandardsRegistry(TestTunables.FrozenDocument with { Tunables = tunables });
             var scenario = CalibrationPlannerTests.Scenario();
             var plan = CalibrationPlanner.Plan(scenario, registry, CalibrationPlannerTests.Lookup);
 

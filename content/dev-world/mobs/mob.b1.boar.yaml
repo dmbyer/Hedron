@@ -5,11 +5,11 @@ keywords:
 - boar
 type: Creature
 level: 0
-maxHp: 108
-mind: 10
-body: 9
-spirit: 10
-attunement: 10
+maxHp: 2160
+mind: 200
+body: 160
+spirit: 200
+attunement: 200
 maxMana: 0
 maxStamina: 0
 maxAstra: 0

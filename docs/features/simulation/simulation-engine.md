@@ -299,7 +299,7 @@ identically whether the CLI or the editor wrote it — `List` never throws on an
   combat effect (the real gaps were the derived scores' raw-`Body` base and combatants spawning at the
   raw max — not the death check). Now `AscensionEffectContributor`'s `Body`/`HpMax` fold raises
   attack, defense and starting HP, and the promoted one-band-higher CI invariant passes the standards'
-  65% floor (pinned 199/1 at seed 2026, N 200; it was 106/94). The *magnitude* of the tier step is
+  65% floor (pinned 197/3 at seed 2026, N 200; it was 106/94). The *magnitude* of the tier step is
   Phase 6 tier tuning, along with the oracle's projection asymmetry (it projects the baseline onto
   `Body`/`HpMax` but not the derived scores). The sandbox executor reconciles pools after regen each
   tick, mirroring the live `PoolReconcileTickHandler`. See

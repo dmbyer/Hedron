@@ -27,7 +27,7 @@ namespace Hedron.Core.Modules.Abilities
             new AbilityDefinition(
                 "kick", "Kick",
                 AbilityKind.Skill, Activation.Active, Targeting.Target,
-                Costs: new List<ResourceCost> { new ResourceCost(ResourceType.Stamina, 10) },
+                Costs: new List<ResourceCost> { new ResourceCost(ResourceType.Stamina, 200) },
                 Effects: new List<string> { "kick_damage" },
                 CooldownSeconds: 6f,
                 XpAttributeTrack: ScoreId.Body),
@@ -35,7 +35,7 @@ namespace Hedron.Core.Modules.Abilities
             new AbilityDefinition(
                 "empower", "Empower",
                 AbilityKind.Spell, Activation.Active, Targeting.Self,
-                Costs: new List<ResourceCost> { new ResourceCost(ResourceType.Mana, 10) },
+                Costs: new List<ResourceCost> { new ResourceCost(ResourceType.Mana, 200) },
                 Effects: new List<string> { "empower" },
                 CooldownSeconds: 30f,
                 XpAttributeTrack: ScoreId.Mind),
@@ -43,7 +43,7 @@ namespace Hedron.Core.Modules.Abilities
             new AbilityDefinition(
                 "mend", "Mend",
                 AbilityKind.Spell, Activation.Active, Targeting.Self,
-                Costs: new List<ResourceCost> { new ResourceCost(ResourceType.Mana, 15) },
+                Costs: new List<ResourceCost> { new ResourceCost(ResourceType.Mana, 300) },
                 Effects: new List<string> { "mend_heal" },
                 CooldownSeconds: 20f,
                 XpAttributeTrack: ScoreId.Spirit),
@@ -53,8 +53,8 @@ namespace Hedron.Core.Modules.Abilities
                 AbilityKind.Spell, Activation.Active, Targeting.Self,
                 Costs: new List<ResourceCost>
                 {
-                    new ResourceCost(ResourceType.Hp, 10),
-                    new ResourceCost(ResourceType.Mana, 15),
+                    new ResourceCost(ResourceType.Hp, 200),
+                    new ResourceCost(ResourceType.Mana, 300),
                 },
                 Effects: new List<string> { "empower" },
                 CooldownSeconds: 30f,

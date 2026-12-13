@@ -75,7 +75,7 @@ namespace Hedron.Tests.Modules.Economy
                 Ecs = new EntityService();
 
                 var noEffects = new EffectSystem(Ecs, System.Array.Empty<IEffectContributor>());
-                var deathOpts = Options.Create(new DeathOptions { HpFloor = -10 });
+                var deathOpts = Options.Create(new DeathOptions());
 
                 var attributes = new AttributeSystem(Ecs, noEffects, deathOpts);
                 var stats = new StatSystem(attributes, noEffects);
@@ -118,29 +118,29 @@ namespace Hedron.Tests.Modules.Economy
         ///
         /// The IRandom is shared between CombatSystem and CurrencyLootSystem. The FakeRandom
         /// prescribes enough values:
-        ///   hit=20, damage=1 (combat — 1-HP mob dies instantly), then
+        ///   hit face=400, minimum damage (combat — 1-HP mob dies instantly), then
         ///   loot_roll=25 (CurrencyLootSystem draws from the same IRandom).
         /// CombatSystem draws 2 ints per round (hit + damage); loot draws 1.
         /// </summary>
         [Fact]
         public async Task MobDeath_with_loot_increases_killer_wallet_by_seeded_roll()
         {
-            // Sequence: combat hit=20, damage=1 (kills 1-HP mob), then loot roll=25 (range [10,50]).
-            var rng = new FakeRandom(20, 1, 25);
+            // Sequence: combat hit face=400, minimum damage (kills 1-HP mob), then loot roll=25 (range [10,50]).
+            var rng = new FakeRandom(400, CombatConstants.DamageRollMin, 25);
             var world = new TestWorld(rng);
 
             const uint roomId = 1u;
 
             var playerId = new EntityBuilder(world.Ecs)
                 .AsPlayer()
-                .WithAttributes(body: 10)
-                .WithPools(hp: 100)
+                .WithAttributes(body: 200)
+                .WithPools(hp: 2000)
                 .InRoom(roomId)
                 .Build();
 
             var mobId = new EntityBuilder(world.Ecs)
                 .AsMob("rat")
-                .WithAttributes(body: 10)
+                .WithAttributes(body: 200)
                 .WithPools(hp: 1)
                 .InRoom(roomId)
                 .With(new BlueprintComponent { BlueprintId = "mob.rat" })
@@ -161,21 +161,21 @@ namespace Hedron.Tests.Modules.Economy
         [Fact]
         public async Task MobDeath_with_loot_publishes_CurrencyAwardedEvent()
         {
-            var rng = new FakeRandom(20, 1, 30);
+            var rng = new FakeRandom(400, CombatConstants.DamageRollMin, 30);
             var world = new TestWorld(rng);
 
             const uint roomId = 2u;
 
             var playerId = new EntityBuilder(world.Ecs)
                 .AsPlayer()
-                .WithAttributes(body: 10)
-                .WithPools(hp: 100)
+                .WithAttributes(body: 200)
+                .WithPools(hp: 2000)
                 .InRoom(roomId)
                 .Build();
 
             var mobId = new EntityBuilder(world.Ecs)
                 .AsMob("goblin")
-                .WithAttributes(body: 10)
+                .WithAttributes(body: 200)
                 .WithPools(hp: 1)
                 .InRoom(roomId)
                 .With(new BlueprintComponent { BlueprintId = "mob.goblin" })
@@ -199,22 +199,22 @@ namespace Hedron.Tests.Modules.Economy
         [Fact]
         public async Task MobDeath_without_loot_component_does_not_publish_CurrencyAwardedEvent()
         {
-            var rng = new FakeRandom(20, 1);
+            var rng = new FakeRandom(400, CombatConstants.DamageRollMin);
             var world = new TestWorld(rng);
 
             const uint roomId = 3u;
 
             var playerId = new EntityBuilder(world.Ecs)
                 .AsPlayer()
-                .WithAttributes(body: 10)
-                .WithPools(hp: 100)
+                .WithAttributes(body: 200)
+                .WithPools(hp: 2000)
                 .InRoom(roomId)
                 .Build();
 
             // Mob has NO CurrencyLootComponent.
             var mobId = new EntityBuilder(world.Ecs)
                 .AsMob("skeleton")
-                .WithAttributes(body: 10)
+                .WithAttributes(body: 200)
                 .WithPools(hp: 1)
                 .InRoom(roomId)
                 .With(new BlueprintComponent { BlueprintId = "mob.skeleton" })

@@ -98,7 +98,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
                 Assert.NotNull(row.ScaleRanges);
                 Assert.False(row.ScaleRanges!.ContainsKey(PowerScale.Character));
                 Assert.Equal(powerBudget.TargetRange(row.Tier, row.Band, PowerScale.Mob), row.ScaleRanges[PowerScale.Mob]);
-                Assert.Equal(row.Range.MinPower - 40, row.ScaleRanges[PowerScale.Mob].MinPower);
+                Assert.Equal(row.Range.MinPower - tunables.BandStep(), row.ScaleRanges[PowerScale.Mob].MinPower); // h = 1.0 band step
             }
         }
 

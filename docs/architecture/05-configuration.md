@@ -104,7 +104,7 @@ The right home is a sealed class with self-documenting constant names, living ne
 
 ```
 Core/Systems/SkillConstants.cs          (thresholds, check math)
-Core/Modules/Combat/CombatConstants.cs  (damage coefficients, flee scaling)
+Core/Modules/Combat/CombatConstants.cs  (hit die, hit threshold, damage floors)
 Core/Modules/Progression/ProgressionConstants.cs  (XP curves, level caps)
 ```
 

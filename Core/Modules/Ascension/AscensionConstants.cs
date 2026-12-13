@@ -18,7 +18,7 @@ namespace Hedron.Core.Modules.Ascension
         /// Flat additive power granted per tier for each tracked score, folded by
         /// <see cref="AscensionEffectContributor"/>. Tier 0 contributes exactly 0.
         /// </summary>
-        public const int TierBaselineStep = 10;
+        public const int TierBaselineStep = 200;
 
         /// <summary>The scores the tier baseline applies to (mirrors <c>ProgressionConstants.CombatTracks</c>).</summary>
         public static readonly ScoreId[] TrackedScores = { ScoreId.Body, ScoreId.HpMax };

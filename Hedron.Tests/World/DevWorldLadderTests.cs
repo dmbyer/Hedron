@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using Hedron.Core.ECS;
 using Hedron.Core.Modules.Abilities;
+using Hedron.Core.Modules.Account;
 using Hedron.Core.Modules.Attributes.Systems;
 using Hedron.Core.Modules.BalanceInspection.Standards;
 using Hedron.Core.Modules.BalanceInspection.Systems;
@@ -101,14 +102,23 @@ namespace Hedron.Tests.World
 
         private IPowerBudgetSystem Oracle() => new PowerBudgetSystem(_world.Standards.Tunables);
 
-        /// <summary>A fresh character (default attributes and pools) on a real stat stack over the dev-world oracle.</summary>
+        /// <summary>
+        /// A fresh character as shipped — built from <see cref="CharacterDefaultsOptions"/> and
+        /// <see cref="DeathOptions"/>, not the old-scale <see cref="EntityBuilder"/> mechanism
+        /// defaults (gap slice 5e) — on a real stat stack over the dev-world oracle.
+        /// </summary>
         private (IRelativePowerSystem Relative, uint Player) FreshCharacter()
         {
             var ecs = new EntityService();
             var effects = new EffectSystem(ecs, System.Array.Empty<IEffectContributor>());
-            var attributes = new AttributeSystem(ecs, effects, Options.Create(new DeathOptions { HpFloor = -10 }));
+            var attributes = new AttributeSystem(ecs, effects, Options.Create(new DeathOptions()));
             var relative = new RelativePowerSystem(ecs, new StatSystem(attributes, effects), Oracle());
-            return (relative, new EntityBuilder(ecs).AsPlayer().WithAttributes().WithPools().Build());
+            var d = new CharacterDefaultsOptions();
+            var player = new EntityBuilder(ecs).AsPlayer()
+                .WithAttributes(mind: d.AttributeDefault, body: d.AttributeDefault, spirit: d.AttributeDefault, attunement: d.AttributeDefault)
+                .WithPools(hp: d.MaxHp, mana: d.MaxMana, stamina: d.MaxStamina, astra: d.MaxAstra)
+                .Build();
+            return (relative, player);
         }
 
         private SimScenarioStore Store() => new(

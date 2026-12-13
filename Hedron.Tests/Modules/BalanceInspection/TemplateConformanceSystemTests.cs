@@ -577,5 +577,35 @@ namespace Hedron.Tests.Modules.BalanceInspection
             // The fit lands below the character-scale (0,2) range: the offset is honored, not ignored.
             Assert.True(preview.PowerAfter < oracle.TargetRange(0, 2, PowerScale.Character).MinPower);
         }
+
+        // ── Fitter at the new scale (gap slice 5e, P13 support) ─────────────────────
+
+        [Fact]
+        public void Preview_fits_a_x20_B1_shaped_mob_authored_one_band_off_over_the_shipped_tunables()
+        {
+            var shipped = PowerBudgetTunables.Default;
+            var (system, catalog, _) = Build(shipped);
+            // A boar-shaped B1 mob at the 5e scale (computes to (0,1)) authored one band high.
+            var mob = new MobTemplate("mob.b1.scale.fit")
+            {
+                Name = "Rescaled",
+                Tier = 0,
+                Band = 2,
+                MaxHp = 2160,
+                Mind = 200,
+                Body = 160,
+                Spirit = 200,
+                Attunement = 200,
+            };
+            catalog.Seed(ContentKind.Mob, mob);
+
+            var preview = system.Preview(BalanceAuditKind.Mob, mob.BlueprintId);
+
+            var mobRange = new PowerBudgetSystem(shipped).TargetRange(0, 2, PowerScale.Mob);
+            Assert.Equal(ConformanceStatus.Fitted, preview.Status);
+            Assert.Equal(new PowerBand(0, 1), preview.CellBefore);
+            Assert.Equal(new PowerBand(0, 2), preview.CellAfter);
+            Assert.InRange(preview.PowerAfter, mobRange.MinPower, mobRange.MaxPower - 1);
+        }
     }
 }

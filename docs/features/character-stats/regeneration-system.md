@@ -18,7 +18,7 @@ This is a deliberately small, hardcoded-rate slice. The rates are Category-3 bal
 | `Resting` | `+RegenAmount` to each pool every tick (accelerated) |
 | Idle (neither) | `+RegenAmount` to each pool every `IdleIntervalTicks`-th tick |
 
-**Constants (Category-3):** `RegenAmount = 1`, `IdleIntervalTicks = 3`. Idle rate ≈ 1/pool/3 ticks; resting rate ≈ 3× idle.
+**Constants (Category-3):** `RegenAmount = 20`, `IdleIntervalTicks = 3`. Idle rate ≈ 20/pool/3 ticks; resting rate ≈ 3× idle. `RegenAmount` moves with the pools (×20 at the combat stat scale, gap slice 5e), so empty to full takes the same number of ticks as before: 100 resting ticks for HP at the defaults.
 
 The idle cadence is global — `tickId % IdleIntervalTicks == 0` — so all idle entities regenerate on the same tick. No per-entity timer or accumulator component is needed.
 
@@ -49,7 +49,7 @@ The `PoolsComponent` sweep includes mobs. A damaged mob that was left alive (e.g
 
 ## Considerations
 
-- **Silent by design.** Per-tick regeneration produces no message. A "you regenerate 1 hp" line every few seconds would be spam; the player observes recovery via `score`. A future "fully rested" notification is an additive handler.
+- **Silent by design.** Per-tick regeneration produces no message. A "you regenerate 20 hp" line every few seconds would be spam; the player observes recovery via `score`. A future "fully rested" notification is an additive handler.
 - **Inspection is `score`.** Regeneration's observable state is the pool values `score` already renders. No new inspection surface is needed.
 - **Authoring of rates is deferred.** The constants are isolated in `RegenerationSystem` so promotion to configuration is a cheap, localized change. It depends on the backlogged robust-config model — tracked in [`../../roadmap/backlog.md`](../../roadmap/backlog.md).
 

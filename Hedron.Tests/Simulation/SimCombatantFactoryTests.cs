@@ -318,5 +318,40 @@ namespace Hedron.Tests.Simulation
             Assert.Equal(PowerBudgetTunables.Default.ReferenceBaseScores[ScoreId.AttackPower] + 6, resolved.Scores[ScoreId.AttackPower]);
             Assert.Equal(PowerBudgetTunables.Default.ReferenceBaseScores[ScoreId.HpMax], resolved.Scores[ScoreId.HpMax]);
         }
+
+        // ── Default-character parity (gap slice 5e, Postcondition 2) ────────────
+
+        private static void AssertDefaultBlock(SandboxWorld world, uint id)
+        {
+            var d = new Hedron.Core.Modules.Account.CharacterDefaultsOptions();
+            var a = world.EntityService.Get<AttributesComponent>(id);
+            var p = world.EntityService.Get<PoolsComponent>(id);
+            Assert.Equal(new[] { d.AttributeDefault, d.AttributeDefault, d.AttributeDefault, d.AttributeDefault },
+                new[] { a.Mind, a.Body, a.Spirit, a.Attunement });
+            Assert.Equal(new[] { d.MaxHp, d.MaxMana, d.MaxStamina, d.MaxAstra },
+                new[] { p.MaxHp, p.MaxMana, p.MaxStamina, p.MaxAstra });
+        }
+
+        [Fact]
+        public void A_zero_stat_mob_template_resolves_and_materializes_with_the_default_block()
+        {
+            var (factory, catalog, _, world) = NewFixture();
+            catalog.AddMob(new MobTemplate("mob.test.zero") { Name = "Zero" });
+
+            var resolved = factory.Resolve(new CombatantSpec(CombatantSourceKind.MobTemplate, "melee-only", MobBlueprintId: "mob.test.zero"));
+
+            AssertDefaultBlock(world, factory.Materialize(world, resolved));
+        }
+
+        [Fact]
+        public void An_empty_inline_block_materializes_with_the_default_block()
+        {
+            var (factory, _, _, world) = NewFixture();
+            var inline = new InlineStatBlock(new Dictionary<ScoreId, int>(), new List<string>());
+
+            var resolved = factory.Resolve(new CombatantSpec(CombatantSourceKind.Inline, "melee-only", Inline: inline));
+
+            AssertDefaultBlock(world, factory.Materialize(world, resolved));
+        }
     }
 }

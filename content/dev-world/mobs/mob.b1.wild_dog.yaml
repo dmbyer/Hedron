@@ -6,11 +6,11 @@ keywords:
 - wild
 type: Creature
 level: 0
-maxHp: 78
-mind: 6
-body: 10
-spirit: 6
-attunement: 6
+maxHp: 1560
+mind: 120
+body: 200
+spirit: 120
+attunement: 120
 maxMana: 0
 maxStamina: 0
 maxAstra: 0

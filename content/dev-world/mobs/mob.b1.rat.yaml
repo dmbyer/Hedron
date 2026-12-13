@@ -6,11 +6,11 @@ keywords:
 - field
 type: Creature
 level: 0
-maxHp: 94
-mind: 2
-body: 8
-spirit: 2
-attunement: 2
+maxHp: 1880
+mind: 40
+body: 160
+spirit: 40
+attunement: 40
 maxMana: 0
 maxStamina: 0
 maxAstra: 0

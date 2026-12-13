@@ -86,7 +86,7 @@ namespace Hedron.Tests.Progression
                 Progression = new ProgressionSystem(Ecs, rng, new AdvancementRuleRegistry());
                 var contributor = new ProgressionEffectContributor(Progression);
                 var effects = new EffectSystem(Ecs, new IEffectContributor[] { new EquipmentEffectContributor(Ecs), contributor });
-                var deathOpts = Options.Create(new DeathOptions { HpFloor = -10 });
+                var deathOpts = Options.Create(new DeathOptions());
                 var attributes = new AttributeSystem(Ecs, effects, deathOpts);
                 Stats = new StatSystem(attributes, effects);
                 RelativePower = new RelativePowerSystem(Ecs, Stats, new PowerBudgetSystem(TestTunables.Frozen));
@@ -124,17 +124,17 @@ namespace Hedron.Tests.Progression
         }
 
         /// <summary>
-        /// A peer of the 100-HP fresh player on effective power (MaxHp 100), wounded to 1 HP so a
-        /// single 1-damage blow kills it. Effective power ignores current HP (SR3), so the kill
+        /// A peer of the 2000-HP fresh player on effective power (MaxHp 2000), wounded to 1 HP so a
+        /// single minimum-damage blow kills it. Effective power ignores current HP (SR3), so the kill
         /// ratio is exactly 1.0. (Pre-slice these fixtures used a 1-max-HP mob, which the raw
         /// attribute proxy could not see; on effective power that mob is a ratio-0.49 kill.)
         /// </summary>
-        private static uint MakeWoundedPeerRat(EntityService ecs, uint roomId, int body = 10)
+        private static uint MakeWoundedPeerRat(EntityService ecs, uint roomId, int body = 200)
         {
             var id = new EntityBuilder(ecs)
                 .AsMob("rat")
-                .WithAttributes(body: body)
-                .WithPools(hp: 100)
+                .WithAttributes(mind: 200, body: body, spirit: 200, attunement: 200)
+                .WithPools(hp: 2000, mana: 1000, stamina: 1000, astra: 200)
                 .InRoom(roomId)
                 .With(new BlueprintComponent { BlueprintId = "mob.rat" })
                 .Build();
@@ -145,16 +145,16 @@ namespace Hedron.Tests.Progression
         [Fact]
         public async Task MobDeath_awards_combat_experience_and_folds_into_effective_score()
         {
-            // combat: hit=20, damage=1 (kills the 1-HP wounded mob); progression: Body base=12,
-            // HpMax base=12 (killer/victim both effective power 386 → peer scale 1.0, full base each).
-            var rng = new FakeRandom(20, 1, 12, 12);
+            // combat: hit face=400, minimum damage (kills the 1-HP wounded mob); progression: Body base=12,
+            // HpMax base=12 (killer/victim at equal effective power → peer scale 1.0, full base each).
+            var rng = new FakeRandom(400, CombatConstants.DamageRollMin, 12, 12);
             var world = new TestWorld(rng);
 
             const uint roomId = 1u;
             var playerId = new EntityBuilder(world.Ecs)
                 .AsPlayer()
-                .WithAttributes(body: 10)
-                .WithPools(hp: 100)
+                .WithAttributes(mind: 200, body: 200, spirit: 200, attunement: 200)
+                .WithPools(hp: 2000, mana: 1000, stamina: 1000, astra: 200)
                 .InRoom(roomId)
                 .Build();
 
@@ -197,7 +197,7 @@ namespace Hedron.Tests.Progression
             // Enough combat kills to cross the first Body threshold (100) via repeated 12-XP awards.
             // Each kill draws 4 ints (combat hit+damage, progression Body+HpMax base); 9 kills
             // (9 * 12 = 108 >= 100) comfortably cross the threshold — queue extra sets as a margin.
-            var perKill = new[] { 20, 1, 12, 12 };
+            var perKill = new[] { 400, CombatConstants.DamageRollMin, 12, 12 };
             var rngValues = Enumerable.Repeat(perKill, 15).SelectMany(x => x).ToArray();
             var rng = new FakeRandom(rngValues);
             var world = new TestWorld(rng);
@@ -205,8 +205,8 @@ namespace Hedron.Tests.Progression
             const uint roomId = 2u;
             var playerId = new EntityBuilder(world.Ecs)
                 .AsPlayer()
-                .WithAttributes(body: 10)
-                .WithPools(hp: 100)
+                .WithAttributes(mind: 200, body: 200, spirit: 200, attunement: 200)
+                .WithPools(hp: 2000, mana: 1000, stamina: 1000, astra: 200)
                 .InRoom(roomId)
                 .Build();
 
@@ -224,7 +224,7 @@ namespace Hedron.Tests.Progression
             }
 
             Assert.Equal(1, world.Progression.GetImprovementCount(playerId, ScoreId.Body));
-            Assert.Equal(10 + ProgressionConstants.PowerPerImprovement, world.Stats.Get(playerId, ScoreId.Body));
+            Assert.Equal(200 + ProgressionConstants.PowerPerImprovement, world.Stats.Get(playerId, ScoreId.Body));
 
             var improved = world.Bus.Published.OfType<Hedron.Core.Modules.Progression.Events.TrackImprovedEvent>()
                 .Where(e => e.Track == ProgressionTrack.Of(ScoreId.Body)).ToList();
@@ -241,12 +241,12 @@ namespace Hedron.Tests.Progression
         public async Task The_same_kill_awards_less_once_the_killer_wears_gear()
         {
             // Two kills, 4 ints each: combat hit+damage, then progression Body+HpMax base (12, 12).
-            var rng = new FakeRandom(20, 1, 12, 12, 20, 1, 12, 12);
+            var rng = new FakeRandom(400, CombatConstants.DamageRollMin, 12, 12, 400, CombatConstants.DamageRollMin, 12, 12);
             var world = new TestWorld(rng);
 
             const uint roomId = 5u;
             var playerId = new EntityBuilder(world.Ecs)
-                .AsPlayer().WithAttributes(body: 10).WithPools(hp: 100).InRoom(roomId).Build();
+                .AsPlayer().WithAttributes(mind: 200, body: 200, spirit: 200, attunement: 200).WithPools(hp: 2000, mana: 1000, stamina: 1000, astra: 200).InRoom(roomId).Build();
 
             async Task<int> KillOneAsync(uint tick)
             {
@@ -265,7 +265,7 @@ namespace Hedron.Tests.Progression
             var weapon = world.Ecs.CreateEntity().Id;
             world.Ecs.AddComponent(weapon, new ItemDataComponent
             {
-                StatBonuses = { new EquipmentStatBonus(ScoreId.AttackPower, 25) },
+                StatBonuses = { new EquipmentStatBonus(ScoreId.AttackPower, 500) },
             });
             world.Ecs.AddComponent(playerId, new EquipmentComponent { Slots = { [Hedron.Core.WornSlot.MainHand] = weapon } });
 
@@ -292,20 +292,20 @@ namespace Hedron.Tests.Progression
         public async Task A_killing_blow_kick_applies_the_targets_ratio_gathered_before_the_strike()
         {
             // Ability use (2 candidates: ability:kick, Body): chance roll + amount 6 each; strike
-            // damage roll 1; then the kill award: Body + HpMax base 10 each.
-            var rng = new FakeRandom(6, 6, 1, 10, 10);
+            // damage roll at its minimum; then the kill award: Body + HpMax base 10 each.
+            var rng = new FakeRandom(6, 6, CombatConstants.DamageRollMin, 10, 10);
             rng.EnqueueDouble(0.0);
             rng.EnqueueDouble(0.0);
             var world = new TestWorld(rng);
 
             const uint roomId = 6u;
             var playerId = new EntityBuilder(world.Ecs)
-                .AsPlayer().WithAttributes(body: 10).WithPools(hp: 100).InRoom(roomId)
+                .AsPlayer().WithAttributes(mind: 200, body: 200, spirit: 200, attunement: 200).WithPools(hp: 2000, mana: 1000, stamina: 1000, astra: 200).InRoom(roomId)
                 .With(new AbilitiesComponent { Known = { "kick" } })
                 .Build();
-            // A weaker (Body 5) wounded rat: ratio < 1 so a scaled award is distinguishable from
+            // A weaker (Body 100) wounded rat: ratio < 1 so a scaled award is distinguishable from
             // both the unscaled 6 and the unreadable 0.
-            var mobId = MakeWoundedPeerRat(world.Ecs, roomId, body: 5);
+            var mobId = MakeWoundedPeerRat(world.Ecs, roomId, body: 100);
             var ratio = world.RelativePower.Relate(playerId, mobId).Ratio;
             Assert.InRange(ratio, ProgressionConstants.AntiGrindFloorRatio, 0.99);
 
@@ -337,7 +337,7 @@ namespace Hedron.Tests.Progression
             var world = new TestWorld(rng);
 
             var playerId = new EntityBuilder(world.Ecs)
-                .AsPlayer().WithAttributes().WithPools(hp: 100).InRoom(7u)
+                .AsPlayer().WithAttributes(mind: 200, body: 200, spirit: 200, attunement: 200).WithPools(hp: 2000, mana: 1000, stamina: 1000, astra: 200).InRoom(7u)
                 .With(new AbilitiesComponent { Known = { "empower" } })
                 .Build();
 
@@ -384,14 +384,20 @@ namespace Hedron.Tests.Progression
         /// effective Body — also raises AttackPower/Defense, which the oracle's projection does not. So a
         /// sandbox tier-1 victim reads (and fights) stronger than a live tier-1 mob with the same stats.
         /// Pinned so the gap is visible; closing it is Phase 6 (mob tier folding + the oracle projection).
+        /// <para>
+        /// Since gap slice 5e the gap is also widened by the harness split: the live arm prices tier
+        /// through <see cref="TestTunables.Frozen"/> (tier baseline 10, the pre-5e scale) while the
+        /// sandbox arm folds the real <c>AscensionEffectContributor</c> (<c>AscensionConstants.TierBaselineStep</c>
+        /// 200) onto stats at the shipped scale. These pins are mechanism re-pins, not shipped goldens.
+        /// </para>
         /// </summary>
         [Fact]
         public void Above_tier_0_a_sandbox_combatant_reads_stronger_than_a_live_mob_of_the_same_tier()
         {
             var (liveRatios, simRatios, _, _, _) = RunLiveAndSandboxKills(victimTier: 1);
 
-            Assert.Equal(1.310880829015544, liveRatios[0], precision: 12);
-            Assert.Equal(1.4766839378238341, simRatios[0], precision: 12);
+            Assert.Equal(1.0153846153846153, liveRatios[0], precision: 12);
+            Assert.Equal(1.4615384615384615, simRatios[0], precision: 12);
         }
 
         private static (List<double> LiveRatios, List<double> SimRatios, List<string> LiveRows, List<string> SimRows, bool Improved)
@@ -412,12 +418,12 @@ namespace Hedron.Tests.Progression
                 new ProgressionEffectContributor(liveProgression),
                 new AscensionEffectContributor(new AscensionSystem(liveEcs)),
             });
-            var liveAttributes = new AttributeSystem(liveEcs, liveEffects, Options.Create(new DeathOptions { HpFloor = -10 }));
+            var liveAttributes = new AttributeSystem(liveEcs, liveEffects, Options.Create(new DeathOptions()));
             var liveRelative = new RelativePowerSystem(
                 liveEcs, new StatSystem(liveAttributes, liveEffects), new PowerBudgetSystem(TestTunables.Frozen));
 
-            var liveKiller = new EntityBuilder(liveEcs).AsPlayer().WithAttributes().WithPools(hp: 100).Build();
-            var liveVictim = new EntityBuilder(liveEcs).AsMob("wolf").WithAttributes().WithPools(hp: 100).Build();
+            var liveKiller = new EntityBuilder(liveEcs).AsPlayer().WithAttributes(mind: 200, body: 200, spirit: 200, attunement: 200).WithPools(hp: 2000, mana: 1000, stamina: 1000, astra: 200).Build();
+            var liveVictim = new EntityBuilder(liveEcs).AsMob("wolf").WithAttributes(mind: 200, body: 200, spirit: 200, attunement: 200).WithPools(hp: 2000, mana: 1000, stamina: 1000, astra: 200).Build();
             liveEcs.Get<MobDataComponent>(liveVictim).Tier = victimTier;
 
             // ── Sandbox composition ──
@@ -431,8 +437,8 @@ namespace Hedron.Tests.Progression
                 // Mirrors SimCombatantFactory.Materialize: mob-shaped, tier on AscensionComponent.
                 var id = sandbox.EntityService.CreateEntity().Id;
                 sandbox.EntityService.AddComponent(id, new MobDataComponent { Name = "combatant" });
-                sandbox.EntityService.AddComponent(id, new AttributesComponent { Level = 1, Mind = 10, Body = 10, Spirit = 10, Attunement = 10 });
-                sandbox.EntityService.AddComponent(id, new PoolsComponent { MaxHp = 100, CurrentHp = 100 });
+                sandbox.EntityService.AddComponent(id, new AttributesComponent { Level = 1, Mind = 200, Body = 200, Spirit = 200, Attunement = 200 });
+                sandbox.EntityService.AddComponent(id, new PoolsComponent { MaxHp = 2000, CurrentHp = 2000 });
                 if (tier > 0)
                     sandbox.EntityService.AddComponent(id, new AscensionComponent { Tier = tier });
                 return id;
@@ -478,8 +484,8 @@ namespace Hedron.Tests.Progression
 
             var playerId = new EntityBuilder(world.Ecs)
                 .AsPlayer()
-                .WithAttributes(body: 10)
-                .WithPools(hp: 100)
+                .WithAttributes(mind: 200, body: 200, spirit: 200, attunement: 200)
+                .WithPools(hp: 2000, mana: 1000, stamina: 1000, astra: 200)
                 .InRoom(50u)
                 .With(new AbilitiesComponent { Known = { "kick" } })
                 .Build();
@@ -508,7 +514,7 @@ namespace Hedron.Tests.Progression
                     new Hedron.Core.Modules.Effects.EffectRegistry(),
                     new AttributeSystem(world.Ecs,
                         new EffectSystem(world.Ecs, System.Array.Empty<IEffectContributor>()),
-                        Options.Create(new DeathOptions { HpFloor = -10 })),
+                        Options.Create(new DeathOptions())),
                     world.EntityState),
                 new AbilityRegistry(),
                 world.Progression);
@@ -528,15 +534,15 @@ namespace Hedron.Tests.Progression
             var world = new TestWorld(new FakeRandom(seed: 3));
 
             var defenderId = new EntityBuilder(world.Ecs)
-                .AsPlayer().WithAttributes(body: 10).WithPools(hp: 100).InRoom(60u).Build();
+                .AsPlayer().WithAttributes(mind: 200, body: 200, spirit: 200, attunement: 200).WithPools(hp: 2000, mana: 1000, stamina: 1000, astra: 200).InRoom(60u).Build();
             var attackerId = new EntityBuilder(world.Ecs)
-                .AsPlayer().WithAttributes(body: 10).WithPools(hp: 100).InRoom(60u).Build();
+                .AsPlayer().WithAttributes(mind: 200, body: 200, spirit: 200, attunement: 200).WithPools(hp: 2000, mana: 1000, stamina: 1000, astra: 200).InRoom(60u).Build();
 
             for (var i = 0; i < 500 && world.Progression.GetXp(defenderId, ScoreId.Body) == 0; i++)
             {
                 await world.Bus.PublishAsync(new CombatRoundEvent(
                     attackerId, defenderId, 60u,
-                    new CombatRoundResult(attackerId, defenderId, DamageDealt: 6, AttackerHit: true, CombatRoundOutcome.Hit)));
+                    new CombatRoundResult(attackerId, defenderId, DamageDealt: 120, AttackerHit: true, CombatRoundOutcome.Hit)));
             }
 
             Assert.True(world.Progression.GetXp(defenderId, ScoreId.Body) > 0,
@@ -552,11 +558,11 @@ namespace Hedron.Tests.Progression
         [Fact]
         public async Task Turning_the_xp_preference_off_silences_narration_but_xp_still_accrues()
         {
-            var world = new TestWorld(new FakeRandom(20, 1, 12, 12));
+            var world = new TestWorld(new FakeRandom(400, CombatConstants.DamageRollMin, 12, 12));
 
             const uint roomId = 70u;
             var playerId = new EntityBuilder(world.Ecs)
-                .AsPlayer().WithAttributes(body: 10).WithPools(hp: 100).InRoom(roomId).Build();
+                .AsPlayer().WithAttributes(mind: 200, body: 200, spirit: 200, attunement: 200).WithPools(hp: 2000, mana: 1000, stamina: 1000, astra: 200).InRoom(roomId).Build();
             var mobId = MakeWoundedPeerRat(world.Ecs, roomId);
 
             // config progressionxp off

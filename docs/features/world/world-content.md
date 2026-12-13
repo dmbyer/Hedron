@@ -96,6 +96,24 @@ Before slice 2, a mob/item **without** a spawn room was still spawned once as an
 
 `x`/`y`/`z` (nullable `int`, omitted when unset) are optional authoring-side grid coordinates — the authored half of the backlogged runtime coordinate system (see [`../../roadmap/backlog.md`](../../roadmap/backlog.md)). East = X+1, North = Y+1, Up = Z+1. They are advisory: `RoomTemplate.Apply` attaches no coordinate-bearing runtime component this slice, and an exit may target a non-adjacent cell or another area without being an error. Authored and visualized by the visual grid area editor (`/area/{id}/grid`) — see [`../admin-authoring/content-tooling.md`](../admin-authoring/content-tooling.md).
 
+### Converting a pre-5e world
+
+Gap slice 5e (combat stat scale) multiplied every combat-relevant number by **20**, so one point of a score is fine enough for an in-cell item in every gear slot. It is a pure units change: fights, win rates, rest time and XP play out as before. It is also a **hard break** with no translation layer. A pre-5e world still boots, but its mobs and items read wildly out of cell on the Integrity page and in the audit. That is the signal to convert by hand.
+
+| Where | Multiply by 20 |
+|---|---|
+| mob templates | `maxHp`, `mind`, `body`, `spirit`, `attunement`, `maxMana`, `maxStamina`, `maxAstra` (a 0 still means "use the default") |
+| item templates | every `statBonuses[].magnitude`, then **re-fit to the slot rung**: ×20 puts the item exactly where it was, which for a +1/+2 stat item was over budget (use the fitter, or pick the whole-number bonus inside the editor's build-toward range) |
+| inline sim stat blocks | every stat field of an inline combatant (scenarios that name a `ReferenceBuild` or a mob template need nothing) |
+| the balance-standards YAML (an operator override) | `tunables.tierBaselineStep`, `tunables.bandSpan`, every `tunables.referenceBaseScores` entry, and each cell's `gearBonuses` |
+| config overrides | every stat field under `CharacterDefaults:`, and `Death:HpFloor` / `Death:BleedPerTick` |
+
+**Don't multiply** the oracle `weights`, `contributionLadder`, `scaleOffsets`, `gearSlotUnits`, the hunting ladder, `bandDriftTolerance`, XP amounts and thresholds, currency, prices, or any timing. Those are ratios, band steps or non-combat units.
+
+**Saved characters are reset, not converted.** Delete pre-5e saves. A save you keep loads at its stored old-scale stats, and there is no load guard.
+
+Then run the band-drift audit (Integrity page) and the conformance fitter. If your world overrides the weights, re-run `simulate --calibrate` too (the [`balance-tuning`](../../../.claude/skills/balance-tuning/SKILL.md) recipe).
+
 ### World manifest — `world.yaml`
 
 A world declares world-level facts in an optional `world.yaml` at the content root (`<World:ContentDirectory>/world.yaml`). It is **not** a template kind: the per-kind loaders scan only their subdirectories, so a root file is never registered or spawned (INV-12), and it is world-content YAML, never SQLite (INV-23).

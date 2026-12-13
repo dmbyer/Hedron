@@ -1,5 +1,6 @@
 using Hedron.Core.ECS.Components;
 using Hedron.Core.Modules.Abilities;
+using Hedron.Core.Modules.Ascension;
 using Hedron.Core.Modules.Ascension.Components;
 using Hedron.Core.Modules.Death;
 using Hedron.Core.Modules.Effects;
@@ -42,13 +43,13 @@ namespace Hedron.Tests.Simulation
             var world = factory.Create(new FakeRandom(1));
 
             var entity = world.EntityService.CreateEntity();
-            world.EntityService.AddComponent(entity.Id, new AttributesComponent { Body = 10, Mind = 10, Spirit = 10, Attunement = 10, Level = 1 });
-            world.EntityService.AddComponent(entity.Id, new PoolsComponent { MaxHp = 100, CurrentHp = 100 });
+            world.EntityService.AddComponent(entity.Id, new AttributesComponent { Body = 200, Mind = 200, Spirit = 200, Attunement = 200, Level = 1 });
+            world.EntityService.AddComponent(entity.Id, new PoolsComponent { MaxHp = 2000, CurrentHp = 2000 });
             world.EntityService.AddComponent(entity.Id, new AscensionComponent { Tier = 1 });
 
-            // PowerBudgetTunables.Default: TierBaselineStep = 10, TrackedScores = [Body, HpMax].
-            Assert.Equal(20, world.Stats.Get(entity.Id, ScoreId.Body));
-            Assert.Equal(110, world.Stats.Get(entity.Id, ScoreId.HpMax));
+            // The real Ascension contributor folds AscensionConstants.TierBaselineStep onto [Body, HpMax] per tier.
+            Assert.Equal(200 + AscensionConstants.TierBaselineStep, world.Stats.Get(entity.Id, ScoreId.Body));
+            Assert.Equal(2000 + AscensionConstants.TierBaselineStep, world.Stats.Get(entity.Id, ScoreId.HpMax));
         }
 
         [Fact]

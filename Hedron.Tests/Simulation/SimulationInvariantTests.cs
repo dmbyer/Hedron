@@ -22,13 +22,15 @@ namespace Hedron.Tests.Simulation
 
             var report = runner.Run(scenario);
 
-            // Golden pin at (seed 2026, N 200): 108/92, no draws. Re-pinned by balance-calibration
+            // Golden pin at (seed 2026, N 200): 111/89, no draws. Re-pinned by gap slice 5e (was 108/92):
+            // the x20 combat stat scale (d400 hit die, damage floor 20) and the 5e calibration
+            // (AttackPower 33 / Defense 18) redraw every roll. Re-pinned by balance-calibration
             // WP4 (was 113/87): the calibrated weights re-split each derived band step across the
             // mix (AttackPower 31 / Defense 19 buy fewer gear points per step). Re-pinned by WP1 (was 110/90): (2,2) now carries its derived reference bonuses (one band step above
             // the tier floor) instead of empty gear — symmetric, so the split stays within tolerance.
             // Earlier: combat-effective-scores moved it from 106/94.
-            Assert.Equal(108, report.SideAWins);
-            Assert.Equal(92, report.SideBWins);
+            Assert.Equal(111, report.SideAWins);
+            Assert.Equal(89, report.SideBWins);
             Assert.Equal(0, report.Draws);
 
             var verdict = Assert.Single(report.Verdicts);
@@ -56,13 +58,14 @@ namespace Hedron.Tests.Simulation
 
             var report = runner.Run(scenario);
 
-            // Golden pin at (seed 2026, N 200): 191/9. Re-pinned by balance-calibration WP4 (was 182/18:
+            // Golden pin at (seed 2026, N 200): 197/3. Re-pinned by gap slice 5e (was 191/9: the x20
+            // combat stat scale and the 5e calibration). Re-pinned by balance-calibration WP4 (was 182/18:
             // the calibrated weights re-split the derived band steps). Re-pinned by WP1 (was
             // 199/1): (2,3) now carries its derived reference (two band steps above its tier floor),
             // while (3,1) stays the base build plus tier 3, so the gap is a band step in oracle
             // power, not the whole band-3 → next-tier jump. (Before combat-effective-scores: 106/94.)
-            Assert.Equal(191, report.SideAWins);
-            Assert.Equal(9, report.SideBWins);
+            Assert.Equal(197, report.SideAWins);
+            Assert.Equal(3, report.SideBWins);
             Assert.Equal(0, report.Draws);
 
             var verdict = Assert.Single(report.Verdicts);
@@ -85,8 +88,8 @@ namespace Hedron.Tests.Simulation
 
             var report = runner.Run(scenario, cancellationToken: CancellationToken.None, onRunCompleted: () => Interlocked.Increment(ref completed));
 
-            Assert.Equal(108, report.SideAWins);
-            Assert.Equal(92, report.SideBWins);
+            Assert.Equal(111, report.SideAWins);
+            Assert.Equal(89, report.SideBWins);
             Assert.Equal(0, report.Draws);
             Assert.Equal(200, completed);
         }

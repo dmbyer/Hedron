@@ -65,14 +65,14 @@ namespace Hedron.Core.Modules.Simulation.Systems
 
             var scores = new Dictionary<ScoreId, int>
             {
-                [ScoreId.Mind] = template.Mind > 0 ? template.Mind : 10,
-                [ScoreId.Body] = template.Body > 0 ? template.Body : 10,
-                [ScoreId.Spirit] = template.Spirit > 0 ? template.Spirit : 10,
-                [ScoreId.Attunement] = template.Attunement > 0 ? template.Attunement : 10,
-                [ScoreId.HpMax] = template.MaxHp > 0 ? template.MaxHp : 100,
-                [ScoreId.ManaMax] = template.MaxMana > 0 ? template.MaxMana : 50,
-                [ScoreId.StaminaMax] = template.MaxStamina > 0 ? template.MaxStamina : 50,
-                [ScoreId.AstraMax] = template.MaxAstra > 0 ? template.MaxAstra : 10,
+                [ScoreId.Mind] = template.Mind > 0 ? template.Mind : 200,
+                [ScoreId.Body] = template.Body > 0 ? template.Body : 200,
+                [ScoreId.Spirit] = template.Spirit > 0 ? template.Spirit : 200,
+                [ScoreId.Attunement] = template.Attunement > 0 ? template.Attunement : 200,
+                [ScoreId.HpMax] = template.MaxHp > 0 ? template.MaxHp : 2000,
+                [ScoreId.ManaMax] = template.MaxMana > 0 ? template.MaxMana : 1000,
+                [ScoreId.StaminaMax] = template.MaxStamina > 0 ? template.MaxStamina : 1000,
+                [ScoreId.AstraMax] = template.MaxAstra > 0 ? template.MaxAstra : 200,
             };
 
             // Authored template tag wins when banded; an unbanded template falls back to the
@@ -135,20 +135,20 @@ namespace Hedron.Core.Modules.Simulation.Systems
 
             world.EntityService.AddComponent(entityId, new MobDataComponent { Name = resolved.Name });
 
-            var body = Score(resolved.Scores, ScoreId.Body, 10);
+            var body = Score(resolved.Scores, ScoreId.Body, 200);
             world.EntityService.AddComponent(entityId, new AttributesComponent
             {
                 Level = 1,
-                Mind = Score(resolved.Scores, ScoreId.Mind, 10),
+                Mind = Score(resolved.Scores, ScoreId.Mind, 200),
                 Body = body,
-                Spirit = Score(resolved.Scores, ScoreId.Spirit, 10),
-                Attunement = Score(resolved.Scores, ScoreId.Attunement, 10),
+                Spirit = Score(resolved.Scores, ScoreId.Spirit, 200),
+                Attunement = Score(resolved.Scores, ScoreId.Attunement, 200),
             });
 
-            var maxHp = Score(resolved.Scores, ScoreId.HpMax, 100);
-            var maxMana = Score(resolved.Scores, ScoreId.ManaMax, 50);
-            var maxStamina = Score(resolved.Scores, ScoreId.StaminaMax, 50);
-            var maxAstra = Score(resolved.Scores, ScoreId.AstraMax, 10);
+            var maxHp = Score(resolved.Scores, ScoreId.HpMax, 2000);
+            var maxMana = Score(resolved.Scores, ScoreId.ManaMax, 1000);
+            var maxStamina = Score(resolved.Scores, ScoreId.StaminaMax, 1000);
+            var maxAstra = Score(resolved.Scores, ScoreId.AstraMax, 200);
             world.EntityService.AddComponent(entityId, new PoolsComponent
             {
                 MaxHp = maxHp,

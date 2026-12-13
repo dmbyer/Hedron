@@ -26,9 +26,9 @@ On a 0-or-below crossing for a player not already incapacitated: `OnHpChanged` c
 
 ### Bleed-out (heartbeat-driven)
 
-`DeathTickHandler` (priority 20, `HeartbeatTickEvent`) snapshots all entities with `EntityStateFlags.Incapacitated`. For each: reads current HP, subtracts `Death:BleedPerTick` (default 1), calls `IAttributeSystem.SetCurrentHp`, then calls `IDeathSystem.OnHpChanged`. On `None`: publishes `PlayerBleedingEvent`; `DeathNarrationHandler` (priority 80) sends bleed status to the player and a third-person message to the room. On `Died`: publishes `PlayerDiedEvent` to trigger respawn.
+`DeathTickHandler` (priority 20, `HeartbeatTickEvent`) snapshots all entities with `EntityStateFlags.Incapacitated`. For each: reads current HP, subtracts `Death:BleedPerTick` (default 20), calls `IAttributeSystem.SetCurrentHp`, then calls `IDeathSystem.OnHpChanged`. On `None`: publishes `PlayerBleedingEvent`; `DeathNarrationHandler` (priority 80) sends bleed status to the player and a third-person message to the room. On `Died`: publishes `PlayerDiedEvent` to trigger respawn.
 
-`IAttributeSystem.SetCurrentHp`'s clamp floor is `Death:HpFloor` (default −10), not 0, so overkill and bleed-out can drive HP negative without clamping.
+`IAttributeSystem.SetCurrentHp`'s clamp floor is `Death:HpFloor` (default −200), not 0, so overkill and bleed-out can drive HP negative without clamping.
 
 ### Death and respawn
 
