@@ -1,0 +1,12 @@
+blueprintId: item.b1.chipped_flint
+name: chipped flint
+description: A chipped piece of flint. The general store will pay a few coins for it.
+keywords:
+- flint
+- chipped
+itemType: Misc
+wornSlots: 
+statBonuses: 
+value: 3
+tier: 
+band: 

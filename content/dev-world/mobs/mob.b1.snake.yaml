@@ -1,0 +1,25 @@
+blueprintId: mob.b1.snake
+name: a grass snake
+description: A long green snake lies coiled in the grass, tongue flicking.
+keywords:
+- snake
+- grass
+type: Creature
+level: 0
+maxHp: 70
+mind: 4
+body: 8
+spirit: 4
+attunement: 4
+maxMana: 0
+maxStamina: 0
+maxAstra: 0
+currencyLoot:
+  Coin:
+    min: 5
+    max: 8
+protection: 
+tier: 
+band: 1
+xpScale: 
+shop: 

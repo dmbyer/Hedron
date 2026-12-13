@@ -1,0 +1,25 @@
+blueprintId: mob.b1.rat
+name: a field rat
+description: A large brown rat scurries through the grass, sniffing for scraps.
+keywords:
+- rat
+- field
+type: Creature
+level: 0
+maxHp: 50
+mind: 2
+body: 6
+spirit: 2
+attunement: 2
+maxMana: 0
+maxStamina: 0
+maxAstra: 0
+currencyLoot:
+  Coin:
+    min: 3
+    max: 6
+protection: 
+tier: 
+band: 1
+xpScale: 
+shop: 

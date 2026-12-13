@@ -36,6 +36,10 @@ namespace Hedron.Tests.World
             AssertConforms(DevWorldConformanceRules.EveryHuntingMobIsBanded(_world.Registry, _world.Placement));
 
         [Fact]
+        public void At_least_one_designated_hunting_area_exists() =>
+            AssertConforms(DevWorldConformanceRules.AtLeastOneDesignatedHuntingArea(_world.Registry, _world.Placement, _world.Standards.Tunables));
+
+        [Fact]
         public void Each_designated_hunting_area_has_three_mobs_in_cell() =>
             AssertConforms(DevWorldConformanceRules.EachDesignatedHuntingAreaHasThreeMobsInCell(_world.Registry, _world.Placement));
 

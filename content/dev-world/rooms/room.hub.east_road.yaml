@@ -1,0 +1,12 @@
+schemaVersion: 
+id: room.hub.east_road
+name: East Road
+description: A road between the hub square to the west and the hub gate to the east.
+areaId: area.hub
+x: 1
+y: 0
+z: 0
+exits:
+  East: room.hub.gate
+  West: room.hub.square
+spawnRules: 

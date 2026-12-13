@@ -1,0 +1,25 @@
+blueprintId: mob.b1.wild_dog
+name: a wild dog
+description: A lean wild dog prowls the field, hackles raised.
+keywords:
+- dog
+- wild
+type: Creature
+level: 0
+maxHp: 90
+mind: 6
+body: 10
+spirit: 6
+attunement: 6
+maxMana: 0
+maxStamina: 0
+maxAstra: 0
+currencyLoot:
+  Coin:
+    min: 7
+    max: 11
+protection: 
+tier: 
+band: 1
+xpScale: 
+shop: 

@@ -1,0 +1,13 @@
+schemaVersion: 
+id: room.hub.gate
+name: Hub Gate
+description: The hub's east gate, and the edge of safety. Beyond it the animals of the field fight back, and they are more dangerous than anything in the hub. Market Lane leads north, the East Road runs west back to the square, and open fields lie beyond the gate to the east.
+areaId: area.hub
+x: 2
+y: 0
+z: 0
+exits:
+  North: room.hub.market_lane
+  West: room.hub.east_road
+  East: room.b1.entrance
+spawnRules: 

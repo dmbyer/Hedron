@@ -1,0 +1,16 @@
+schemaVersion: 
+id: room.hub.general_store
+name: General Store
+description: A shop that sells basic gear and buys found goods. 'list' shows what is for sale and its price, 'buy <item>' purchases it, and 'sell <item>' trades something you carry for coin. Outfitting Lane lies west, and Market Lane leads south.
+areaId: area.hub
+x: 2
+y: 2
+z: 0
+exits:
+  West: room.hub.outfitting_lane
+  South: room.hub.market_lane
+spawnRules:
+- id: mob.hub.shopkeeper
+  blueprintId: mob.hub.shopkeeper
+  count: 1
+  respawnDelaySeconds: 300

@@ -1,0 +1,21 @@
+schemaVersion: 
+id: room.b1.north
+name: Field North
+description: The northern stretch of the field, where the grass grows tall.
+areaId: area.b1
+x: 1
+y: 1
+z: 0
+exits:
+  South: room.b1.center
+  West: room.b1.northwest
+  East: room.b1.northeast
+spawnRules:
+- id: mob.b1.rat
+  blueprintId: mob.b1.rat
+  count: 1
+  respawnDelaySeconds: 90
+- id: item.b1.hide_scrap
+  blueprintId: item.b1.hide_scrap
+  count: 1
+  respawnDelaySeconds: 300

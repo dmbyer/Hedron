@@ -1,0 +1,16 @@
+schemaVersion: 
+id: room.b1.southeast
+name: Field Southeast
+description: The southeast corner of the field, where the brush grows thick.
+areaId: area.b1
+x: 2
+y: -1
+z: 0
+exits:
+  West: room.b1.south
+  North: room.b1.east
+spawnRules:
+- id: mob.b1.wild_dog
+  blueprintId: mob.b1.wild_dog
+  count: 1
+  respawnDelaySeconds: 180

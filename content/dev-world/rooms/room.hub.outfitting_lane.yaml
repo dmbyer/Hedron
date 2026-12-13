@@ -1,0 +1,12 @@
+schemaVersion: 
+id: room.hub.outfitting_lane
+name: Outfitting Lane
+description: A short lane lined with racks of gear. 'inventory' shows what you carry, 'wear <item>' puts gear on, and 'equipment' shows what you have on. The training yard lies to the west, and the general store to the east.
+areaId: area.hub
+x: 1
+y: 2
+z: 0
+exits:
+  West: room.hub.training_yard
+  East: room.hub.general_store
+spawnRules: 

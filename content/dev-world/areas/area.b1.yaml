@@ -1,0 +1,12 @@
+schemaVersion: 
+id: area.b1
+name: Band 1 Field
+description: Open fields east of the hub gate. The easiest hunting ground, home to small wild animals.
+respawnRate: 0
+pvp: false
+rooms: 
+aspectAffinities: 
+designation:
+  tier: 0
+  bandMin: 1
+  bandMax: 1
