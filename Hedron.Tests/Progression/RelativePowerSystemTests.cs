@@ -37,13 +37,15 @@ namespace Hedron.Tests.Progression
             public IStatSystem Stats { get; }
             public IEffectSystem Effects { get; }
             public IProgressionSystem Progression { get; }
-            public IPowerBudgetSystem PowerBudget { get; } = new PowerBudgetSystem(PowerBudgetTunables.Default);
+            public IPowerBudgetSystem PowerBudget { get; }
             public RelativePowerSystem RelativePower { get; }
 
             // Real EffectSystem with the production equipment + progression contributors, feeding
             // a real StatSystem — so GetEffectivePower sees exactly what IStatSystem.Get folds in DI.
-            public TestWorld()
+            // Frozen tunables by default: these tests pin the read's mechanism, not shipped weights.
+            public TestWorld(PowerBudgetTunables? tunables = null)
             {
+                PowerBudget = new PowerBudgetSystem(tunables ?? TestTunables.Frozen);
                 Progression = new ProgressionSystem(Ecs, new FakeRandom(seed: 1), new AdvancementRuleRegistry());
                 Effects = new EffectSystem(Ecs, new IEffectContributor[]
                 {
@@ -126,7 +128,7 @@ namespace Hedron.Tests.Progression
             });
             world.Ecs.AddComponent(player, new EquipmentComponent { Slots = { [Hedron.Core.WornSlot.MainHand] = weapon } });
 
-            Assert.Equal(before + 5 * PowerBudgetTunables.Default.Weights[ScoreId.AttackPower],
+            Assert.Equal(before + 5 * TestTunables.Frozen.Weights[ScoreId.AttackPower],
                 world.RelativePower.GetEffectivePower(player));
         }
 
@@ -193,7 +195,39 @@ namespace Hedron.Tests.Progression
             Assert.Equal(world.RelativePower.GetEffectivePower(player), reading.SubjectPower);
             Assert.Equal(world.RelativePower.GetEffectivePower(mob), reading.TargetPower);
             Assert.Equal((double)reading.TargetPower / reading.SubjectPower, reading.Ratio);
-            Assert.Equal(world.RelativePower.Classify(reading.Ratio), reading.Label);
+            Assert.Equal(world.RelativePower.Classify(reading.Ratio, reading.RungDistance), reading.Label);
+        }
+
+        [Fact]
+        public void A_mob_reading_adds_the_mob_offset_to_its_band_step_distance()
+        {
+            // balance-calibration WP4 (Postcondition 28): the label reads the rung distance — band
+            // steps plus the target scale's offset, read from the oracle at label time.
+            var world = new TestWorld(PowerBudgetTunables.Default);
+            var player = world.FreshPlayer();
+            var mob = world.Mob(hp: 150);
+
+            var reading = world.RelativePower.Relate(player, mob);
+
+            Assert.Equal(world.PowerBudget.BandSteps(reading.TargetPower - reading.SubjectPower), reading.BandStepDistance);
+            Assert.Equal(100.0 / 40.0, reading.BandStepDistance, precision: 9); // +50 HpMax × w2 = +100 power
+            Assert.Equal(reading.BandStepDistance + world.PowerBudget.ScaleOffset(PowerScale.Mob), reading.RungDistance, precision: 12);
+            Assert.Equal(world.RelativePower.Classify(reading.Ratio, reading.RungDistance), reading.Label);
+            Assert.Equal(0.0, RelativePowerReading.Unreadable.RungDistance);
+        }
+
+        [Fact]
+        public void A_character_target_reads_on_the_character_scale()
+        {
+            var world = new TestWorld(PowerBudgetTunables.Default);
+            var player = world.FreshPlayer();
+            var other = world.FreshPlayer();
+
+            var reading = world.RelativePower.Relate(player, other);
+
+            Assert.Equal(0.0, reading.BandStepDistance);
+            Assert.Equal(0.0, reading.RungDistance); // ScaleOffset(Character) is always 0
+            Assert.Equal(RelativePowerLabel.Easy, reading.Label);
         }
 
         [Fact]
@@ -204,7 +238,7 @@ namespace Hedron.Tests.Progression
             var mob = world.Mob(hp: 130);
 
             var byEntity = world.RelativePower.Relate(player, mob);
-            var byPower = world.RelativePower.Relate(player, world.RelativePower.GetEffectivePower(mob));
+            var byPower = world.RelativePower.Relate(player, world.RelativePower.GetEffectivePower(mob), PowerScale.Mob);
 
             Assert.Equal(byEntity, byPower);
         }
@@ -215,7 +249,7 @@ namespace Hedron.Tests.Progression
             var world = new TestWorld();
             var player = world.FreshPlayer();
 
-            var reading = world.RelativePower.Relate(player, targetPower: -50);
+            var reading = world.RelativePower.Relate(player, targetPower: -50, PowerScale.Character);
 
             Assert.True(reading.IsReadable);
             Assert.Equal(0, reading.TargetPower);
@@ -223,24 +257,89 @@ namespace Hedron.Tests.Progression
             Assert.Equal(RelativePowerLabel.Trivial, reading.Label);
         }
 
-        // ── Classify boundaries (Post 4) ─────────────────────────────────────────
+        // ── Classify boundaries (Post 4, balance-calibration Post 28) ────────────
 
-        public static IEnumerable<object[]> CutPoints() => new[]
+        public static IEnumerable<object[]> RungBoundaries() => new[]
         {
-            new object[] { ProgressionConstants.AntiGrindFloorRatio, RelativePowerLabel.Trivial, RelativePowerLabel.Easy },
-            new object[] { ProgressionConstants.RelativeEvenFloorRatio, RelativePowerLabel.Easy, RelativePowerLabel.Even },
-            new object[] { ProgressionConstants.RelativeDangerousFloorRatio, RelativePowerLabel.Even, RelativePowerLabel.Dangerous },
-            new object[] { ProgressionConstants.RelativeDeadlyFloorRatio, RelativePowerLabel.Dangerous, RelativePowerLabel.Deadly },
+            new object[] { ProgressionConstants.RelativeEvenFloorRung, RelativePowerLabel.Easy, RelativePowerLabel.Even },
+            new object[] { ProgressionConstants.RelativeDangerousFloorRung, RelativePowerLabel.Even, RelativePowerLabel.Dangerous },
+            new object[] { ProgressionConstants.RelativeDeadlyFloorRung, RelativePowerLabel.Dangerous, RelativePowerLabel.Deadly },
         };
 
         [Theory]
-        [MemberData(nameof(CutPoints))]
-        public void Classify_uses_inclusive_lower_bounds(double cutPoint, RelativePowerLabel below, RelativePowerLabel atOrAbove)
+        [MemberData(nameof(RungBoundaries))]
+        public void Classify_uses_inclusive_lower_rung_bounds(double boundary, RelativePowerLabel below, RelativePowerLabel atOrAbove)
         {
             var system = new TestWorld().RelativePower;
 
-            Assert.Equal(below, system.Classify(cutPoint - 1e-9));
-            Assert.Equal(atOrAbove, system.Classify(cutPoint));
+            Assert.Equal(below, system.Classify(ratio: 1.0, rungDistance: boundary - 1e-9));
+            Assert.Equal(atOrAbove, system.Classify(ratio: 1.0, rungDistance: boundary));
+        }
+
+        [Fact]
+        public void The_rung_boundaries_are_exactly_one_two_and_three()
+        {
+            // h lives only in ScaleOffsets[Mob]; the boundaries are the ladder's integer rungs.
+            Assert.Equal(1.0, ProgressionConstants.RelativeEvenFloorRung);
+            Assert.Equal(2.0, ProgressionConstants.RelativeDangerousFloorRung);
+            Assert.Equal(3.0, ProgressionConstants.RelativeDeadlyFloorRung);
+        }
+
+        [Fact]
+        public void Interior_points_of_the_mob_scale_cells_read_the_ladder_labels()
+        {
+            // R18, pure: subject at the derived reference's floor for (1,2); targets at interior
+            // points of the oracle's mob-scale TargetRange for cell offsets −1…+3.
+            var oracle = new PowerBudgetSystem(PowerBudgetTunables.Default);
+            var system = new TestWorld(PowerBudgetTunables.Default).RelativePower;
+            var subject = oracle.TargetRange(1, 2, PowerScale.Character).MinPower;
+            var expected = new Dictionary<int, RelativePowerLabel>
+            {
+                [-1] = RelativePowerLabel.Easy,
+                [0] = RelativePowerLabel.Easy,
+                [1] = RelativePowerLabel.Even,
+                [2] = RelativePowerLabel.Dangerous,
+                [3] = RelativePowerLabel.Deadly,
+            };
+
+            foreach (var (offset, label) in expected)
+            {
+                var global = 1 * PowerBudgetTunables.Default.BandsPerTier + 1 + offset; // (1,2) is global index 4
+                var range = oracle.TargetRange(global / 3, global % 3 + 1, PowerScale.Mob);
+                foreach (var target in new[] { range.MinPower + 1, range.MaxPower - 2 })
+                {
+                    var rung = oracle.BandSteps(target - subject) + oracle.ScaleOffset(PowerScale.Mob);
+                    Assert.True(label == system.Classify((double)target / subject, rung),
+                        $"offset {offset:+0;-0;0} target {target}: rung {rung:0.00} read {system.Classify((double)target / subject, rung)}, expected {label}");
+                }
+            }
+        }
+
+        [Theory]
+        [InlineData(0.8)]
+        [InlineData(1.6)]
+        [InlineData(2.4)]
+        public void The_labels_follow_the_mob_offset_with_no_constant_change(double h)
+        {
+            // The same rung probes read the same labels at any adopted offset.
+            var tunables = PowerBudgetTunables.Default with
+            {
+                ScaleOffsets = new Dictionary<PowerScale, double> { [PowerScale.Character] = 0.0, [PowerScale.Mob] = h },
+            };
+            var world = new TestWorld(tunables);
+            var player = world.FreshPlayer();
+            var power = world.RelativePower.GetEffectivePower(player);
+            var step = tunables.BandStep();
+
+            foreach (var (rung, label) in new[]
+            {
+                (0.5, RelativePowerLabel.Easy), (1.5, RelativePowerLabel.Even),
+                (2.5, RelativePowerLabel.Dangerous), (3.5, RelativePowerLabel.Deadly),
+            })
+            {
+                var target = power + (int)Math.Round((rung - h) * step);
+                Assert.Equal(label, world.RelativePower.Relate(player, target, PowerScale.Mob).Label);
+            }
         }
 
         [Theory]
@@ -255,8 +354,10 @@ namespace Hedron.Tests.Progression
             // value ProgressionSystem's anti-grind floor makes ineligible below.
             var system = new TestWorld().RelativePower;
 
-            Assert.Equal(ratio < ProgressionConstants.AntiGrindFloorRatio,
-                system.Classify(ratio) == RelativePowerLabel.Trivial);
+            // Trivial reads the ratio alone: no rung distance rescues (or condemns) it.
+            foreach (var rung in new[] { -5.0, 0.0, 5.0 })
+                Assert.Equal(ratio < ProgressionConstants.AntiGrindFloorRatio,
+                    system.Classify(ratio, rung) == RelativePowerLabel.Trivial);
         }
 
         [Theory]
@@ -277,7 +378,7 @@ namespace Hedron.Tests.Progression
             var killer = world.FreshPlayer();
             var victim = world.Mob();
 
-            var trivial = world.RelativePower.Classify(ratio) == RelativePowerLabel.Trivial;
+            var trivial = world.RelativePower.Classify(ratio, rungDistance: 0.0) == RelativePowerLabel.Trivial;
             var result = progression.AwardCombatExperience(killer, victim, ratio);
             var zeroAwardZeroDraws = result.Tracks.All(row => row.AmountAwarded == 0) && rng.Draws.Count == 0;
 
@@ -304,7 +405,7 @@ namespace Hedron.Tests.Progression
             var mob = world.Mob();
 
             Assert.Equal(RelativePowerReading.Unreadable, world.RelativePower.Relate(subject, mob));
-            Assert.Equal(RelativePowerReading.Unreadable, world.RelativePower.Relate(subject, targetPower: 400));
+            Assert.Equal(RelativePowerReading.Unreadable, world.RelativePower.Relate(subject, targetPower: 400, PowerScale.Mob));
         }
 
         [Fact]
@@ -325,26 +426,27 @@ namespace Hedron.Tests.Progression
         // ── SR7 gradient (Post 5) ────────────────────────────────────────────────
 
         [Fact]
-        public void A_fresh_character_reads_the_T0_B1_midpoint_as_even_or_easier_and_B3_as_dangerous_or_worse()
+        public void A_fresh_character_reads_the_mob_scale_B1_midpoint_as_easy_and_B3_as_dangerous_or_worse()
         {
-            var world = new TestWorld();
+            // R20 under the shipped defaults: the mob-scale (0,1) midpoint is the in-cell rung.
+            var world = new TestWorld(PowerBudgetTunables.Default);
             var player = world.FreshPlayer();
 
             var b1 = world.RelativePower.Relate(player, MidpointMob(world, player, band: 1));
             var b3 = world.RelativePower.Relate(player, MidpointMob(world, player, band: 3));
 
-            Assert.True(b1.Label <= RelativePowerLabel.Even, $"B1 midpoint read {b1.Label} (ratio {b1.Ratio:0.000})");
-            Assert.True(b3.Label >= RelativePowerLabel.Dangerous, $"B3 midpoint read {b3.Label} (ratio {b3.Ratio:0.000})");
+            Assert.True(b1.Label == RelativePowerLabel.Easy, $"B1 midpoint read {b1.Label} (rung {b1.RungDistance:0.00})");
+            Assert.True(b3.Label >= RelativePowerLabel.Dangerous, $"B3 midpoint read {b3.Label} (rung {b3.RungDistance:0.00})");
         }
 
         /// <summary>
-        /// A synthetic tier-0 mob whose effective power lands on the oracle's
-        /// <c>TargetRange(0, band)</c> midpoint: the fresh reference build with MaxHp shifted by
+        /// A synthetic tier-0 mob whose effective power lands on the oracle's mob-scale
+        /// <c>TargetRange(0, band, Mob)</c> midpoint: the fresh reference build with MaxHp shifted by
         /// the power delta ÷ w(HpMax). Computed from the oracle, never a copied number.
         /// </summary>
         private static uint MidpointMob(TestWorld world, uint freshPlayer, int band)
         {
-            var range = world.PowerBudget.TargetRange(0, band);
+            var range = world.PowerBudget.TargetRange(0, band, PowerScale.Mob);
             var midpoint = (range.MinPower + range.MaxPower) / 2;
             var hpWeight = PowerBudgetTunables.Default.Weights[ScoreId.HpMax];
             var delta = midpoint - world.RelativePower.GetEffectivePower(freshPlayer);
@@ -360,11 +462,11 @@ namespace Hedron.Tests.Progression
         // ── Architecture guards ──────────────────────────────────────────────────
 
         [Fact]
-        public void Cut_points_are_strictly_ordered_above_the_anti_grind_floor()
+        public void Rung_boundaries_are_strictly_ordered_above_the_in_cell_rung()
         {
-            Assert.True(ProgressionConstants.AntiGrindFloorRatio < ProgressionConstants.RelativeEvenFloorRatio);
-            Assert.True(ProgressionConstants.RelativeEvenFloorRatio < ProgressionConstants.RelativeDangerousFloorRatio);
-            Assert.True(ProgressionConstants.RelativeDangerousFloorRatio < ProgressionConstants.RelativeDeadlyFloorRatio);
+            Assert.True(0.0 < ProgressionConstants.RelativeEvenFloorRung);
+            Assert.True(ProgressionConstants.RelativeEvenFloorRung < ProgressionConstants.RelativeDangerousFloorRung);
+            Assert.True(ProgressionConstants.RelativeDangerousFloorRung < ProgressionConstants.RelativeDeadlyFloorRung);
         }
 
         [Fact]

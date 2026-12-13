@@ -29,7 +29,8 @@ namespace Hedron.Core.Modules.Simulation.Systems
                 {
                     var report = ReadReport(path);
                     summaries.Add(new SimReportSummary(
-                        path, fileName, Readable: true, report.GeneratedAt, report.Scenario.Name));
+                        path, fileName, Readable: true, report.GeneratedAt, report.Scenario.Name,
+                        Calibration: report.Calibration));
                 }
                 catch (Exception ex)
                 {

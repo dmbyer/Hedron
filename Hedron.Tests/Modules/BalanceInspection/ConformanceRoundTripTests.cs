@@ -9,6 +9,7 @@ using Hedron.Core.Modules.Aspects;
 using Hedron.Core.Modules.Authoring;
 using Hedron.Core.Modules.Authoring.Systems;
 using Hedron.Core.Modules.BalanceInspection;
+using Hedron.Core.Modules.BalanceInspection.Standards;
 using Hedron.Core.Modules.BalanceInspection.Systems;
 using Hedron.Core.Modules.Effects;
 using Hedron.Core.Modules.Items;
@@ -25,6 +26,7 @@ using Hedron.Core.Systems;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Xunit;
+using Hedron.Tests.Harness;
 
 namespace Hedron.Tests.Modules.BalanceInspection
 {
@@ -89,14 +91,14 @@ namespace Hedron.Tests.Modules.BalanceInspection
                 options,
                 NullLogger<ContentDefinitionCatalog>.Instance);
 
-            var powerBudget = new PowerBudgetSystem(PowerBudgetTunables.Default);
+            var powerBudget = new PowerBudgetSystem(TestTunables.Frozen);
             var itemProjection = new ItemPowerProjectionSystem();
             var mobProjection = new MobPowerProjectionSystem();
             var audit = new BalanceAuditSystem(
                 registry, powerBudget, itemProjection, mobProjection,
-                PowerBudgetTunables.Default, bandDriftTolerance: 1);
+                TestTunables.Frozen, bandDriftTolerance: 1, new GearBudget(BalanceStandardsDefaults.GearSlotUnits));
 
-            var conformance = new TemplateConformanceSystem(catalog, powerBudget, itemProjection, mobProjection, audit);
+            var conformance = new TemplateConformanceSystem(catalog, powerBudget, itemProjection, mobProjection, audit, new GearBudget(BalanceStandardsDefaults.GearSlotUnits));
             return (catalog, conformance);
         }
 
@@ -135,9 +137,9 @@ namespace Hedron.Tests.Modules.BalanceInspection
             var reloadedItem = Assert.IsType<ItemTemplate>(reloaded!.Template);
 
             // Re-golded (power-contribution-budget): an item reclassifies on the item ladder.
-            var powerBudget = new PowerBudgetSystem(PowerBudgetTunables.Default);
+            var powerBudget = new PowerBudgetSystem(TestTunables.Frozen);
             var reading = powerBudget.MeasureContribution(
-                ContributionKind.Item, new ItemPowerProjectionSystem().Project(reloadedItem));
+                ContributionKind.Item, new ItemPowerProjectionSystem().Project(reloadedItem), 1.0);
             Assert.Equal(new PowerBand(2, 2), reading.Cell);
         }
 
@@ -163,9 +165,9 @@ namespace Hedron.Tests.Modules.BalanceInspection
             var reloaded = catalog.Load(ContentKind.Mob, mob.BlueprintId);
             var reloadedMob = Assert.IsType<MobTemplate>(reloaded!.Template);
 
-            var powerBudget = new PowerBudgetSystem(PowerBudgetTunables.Default);
+            var powerBudget = new PowerBudgetSystem(TestTunables.Frozen);
             var reprojected = powerBudget.Estimate(new MobPowerProjectionSystem().Project(reloadedMob), reloadedMob.Tier);
-            Assert.Equal(new PowerBand(3, 2), powerBudget.Classify(reprojected));
+            Assert.Equal(new PowerBand(3, 2), powerBudget.Classify(reprojected, PowerScale.Mob));
         }
     }
 }

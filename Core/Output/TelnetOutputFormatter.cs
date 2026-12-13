@@ -301,7 +301,11 @@ namespace Hedron.Core.Output
                 sb.AppendLine();
                 sb.Append(m.RelationLabel is null
                     ? "  vs you : unreadable"
-                    : $"  vs you : ratio {m.RelationRatio.Value.ToString("0.00", CultureInfo.InvariantCulture)} → {m.RelationLabel}");
+                    : $"  vs you : ratio {m.RelationRatio.Value.ToString("0.00", CultureInfo.InvariantCulture)}" +
+                      (m.RelationBandSteps.HasValue
+                          ? $" ({m.RelationBandSteps.Value.ToString("+0.00;-0.00;+0.00", CultureInfo.InvariantCulture)} band steps)"
+                          : string.Empty) +
+                      $" → {m.RelationLabel}");
             }
             return sb.ToString();
         }
@@ -313,8 +317,12 @@ namespace Hedron.Core.Output
             foreach (var row in m.Rows)
             {
                 sb.Append($"  Tier {row.Tier} Band {row.Band}: {row.Range.MinPower}-{row.Range.MaxPower}");
+                if (row.ScaleRanges is not null)
+                    foreach (var (scale, range) in row.ScaleRanges.OrderBy(entry => entry.Key))
+                        sb.Append($"   {scale.ToString().ToLowerInvariant()}: {range.MinPower}-{range.MaxPower}");
                 foreach (var (kind, range) in row.ContributionRanges.OrderBy(entry => entry.Key))
-                    sb.Append($"   {kind.ToString().ToLowerInvariant()}: {range.MinPower}-{range.MaxPower}");
+                    // The whole budget per kind: for items, a full gear set (one slot gets its share).
+                    sb.Append($"   {(kind == Hedron.Core.Systems.ContributionKind.Item ? "item set" : kind.ToString().ToLowerInvariant())}: {range.MinPower}-{range.MaxPower}");
                 sb.AppendLine();
             }
             return sb.ToString().TrimEnd();

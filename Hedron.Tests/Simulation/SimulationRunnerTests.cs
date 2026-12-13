@@ -1,7 +1,15 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Threading;
+using Hedron.Core.ECS.Components;
+using Hedron.Core.Modules.BalanceInspection.Standards;
+using Hedron.Core.Modules.Items.Templates;
+using Hedron.Core.Modules.Mobs.Templates;
 using Hedron.Core.Modules.Simulation;
+using Hedron.Core.Modules.Simulation.Systems;
+using Hedron.Core.Systems;
 using Hedron.Core.Modules.Stats;
 using Hedron.Tests.Harness;
 using Xunit;
@@ -258,6 +266,106 @@ namespace Hedron.Tests.Simulation
 
             Assert.Null(report.ProgressionRate!.TicksPerKill);
             Assert.Null(report.ProgressionRate.TicksToTarget);
+        }
+            // ── Calibration leg + ladder grading (balance-calibration WP2, Postconditions 12, 17, 18) ──
+
+        /// <summary>Minimal tunables: only Body and HpMax are weighted (two calibration rows).</summary>
+        private static BalanceStandardsDocument TwoScoreStandards() => BalanceStandardsDefaults.Document with
+        {
+            Tunables = PowerBudgetTunables.Default with
+            {
+                Weights = new Dictionary<ScoreId, int> { [ScoreId.Body] = 10, [ScoreId.HpMax] = 2 },
+            },
+        };
+
+        private static SimulationTestFixtures.InMemoryContentCatalog CatalogWithShop() =>
+            new SimulationTestFixtures.InMemoryContentCatalog()
+                .Add(new ItemTemplate("item.test.sword") { Name = "test sword", Tier = 0, Band = 1,
+                    StatBonuses = new List<EquipmentStatBonus> { new(ScoreId.Body, 2) } })
+                .Add(new MobTemplate("mob.test.shop") { Name = "shopkeeper", IsShop = true,
+                    ShopBaseStock = new() { new() { BlueprintId = "item.test.sword" } } })
+                .Add(new MobTemplate("mob.test.prey") { Name = "prey", Tier = 0, Band = 1, Body = 8, MaxHp = 80 });
+
+        private static ScenarioDefinition SmallCalibration(int seed = 42, params string[] items) => new(
+            ScenarioKind.Calibration, "calibration.small", seed, Iterations: 20, MaxTicksPerRun: 100,
+            new[] { new ScenarioSide(new[] { new CombatantSpec(CombatantSourceKind.ReferenceBuild, "melee-only", Tier: 0, Band: 1) }) },
+            Calibration: new CalibrationSettings(items));
+
+        private static string Json(CalibrationResult result) => JsonSerializer.Serialize(result);
+
+        [Fact]
+        public void Calibration_is_deterministic_for_a_seed_and_independent_of_parallelism()
+        {
+            var runner = SimulationTestFixtures.NewRunner(new FakeClock(), TwoScoreStandards(), CatalogWithShop());
+            var scenario = SmallCalibration(items: "item.test.sword");
+
+            var first = runner.Run(scenario, maxParallelism: 1);
+            var second = runner.Run(scenario);
+
+            Assert.NotNull(first.Calibration);
+            Assert.Equal(Json(first.Calibration!), Json(second.Calibration!));
+            Assert.Equal(new[] { ScoreId.Body, ScoreId.HpMax }, first.Calibration!.Scores.Select(r => r.Score));
+            Assert.Equal("item.test.sword", Assert.Single(first.Calibration.Items).BlueprintId);
+            Assert.Empty(first.Verdicts);
+        }
+
+        [Fact]
+        public void Calibration_on_run_completed_fires_exactly_planned_runs_times()
+        {
+            var runner = SimulationTestFixtures.NewRunner(new FakeClock(), TwoScoreStandards(), CatalogWithShop());
+            var scenario = SmallCalibration(items: "item.test.sword");
+            var completed = 0;
+
+            runner.Run(scenario, onRunCompleted: () => Interlocked.Increment(ref completed));
+
+            var registry = new BalanceStandardsRegistry(TwoScoreStandards());
+            Assert.Equal(CalibrationPlanner.Count(scenario, registry) * scenario.Iterations, runner.PlannedRuns(scenario));
+            Assert.Equal(runner.PlannedRuns(scenario), completed);
+        }
+
+        [Fact]
+        public void Planned_runs_for_combat_is_the_iteration_count()
+        {
+            var runner = SimulationTestFixtures.NewRunner(new FakeClock());
+            var scenario = SimulationTestFixtures.ReferenceBuildScenario(
+                "planned", seed: 1, iterations: 37, maxTicksPerRun: 100, tierA: 2, bandA: 2, tierB: 2, bandB: 2);
+
+            Assert.Equal(37, runner.PlannedRuns(scenario));
+        }
+
+        [Fact]
+        public void Calibration_with_a_canceled_token_throws()
+        {
+            var runner = SimulationTestFixtures.NewRunner(new FakeClock(), TwoScoreStandards());
+            using var cts = new CancellationTokenSource();
+            cts.Cancel();
+
+            Assert.ThrowsAny<OperationCanceledException>(() => runner.Run(SmallCalibration(), cancellationToken: cts.Token));
+        }
+
+        [Fact]
+        public void A_reference_vs_mob_combat_scenario_is_graded_on_the_hunting_ladder()
+        {
+            var runner = SimulationTestFixtures.NewRunner(new FakeClock(), catalog: CatalogWithShop());
+            var scenario = new ScenarioDefinition(
+                ScenarioKind.Combat, "ref-vs-prey", Seed: 1234, Iterations: 100, MaxTicksPerRun: 100,
+                new[]
+                {
+                    new ScenarioSide(new[] { new CombatantSpec(CombatantSourceKind.ReferenceBuild, "melee-only", Tier: 0, Band: 1) }),
+                    new ScenarioSide(new[] { new CombatantSpec(CombatantSourceKind.MobTemplate, "melee-only", MobBlueprintId: "mob.test.prey") }),
+                });
+
+            var report = runner.Run(scenario);
+
+            var verdict = Assert.Single(report.Verdicts);
+            Assert.Equal("huntingLadder", verdict.Name);
+            var grade = verdict.Grade!;
+            Assert.Equal(new PowerBand(0, 1), grade.ReferenceCell);
+            Assert.Equal(new PowerBand(0, 1), grade.MobCell);
+            Assert.Equal(0, grade.Offset);
+            Assert.Equal(report.SideAWinRate, grade.WinRate);
+            Assert.Equal((0.75, 0.98), (grade.RungMin!.Value, grade.RungMax!.Value));
+            Assert.Equal(grade.WinRate >= 0.75 && grade.WinRate <= 0.98, verdict.Passed);
         }
     }
 }

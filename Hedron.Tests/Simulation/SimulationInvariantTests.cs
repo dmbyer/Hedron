@@ -22,11 +22,13 @@ namespace Hedron.Tests.Simulation
 
             var report = runner.Run(scenario);
 
-            // Golden pin at (seed 2026, N 200): 110/90, no draws. Re-pinned by combat-effective-scores
-            // (was 106/94): both tier-2 sides now gain the tier Body in AttackPower/Defense and spawn
-            // full at the effective HpMax — symmetric, so the split stays within tolerance.
-            Assert.Equal(110, report.SideAWins);
-            Assert.Equal(90, report.SideBWins);
+            // Golden pin at (seed 2026, N 200): 108/92, no draws. Re-pinned by balance-calibration
+            // WP4 (was 113/87): the calibrated weights re-split each derived band step across the
+            // mix (AttackPower 31 / Defense 19 buy fewer gear points per step). Re-pinned by WP1 (was 110/90): (2,2) now carries its derived reference bonuses (one band step above
+            // the tier floor) instead of empty gear — symmetric, so the split stays within tolerance.
+            // Earlier: combat-effective-scores moved it from 106/94.
+            Assert.Equal(108, report.SideAWins);
+            Assert.Equal(92, report.SideBWins);
             Assert.Equal(0, report.Draws);
 
             var verdict = Assert.Single(report.Verdicts);
@@ -54,9 +56,13 @@ namespace Hedron.Tests.Simulation
 
             var report = runner.Run(scenario);
 
-            // Golden pin at (seed 2026, N 200): 199/1 (was 106/94 before combat-effective-scores).
-            Assert.Equal(199, report.SideAWins);
-            Assert.Equal(1, report.SideBWins);
+            // Golden pin at (seed 2026, N 200): 191/9. Re-pinned by balance-calibration WP4 (was 182/18:
+            // the calibrated weights re-split the derived band steps). Re-pinned by WP1 (was
+            // 199/1): (2,3) now carries its derived reference (two band steps above its tier floor),
+            // while (3,1) stays the base build plus tier 3, so the gap is a band step in oracle
+            // power, not the whole band-3 → next-tier jump. (Before combat-effective-scores: 106/94.)
+            Assert.Equal(191, report.SideAWins);
+            Assert.Equal(9, report.SideBWins);
             Assert.Equal(0, report.Draws);
 
             var verdict = Assert.Single(report.Verdicts);
@@ -79,8 +85,8 @@ namespace Hedron.Tests.Simulation
 
             var report = runner.Run(scenario, cancellationToken: CancellationToken.None, onRunCompleted: () => Interlocked.Increment(ref completed));
 
-            Assert.Equal(110, report.SideAWins);
-            Assert.Equal(90, report.SideBWins);
+            Assert.Equal(108, report.SideAWins);
+            Assert.Equal(92, report.SideBWins);
             Assert.Equal(0, report.Draws);
             Assert.Equal(200, completed);
         }

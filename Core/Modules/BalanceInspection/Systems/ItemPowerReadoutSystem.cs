@@ -25,14 +25,16 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
         }
 
         public ItemPowerReadout Read(ItemTemplate template)
-            => Compose(_itemProjection.Project(template), template.Tier, template.Band);
+            => Compose(_itemProjection.Project(template), template.Tier, template.Band, _standards.GearBudget.Share(template.WornSlots));
 
         public ItemPowerReadout Read(ItemDataComponent component)
-            => Compose(_itemProjection.Project(component), component.Tier, component.Band);
+            => Compose(_itemProjection.Project(component), component.Tier, component.Band, _standards.GearBudget.Share(component.WornSlots));
 
-        private ItemPowerReadout Compose(PowerSnapshot part, int authoredTier, int authoredBand)
+        // share: the item's slot share of a full gear set (GearBudget, gap slice 5d) — its rung and
+        // its authored cell's range are both priced by it.
+        private ItemPowerReadout Compose(PowerSnapshot part, int authoredTier, int authoredBand, double share)
         {
-            var contribution = _powerBudget.MeasureContribution(ContributionKind.Item, part);
+            var contribution = _powerBudget.MeasureContribution(ContributionKind.Item, part, share);
             var computed = contribution.Cell;
 
             var drift = Math.Abs(
@@ -43,7 +45,7 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
                 contribution,
                 authoredTier,
                 authoredBand,
-                ContributionRangeOrNull(authoredTier, authoredBand),
+                ContributionRangeOrNull(authoredTier, authoredBand, share),
                 // Authored band 0 is "unbanded", not "band zero" — no claim to compare against.
                 DriftsFromAuthoredCell: authoredBand != 0 && drift > _standards.BandDriftTolerance);
         }
@@ -53,14 +55,14 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
         /// unbanded; an out-of-table tier/band is an authored value the oracle fails fast on, and a
         /// readout is a display, not a place to surface that as an exception.
         /// </summary>
-        private PowerRange? ContributionRangeOrNull(int tier, int band)
+        private PowerRange? ContributionRangeOrNull(int tier, int band, double share)
         {
             if (band == 0)
                 return null;
 
             try
             {
-                return _powerBudget.ContributionRange(ContributionKind.Item, tier, band);
+                return _powerBudget.ContributionRange(ContributionKind.Item, tier, band, share);
             }
             catch (ArgumentOutOfRangeException)
             {

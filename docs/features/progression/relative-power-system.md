@@ -1,10 +1,10 @@
 # Relative-power system
 
-> The one shared measure of how strong a target is relative to a subject, on **effective** power for both sides, and the ratio → danger-label rule. Read by `consider`, the admin `power` relation line, and anti-grind. **Authoring checkpoint:** slice relative-power-consider (Phase 5 slice 5). Living document.
+> The one shared measure of how strong a target is relative to a subject, on **effective** power for both sides, and the danger-label rule (*trivial* by the ratio, the rest by hunting-ladder rung distance). Read by `consider`, the admin `power` relation line, and anti-grind. **Authoring checkpoint:** slice relative-power-consider (Phase 5 slice 5). Living document.
 
 ## What it is / does
 
-Domain-tier, in the Progression module. `RelativePowerSystem` owns one decision: **how a target compares with a subject**. It measures each live entity's effective power, divides target ÷ subject into a ratio, and classifies the ratio into one of five labels — *trivial*, *easy*, *even*, *dangerous*, *deadly*. It composes the domain `IStatSystem` (effective scores) with the core `IPowerBudgetSystem` oracle ([power-budget-system.md](power-budget-system.md)); it is stateless and pure, and publishes nothing (INV-5, INV-26).
+Domain-tier, in the Progression module. `RelativePowerSystem` owns one decision: **how a target compares with a subject**. It measures each live entity's effective power, divides target ÷ subject into a ratio, reads the band-step and rung distance, and classifies the reading into one of five labels — *trivial*, *easy*, *even*, *dangerous*, *deadly* — *trivial* by the ratio, every other label by the **rung distance** (band steps target − subject plus the target scale's offset). It composes the domain `IStatSystem` (effective scores) with the core `IPowerBudgetSystem` oracle ([power-budget-system.md](power-budget-system.md)); it is stateless and pure, and publishes nothing (INV-5, INV-26).
 
 It is a **read**, not a rule about consequences. What the ratio *does* belongs to each consumer: `ProgressionSystem` turns it into an XP scale ([progression-system.md](progression-system.md#anti-grind-ratio-is-supplied-by-the-caller)); `consider` turns its label into a phrase.
 
@@ -22,29 +22,33 @@ This is the same measurement the admin `power` command prints for a live self or
 
 `IStatSystem` never says "missing": `AttributeSystem` returns reference defaults for an entity with no components, so a destroyed opponent would read as a fresh reference build and produce a plausible ratio. `Relate` therefore checks explicitly. A reading is **unreadable** when either side lacks `AttributesComponent`, or the subject's power is `<= 0`; it then has `IsReadable false`, `Ratio 0.0` and no label. Callers pass `Ratio` through verbatim: at `0.0` the anti-grind floor makes an award ineligible (never a divide-by-zero, never ratio-free XP), and `consider` prints "You can't tell how dangerous …". `GetEffectivePower` itself stays ungated, because it is `power`'s raw readout.
 
-### Ratio → label
+### Reading → label
 
-Inclusive lower bounds, from `ProgressionConstants`:
+*Trivial* reads the **ratio**; every other label reads the **rung distance** — the hunting-ladder rung the target sits on relative to the subject (gap slice 5d):
 
-| Label | Ratio (target ÷ subject) | Constant |
-|---|---|---|
-| trivial | `< 0.25` | — |
-| easy | `≥ 0.25` | `AntiGrindFloorRatio` |
-| even | `≥ 0.85` | `RelativeEvenFloorRatio` |
-| dangerous | `≥ 1.12` | `RelativeDangerousFloorRatio` |
-| deadly | `≥ 1.30` | `RelativeDeadlyFloorRatio` |
+`RungDistance = BandStepDistance + ScaleOffset(target scale)`
 
-**One constant, one meaning.** The trivial boundary **is** `AntiGrindFloorRatio`, never a copy: a mob that reads *trivial* is exactly one whose kill would award no XP. **Calibration:** against the oracle defaults a fresh character is 386 power, so the Tier-0 band midpoints read B1 (ratio 1.052) *even* and B3 (1.259) *dangerous*; B2's midpoint (1.155) reads *dangerous*. A band-midpoint fixture test validates this against the oracle rather than copied numbers. The knob rows and the known gap that *trivial* is unreachable in Tier 0 live in [balance.md](../../design/balance.md).
+`BandStepDistance` is `(target − subject)` in band steps (`IPowerBudgetSystem.BandSteps`); the scale offset is the oracle's `ScaleOffset(Mob)` — the calibrated hunting offset *h* — for a mob target and `0` for a character. Inclusive lower bounds, from `ProgressionConstants`:
 
-**Labels compress at higher tiers.** The oracle's tier baseline is additive on a growing base, so one tier above is ×1.31 at T0 but only ×1.16 at T3. That is a property of the oracle, flagged for balance closure.
+| Label | Reads | Bound | Constant | Ladder meaning (reference vs. mob) |
+|---|---|---|---|---|
+| trivial | ratio | `< 0.25` | `AntiGrindFloorRatio` | the kill awards no XP |
+| easy | rung | `< 1` | — | the in-cell rung (≈ 85% win) or below |
+| even | rung | `≥ 1` | `RelativeEvenFloorRung` | one band up (≈ 50%) |
+| dangerous | rung | `≥ 2` | `RelativeDangerousFloorRung` | two bands up (≤ 20%) |
+| deadly | rung | `≥ 3` | `RelativeDeadlyFloorRung` | past the ladder |
+
+**One constant, one meaning.** The trivial boundary **is** `AntiGrindFloorRatio`, never a copy: a mob that reads *trivial* is exactly one whose kill would award no XP. **The offset has one home.** *h* lives only in the standards' `scaleOffsets` (compiled default `PowerBudgetTunables.DefaultScaleOffsets`); the rung boundaries are integers, so adopting a new *h* moves every label with no constant change. Equivalent to cut-points `1 − h`, `2 − h`, `3 − h` on the raw band-step distance — PvP (character targets, offset 0) reads the raw distance.
+
+**Calibration.** Under the calibrated defaults a fresh character is 493 power and sits at its (0,1) cell floor; every committed B1 Field mob sits in the mob-scale (0,1) cell (≈ 0.5 rungs) and reads *easy*, a mob-scale (0,3) midpoint reads *dangerous*. Fixtures check this against the oracle, not copied numbers (`RelativePowerSystemTests`, `DevWorldLadderTests`). **The label assumes a character near its cell floor:** gear and progression move the subject up within its cell, so a fresh character in the B1 sword and vest (about +0.8 band steps) reads most +1 mobs as *easy*. Because labels read band steps rather than a ratio, they no longer compress at higher tiers. The knob rows live in [balance.md](../../design/balance.md).
 
 ### The label belongs to the read; phrases belong to the consumer
 
-Mapping a ratio to a label is a game rule with more than one consumer, so it lives here (INV-1, INV-8), not in `consider` or `power`. Presentation stays with each consumer: `ConsiderCommand` owns the label → phrase table, and `power` prints the label's lower-case name.
+Mapping a reading to a label is a game rule with more than one consumer, so it lives here (INV-1, INV-8), not in `consider` or `power`. Presentation stays with each consumer: `ConsiderCommand` owns the label → phrase table, and `power` prints the label's lower-case name.
 
 ### Power-keyed overload
 
-The entity overload resolves the target's effective power and delegates to `Relate(subject, targetPower)`. The power overload exists for later consumers that compare a player against a *cell anchor* rather than an entity (entrance telegraphs, area banners, mob-AI threat). It is built and tested, with no consumer yet.
+The entity overload resolves the target's effective power and scale (`Mob` when it carries `MobDataComponent`, else `Character`) and delegates to `Relate(subject, targetPower, targetScale)`. The power overload exists for later consumers that compare a player against a *cell anchor* rather than an entity (entrance telegraphs, area banners, mob-AI threat). It is built and tested, with no consumer yet.
 
 ## Consumers
 
@@ -59,7 +63,7 @@ The entity overload resolves the target's effective power and delegates to `Rela
 
 - [`IRelativePowerSystem.cs`](../../../Core/Modules/Progression/Systems/IRelativePowerSystem.cs) — `GetEffectivePower` (ungated), the two `Relate` overloads (readability-gated, returning a `RelativePowerReading`), and `Classify`.
 - [`RelativePowerLabel.cs`](../../../Core/Modules/Progression/RelativePowerLabel.cs) — the five labels, weakest to strongest.
-- [`ProgressionConstants.cs`](../../../Core/Modules/Progression/ProgressionConstants.cs) — the cut-points beside the anti-grind floor.
+- [`ProgressionConstants.cs`](../../../Core/Modules/Progression/ProgressionConstants.cs) — the label rung boundaries (1/2/3) beside the anti-grind floor.
 
 ## Considerations
 
@@ -78,4 +82,4 @@ A new opponent-bearing XP source joins anti-grind by setting `AppliesAntiGrindPo
 - [`progression.md`](progression.md) — the feature; [`progression-system.md`](progression-system.md) — what the ratio does to an award; [`power-budget-system.md`](power-budget-system.md) — the oracle underneath.
 - Flows: [flow-17](../../architecture/flows/flow-17-kill-mob-combat-initiation.md) (`consider`), [flow-31](../../architecture/flows/flow-31-progression-award.md) (anti-grind gather), [flow-33](../../architecture/flows/flow-33-simulation-run.md) (sandbox gather).
 - Reference rows: [`systems.md`](../../reference/systems.md), [`commands.md`](../../reference/commands.md).
-- [`../../design/balance.md`](../../design/balance.md) — the cut-point knob rows and known gaps.
+- [`../../design/balance.md`](../../design/balance.md) — the rung-boundary knob rows and known gaps.

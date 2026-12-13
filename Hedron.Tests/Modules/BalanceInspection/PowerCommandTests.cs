@@ -93,15 +93,15 @@ namespace Hedron.Tests.Modules.BalanceInspection
             public RelativePowerSystem RelativePower { get; }
             public PowerCommand Command { get; }
 
-            public TestWorld()
+            public TestWorld(PowerBudgetTunables? tunables = null)
             {
                 var itemSystem = new ItemSystem(Ecs);
                 var combatSystem = new StubCombatSystem(Ecs);
-                var powerBudget = new PowerBudgetSystem(PowerBudgetTunables.Default);
+                var powerBudget = new PowerBudgetSystem(tunables ?? TestTunables.Frozen);
                 var itemReadout = new ItemPowerReadoutSystem(
                     powerBudget,
                     new ItemPowerProjectionSystem(),
-                    new BalanceStandardsRegistry(BalanceStandardsDefaults.Document));
+                    new BalanceStandardsRegistry(TestTunables.FrozenDocument));
                 RelativePower = new RelativePowerSystem(Ecs, Stats, powerBudget);
                 Command = new PowerCommand(powerBudget, RelativePower, itemSystem, itemReadout, combatSystem, Ecs);
             }
@@ -287,7 +287,10 @@ namespace Hedron.Tests.Modules.BalanceInspection
             Assert.True(expected.IsReadable);
             Assert.Equal(expected.Ratio, readout.RelationRatio!.Value);
             Assert.Equal(expected.Label!.Value.ToString().ToLowerInvariant(), readout.RelationLabel);
-            Assert.Equal(RelativePowerLabel.Even, expected.Label);   // 1.095 ∈ [0.85, 1.12)
+            Assert.Equal(RelativePowerLabel.Even, expected.Label);   // +62 power = 1.55 band steps, + mob offset 0 (frozen) → rung 1.55 ∈ [1, 2)
+            // balance-calibration WP1: the relation also carries band steps (62 / 40).
+            Assert.Equal(expected.BandStepDistance, readout.RelationBandSteps);
+            Assert.Equal(62.0 / 40.0, readout.RelationBandSteps!.Value, precision: 9);
         }
 
         [Fact]
@@ -351,6 +354,39 @@ namespace Hedron.Tests.Modules.BalanceInspection
                     result.Add((TMessage)message);
             }
             return result;
+        }
+            [Fact]
+        public async Task Mob_target_is_classified_on_the_mob_scale_and_self_on_the_character_scale()
+        {
+            var tunables = TestTunables.Frozen with
+            {
+                ScaleOffsets = new Dictionary<PowerScale, double> { [PowerScale.Character] = 0.0, [PowerScale.Mob] = 1.0 },
+            };
+            var oracle = new PowerBudgetSystem(tunables);
+            var world = new TestWorld(tunables);
+            var roomId = new EntityBuilder(world.Ecs).Build();
+            var invokerId = new EntityBuilder(world.Ecs).AsPlayer().InRoom(roomId).Build();
+            var mobId = new EntityBuilder(world.Ecs).AsMob("Goblin", new[] { "goblin" }).InRoom(roomId).Build();
+            world.Ecs.Get<MobDataComponent>(mobId).Tier = 3;
+            world.Ecs.Get<MobDataComponent>(mobId).Band = 3;
+            world.Stats.Set(mobId, ScoreId.Body, 12);
+            world.Stats.Set(mobId, ScoreId.HpMax, 80);
+            world.Stats.Set(mobId, ScoreId.AttackPower, 6);
+            world.Stats.Set(mobId, ScoreId.Defense, 3);
+            SetSelfGoldenStats(world.Stats, invokerId);
+
+            var mobOutput = new RecordingOutput();
+            await world.Command.ExecuteAsync(MakeContext(invokerId, MakeArgs("Goblin"), mobOutput));
+            var selfOutput = new RecordingOutput();
+            await world.Command.ExecuteAsync(MakeContext(invokerId, MakeArgs(null), selfOutput));
+
+            var mob = Assert.Single(GetMessages<PowerReadoutMessage>(mobOutput, invokerId));
+            Assert.Equal(712, mob.Power);
+            Assert.Equal(oracle.Classify(712, PowerScale.Mob), mob.Computed);
+            Assert.NotEqual(oracle.Classify(712, PowerScale.Character), mob.Computed);
+
+            var self = Assert.Single(GetMessages<PowerReadoutMessage>(selfOutput, invokerId));
+            Assert.Equal(oracle.Classify(self.Power, PowerScale.Character), self.Computed);
         }
     }
 }

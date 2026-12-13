@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Hedron.Core;
@@ -44,11 +45,73 @@ namespace Hedron.Tests.Simulation
             public void Invalidate() { }
         }
 
-        public static ISimulationRunner NewRunner(FakeClock clock)
+        /// <summary>
+        /// An in-memory mob/item catalog (Load + List only) — enough for the combatant factory's
+        /// mob-template source and the calibration item source.
+        /// </summary>
+        public sealed class InMemoryContentCatalog : IContentDefinitionCatalog
+        {
+            private readonly Dictionary<(ContentKind, string), ContentDefinition> _definitions = new();
+
+            public InMemoryContentCatalog Add(Hedron.Core.Modules.Mobs.Templates.MobTemplate mob)
+            {
+                _definitions[(ContentKind.Mob, mob.BlueprintId)] = new ContentDefinition(ContentKind.Mob, mob);
+                return this;
+            }
+
+            public InMemoryContentCatalog Add(Hedron.Core.Modules.Items.Templates.ItemTemplate item)
+            {
+                _definitions[(ContentKind.Item, item.BlueprintId)] = new ContentDefinition(ContentKind.Item, item);
+                return this;
+            }
+
+            public IReadOnlyList<ContentSummary> List(ContentKind kind) =>
+                _definitions.Where(kv => kv.Key.Item1 == kind)
+                    .Select(kv => new ContentSummary(kv.Key.Item2, kv.Key.Item2, string.Empty))
+                    .ToList();
+
+            public ContentDefinition? Load(ContentKind kind, string blueprintId) =>
+                _definitions.TryGetValue((kind, blueprintId), out var definition) ? definition : null;
+
+            public IReadOnlyList<ContentSummary> RoomsInArea(string areaBlueprintId) => throw new NotImplementedException();
+            public Task<ContentWriteResult> SaveAsync(ContentDefinition definition, CancellationToken ct = default) => throw new NotImplementedException();
+            public Task<ContentWriteResult> SaveRoomAsync(RoomTemplate room, bool bidirectional, CancellationToken ct = default) => throw new NotImplementedException();
+            public Task<ContentDeleteResult> DeleteAsync(ContentKind kind, string blueprintId, CancellationToken ct = default) => throw new NotImplementedException();
+            public Task<ContentRenameResult> RenameAsync(ContentKind kind, string oldId, string newId, CancellationToken ct = default) => throw new NotImplementedException();
+            public ContentDefinition CreateNew(ContentKind kind, string name) => throw new NotImplementedException();
+            public ContentDefinition CreateNew(ContentKind kind, string name, string? blueprintId) => throw new NotImplementedException();
+            public Task<ContentWriteResult> CreateAsync(ContentDefinition definition, CancellationToken ct = default) => throw new NotImplementedException();
+            public Task<ContentWriteResult> RemoveRoomExitAsync(string roomBlueprintId, Direction direction, bool bidirectional, CancellationToken ct = default) => throw new NotImplementedException();
+            public ContentDefinition WithBlueprintId(ContentDefinition definition, string? blueprintId) => throw new NotImplementedException();
+            public ContentDefinition CreateNextFrom(ContentDefinition previous, string name) => throw new NotImplementedException();
+            public void Invalidate() { }
+        }
+
+        /// <summary>The real calibration item source over <paramref name="catalog"/> and <paramref name="standards"/>' tunables.</summary>
+        public static ICalibrationItemSource ItemSource(IContentDefinitionCatalog catalog, IBalanceStandardsRegistry standards)
+        {
+            var projection = new Hedron.Core.Modules.Items.Systems.ItemPowerProjectionSystem();
+            var readout = new Hedron.Core.Modules.BalanceInspection.Systems.ItemPowerReadoutSystem(
+                new PowerBudgetSystem(standards.Tunables), projection, standards);
+            return new CalibrationItemSource(catalog, projection, readout);
+        }
+
+        /// <summary>A calibration item source with no items (the fixture catalog holds none).</summary>
+        public sealed class NoCalibrationItems : ICalibrationItemSource
+        {
+            public IReadOnlyList<string> ShopUpgradesAt(PowerBand cell) => Array.Empty<string>();
+            public CalibrationItem? Find(string itemBlueprintId) => null;
+        }
+
+        public static ISimulationRunner NewRunner(
+            FakeClock clock,
+            BalanceStandardsDocument? standards = null,
+            IContentDefinitionCatalog? catalog = null)
         {
             var abilityRegistry = new AbilityRegistry();
-            var standardsRegistry = new BalanceStandardsRegistry(BalanceStandardsDefaults.Document);
-            var combatantFactory = new SimCombatantFactory(new UnusedContentCatalog(), standardsRegistry, abilityRegistry);
+            var standardsRegistry = new BalanceStandardsRegistry(standards ?? BalanceStandardsDefaults.Document);
+            var combatantFactory = new SimCombatantFactory(catalog ?? new UnusedContentCatalog(), standardsRegistry, abilityRegistry);
+            var itemSource = catalog is null ? new NoCalibrationItems() : ItemSource(catalog, standardsRegistry);
             var sandboxFactory = new SandboxWorldFactory(
                 abilityRegistry, new EffectRegistry(), new PowerBudgetSystem(PowerBudgetTunables.Default),
                 Options.Create(new DeathOptions()));
@@ -58,7 +121,9 @@ namespace Hedron.Tests.Simulation
             };
             var evaluator = new SimOutcomeEvaluator(standardsRegistry);
 
-            return new SimulationRunner(combatantFactory, sandboxFactory, policies, evaluator, clock);
+            return new SimulationRunner(
+                combatantFactory, sandboxFactory, policies, evaluator, standardsRegistry,
+                itemSource, clock);
         }
 
         public static ScenarioDefinition ReferenceBuildScenario(

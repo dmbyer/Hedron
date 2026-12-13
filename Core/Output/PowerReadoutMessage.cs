@@ -18,6 +18,11 @@ namespace Hedron.Core.Output
     /// </para>
     ///
     /// <para>
+    /// <c>RelationBandSteps</c> is the readable relation's band-step distance (target − invoker
+    /// effective power, in band steps); <see langword="null"/> when there is no readable relation.
+    /// </para>
+    ///
+    /// <para>
     /// <c>BandSteps</c> is non-null only for an item target, and marks the <em>contribution</em>
     /// form: <c>Power</c> is then the item's own contribution (no tier baseline) and
     /// <c>Computed</c> its item-ladder cell. Self and mob readouts leave it <see langword="null"/>.
@@ -31,7 +36,8 @@ namespace Hedron.Core.Output
         int? AuthoredBand,
         double? RelationRatio = null,
         string? RelationLabel = null,
-        double? BandSteps = null) : IOutputMessage
+        double? BandSteps = null,
+        double? RelationBandSteps = null) : IOutputMessage
     {
         public OutputCategory Category => OutputCategory.System;
     }

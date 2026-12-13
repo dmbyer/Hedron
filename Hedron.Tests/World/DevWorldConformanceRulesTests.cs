@@ -299,7 +299,9 @@ namespace Hedron.Tests.World
 
         private BalanceAuditSystem Audit() => new(
             _registry, new PowerBudgetSystem(Tunables), new ItemPowerProjectionSystem(),
-            new MobPowerProjectionSystem(), Tunables, bandDriftTolerance: 1);
+            new MobPowerProjectionSystem(), Tunables, bandDriftTolerance: 1,
+            new Hedron.Core.Modules.BalanceInspection.Standards.GearBudget(
+                Hedron.Core.Modules.BalanceInspection.Standards.BalanceStandardsDefaults.GearSlotUnits));
 
         [Fact]
         public void Item_drifted_past_tolerance_is_a_violation()

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Hedron.Core.Modules.BalanceInspection.Standards;
 using Hedron.Core.Modules.Items.Systems;
 using Hedron.Core.Modules.Items.Templates;
 using Hedron.Core.Modules.Mobs.Systems;
@@ -16,6 +17,7 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
         private readonly IMobPowerProjectionSystem _mobProjection;
         private readonly PowerBudgetTunables _tunables;
         private readonly int _bandDriftTolerance;
+        private readonly GearBudget _gearBudget;
 
         public BalanceAuditSystem(
             ITemplateRegistry templateRegistry,
@@ -23,7 +25,8 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
             IItemPowerProjectionSystem itemProjection,
             IMobPowerProjectionSystem mobProjection,
             PowerBudgetTunables tunables,
-            int bandDriftTolerance)
+            int bandDriftTolerance,
+            GearBudget gearBudget)
         {
             _templateRegistry = templateRegistry;
             _powerBudget = powerBudget;
@@ -31,6 +34,7 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
             _mobProjection = mobProjection;
             _tunables = tunables;
             _bandDriftTolerance = bandDriftTolerance;
+            _gearBudget = gearBudget;
         }
 
         public BalanceAuditReport Audit()
@@ -48,9 +52,9 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
                     case ItemTemplate item:
                     {
                         // An item is a part, not a whole: measure it as a contribution on the item
-                        // ladder (no tier baseline), never Classify(Estimate(item, tier)).
+                        // ladder (no tier baseline) at its slot share, never Classify(Estimate(item, tier)).
                         var computed = _powerBudget
-                            .MeasureContribution(ContributionKind.Item, _itemProjection.Project(item))
+                            .MeasureContribution(ContributionKind.Item, _itemProjection.Project(item), _gearBudget.Share(item.WornSlots))
                             .Cell;
                         Bucket(bucketCounts, computed);
                         TryAddDrifted(drifted, BalanceAuditKind.Item, blueprintId, item.Tier, item.Band, computed);
@@ -59,7 +63,7 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
                     case MobTemplate mob:
                     {
                         var power = _powerBudget.Estimate(_mobProjection.Project(mob), mob.Tier);
-                        var computed = _powerBudget.Classify(power);
+                        var computed = _powerBudget.Classify(power, PowerScale.Mob);
                         Bucket(bucketCounts, computed);
                         TryAddDrifted(drifted, BalanceAuditKind.Mob, blueprintId, mob.Tier, mob.Band, computed);
                         break;

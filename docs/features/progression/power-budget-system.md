@@ -81,12 +81,39 @@ converges an actual build by iterating in the editor, whose readout already show
 power/band live. Stat-block synthesis from a target range is procedural-generation scope, not
 built here.
 
+### Two scales for wholes, and the reference ladder (balance-calibration)
+
+A **whole** is judged on a **power scale** (`PowerScale`): `Classify(power, scale)` and
+`TargetRange(tier, band, scale)`. `Character` is the reference scale (offset 0). `Mob` sits
+`ScaleOffset(Mob)` band steps **below** it — the calibrated **hunting offset** *h* (1.6 at the
+compiled defaults, `tunables.scaleOffsets` in the standards): a mob authored at (t, b) is the prey
+the (t, b) reference character beats about 85% of the time (the hunting ladder's in-cell rung), not
+its mirror. `ScaleShift(scale)` is the offset in power (`h × BandStep`, rounded), so a mob cell is
+the character cell shifted down by it; `BandStep` and the band widths are the same on both scales.
+The drift audit, the readouts and the conformance fitter classify a mob on the mob scale; the zero-
+drift definition is unchanged (`Classify(power, scale) == (tier, band)`). Labels read the same
+offset (`RelativePowerSystem`'s rung distance).
+
+The **reference ladder** (`ReferenceLadder.Derive`) is what "the (t, b) reference character" is:
+the tier's base build plus `(b − 1)` band steps of bonuses split across `ReferenceStepMix` (half
+gear scores, half combat tracks — the same 50/50 the gear budget uses), so each band's reference
+sits on its cell floor. A standards cell may override it; otherwise it is derived from the
+tunables, and so moves with adopted weights.
+
+**Calibration fixes the numbers** (`simulate --calibrate`, the Standards page's adopt rows): the
+weights are measured against a weight-independent yardstick (+3 on every tracked score), then
+normalized so the tracked sum — which *defines* `BandStep` — is kept. Adopting weights therefore
+leaves `BandStep`, band widths and the item rung unchanged, but moves the absolute anchors (the
+cell floors are `Estimate` of the base build, which reprices with the weights). The compiled
+weights are calibrated on DevWorld (seed 42, N 400): Body 10, HpMax 2, AttackPower 31, Defense 19;
+Mind/Spirit/Attunement 0 until spells give them a combat effect.
+
 ### Wholes vs. parts — the contribution ladder (power-contribution-budget)
 
-`Estimate`/`Classify` judge a **whole** stat block — a character or a mob — on the character
-scale. A **part** — an item's own bonuses, and later an ability's estimated contribution (power-model
-rule (b)) — is not a whole: a fresh Tier-0 character is 386 power and the Tier-0 bands run
-386–505, while a +2 attack-power sword is 16. Classifying a part on the whole-character scale floors
+`Estimate`/`Classify` judge a **whole** stat block — a character or a mob — on its scale. A
+**part** — an item's own bonuses, and later an ability's estimated contribution (power-model
+rule (b)) — is not a whole: a fresh Tier-0 character is 493 power and the Tier-0 character bands
+run 493–613, while a +1 attack-power club is 31. Classifying a part on the whole-character scale floors
 every realistic item to (0,1) whatever its tag (and adding its authored tier's 120-per-tier
 baseline counts power the item doesn't have), which blinded the drift audit on gear and made the
 fitter inflate a (0,2) item to ≈ 426 power. So a part is measured as a **contribution**: the power it
@@ -94,25 +121,35 @@ fitter inflate a (0,2) item to ≈ 426 power. So a part is measured as a **contr
 own weighted bonuses with **no tier baseline**. The authored tier selects *which cell's range the
 part is judged against*; it isn't extra power.
 
-- **`MeasureContribution(kind, part) → ContributionReading(Power, BandSteps, Cell)`** — one call
+- **`MeasureContribution(kind, part, share) → ContributionReading(Power, BandSteps, Cell)`** — one call
   returns the contribution, the same value in **band steps** (`Power / BandStep()`; one band step =
   `TierSpan / BandsPerTier`, 40 power at the defaults) and its ladder cell, so no consumer
   re-derives either. It takes **no tier argument by design** — "a part carries no tier baseline" is
   a property of the signature, not a convention each caller must remember (the old bug was exactly
   a caller passing `item.Tier`). Band steps are the shared yardstick across stats, gear and (later)
   abilities: `+16 power (+0.40 band)` reads at a glance as "how much this moves a character".
-- **One ladder per contribution kind.** Cell *k* (by `GlobalBandIndex`, tier-major across the whole
-  table) covers `[k·w·step, (k+1)·w·step)`, where `w = PowerBudgetTunables.ContributionLadder[kind]`
-  is that kind's **ladder fraction** — the share of a band step one such part is worth per band
-  level. Classifying is `k = floor(delta / rung)` → `CellAt(k)`, monotonic end to end; the inverse
-  `ContributionRange(kind, tier, band)` is the "build toward" target the editor shows. The default
-  item fraction is `0.5` (rung 20: `(0,1)` 0-20, `(0,2)` 20-40, `(0,3)` 40-60, `(1,1)` 60-80) — a
-  **provisional** number set only so the approved B1 gear (+1 to +2 of one combat score, 8–16 power)
-  lands in (0,1). The weights aren't calibrated to combat yet (+2 attack power reads +0.4 band but
-  turns a 50% fight into 90% in the sim); gap slice 5d (balance-calibration) re-sets `w` from
-  calibrated weights as a balance-tuning change, no code. `ContributionKind` is a plain data key —
-  `Item` today; abilities join as a second key with their own fraction, and slot classes are a
-  backlogged extra key — never a domain type in the oracle (INV-2).
+- **One ladder per contribution kind, priced by share.** Cell *k* (by `GlobalBandIndex`,
+  tier-major across the whole table) covers `[k·w·s·step, (k+1)·w·s·step)`, where
+  `w = PowerBudgetTunables.ContributionLadder[kind]` is that kind's **ladder fraction** — the share
+  of a band step the kind's **whole budget** is worth per band level — and `s` is the part's
+  **share** of that whole, a caller-supplied plain number like `tier`. Classifying is
+  `k = floor(delta / rung)` → `CellAt(k)`, monotonic end to end; the inverse
+  `ContributionRange(kind, tier, band, share)` is the "build toward" target the editor shows.
+  `share` is required on both, so the compiler lists every caller; it must be a positive finite
+  number (`PowerBudgetMath.SharedRung` is its one validity check).
+- **The gear budget (gap slice 5d, decisions 22–24).** For items the whole budget is a **full gear
+  set**, and `w = 0.5` means a full in-cell set carries half of each band's growth — progression and
+  skills the other half, matching the reference ladder's 50/50 `ReferenceStepMix`. One item's share
+  is its slots' **units** over a full set's (`GearBudget.Share`, from the standards document's
+  `gearSlotUnits`: main hand 2, chest 1.5, off hand 1, the six other armor slots 0.5, the five
+  accessory slots 0.1 — 8 units in all). At the defaults the full-set rung is 20 power: a main hand
+  is priced on a 5-power rung (`(0,1)` 0–5, `(0,2)` 5–10), a chest on 3.75, a ring on 0.25; an item
+  with no worn slot reads on the full-set rung (share 1). Because rungs are fractions of a band
+  step, widening bands doesn't loosen this — gear always carries the same share of each band, so a
+  character can fill and upgrade slots several times within a band. Integer stats are currently too
+  coarse for rungs this small (+1 attack power is 8 power); gap slice 5e (combat stat scale) fixes
+  the magnitudes. `ContributionKind` is a plain data key — `Item` today; abilities join as a second
+  key with their own fraction — and slots never reach the oracle, only the share (INV-2).
 - **Range and classification can't disagree.** A fractional fraction gives a non-integer rung
   (e.g. 13.2), so `ContributionRange` derives its bounds from the classifier itself (start at
   `ceil(k·rung)`, nudge until the classifier agrees): for every integer power, `p ∈ [Min, Max) ⇔
@@ -171,11 +208,11 @@ history for the promotion itself.
    target (self, item in inventory/room, or mob in room) to a snapshot and prints the computed
    power + `(Tier, Band)`, echoing the authored `(Tier, Band)` for a tagged target. Live targets
    (self, mob) are measured through `IRelativePowerSystem.GetEffectivePower`; a mob target adds a
-   `vs you : ratio <r> → <label>` relation line (the label `consider` would show the admin) — the
-   designer's in-game check of the label cut-points. An item target reads through
+   `vs you` relation line — the ratio, band steps and the label `consider` would show the admin — the
+   designer's in-game check of the label rung boundaries. An item target reads through
    `IItemPowerReadoutSystem` in the contribution form (`Contribution : +16 power (+0.40 band)`,
    `Item cell : 0/1`). `powerband` lists every `(Tier, Band)` cell's target range (~21 rows), or
-   just one tier's three, each with the cell's `item:` contribution range.
+   just one tier's three, each with the cell's `item set:` contribution range (a full gear set, share 1).
 2. **The Blazor `ItemEditor`/`MobEditor` readout** — the **primary designer observability
    surface**. Each renders one domain-tier readout composition: `IMobPowerReadoutSystem` (computed
    power and `(Tier, Band)`, shared with the authoring API's power endpoint) and
@@ -190,7 +227,7 @@ history for the promotion itself.
    classifies each — a mob as a whole block, an item on the item contribution ladder — and returns
    every content past the drift tolerance plus one bucket count by computed `(Tier, Band)` (items at
    their contribution cell, mobs at their whole-block cell: the cell is the shared vocabulary) — a
-   free "how much content exists at power level X" report. Soft and advisory for authored content; its one CI use is the committed dev-world fixture (`DevWorldConformanceTests.Band_drift_audit_is_clean`, B1 WP1), which keeps the shipped baseline in-cell — never a reload gate, and never a gate on an operator's world. Authored `Band = 0` (unbanded) is excluded from the
+   free "how much content exists at power level X" report. Soft and advisory for authored content; its one CI use is the committed dev-world fixture (`DevWorldConformanceTests.Band_drift_audit_is_clean_outside_the_recorded_item_debt`, B1 WP1 / gap slice 5d), which keeps the shipped mobs in-cell (the B1 stat items are pinned as recorded debt until gap slice 5e) — never a reload gate, and never a gate on an operator's world. Authored `Band = 0` (unbanded) is excluded from the
    drift list but still bucketed. The Integrity page also shows a **sibling check that is not this
    audit**: out-of-designation placements ([area designation](../world/area-model.md#area-designation)).
    That check compares authored tags with the area's designation and never calls the oracle, so the
@@ -198,7 +235,8 @@ history for the promotion itself.
 4. **`IRelativePowerSystem`** (`Core/Modules/Progression/Systems/`, domain tier) — the shared
    live-entity read: snapshots every score through `IStatSystem.Get`, calls `Estimate` with
    `tier = MobDataComponent.Tier` (mobs) or 0 (players, whose tier is contributor-folded), and
-   divides target ÷ subject into a ratio and a five-way label. It serves `power`'s live readout,
+   divides target ÷ subject into a ratio, reads the band-step and rung distance, and returns a
+   five-way label. It serves `power`'s live readout,
    the player-facing `consider` danger read, and the anti-grind gather in `AdvancementHandler` and
    the sandbox's `ProgressionScenarioExecutor` — so all three measure an entity the same way. It
    replaced `ProgressionSystem`'s former raw-attribute estimate, which `ProgressionSystem` no longer
@@ -208,8 +246,9 @@ history for the promotion itself.
    conformance (sim-5)" below.
 
 The player-facing `consider` danger-gauge is **live** through consumer 4: it compares the two
-`Estimate` results as a ratio and maps it to a coarse diegetic label (no raw numbers), with no
-change to this oracle's interface. The ratio → label rule lives on the relative-power read, not here.
+`Estimate` results and maps them to a coarse diegetic label (no raw numbers) — *trivial* by the
+ratio, the rest by rung distance (`BandSteps` + `ScaleOffset`) — using only this oracle's public
+reads. The label rule lives on the relative-power read, not here.
 
 ### Template conformance (sim-5) — scaling toward a target, not synthesis
 
@@ -237,7 +276,8 @@ with the largest *measured* per-unit power contribution (probed via the real sea
 `PowerBudgetTunables.Weights` lookup — this is what makes the correction sensitive to a mob's
 `Body`-driven derived-field nonlinearity) by ±1, re-verifies, and caps at 8 iterations. A future
 oracle change degrades this to more correction steps, never to silent drift. "Classifies inside the
-target range" is `Classify(power) == (tier, band)` — the same zero-drift definition the audit uses,
+target range" is `Classify(power, scale) == (tier, band)` — on the **mob scale** for a mob, the
+contribution ladder for an item — the same zero-drift definition the audit uses,
 not raw `PowerRange` containment (the two diverge exactly at `Classify`'s documented
 tier-boundary-overlap and below-every-anchor fallbacks).
 
@@ -270,17 +310,19 @@ directly.
 ## Interface
 
 - [`IPowerBudgetSystem.cs`](../../../Core/Systems/IPowerBudgetSystem.cs) —
-  `Estimate(PowerSnapshot, int tier = 0)`, `Classify(int power) → PowerBand`,
-  `TargetRange(int tier, int band) → PowerRange`, `BandAnchor(int tier)`,
-  `MeasureContribution(ContributionKind, PowerSnapshot part) → ContributionReading`,
-  `ContributionRange(ContributionKind, int tier, int band) → PowerRange`. Publishes nothing; takes
+  `Estimate(PowerSnapshot, int tier = 0)`, `Classify(int power, PowerScale) → PowerBand`,
+  `TargetRange(int tier, int band, PowerScale) → PowerRange`, `BandSteps(int power)`,
+  `ScaleOffset(PowerScale)`, `BandAnchor(int tier)`,
+  `MeasureContribution(ContributionKind, PowerSnapshot part, double share) → ContributionReading`,
+  `ContributionRange(ContributionKind, int tier, int band, double share) → PowerRange`. Publishes nothing; takes
   exactly one constructor dependency, `PowerBudgetTunables`. The formulas are pure statics in
   [`PowerBudgetMath.cs`](../../../Core/Systems/PowerBudgetMath.cs) (also `ClassifyContribution`,
   `BandSteps`, `LadderRung`), which the Standards page previews unsaved tunables through.
 - [`PowerBudgetTunables.cs`](../../../Core/Systems/PowerBudgetTunables.cs) — the plain-data record:
   `Weights`, `BandSpan`, `BandsPerTier`, `ReferenceBaseScores`, `MaxTier`, `TierBaselineStep`,
   `TrackedScores`, `ContributionLadder` (optional; `null` → `DefaultContributionLadder`
-  `{ Item: 0.5 }`), plus `GlobalBandIndex(tier, band)`, `CellAt(index)`, `TierSpan()` and
+  `{ Item: 0.5 }`), `ScaleOffsets` (optional; `null` → `DefaultScaleOffsets`
+  `{ Character: 0, Mob: 1.6 }`), plus `ScaleShift(scale)`, `GlobalBandIndex(tier, band)`, `CellAt(index)`, `TierSpan()` and
   `BandStep()`; `Default` is the compiled fallback. Replaces the former `PowerBudgetConstants`.
 - [`ContributionKind.cs`](../../../Core/Systems/ContributionKind.cs) /
   [`ContributionReading.cs`](../../../Core/Systems/ContributionReading.cs) — the contribution-ladder

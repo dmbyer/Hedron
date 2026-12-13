@@ -21,13 +21,38 @@ namespace Hedron.Core.Systems
         int MaxTier,
         int TierBaselineStep,
         IReadOnlyList<ScoreId> TrackedScores,
-        IReadOnlyDictionary<ContributionKind, double>? ContributionLadder = null)
+        IReadOnlyDictionary<ContributionKind, double>? ContributionLadder = null,
+        IReadOnlyDictionary<PowerScale, double>? ScaleOffsets = null)
     {
+        /// <summary>
+        /// Compiled default scale offsets, in band steps: one per <see cref="PowerScale"/>. Must
+        /// carry every scale (unit-tested) — the standards store merges sparsely over it.
+        /// <see cref="PowerScale.Character"/> is always 0 (the reference scale).
+        /// <see cref="PowerScale.Mob"/> is the hunting offset: 1.6 band steps, measured by calibration
+        /// (gap slice 5d WP4, DevWorld seed 42, N 400 — the gap at which the reference wins the in-cell
+        /// rung's 85%, plus ½ so the fitter's mob-cell midpoint lands there). Declared before <see cref="Default"/>
+        /// because static initializers run in textual order.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<PowerScale, double> DefaultScaleOffsets =
+            new ReadOnlyDictionary<PowerScale, double>(new Dictionary<PowerScale, double>
+            {
+                [PowerScale.Character] = 0.0,
+                [PowerScale.Mob] = 1.6,
+            });
+
+        /// <summary>
+        /// Per-scale offset in band steps: a whole on scale <c>s</c> is classified as if it were
+        /// <see cref="ScaleShift"/>(s) power stronger on the character scale. Optional in the
+        /// constructor — <c>null</c> normalizes to <see cref="DefaultScaleOffsets"/>.
+        /// </summary>
+        public IReadOnlyDictionary<PowerScale, double> ScaleOffsets { get; init; } =
+            ScaleOffsets ?? DefaultScaleOffsets;
+
         /// <summary>
         /// Compiled default contribution ladder: one fraction per <see cref="ContributionKind"/>.
         /// Must carry every kind (unit-tested) — the standards store merges sparsely over it, so a
-        /// complete default is what makes every merged ladder complete. Provisional: gap slice 5d
-        /// (balance-calibration) re-sets these from calibrated weights. Declared before
+        /// complete default is what makes every merged ladder complete. Items: <c>0.5</c> — a full
+        /// in-cell gear set carries half of each band's growth (gap slice 5d, decision 22). Declared before
         /// <see cref="Default"/> because static initializers run in textual order.
         /// </summary>
         public static readonly IReadOnlyDictionary<ContributionKind, double> DefaultContributionLadder =
@@ -37,10 +62,11 @@ namespace Hedron.Core.Systems
             });
 
         /// <summary>
-        /// Per-kind ladder fraction: the share of one band step (<see cref="BandStep"/>) a single
-        /// part of that kind is worth per band level. Cell <c>k</c> (by
-        /// <see cref="GlobalBandIndex"/>) of kind <c>K</c> covers contributions in
-        /// <c>[k·w·step, (k+1)·w·step)</c>. Optional in the constructor — <c>null</c> normalizes to
+        /// Per-kind ladder fraction: the share of one band step (<see cref="BandStep"/>) the kind's
+        /// <b>whole budget</b> (for items, a full gear set) is worth per band level. A part with
+        /// share <c>s</c> of the whole (an item's slot units ÷ a full set's) classifies on cell
+        /// <c>k</c> (by <see cref="GlobalBandIndex"/>) for contributions in
+        /// <c>[k·w·s·step, (k+1)·w·s·step)</c>. Optional in the constructor — <c>null</c> normalizes to
         /// <see cref="DefaultContributionLadder"/>, so pre-ladder call sites keep their meaning.
         /// </summary>
         public IReadOnlyDictionary<ContributionKind, double> ContributionLadder { get; init; } =
@@ -53,10 +79,13 @@ namespace Hedron.Core.Systems
         public static readonly PowerBudgetTunables Default = new(
             Weights: new Dictionary<ScoreId, int>
             {
-                [ScoreId.Mind] = 1,
+                // Calibrated (gap slice 5d WP4, DevWorld seed 42, N 400, normalized to the tracked
+                // sum): Mind/Spirit/Attunement have no combat effect yet (melee-only content, R13);
+                // they rise again when spells give them one, through the same report.
+                [ScoreId.Mind] = 0,
                 [ScoreId.Body] = 10,
-                [ScoreId.Spirit] = 1,
-                [ScoreId.Attunement] = 1,
+                [ScoreId.Spirit] = 0,
+                [ScoreId.Attunement] = 0,
                 [ScoreId.HpMax] = 2,
                 [ScoreId.ManaMax] = 0,
                 [ScoreId.StaminaMax] = 0,
@@ -65,8 +94,8 @@ namespace Hedron.Core.Systems
                 [ScoreId.ManaCurrent] = 0,
                 [ScoreId.StaminaCurrent] = 0,
                 [ScoreId.AstraCurrent] = 0,
-                [ScoreId.AttackPower] = 8,
-                [ScoreId.Defense] = 8,
+                [ScoreId.AttackPower] = 31,
+                [ScoreId.Defense] = 19,
             },
             BandSpan: 20,
             BandsPerTier: 3,
@@ -116,6 +145,37 @@ namespace Hedron.Core.Systems
         /// <c>BandSpan</c> calibration check and the contribution ladder all call it.
         /// </summary>
         public int BandStep() => TierSpan() / BandsPerTier;
+
+        /// <summary>
+        /// The power shift for <paramref name="scale"/>:
+        /// <c>round-half-away-from-zero(ScaleOffsets[scale] × BandStep())</c>. The single home for the
+        /// shift (INV-19/27) — every whole-block consumer reaches it through the oracle's
+        /// <c>Classify</c>/<c>TargetRange</c> scale argument, never by hand. Throws
+        /// <see cref="ArgumentOutOfRangeException"/> for a scale missing from the map.
+        /// </summary>
+        public int ScaleShift(PowerScale scale)
+        {
+            if (!ScaleOffsets.TryGetValue(scale, out var offset))
+                throw new ArgumentOutOfRangeException(
+                    nameof(scale), scale, $"Power scale '{scale}' has no offset.");
+            return (int)Math.Round(offset * BandStep(), MidpointRounding.AwayFromZero);
+        }
+
+        /// <summary>
+        /// The band steps that a gain of <paramref name="points"/> in <b>every</b> tracked score is
+        /// worth: <c>points × BandsPerTier / TierBaselineStep</c>. Weight-independent by definition,
+        /// because <see cref="TierSpan"/> is <c>Σ w[tracked] × TierBaselineStep</c> — so calibration
+        /// uses it as its yardstick (gap slice 5d). The single home for that conversion, beside
+        /// <see cref="BandStep"/> (INV-27). Throws <see cref="ArgumentOutOfRangeException"/> when
+        /// <see cref="TierBaselineStep"/> is not positive.
+        /// </summary>
+        public double UniformTrackedGainBandSteps(int points)
+        {
+            if (TierBaselineStep <= 0)
+                throw new ArgumentOutOfRangeException(
+                    nameof(TierBaselineStep), TierBaselineStep, "TierBaselineStep must be > 0 to size a tracked-score gain.");
+            return (double)points * BandsPerTier / TierBaselineStep;
+        }
 
         /// <summary>
         /// The per-tier power step (Σ weight[TrackedScores] × TierBaselineStep) — constant across

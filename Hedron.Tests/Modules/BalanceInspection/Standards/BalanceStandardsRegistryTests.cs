@@ -17,7 +17,7 @@ namespace Hedron.Tests.Modules.BalanceInspection.Standards
     public sealed class BalanceStandardsRegistryTests
     {
         [Fact]
-        public void Sparse_authored_cells_fill_with_empty_gear_and_global_outcomes()
+        public void Sparse_authored_cells_fill_with_a_derived_reference_and_global_outcomes()
         {
             var globalOutcomes = new OutcomeTolerances(0.5, 0.1, 0.65);
             var document = new BalanceStandardsDocument(
@@ -27,7 +27,10 @@ namespace Hedron.Tests.Modules.BalanceInspection.Standards
             var registry = new BalanceStandardsRegistry(document);
 
             var cell = registry.Get(new PowerBand(3, 2));
-            Assert.Empty(cell.ReferenceBuild.GearBonuses);
+            // balance-calibration: an unauthored cell's reference is derived (null = not overridden).
+            Assert.Null(cell.ReferenceBuild.GearBonuses);
+            Assert.False(registry.IsReferenceOverridden(3, 2));
+            Assert.Equal(ReferenceLadder.Derive(PowerBudgetTunables.Default, 3, 2), registry.ReferenceBonuses(3, 2));
             Assert.Empty(cell.ReferenceBuild.AbilityKit);
             Assert.Null(cell.OutcomesOverride);
             Assert.Equal(globalOutcomes, registry.OutcomesFor(3, 2));

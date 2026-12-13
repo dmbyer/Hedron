@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Hedron.Core.ECS.Components;
 using Hedron.Core.Modules.Authoring;
 using Hedron.Core.Modules.Authoring.Systems;
+using Hedron.Core.Modules.BalanceInspection.Standards;
 using Hedron.Core.Modules.Items.Systems;
 using Hedron.Core.Modules.Items.Templates;
 using Hedron.Core.Modules.Mobs.Systems;
@@ -49,14 +50,17 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
         private readonly IItemPowerProjectionSystem _itemProjection;
         private readonly IMobPowerProjectionSystem _mobProjection;
         private readonly IBalanceAuditSystem _audit;
+        private readonly GearBudget _gearBudget;
 
         public TemplateConformanceSystem(
             IContentDefinitionCatalog catalog,
             IPowerBudgetSystem powerBudget,
             IItemPowerProjectionSystem itemProjection,
             IMobPowerProjectionSystem mobProjection,
-            IBalanceAuditSystem audit)
+            IBalanceAuditSystem audit,
+            GearBudget gearBudget)
         {
+            _gearBudget = gearBudget;
             _catalog = catalog;
             _powerBudget = powerBudget;
             _itemProjection = itemProjection;
@@ -119,8 +123,9 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
         private FitOutcome FitItem(string blueprintId, ItemTemplate template)
         {
             // An item is a part: measured as a contribution (no tier baseline) and fitted to its
-            // authored cell's contribution range, never to the whole-character scale.
-            var before = _powerBudget.MeasureContribution(ContributionKind.Item, _itemProjection.Project(template));
+            // authored cell's contribution range at its slot share, never to the whole-character scale.
+            var share = _gearBudget.Share(template.WornSlots);
+            var before = _powerBudget.MeasureContribution(ContributionKind.Item, _itemProjection.Project(template), share);
             var powerBefore = before.Power;
             var cellBefore = before.Cell;
 
@@ -128,7 +133,7 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
                 return FitOutcome.NotFittable(
                     BalanceAuditKind.Item, blueprintId, ConformanceNotFittableReason.UnbandedTemplate, powerBefore, cellBefore);
 
-            var targetRange = _powerBudget.ContributionRange(ContributionKind.Item, template.Tier, template.Band);
+            var targetRange = _powerBudget.ContributionRange(ContributionKind.Item, template.Tier, template.Band, share);
             if (OnTarget(cellBefore, template.Tier, template.Band))
                 return FitOutcome.AlreadyInRange(BalanceAuditKind.Item, blueprintId, powerBefore, cellBefore);
 
@@ -136,13 +141,13 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
                 .Select(b => new FieldValue(b.TargetScore, b.Magnitude))
                 .ToArray();
 
-            var variablePower = MeasureItemFields(originalFields).Power;
+            var variablePower = MeasureItemFields(originalFields, share).Power;
             if (variablePower == 0)
                 return FitOutcome.NotFittable(
                     BalanceAuditKind.Item, blueprintId, ConformanceNotFittableReason.ZeroWeightedPowerVector, powerBefore, cellBefore);
 
             var scaledFields = ScaleFields(originalFields, tierTerm: 0, targetRange, variablePower);
-            var converged = Converge(scaledFields, template.Tier, template.Band, targetRange, MeasureItemFields);
+            var converged = Converge(scaledFields, template.Tier, template.Band, targetRange, fields => MeasureItemFields(fields, share));
             if (!converged.Converged)
                 return FitOutcome.NotFittable(
                     BalanceAuditKind.Item, blueprintId, ConformanceNotFittableReason.RoundingDidNotConverge, powerBefore, cellBefore);
@@ -158,13 +163,14 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
         private FitOutcome FitMob(string blueprintId, MobTemplate template)
         {
             var powerBefore = _powerBudget.Estimate(_mobProjection.Project(template), template.Tier);
-            var cellBefore = _powerBudget.Classify(powerBefore);
+            var cellBefore = _powerBudget.Classify(powerBefore, PowerScale.Mob);
 
             if (template.Band == 0)
                 return FitOutcome.NotFittable(
                     BalanceAuditKind.Mob, blueprintId, ConformanceNotFittableReason.UnbandedTemplate, powerBefore, cellBefore);
 
-            var targetRange = _powerBudget.TargetRange(template.Tier, template.Band);
+            // Mob scale: a mob is fitted to its authored cell's mob-scale midpoint (the hunting offset).
+            var targetRange = _powerBudget.TargetRange(template.Tier, template.Band, PowerScale.Mob);
             if (OnTarget(cellBefore, template.Tier, template.Band))
                 return FitOutcome.AlreadyInRange(BalanceAuditKind.Mob, blueprintId, powerBefore, cellBefore);
 
@@ -181,7 +187,7 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
             (int Power, PowerBand Cell) MeasureMobFields(FieldValue[] fields)
             {
                 var power = _powerBudget.Estimate(ProjectMobFields(fields), tier);
-                return (power, _powerBudget.Classify(power));
+                return (power, _powerBudget.Classify(power, PowerScale.Mob));
             }
 
             var tierTerm = _powerBudget.Estimate(EmptySnapshot, template.Tier);
@@ -276,9 +282,9 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
             return bestField;
         }
 
-        private (int Power, PowerBand Cell) MeasureItemFields(FieldValue[] fields)
+        private (int Power, PowerBand Cell) MeasureItemFields(FieldValue[] fields, double share)
         {
-            var reading = _powerBudget.MeasureContribution(ContributionKind.Item, ProjectItemFields(fields));
+            var reading = _powerBudget.MeasureContribution(ContributionKind.Item, ProjectItemFields(fields), share);
             return (reading.Power, reading.Cell);
         }
 

@@ -203,5 +203,100 @@ namespace Hedron.Tests.Simulation
             return dir?.FullName
                 ?? throw new InvalidOperationException("could not locate repo root (Hedron.sln) from " + AppContext.BaseDirectory);
         }
+            // ── --calibrate / --all (balance-calibration WP2, Postconditions 20–22) ──
+
+        [Fact]
+        public async Task Calibrate_ExitsZeroAndWritesAReportWithACalibrationSection()
+        {
+            var reportDir = NewTempDir();
+            var output = new StringWriter();
+
+            var exit = await SimulateRunMode.RunAsync(
+                new[] { "simulate", "--calibrate", "--anchor", "0,1", "--seed", "7", "--iterations", "5" },
+                ConfigFor(reportDir), output);
+
+            Assert.Equal(0, exit);
+            var body = await File.ReadAllTextAsync(Directory.EnumerateFiles(reportDir, "*.json").Single());
+            Assert.Contains("\"calibration\": {", body);
+            Assert.Contains("\"yardstick\"", body);
+            Assert.Contains("report:", output.ToString());
+        }
+
+        [Theory]
+        [InlineData("--anchor", "zero")]
+        [InlineData("--anchor", "9,1")]  // outside the standards table
+        [InlineData("--anchor", "0,0")]
+        [InlineData("--iterations", "0")]
+        public async Task Calibrate_BadArgument_ExitsTwo(string flag, string value)
+        {
+            var exit = await SimulateRunMode.RunAsync(
+                new[] { "simulate", "--calibrate", flag, value }, ConfigFor(NewTempDir()), new StringWriter());
+
+            Assert.Equal(2, exit);
+        }
+
+        [Theory]
+        [InlineData("--anchor", "0,1")]
+        [InlineData("--iterations", "5")]
+        public async Task Calibration_only_flags_without_calibrate_exit_two(string flag, string value)
+        {
+            var exit = await SimulateRunMode.RunAsync(
+                new[] { "simulate", "--all", flag, value }, ConfigFor(NewTempDir()), new StringWriter());
+
+            Assert.Equal(2, exit);
+        }
+
+        [Fact]
+        public async Task Two_modes_at_once_exit_two()
+        {
+            var exit = await SimulateRunMode.RunAsync(
+                new[] { "simulate", "--all", "--calibrate" }, ConfigFor(NewTempDir()), new StringWriter());
+
+            Assert.Equal(2, exit);
+        }
+
+        [Fact]
+        public async Task All_runs_every_scenario_skips_calibration_files_and_prints_the_cell_means()
+        {
+            var repoRoot = FindRepoRoot();
+            var scenarioDir = NewTempDir();
+            File.Copy(
+                Path.Combine(repoRoot, "content", "dev-world", "sim", "b1-combat-rat.yaml"),
+                Path.Combine(scenarioDir, "b1-combat-rat.yaml"));
+            File.WriteAllText(Path.Combine(scenarioDir, "ref-vs-ref.yaml"), ValidScenario);
+            File.WriteAllText(Path.Combine(scenarioDir, "calibration.yaml"), """
+                kind: Calibration
+                name: calibration.t0b1
+                seed: 1
+                iterations: 5
+                maxTicksPerRun: 100
+                sides:
+                  - combatants:
+                      - source: ReferenceBuild
+                        policyId: melee-only
+                        tier: 0
+                        band: 1
+                calibration:
+                  items: []
+                """);
+            var reportDir = NewTempDir();
+            var config = new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["Simulation:ReportDirectory"] = reportDir,
+                    ["Simulation:ScenarioDirectory"] = scenarioDir,
+                    ["World:ContentDirectory"] = Path.Combine(repoRoot, "content", "dev-world"),
+                })
+                .Build();
+            var output = new StringWriter();
+
+            var exit = await SimulateRunMode.RunAsync(new[] { "simulate", "--all" }, config, output);
+
+            Assert.Equal(0, exit); // ladder FAILs are advisory
+            Assert.Equal(2, Directory.EnumerateFiles(reportDir, "*.json").Count()); // calibration skipped
+            var printed = output.ToString();
+            Assert.Contains("calibration.t0b1", printed); // the skip note
+            Assert.Contains("cell (0,1)", printed);       // the ladder summary's cell-mean line
+        }
     }
 }

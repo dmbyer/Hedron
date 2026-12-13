@@ -1,12 +1,26 @@
 @page "/standards"
+@implements IDisposable
 @using System.Linq
+@using System.Threading
+@using Hedron.Core
+@using Hedron.Core.Modules.BalanceInspection
 @using Hedron.Core.Modules.BalanceInspection.Standards
+@using Hedron.Core.Modules.Simulation
+@using Hedron.Core.Modules.Simulation.Systems
 @using Hedron.Core.Modules.Stats
 @using Hedron.Core.Systems
+@using Hedron.Server
 @using Hedron.Web.Services
+@using Microsoft.Extensions.Configuration
+@using Microsoft.Extensions.Options
 @inject IBalanceStandardsStore Store
 @inject IBalanceStandardsRegistry Registry
 @inject SimulationRunService RunService
+@inject ISimReportReader ReportReader
+@inject ISimScenarioStore ScenarioStore
+@inject ICalibrationScenarioComposer CalibrationComposer
+@inject IConfiguration Configuration
+@inject IOptions<BalanceOptions> BalanceOptions
 @inject NavigationManager Nav
 
 <PageTitle>Balance standards</PageTitle>
@@ -15,9 +29,10 @@
 
 <p class="hint">
     Authors the balance-standards document — the power-budget oracle's tunables, the per-(Tier, Band)
-    reference builds, the band-drift audit tolerance, and the expected-outcome tolerances (inert
-    until the sim engine, sim-2). Target ranges below are <strong>derived</strong>, never authored
-    directly (moving a range means editing a reference build or a tunable).
+    reference builds, the band-drift audit tolerance, the hunting ladder, and the expected-outcome
+    tolerances. Target ranges and reference builds below are <strong>derived</strong> (moving a
+    range means editing a tunable; a cell's reference can be overridden). Calibration measures what
+    the weights should be &mdash; see <a href="#calibration">Calibration</a>.
 </p>
 
 <p class="callout">
@@ -25,6 +40,17 @@
     immediately — this page previews derived ranges against your in-progress edits without
     mutating the running oracle.
 </p>
+
+@if (_standardsOutsideData)
+{
+    <p class="warning-box">
+        <strong>Committed file.</strong> This host's standards file is
+        <span class="mono">@BalanceOptions.Value.StandardsPath</span>, outside the data directory
+        &mdash; under the DevWorld profile that is committed content. Save and Adopt will create or
+        change it; point <span class="mono">Balance:StandardsPath</span> at a scratch file to
+        experiment without touching the repository.
+    </p>
+}
 
 @if (_loadFailed)
 {
@@ -53,7 +79,17 @@ else
                 <label>Tier baseline step</label>
                 <input type="number" @bind="_tunables.TierBaselineStep" />
             </div>
+            <div class="field">
+                <label>Mob scale offset (band steps)</label>
+                <input type="number" step="0.05" min="0" value="@GetScaleOffset(PowerScale.Mob)"
+                       @onchange="e => SetScaleOffset(PowerScale.Mob, e.Value?.ToString())" />
+            </div>
         </div>
+        <p class="hint-inline">
+            The mob scale places mobs @GetScaleOffset(PowerScale.Mob).ToString("0.##", Inv) band steps above
+            the character scale (the hunting offset: an in-cell mob is easy prey). Reference step mix
+            (compiled, read-only): @ReferenceMixLine.
+        </p>
 
         <p class="hint">Per-score weight, reference base build, and whether the tier baseline applies (tracked).</p>
         <table class="grid">
@@ -88,8 +124,9 @@ else
         <p class="hint">
             Parts (gear; later abilities) are judged by their own contribution &mdash; the power they add
             to a build, with no tier baseline &mdash; on a ladder of one rung per (Tier, Band) cell.
-            Each kind's fraction is the share of one band step a single such part is worth per band
-            level (must be &gt; 0). Provisional until weight calibration re-sets it.
+            Each kind's fraction is the share of one band step its <em>whole</em> budget is worth per
+            band level (must be &gt; 0): for items, a full gear set &mdash; gear carries half of each
+            band's growth at 0.5. One item gets its slot units' share of that.
         </p>
         <div class="field-row">
             @foreach (var kind in AllContributionKinds)
@@ -109,10 +146,53 @@ else
         {
             <p class="hint-inline">@LadderRungLine(ladderTunables, kind)</p>
         }
+
+        <h4>Gear slot units</h4>
+        <p class="hint">
+            How much of a full set's budget an item in each slot may claim (must be &gt; 0). An item
+            filling several slots counts each. Weapons and body armor carry the most, accessories the least.
+        </p>
+        <div class="field-row wrap">
+            @foreach (var slot in AllWornSlots)
+            {
+                <div class="field">
+                    <label>@slot</label>
+                    <input type="number" step="0.1" value="@GetSlotUnits(slot)"
+                           @onchange="e => SetSlotUnits(slot, e.Value?.ToString())" />
+                </div>
+            }
+        </div>
+        <p class="hint-inline">@SlotUnitsLine(ladderTunables)</p>
+    </fieldset>
+
+    <fieldset class="hunting-ladder">
+        <legend>Hunting ladder</legend>
+        <p class="hint">
+            The melee-only win rate a cell's reference character should have against a mob authored
+            <em>offset</em> global bands from its cell. Grades every reference-vs-mob scenario (the
+            inclusive window is PASS); an offset with no rung is reported, never failed. Must have an
+            in-cell rung (offset 0) with a target &mdash; calibration aims the mob offset at it.
+        </p>
+        <table class="grid">
+            <thead><tr><th>Offset</th><th>Target</th><th>Min</th><th>Max</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var rung in _rungs)
+                {
+                    <tr>
+                        <td><input type="number" style="width:4.5rem" @bind="rung.Offset" /></td>
+                        <td><input type="number" step="0.01" style="width:5rem" @bind="rung.Target" /></td>
+                        <td><input type="number" step="0.01" style="width:5rem" @bind="rung.Min" /></td>
+                        <td><input type="number" step="0.01" style="width:5rem" @bind="rung.Max" /></td>
+                        <td><button @onclick="() => _rungs.Remove(rung)">Remove</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <button @onclick="AddRung">Add rung</button>
     </fieldset>
 
     <fieldset class="outcomes">
-        <legend>Global expected-outcome tolerances <span class="hint-inline">(inert until sim-2)</span></legend>
+        <legend>Reference-vs-reference tolerances <span class="hint-inline">(the oracle honesty check)</span></legend>
         <div class="field-row">
             <div class="field">
                 <label>Equal-cell win rate</label>
@@ -135,17 +215,19 @@ else
 
     <h2 style="margin-top:2rem">(Tier, Band) cells</h2>
     <p class="hint">
-        Target range is derived live from the tunables above. Check <strong>Authored</strong> to
-        include a cell's reference build in the saved file — an unchecked cell falls back to an
-        empty-gear build and the global outcomes on load (sparse-fill; a criteria file need not
-        author all @( (_tunables.MaxTier + 1) * _tunables.BandsPerTier ) cells).
+        Ranges and each cell's <strong>derived</strong> reference build follow the tunables above
+        live. Check <strong>Override</strong> to author a cell's reference gear yourself (an
+        overridden cell is marked, and calibration reports name it); uncheck to return it to the
+        derived build. Only cells with an override, an ability kit or an outcomes override are
+        written to the file (a criteria file need not author all
+        @( (_tunables.MaxTier + 1) * _tunables.BandsPerTier ) cells).
     </p>
 
     <table class="grid">
         <thead>
             <tr>
-                <th>Tier</th><th>Band</th><th>Target range</th><th>Item range</th><th>Authored</th>
-                <th>Gear bonuses</th><th>Ability kit</th><th>Outcomes override</th>
+                <th>Tier</th><th>Band</th><th>Character range</th><th>Mob range</th><th>Item set range</th>
+                <th>Derived reference</th><th>Override</th><th>Ability kit</th><th>Outcomes override</th>
             </tr>
         </thead>
         <tbody>
@@ -157,30 +239,40 @@ else
             }
             @foreach (var cell in _cells)
             {
-                var range = TargetRangeFor(candidateTunables, cell.Tier, cell.Band);
+                var range = TargetRangeFor(candidateTunables, cell.Tier, cell.Band, PowerScale.Character);
+                var mobRange = TargetRangeFor(candidateTunables, cell.Tier, cell.Band, PowerScale.Mob);
+                // The full gear set's range (share 1); one slot's range is its slot-units share of it.
                 var itemRange = ContributionRangeFor(candidateTunables, ContributionKind.Item, cell.Tier, cell.Band);
+                var derived = DerivedFor(candidateTunables, cell.Tier, cell.Band);
                 <tr>
                     <td>@cell.Tier</td>
                     <td>@cell.Band</td>
-                    <td class="mono">@(range is null ? "—" : $"{range.Value.MinPower}–{range.Value.MaxPower}")</td>
-                    <td class="mono">@(itemRange is null ? "—" : $"{itemRange.Value.MinPower}–{itemRange.Value.MaxPower}")</td>
+                    <td class="mono">@RangeText(range)</td>
+                    <td class="mono">@RangeText(mobRange)</td>
+                    <td class="mono">@RangeText(itemRange)</td>
+                    <td class="mono">@(derived is null ? "—" : BonusesCsv(derived))</td>
                     <td>
-                        <input type="checkbox" checked="@cell.Authored"
-                               @onchange="e => cell.Authored = (bool?)e.Value ?? false" />
+                        <label class="checkbox">
+                            <input type="checkbox" checked="@cell.GearOverridden"
+                                   @onchange="e => SetOverridden(cell, (bool?)e.Value ?? false, derived)" />
+                            override
+                        </label>
+                        @if (cell.GearOverridden)
+                        {
+                            <span class="warning-inline">overridden</span>
+                            <input class="csv" value="@BonusesCsv(cell.GearBonuses)"
+                                   placeholder="attackPower:5, defense:2"
+                                   @onchange="e => SetGearBonuses(cell, e.Value?.ToString())" />
+                        }
                     </td>
                     <td>
-                        <input class="csv" disabled="@(!cell.Authored)" value="@GearBonusesCsv(cell)"
-                               placeholder="attackPower:5, defense:2"
-                               @onchange="e => SetGearBonuses(cell, e.Value?.ToString())" />
-                    </td>
-                    <td>
-                        <input class="csv" disabled="@(!cell.Authored)" value="@cell.AbilityKitCsv"
+                        <input class="csv" value="@cell.AbilityKitCsv"
                                placeholder="kick, empower"
                                @onchange="e => cell.AbilityKitCsv = e.Value?.ToString() ?? string.Empty" />
                     </td>
                     <td>
                         <label class="checkbox">
-                            <input type="checkbox" disabled="@(!cell.Authored)" checked="@cell.HasOutcomesOverride"
+                            <input type="checkbox" checked="@cell.HasOutcomesOverride"
                                    @onchange="e => cell.HasOutcomesOverride = (bool?)e.Value ?? false" />
                             override
                         </label>
@@ -224,7 +316,7 @@ else
 
     @if (_saved)
     {
-        <p class="success">Saved. Restart the host for the new standards to take effect.</p>
+        <p class="success">@(_savedMessage ?? "Saved.") Restart the host for the new standards to take effect.</p>
     }
 
     <div class="actions">
@@ -241,6 +333,253 @@ else
             </span>
         }
     </div>
+
+    <h2 id="calibration" style="margin-top:2rem">Calibration</h2>
+    <p class="hint">
+        Measures what each weighted score is worth in fights: the anchor cell's reference against
+        itself plus a little of one score, converted into band steps against a weight-independent
+        yardstick. It runs on the standards this host <strong>started with</strong> (unsaved edits and
+        saved-but-not-restarted changes are not measured) and on the last-saved content's shop items.
+        Advisory: nothing changes until you press <strong>Adopt</strong>.
+    </p>
+
+    <fieldset class="calibration-run">
+        <legend>Run calibration</legend>
+        <div class="field-row">
+            <div class="field">
+                <label>Anchor cell</label>
+                <select @bind="_anchorKey">
+                    @foreach (var cell in RunningCells)
+                    {
+                        <option value="@($"{cell.Tier},{cell.Band}")">(@cell.Tier, @cell.Band)</option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label>Seed</label>
+                <input type="number" @bind="_calibrationSeed" />
+            </div>
+            <div class="field">
+                <label>Runs per measured point</label>
+                <input type="number" min="1" @bind="_calibrationIterations" />
+            </div>
+        </div>
+        <div class="actions">
+            <button class="primary" disabled="@CalibrationActive" @onclick="RunCalibration">Run calibration</button>
+            @if (_calibrationStatus is { } status)
+            {
+                <span class="hint-inline">
+                    @status.State &mdash; @status.CompletedRuns / @status.TotalRuns runs
+                    @if (status.State == SimRunState.Running || status.State == SimRunState.Queued)
+                    {
+                        <button @onclick="() => RunService.Cancel(status.Id)">Cancel</button>
+                    }
+                    @if (status.ErrorMessage is { } error)
+                    {
+                        <span class="error">@error</span>
+                    }
+                </span>
+            }
+        </div>
+        @if (_calibrationError is { } composeError)
+        {
+            <p class="error">@composeError</p>
+        }
+    </fieldset>
+
+    @if (_latestCalibration?.Calibration is { } cal)
+    {
+        var offers = StandardsCalibration.Offers(cal);
+        var current = BuildDocument();
+        <fieldset class="calibration-report">
+            <legend>
+                Latest calibration &mdash; anchor (@cal.Anchor.Tier, @cal.Anchor.Band), seed @cal.Seed,
+                @cal.Iterations runs per point, @_latestCalibration.GeneratedAt.ToString("yyyy-MM-dd HH:mm") UTC
+            </legend>
+            <p>
+                Baseline @Pct(cal.BaselineWinRate) &middot; yardstick +@cal.Yardstick.Points points on every
+                tracked score = @cal.Yardstick.BandSteps.ToString("0.00", Inv) band steps, won @Pct(cal.Yardstick.WinRate)
+                &middot; band step @cal.BandStep power
+            </p>
+            @if (!cal.Yardstick.Measurable)
+            {
+                <p class="warning-box">
+                    The yardstick was unmeasurable (its win rate is too close to the baseline or saturated),
+                    so no band steps or suggestions were computed. Re-run with more runs per point.
+                </p>
+            }
+            @if (cal.OverriddenCells.Count > 0)
+            {
+                <p class="hint-inline">
+                    Overridden reference cells: @string.Join(", ", cal.OverriddenCells.Select(c => $"({c.Tier},{c.Band})")).
+                </p>
+            }
+
+            <p class="hint-inline">
+                @(cal.WeightNormalization is { } norm
+                    ? $"Implied = raw × {norm.ToString("0.000", Inv)}: normalized so the tracked scores keep their configured sum (the band step), so adopted weights re-measure to themselves."
+                    : "No tracked-score normalization (a tracked score is unmeasured) — no weight suggestions.")
+            </p>
+            <table class="grid">
+                <thead>
+                    <tr><th>Score</th><th>Configured</th><th>+Δ</th><th>Win</th><th>Band steps</th><th>Raw</th><th>Implied</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in cal.Scores)
+                    {
+                        var offer = offers.OfType<CalibrationAdoptionChoice.Weight>().FirstOrDefault(o => o.Score == row.Score);
+                        <tr>
+                            <td>@row.Score</td>
+                            <td class="mono">@row.ConfiguredWeight</td>
+                            <td class="mono">+@row.Delta</td>
+                            <td class="mono">@Pct(row.WinRate)</td>
+                            <td class="mono">@Num(row.BandSteps)</td>
+                            <td class="mono">@Num(row.RawImpliedWeight)</td>
+                            <td class="mono">
+                                @Num(row.ImpliedWeight)
+                                @if (row.NoMeasurableEffect)
+                                {
+                                    <span class="hint-inline">&nbsp;no measurable effect</span>
+                                }
+                            </td>
+                            <td>@AdoptCell(offer, current)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+            @if (cal.Spacing is { } spacing)
+            {
+                <p>
+                    Reference spacing (@spacing.From.Tier,@spacing.From.Band) → (@spacing.To.Tier,@spacing.To.Band):
+                    @Num(spacing.MeasuredBandSteps) band steps measured, @spacing.ExpectedBandSteps.ToString("0.00", Inv) expected
+                    (won @Pct(spacing.WinRate)).
+                </p>
+            }
+
+            <p>
+                Hunting offset: the in-cell target @Pct(cal.Offset.Target) is reached at a gap of
+                @Num(cal.Offset.CrossingGap) band steps &rarr; suggested mob offset @Num(cal.Offset.SuggestedOffset)
+                (current @cal.Offset.CurrentOffset.ToString("0.00", Inv)).
+                @if (cal.Offset.NonMonotonic)
+                {
+                    <span class="hint-inline">The offset grid was not monotonic &mdash; read the crossing with care.</span>
+                }
+                @AdoptCell(offers.OfType<CalibrationAdoptionChoice.MobOffset>().FirstOrDefault(), current)
+            </p>
+
+            @if (cal.Items.Count > 0)
+            {
+                <table class="grid">
+                    <thead><tr><th>Item</th><th>Cell</th><th>Win</th><th>Measured band steps</th><th>Oracle reads</th></tr></thead>
+                    <tbody>
+                        @foreach (var item in cal.Items)
+                        {
+                            <tr>
+                                <td>@item.Name <span class="mono hint-inline">@item.BlueprintId</span></td>
+                                <td class="mono">@(item.Cell is { } c ? $"({c.Tier},{c.Band})" : "—")</td>
+                                <td class="mono">@Pct(item.WinRate)</td>
+                                <td class="mono">
+                                    @Num(item.MeasuredBandSteps)
+                                    @if (item.NoMeasurableEffect)
+                                    {
+                                        <span class="hint-inline">&nbsp;no measurable effect</span>
+                                    }
+                                </td>
+                                <td class="mono">@item.ReadingBandSteps.ToString("0.00", Inv)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            @if (cal.ItemFraction.GearSet is { } set)
+            {
+                <p>
+                    Gear set (@string.Join(", ", set.Items); @set.SlotUnits.ToString("0.##", Inv) of
+                    @set.TotalUnits.ToString("0.##", Inv) slot units): measured @Num(set.MeasuredBandSteps)
+                    band steps against a budget of at most @set.BudgetBandSteps.ToString("0.00", Inv)
+                    (reads @set.ReadingBandSteps.ToString("0.00", Inv)).
+                    @if (set.NoMeasurableEffect)
+                    {
+                        <span class="hint-inline">&nbsp;no measurable effect</span>
+                    }
+                    else if (set.MeasuredBandSteps is { } measured && measured > set.BudgetBandSteps)
+                    {
+                        <span class="warning-inline">&nbsp;over budget</span>
+                    }
+                </p>
+            }
+            <p>
+                Item fraction: current @cal.ItemFraction.Current.ToString("0.00", Inv), meaning
+                @cal.ItemFraction.Suggested.ToString("0.00", Inv) (a full gear set carries gear's share of each band).
+                @AdoptCell(offers.OfType<CalibrationAdoptionChoice.ItemFraction>().FirstOrDefault(), current)
+            </p>
+            <p class="hint-inline">
+                Adopt saves this page's document (including any unsaved edits above) with that one change.
+                After adopting a weight, re-run calibration on the restarted host: the yardstick and
+                references move with the weights.
+            </p>
+        </fieldset>
+    }
+    else
+    {
+        <p class="empty">No calibration report yet.</p>
+    }
+
+    <fieldset class="ladder-grading">
+        <legend>Ladder grading</legend>
+        <p class="hint">
+            The latest report of every committed scenario in the scenario directory (graded when it
+            ran). Re-run them after a restart to grade the current standards.
+        </p>
+        @if (_ladder.Lines.Count == 0)
+        {
+            <p class="empty">No graded reference-vs-mob reports yet.</p>
+        }
+        else
+        {
+            <table class="grid">
+                <thead><tr><th>Scenario</th><th>Reference</th><th>Mob</th><th>Offset</th><th>Win</th><th>Window</th><th>Result</th></tr></thead>
+                <tbody>
+                    @foreach (var line in _ladder.Lines)
+                    {
+                        var g = line.Grade;
+                        <tr>
+                            <td>@line.ScenarioName</td>
+                            <td class="mono">(@g.ReferenceCell.Tier,@g.ReferenceCell.Band)</td>
+                            <td class="mono">(@g.MobCell.Tier,@g.MobCell.Band)</td>
+                            <td class="mono">@g.Offset.ToString("+0;-0;0")</td>
+                            <td class="mono">@Pct(g.WinRate)</td>
+                            <td class="mono">@WindowText(g)</td>
+                            <td>@(line.Passed switch { true => "PASS", false => "FAIL", null => "descriptive" })</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        <ul>
+            @foreach (var mean in _ladder.CellMeans)
+            {
+                <li class="mono">
+                    @(mean.Mean is { } m
+                        ? $"cell ({mean.Cell.Tier},{mean.Cell.Band}): mean {Pct(m)} over {mean.GradedMobs} graded mob(s)"
+                        : $"cell ({mean.Cell.Tier},{mean.Cell.Band}): no mobs (ungraded)")
+                </li>
+            }
+        </ul>
+        @foreach (var problem in _committed.Problems)
+        {
+            <p class="error">@problem</p>
+        }
+        <div class="actions">
+            <button @onclick="RerunCommitted" disabled="@(_committed.Scenarios.Count == 0)">Re-run committed scenarios</button>
+            <button @onclick="RefreshReports">Refresh</button>
+            @if (_rerunEnqueuedCount is int rerun)
+            {
+                <span class="hint-inline">Enqueued @rerun runs &mdash; <a href="simulation">watch status</a>.</span>
+            }
+        </div>
+    </fieldset>
 }
 
 @code {
@@ -256,26 +595,45 @@ else
         public int TierBaselineStep;
         public HashSet<ScoreId> TrackedScores = new();
         public Dictionary<ContributionKind, double> ContributionLadder = new();
+        public Dictionary<PowerScale, double> ScaleOffsets = new(PowerBudgetTunables.DefaultScaleOffsets);
 
         public PowerBudgetTunables ToTunables() => new(
             Weights, BandSpan, BandsPerTier, ReferenceBaseScores, MaxTier, TierBaselineStep, TrackedScores.ToList(),
-            new Dictionary<ContributionKind, double>(ContributionLadder));
+            new Dictionary<ContributionKind, double>(ContributionLadder),
+            new Dictionary<PowerScale, double>(ScaleOffsets));
     }
 
     private sealed class CellForm
     {
         public int Tier;
         public int Band;
-        public bool Authored;
         public Dictionary<ScoreId, int> GearBonuses = new();
+        // Presence is the override (gap slice 5d): false keeps the cell's reference derived.
+        public bool GearOverridden;
         public string AbilityKitCsv = string.Empty;
         public bool HasOutcomesOverride;
         public double EqualCellWinRate;
         public double WinRateTolerance;
         public double HigherBandWinRateFloor;
+
+        // A cell is written to the file only when it says something the derived default does not.
+        public bool IsAuthored =>
+            GearOverridden || HasOutcomesOverride || !string.IsNullOrWhiteSpace(AbilityKitCsv);
     }
 
+    private sealed class RungForm
+    {
+        public int Offset;
+        public double? Target;
+        public double? Min;
+        public double? Max;
+    }
+
+    private static readonly System.Globalization.CultureInfo Inv = System.Globalization.CultureInfo.InvariantCulture;
+
     private TunablesForm _tunables = new();
+    private Dictionary<WornSlot, double> _slotUnits = new(BalanceStandardsDefaults.GearSlotUnits);
+    private List<RungForm> _rungs = new();
     private double _equalCellWinRate;
     private double _winRateTolerance;
     private double _higherBandWinRateFloor;
@@ -286,6 +644,21 @@ else
     private string? _loadError;
     private bool _saving;
     private bool _saved;
+    private string? _savedMessage;
+    private bool _standardsOutsideData;
+
+    // Calibration + ladder grading (balance-calibration WP3).
+    private string _anchorKey = "0,1";
+    private int _calibrationSeed = 42;
+    private int _calibrationIterations = CalibrationScenarioComposer.DefaultIterations;
+    private Guid? _calibrationRunId;
+    private SimRunStatus? _calibrationStatus;
+    private string? _calibrationError;
+    private SimulationReport? _latestCalibration;
+    private CommittedScenarios _committed = new(Array.Empty<ScenarioDefinition>(), Array.Empty<string>());
+    private LadderGradeSummary _ladder = new(Array.Empty<LadderGradeLine>(), Array.Empty<LadderCellMean>());
+    private int? _rerunEnqueuedCount;
+    private Timer? _pollTimer;
     private bool _sweeping;
     private int? _sweepEnqueuedCount;
     private IReadOnlyList<string> _errors = Array.Empty<string>();
@@ -293,6 +666,8 @@ else
 
     protected override void OnInitialized()
     {
+        _standardsOutsideData = !DataPaths.IsInside(
+            BalanceOptions.Value.StandardsPath, DataPaths.DataDirectory(Configuration, AppContext.BaseDirectory));
         try
         {
             var (document, _) = Store.Load();
@@ -303,7 +678,12 @@ else
             _loadFailed = true;
             _loadError = ex.Message;
         }
+
+        RefreshReports();
+        _pollTimer = new Timer(_ => InvokeAsync(Poll), null, TimeSpan.FromMilliseconds(750), TimeSpan.FromMilliseconds(750));
     }
+
+    public void Dispose() => _pollTimer?.Dispose();
 
     private void LoadForm(BalanceStandardsDocument document)
     {
@@ -317,7 +697,13 @@ else
             TierBaselineStep = document.Tunables.TierBaselineStep,
             TrackedScores = new HashSet<ScoreId>(document.Tunables.TrackedScores),
             ContributionLadder = new Dictionary<ContributionKind, double>(document.Tunables.ContributionLadder),
+            ScaleOffsets = new Dictionary<PowerScale, double>(document.Tunables.ScaleOffsets),
         };
+        _slotUnits = new Dictionary<WornSlot, double>(document.GearSlotUnits);
+        _rungs = document.HuntingLadder.Rungs
+            .OrderBy(rung => rung.Offset)
+            .Select(rung => new RungForm { Offset = rung.Offset, Target = rung.Target, Min = rung.Min, Max = rung.Max })
+            .ToList();
         _bandDriftTolerance = document.BandDriftTolerance;
         _equalCellWinRate = document.Outcomes.EqualCellWinRate;
         _winRateTolerance = document.Outcomes.WinRateTolerance;
@@ -340,8 +726,10 @@ else
                     {
                         Tier = tier,
                         Band = band,
-                        Authored = true,
-                        GearBonuses = new Dictionary<ScoreId, int>(cell.ReferenceBuild.GearBonuses),
+                        GearBonuses = cell.ReferenceBuild.GearBonuses is { } gear
+                            ? new Dictionary<ScoreId, int>(gear)
+                            : new Dictionary<ScoreId, int>(),
+                        GearOverridden = cell.ReferenceBuild.GearBonuses is not null,
                         AbilityKitCsv = string.Join(", ", cell.ReferenceBuild.AbilityKit),
                         HasOutcomesOverride = cell.OutcomesOverride is not null,
                         EqualCellWinRate = cell.OutcomesOverride?.EqualCellWinRate ?? _equalCellWinRate,
@@ -351,7 +739,7 @@ else
                 }
                 else
                 {
-                    rows.Add(new CellForm { Tier = tier, Band = band, Authored = false });
+                    rows.Add(new CellForm { Tier = tier, Band = band });
                 }
             }
         }
@@ -362,10 +750,11 @@ else
     {
         var existing = _cells.ToDictionary(c => (c.Tier, c.Band));
         _cells = BuildCellRows(
-            existing.Where(kv => kv.Value.Authored)
+            existing.Where(kv => kv.Value.IsAuthored)
                 .ToDictionary(kv => kv.Key, kv => new BalanceStandard(
                     kv.Value.Tier, kv.Value.Band,
-                    new ReferenceBuildDefinition(kv.Value.GearBonuses, ParseCsv(kv.Value.AbilityKitCsv)),
+                    new ReferenceBuildDefinition(
+                        kv.Value.GearOverridden ? kv.Value.GearBonuses : null, ParseCsv(kv.Value.AbilityKitCsv)),
                     kv.Value.HasOutcomesOverride
                         ? new OutcomeTolerances(kv.Value.EqualCellWinRate, kv.Value.WinRateTolerance, kv.Value.HigherBandWinRateFloor)
                         : null)));
@@ -421,11 +810,11 @@ else
     // component-constructed oracle instance — so previewing a derived range cannot touch the
     // composed, DI-registered instance's snapshot (Main flow step 7). Out-of-table cells (the
     // MaxTier/BandsPerTier fields are live-editable above) render as "—" rather than throwing.
-    private static PowerRange? TargetRangeFor(PowerBudgetTunables tunables, int tier, int band)
+    private static PowerRange? TargetRangeFor(PowerBudgetTunables tunables, int tier, int band, PowerScale scale)
     {
         try
         {
-            return PowerBudgetMath.TargetRange(tunables, tier, band);
+            return PowerBudgetMath.TargetRange(tunables, tier, band, scale);
         }
         catch (ArgumentOutOfRangeException)
         {
@@ -435,11 +824,11 @@ else
 
     // Same pure-preview precedent as TargetRangeFor: an invalid in-progress fraction (≤ 0) or an
     // out-of-table cell renders "—" — the contribution statics throw ArgumentOutOfRangeException.
-    private static PowerRange? ContributionRangeFor(PowerBudgetTunables tunables, ContributionKind kind, int tier, int band)
+    private static PowerRange? ContributionRangeFor(PowerBudgetTunables tunables, ContributionKind kind, int tier, int band, double share = 1.0)
     {
         try
         {
-            return PowerBudgetMath.ContributionRange(tunables, kind, tier, band);
+            return PowerBudgetMath.ContributionRange(tunables, kind, tier, band, share);
         }
         catch (ArgumentOutOfRangeException)
         {
@@ -448,6 +837,34 @@ else
     }
 
     // ── Contribution ladder helpers ───────────────────────────────────────────
+
+    private static readonly WornSlot[] AllWornSlots = Enum.GetValues<WornSlot>();
+
+    private double GetSlotUnits(WornSlot slot) =>
+        _slotUnits.TryGetValue(slot, out var units) ? units : 0;
+
+    private void SetSlotUnits(WornSlot slot, string? raw)
+    {
+        if (double.TryParse(raw, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var units))
+            _slotUnits[slot] = units;
+    }
+
+    // "full set = 8 units; main hand (2) = 25% of the set: 0-5 power at (0,1)" — through the same
+    // GearBudget.Share and PowerBudgetMath.ContributionRange every item reading uses. Store
+    // validation (on save) is the authority on an invalid unit; this line just says so.
+    private string SlotUnitsLine(PowerBudgetTunables tunables)
+    {
+        var budget = new GearBudget(_slotUnits);
+        if (_slotUnits.Values.Any(units => !(units > 0)))
+            return $"full set = {budget.TotalUnits.ToString("0.##", Inv)} units — every slot must be > 0";
+
+        var share = budget.Share(new[] { WornSlot.MainHand });
+        var range = ContributionRangeFor(tunables, ContributionKind.Item, 0, 1, share);
+        return $"full set = {budget.TotalUnits.ToString("0.##", Inv)} units; main hand " +
+               $"({GetSlotUnits(WornSlot.MainHand).ToString("0.##", Inv)}) = {share.ToString("P0", Inv).Replace(" ", "")} of the set: " +
+               $"{RangeText(range)} power at (0,1)";
+    }
 
     private static readonly ContributionKind[] AllContributionKinds = Enum.GetValues<ContributionKind>();
 
@@ -474,7 +891,8 @@ else
         {
             var rung = PowerBudgetMath.LadderRung(tunables, kind);
             var inv = System.Globalization.CultureInfo.InvariantCulture;
-            return $"one {name} step = {rung.ToString("0.##", inv)} power ({tunables.ContributionLadder[kind].ToString("0.00", inv)} band)";
+            var whole = kind == ContributionKind.Item ? "full item set" : name;
+            return $"one {whole} step = {rung.ToString("0.##", inv)} power ({tunables.ContributionLadder[kind].ToString("0.00", inv)} band)";
         }
         catch (ArgumentOutOfRangeException)
         {
@@ -482,8 +900,61 @@ else
         }
     }
 
-    private static string GearBonusesCsv(CellForm cell) =>
-        string.Join(", ", cell.GearBonuses.Select(kv => $"{kv.Key.ToString().ToLowerInvariant()}:{kv.Value}"));
+    private static string BonusesCsv(IReadOnlyDictionary<ScoreId, int> bonuses) =>
+        bonuses.Count == 0
+            ? "(none)"
+            : string.Join(", ", bonuses.OrderBy(kv => kv.Key).Select(kv => $"{kv.Key.ToString().ToLowerInvariant()}:{kv.Value}"));
+
+    private static string RangeText(PowerRange? range) =>
+        range is null ? "—" : $"{range.Value.MinPower}–{range.Value.MaxPower}";
+
+    // The same pure derivation the registry's dense fill uses (INV-19), over the candidate tunables;
+    // an out-of-table or invalid in-progress table renders "—".
+    private static IReadOnlyDictionary<ScoreId, int>? DerivedFor(PowerBudgetTunables tunables, int tier, int band)
+    {
+        try
+        {
+            return ReferenceLadder.Derive(tunables, tier, band);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+        catch (DivideByZeroException)
+        {
+            return null;
+        }
+    }
+
+    // Checking Override starts the authored gear from the derived build (so the designer edits from
+    // it); unchecking returns the cell to the derived build.
+    private static void SetOverridden(CellForm cell, bool overridden, IReadOnlyDictionary<ScoreId, int>? derived)
+    {
+        cell.GearOverridden = overridden;
+        cell.GearBonuses = overridden && derived is not null
+            ? new Dictionary<ScoreId, int>(derived)
+            : new Dictionary<ScoreId, int>();
+    }
+
+    private double GetScaleOffset(PowerScale scale) =>
+        _tunables.ScaleOffsets.TryGetValue(scale, out var offset) ? offset : 0;
+
+    private void SetScaleOffset(PowerScale scale, string? raw)
+    {
+        if (double.TryParse(raw, System.Globalization.NumberStyles.Float, Inv, out var offset))
+            _tunables.ScaleOffsets[scale] = offset;
+    }
+
+    private static string ReferenceMixLine =>
+        string.Join(", ", BalanceStandardsDefaults.ReferenceStepMix
+            .OrderBy(kv => kv.Key)
+            .Select(kv => $"{kv.Key.ToString().ToLowerInvariant()} {(kv.Value * 100).ToString("0", Inv)}%"));
+
+    private void AddRung()
+    {
+        var next = _rungs.Count == 0 ? 0 : _rungs.Max(r => r.Offset) + 1;
+        _rungs.Add(new RungForm { Offset = next });
+    }
 
     private void SetGearBonuses(CellForm cell, string? raw)
     {
@@ -499,6 +970,7 @@ else
             }
         }
         cell.GearBonuses = dict;
+        cell.GearOverridden = true;
     }
 
     private static List<string> ParseCsv(string raw) =>
@@ -506,21 +978,27 @@ else
 
     // ── Save ───────────────────────────────────────────────────────────────────
 
-    private async Task Save()
+    private Task Save() => SaveDocument(BuildDocument(), message: null);
+
+    // One save path for Save and Adopt: structural validation and warnings come from the store, and
+    // nothing is written on an error (the form keeps its edits so they can be fixed).
+    private async Task SaveDocument(BalanceStandardsDocument document, string? message)
     {
         _saving = true;
         _saved = false;
+        _savedMessage = null;
         _errors = Array.Empty<string>();
         _warnings = Array.Empty<string>();
 
-        var document = BuildDocument();
         var result = await Store.SaveAsync(document);
 
         _saving = false;
         if (result.Success)
         {
             _saved = true;
+            _savedMessage = message;
             _warnings = result.Warnings;
+            LoadForm(document);
         }
         else
         {
@@ -534,7 +1012,7 @@ else
         var outcomes = new OutcomeTolerances(_equalCellWinRate, _winRateTolerance, _higherBandWinRateFloor);
 
         var cells = new List<BalanceStandard>();
-        foreach (var cell in _cells.Where(c => c.Authored))
+        foreach (var cell in _cells.Where(c => c.IsAuthored))
         {
             OutcomeTolerances? overrideTolerances = cell.HasOutcomesOverride
                 ? new OutcomeTolerances(cell.EqualCellWinRate, cell.WinRateTolerance, cell.HigherBandWinRateFloor)
@@ -543,11 +1021,15 @@ else
             cells.Add(new BalanceStandard(
                 cell.Tier,
                 cell.Band,
-                new ReferenceBuildDefinition(cell.GearBonuses, ParseCsv(cell.AbilityKitCsv)),
+                new ReferenceBuildDefinition(cell.GearOverridden ? cell.GearBonuses : null, ParseCsv(cell.AbilityKitCsv)),
                 overrideTolerances));
         }
 
-        return new BalanceStandardsDocument(tunables, _bandDriftTolerance, outcomes, cells);
+        var ladder = new HuntingLadder(_rungs
+            .Select(rung => new LadderRung(rung.Offset, rung.Target, rung.Min, rung.Max))
+            .ToList());
+        return new BalanceStandardsDocument(
+            tunables, _bandDriftTolerance, outcomes, cells, ladder, new Dictionary<WornSlot, double>(_slotUnits));
     }
 
     // ── Baseline sweep (sim-3) ───────────────────────────────────────────────
@@ -569,4 +1051,127 @@ else
             _sweeping = false;
         }
     }
+
+    // ── Calibration + ladder grading (balance-calibration WP3) ─────────────────
+
+    // Anchors come from the running host's table — the standards the run will measure.
+    private IEnumerable<PowerBand> RunningCells
+    {
+        get
+        {
+            var tunables = Registry.Tunables;
+            for (var tier = 0; tier <= tunables.MaxTier; tier++)
+                for (var band = 1; band <= tunables.BandsPerTier; band++)
+                    yield return new PowerBand(tier, band);
+        }
+    }
+
+    private bool CalibrationActive =>
+        _calibrationStatus is { State: SimRunState.Queued or SimRunState.Running };
+
+    // Composed by the same composer `simulate --calibrate` uses (R8 parity); Enqueue validates.
+    private void RunCalibration()
+    {
+        _calibrationError = null;
+        try
+        {
+            var parts = _anchorKey.Split(',');
+            var anchor = new PowerBand(int.Parse(parts[0], Inv), int.Parse(parts[1], Inv));
+            var scenario = CalibrationComposer.Compose(anchor, _calibrationSeed, _calibrationIterations);
+            _calibrationRunId = RunService.Enqueue(scenario);
+            _calibrationStatus = RunService.Snapshot().FirstOrDefault(s => s.Id == _calibrationRunId);
+        }
+        catch (Exception ex)
+        {
+            _calibrationError = $"Could not start calibration: {ex.Message}";
+        }
+    }
+
+    private void Poll()
+    {
+        if (_calibrationRunId is not Guid id)
+            return;
+
+        var wasActive = CalibrationActive;
+        _calibrationStatus = RunService.Snapshot().FirstOrDefault(s => s.Id == id);
+        if (!wasActive && !CalibrationActive)
+            return;
+
+        if (!CalibrationActive)
+            RefreshReports();
+        StateHasChanged();
+    }
+
+    private void RefreshReports()
+    {
+        var history = ReportReader.List();
+        _latestCalibration = StandardsCalibration.LatestCalibration(history, ReportReader.Read);
+        _committed = StandardsCalibration.LoadCommitted(ScenarioStore);
+        var latest = StandardsCalibration.LatestPerScenario(
+            history, ReportReader.Read, _committed.Scenarios.Select(scenario => scenario.Name));
+        _ladder = LadderGradeSummary.From(latest, Registry.Tunables);
+    }
+
+    // The same set `simulate --all` runs, enqueued like the baseline sweep.
+    private void RerunCommitted()
+    {
+        _committed = StandardsCalibration.LoadCommitted(ScenarioStore);
+        foreach (var scenario in _committed.Scenarios)
+            RunService.Enqueue(scenario);
+        _rerunEnqueuedCount = _committed.Scenarios.Count;
+    }
+
+    private async Task Adopt(CalibrationAdoptionChoice choice)
+    {
+        var adopted = CalibrationAdoption.Apply(BuildDocument(), choice);
+        await SaveDocument(adopted, $"Adopted {Describe(choice)}.");
+    }
+
+    private static string Describe(CalibrationAdoptionChoice choice) => choice switch
+    {
+        CalibrationAdoptionChoice.Weight w => $"{w.Score} weight {CalibrationAdoption.RoundWeight(w.Value)}",
+        CalibrationAdoptionChoice.MobOffset o => $"mob offset {CalibrationAdoption.RoundOffset(o.Value).ToString("0.00", Inv)}",
+        CalibrationAdoptionChoice.ItemFraction f => $"item fraction {f.Value.ToString("0.00", Inv)}",
+        _ => choice.ToString(),
+    };
+
+    // The Adopt button with its preview: what the oracle's band step and cell anchors would do.
+    private RenderFragment AdoptCell(CalibrationAdoptionChoice? choice, BalanceStandardsDocument current) => builder =>
+    {
+        if (choice is null)
+            return;
+
+        if (StandardsCalibration.IsAdopted(current, choice))
+        {
+            builder.OpenElement(0, "span");
+            builder.AddAttribute(1, "class", "hint-inline");
+            builder.AddContent(2, $"{Describe(choice)} adopted (restart to apply)");
+            builder.CloseElement();
+            return;
+        }
+
+        var preview = StandardsCalibration.Preview(current, CalibrationAdoption.Apply(current, choice));
+        builder.OpenElement(0, "button");
+        builder.AddAttribute(1, "disabled", _saving);
+        builder.AddAttribute(2, "onclick", EventCallback.Factory.Create(this, () => Adopt(choice)));
+        builder.AddContent(3, $"Adopt {Describe(choice)}");
+        builder.CloseElement();
+        builder.OpenElement(4, "span");
+        builder.AddAttribute(5, "class", "hint-inline");
+        builder.AddContent(6,
+            $" band step {preview.BandStepBefore}→{preview.BandStepAfter}; anchors move ≤ {preview.CharacterAnchorShift} " +
+            $"(character), ≤ {preview.MobAnchorShift} (mob)");
+        builder.CloseElement();
+    };
+
+    // The CLI's "P1" rounding (so the page and `simulate` print the same digits), without the
+    // invariant culture's space before the sign.
+    private static string Pct(double rate) => rate.ToString("P1", Inv).Replace(" ", string.Empty);
+
+    private static string Num(double? value) => value is { } v ? v.ToString("0.00", Inv) : "—";
+
+    private static string WindowText(LadderGrade grade) =>
+        grade.RungMin is null && grade.RungMax is null
+            ? "no rung"
+            : $"{(grade.RungMin is { } lo ? Pct(lo) : "—")}–{(grade.RungMax is { } hi ? Pct(hi) : "—")}";
 }

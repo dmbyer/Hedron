@@ -437,5 +437,113 @@ namespace Hedron.Tests.Simulation
             var reloaded = store.Load(summaries[0].Path);
             Assert.Equal(2, reloaded.Seed);
         }
+            // ── Calibration kind (balance-calibration WP2, Postcondition 15) ──────────
+
+        private const string ValidCalibrationScenario = """
+            kind: Calibration
+            name: calibration.t0b1
+            seed: 42
+            iterations: 20
+            maxTicksPerRun: 100
+            sides:
+              - combatants:
+                  - source: ReferenceBuild
+                    policyId: melee-only
+                    tier: 0
+                    band: 1
+            calibration:
+              items: [item.b, item.a]
+              marginalBandSteps: 0.5
+              offsetGridStep: 0.25
+              offsetGridMax: 2.0
+            """;
+
+        [Fact]
+        public void Load_ValidCalibrationScenario_ReadsTheSection()
+        {
+            var scenario = NewStore().Load(WriteScenario(ValidCalibrationScenario));
+
+            Assert.Equal(ScenarioKind.Calibration, scenario.Kind);
+            Assert.Equal(new[] { "item.b", "item.a" }, scenario.Calibration!.Items);
+            Assert.Equal(0.5, scenario.Calibration.MarginalBandSteps);
+            Assert.Equal(0.25, scenario.Calibration.OffsetGridStep);
+            Assert.Equal(2.0, scenario.Calibration.OffsetGridMax);
+        }
+
+        [Fact]
+        public void Load_CalibrationSection_OptionalKnobsDefault()
+        {
+            var body = ValidCalibrationScenario
+                .Replace("  marginalBandSteps: 0.5\n", string.Empty)
+                .Replace("  offsetGridStep: 0.25\n", string.Empty)
+                .Replace("  offsetGridMax: 2.0", string.Empty);
+
+            var scenario = NewStore().Load(WriteScenario(body));
+
+            Assert.Equal(new CalibrationSettings(scenario.Calibration!.Items), scenario.Calibration with { Items = scenario.Calibration.Items });
+        }
+
+        [Theory]
+        [InlineData("marginalBandSteps: 0.5", "marginalBandSteps: 0")]
+        [InlineData("offsetGridStep: 0.25", "offsetGridStep: -0.25")]
+        [InlineData("offsetGridMax: 2.0", "offsetGridMax: 0")]
+        [InlineData("offsetGridMax: 2.0", "offsetGridMax: 0.1")] // below the step
+        [InlineData("source: ReferenceBuild", "source: MobTemplate")] // the anchor must be a reference build
+        [InlineData("policyId: melee-only", "policyId: not-a-policy")]
+        public void Load_InvalidCalibrationScenario_Throws(string find, string replace)
+        {
+            var body = ValidCalibrationScenario.Replace(find, replace);
+            Assert.Throws<InvalidOperationException>(() => NewStore().Load(WriteScenario(body)));
+        }
+
+        [Fact]
+        public void Load_CalibrationScenario_WithoutItsSection_Throws()
+        {
+            var body = ValidCalibrationScenario[..ValidCalibrationScenario.IndexOf("calibration:", StringComparison.Ordinal)];
+            Assert.Throws<InvalidOperationException>(() => NewStore().Load(WriteScenario(body)));
+        }
+
+        [Fact]
+        public void Load_CalibrationScenario_WithTwoSides_Throws()
+        {
+            var body = ValidCalibrationScenario.Replace("""
+                calibration:
+                """, """
+                  - combatants:
+                      - source: ReferenceBuild
+                        policyId: melee-only
+                        tier: 0
+                        band: 1
+                calibration:
+                """);
+            Assert.Throws<InvalidOperationException>(() => NewStore().Load(WriteScenario(body)));
+        }
+
+        [Fact]
+        public void Load_CalibrationSectionOnACombatScenario_Throws()
+        {
+            var body = ValidScenario + "\ncalibration:\n  items: []\n";
+            Assert.Throws<InvalidOperationException>(() => NewStore().Load(WriteScenario(body)));
+        }
+
+        [Fact]
+        public async Task SaveAsync_CalibrationScenario_RoundTrips()
+        {
+            var store = NewStore();
+            var definition = new ScenarioDefinition(
+                ScenarioKind.Calibration, "calibration-roundtrip", Seed: 42, Iterations: 20, MaxTicksPerRun: 100,
+                Sides: new[]
+                {
+                    new ScenarioSide(new[] { new CombatantSpec(CombatantSourceKind.ReferenceBuild, "melee-only", Tier: 1, Band: 2) }),
+                },
+                Calibration: new CalibrationSettings(new[] { "item.one", "item.two" }, 0.75, 0.5, 1.5));
+
+            var reloaded = store.Load(await store.SaveAsync(definition));
+
+            Assert.Equal(ScenarioKind.Calibration, reloaded.Kind);
+            Assert.Equal(definition.Calibration!.Items, reloaded.Calibration!.Items);
+            Assert.Equal(definition.Calibration with { Items = reloaded.Calibration.Items }, reloaded.Calibration);
+            Assert.Equal(new Hedron.Core.Systems.PowerBand(1, 2), CalibrationPlanner.Anchor(reloaded));
+        }
     }
 }

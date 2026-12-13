@@ -42,10 +42,11 @@ namespace Hedron.Core.Modules.Progression.Systems
             if (!_entityService.HasComponent<AttributesComponent>(targetEntityId))
                 return RelativePowerReading.Unreadable;
 
-            return Relate(subjectEntityId, GetEffectivePower(targetEntityId));
+            var scale = _entityService.HasComponent<MobDataComponent>(targetEntityId) ? PowerScale.Mob : PowerScale.Character;
+            return Relate(subjectEntityId, GetEffectivePower(targetEntityId), scale);
         }
 
-        public RelativePowerReading Relate(uint subjectEntityId, int targetPower)
+        public RelativePowerReading Relate(uint subjectEntityId, int targetPower, PowerScale targetScale)
         {
             if (!_entityService.HasComponent<AttributesComponent>(subjectEntityId))
                 return RelativePowerReading.Unreadable;
@@ -56,18 +57,23 @@ namespace Hedron.Core.Modules.Progression.Systems
 
             var clampedTarget = Math.Max(0, targetPower);
             var ratio = (double)clampedTarget / subjectPower;
-            return new RelativePowerReading(true, subjectPower, clampedTarget, ratio, Classify(ratio));
+            var bandSteps = _powerBudget.BandSteps(clampedTarget - subjectPower);
+            // The mob scale sits the hunting offset below the character scale, so a mob's rung is
+            // its raw band-step distance plus that offset, read from the oracle at label time.
+            var rungDistance = bandSteps + _powerBudget.ScaleOffset(targetScale);
+            return new RelativePowerReading(
+                true, subjectPower, clampedTarget, ratio, Classify(ratio, rungDistance), bandSteps, rungDistance);
         }
 
-        public RelativePowerLabel Classify(double ratio)
+        public RelativePowerLabel Classify(double ratio, double rungDistance)
         {
             if (ratio < ProgressionConstants.AntiGrindFloorRatio)
                 return RelativePowerLabel.Trivial;
-            if (ratio < ProgressionConstants.RelativeEvenFloorRatio)
+            if (rungDistance < ProgressionConstants.RelativeEvenFloorRung)
                 return RelativePowerLabel.Easy;
-            if (ratio < ProgressionConstants.RelativeDangerousFloorRatio)
+            if (rungDistance < ProgressionConstants.RelativeDangerousFloorRung)
                 return RelativePowerLabel.Even;
-            if (ratio < ProgressionConstants.RelativeDeadlyFloorRatio)
+            if (rungDistance < ProgressionConstants.RelativeDeadlyFloorRung)
                 return RelativePowerLabel.Dangerous;
             return RelativePowerLabel.Deadly;
         }

@@ -37,16 +37,28 @@ one of two ways:
   `IEffectContributor` precedent — the oracle stays the dumb weighted-sum step; the domain module
   owns translating its own state into a number.
 
+### Scales for wholes (balance-calibration)
+
+A **whole** is classified on a **power scale**, a plain enum (`PowerScale`: `Character`, `Mob`)
+the caller passes, never a domain type: the oracle reads the scale's offset in band steps from its
+tunables (`ScaleOffsets`) and shifts the cell table down by it. A mob is judged as **prey** for the
+same cell's character (the calibrated hunting offset), not as its mirror; the caller decides which
+scale a whole is on (a mob template or live mob ⇒ `Mob`). A further scale (elite, boss) is a new
+enum member plus an offset — still plain data, so the rule above holds.
+
 ### Wholes vs. parts (power-contribution-budget)
 
 A source that is a **part** judged on its own — gear today, an ability's estimated contribution
 later — is not a whole stat block and is never classified on the character scale
 (`Classify(Estimate(part, tier))` floors every realistic part to (0,1) and counts a tier baseline the
-part doesn't have). It is measured as a **contribution** through `MeasureContribution(kind, part)`:
+part doesn't have). It is measured as a **contribution** through `MeasureContribution(kind, part, share)`:
 its own weighted sum with **no tier baseline**, classified on that kind's contribution ladder (one
-tunable fraction per kind, in `PowerBudgetTunables.ContributionLadder`). The **kind is a plain data
-key** (`ContributionKind`), never a domain type in the oracle — a new kind is a new enum member plus
-a ladder default, so this extension still satisfies the rule above.
+tunable fraction per kind, in `PowerBudgetTunables.ContributionLadder`, the share of a band its
+whole budget carries), scaled by the part's **share** of that whole. The **kind is a plain data
+key** (`ContributionKind`) and the share a plain number, never a domain type in the oracle — for
+items the caller turns worn slots into a share through `GearBudget` (gap slice 5d), so slots never
+reach the oracle. A new kind is a new enum member plus a ladder default, so this extension still
+satisfies the rule above.
 
 What never happens: `IPowerBudgetSystem` gaining a reference to `Core/Modules/Abilities`,
 `Core/Modules/Effects`, `Core/Modules/Combat`, or any other domain system to compute a

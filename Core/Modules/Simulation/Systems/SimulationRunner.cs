@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Hedron.Core.Modules.BalanceInspection.Standards;
 using Hedron.Core.Modules.Progression;
 using Hedron.Core.Systems;
 
@@ -18,6 +19,8 @@ namespace Hedron.Core.Modules.Simulation.Systems
         private readonly ISandboxWorldFactory _sandboxWorldFactory;
         private readonly IEnumerable<ISimCombatantPolicy> _policies;
         private readonly ISimOutcomeEvaluator _outcomeEvaluator;
+        private readonly IBalanceStandardsRegistry _standardsRegistry;
+        private readonly ICalibrationItemSource _calibrationItems;
         private readonly IClock _clock;
 
         public SimulationRunner(
@@ -25,12 +28,16 @@ namespace Hedron.Core.Modules.Simulation.Systems
             ISandboxWorldFactory sandboxWorldFactory,
             IEnumerable<ISimCombatantPolicy> policies,
             ISimOutcomeEvaluator outcomeEvaluator,
+            IBalanceStandardsRegistry standardsRegistry,
+            ICalibrationItemSource calibrationItems,
             IClock clock)
         {
             _combatantFactory = combatantFactory;
             _sandboxWorldFactory = sandboxWorldFactory;
             _policies = policies;
             _outcomeEvaluator = outcomeEvaluator;
+            _standardsRegistry = standardsRegistry;
+            _calibrationItems = calibrationItems;
             _clock = clock;
         }
 
@@ -42,7 +49,14 @@ namespace Hedron.Core.Modules.Simulation.Systems
         {
             ScenarioKind.Combat => RunCombat(scenario, maxParallelism, cancellationToken, onRunCompleted),
             ScenarioKind.ProgressionRate => RunProgressionRate(scenario, maxParallelism, cancellationToken, onRunCompleted),
+            ScenarioKind.Calibration => RunCalibration(scenario, maxParallelism, cancellationToken, onRunCompleted),
             _ => throw new NotSupportedException($"scenario kind '{scenario.Kind}' has no executor."),
+        };
+
+        public int PlannedRuns(ScenarioDefinition scenario) => scenario.Kind switch
+        {
+            ScenarioKind.Calibration => CalibrationPlanner.Count(scenario, _standardsRegistry) * scenario.Iterations,
+            _ => scenario.Iterations,
         };
 
         private SimulationReport RunCombat(
@@ -58,25 +72,52 @@ namespace Hedron.Core.Modules.Simulation.Systems
             var resolvedA = _combatantFactory.Resolve(sideASpec);
             var resolvedB = _combatantFactory.Resolve(sideBSpec);
 
-            var policiesById = new Dictionary<string, ISimCombatantPolicy>();
+            var runRecords = RunBatch(
+                resolvedA, resolvedB, PolicyById(sideASpec.PolicyId), PolicyById(sideBSpec.PolicyId),
+                scenario.Seed, scenario.Iterations, scenario.MaxTicksPerRun, maxParallelism, cancellationToken, onRunCompleted);
+
+            return ReduceCombat(scenario, resolvedA, resolvedB, runRecords);
+        }
+
+        private ISimCombatantPolicy PolicyById(string policyId)
+        {
             foreach (var policy in _policies)
-                policiesById[policy.PolicyId] = policy;
+            {
+                if (policy.PolicyId == policyId)
+                    return policy;
+            }
+            throw new InvalidOperationException($"unknown policy id '{policyId}' (should have failed ISimScenarioStore.Validate).");
+        }
 
-            var policyA = policiesById[sideASpec.PolicyId];
-            var policyB = policiesById[sideBSpec.PolicyId];
-
-            // Runs land in an array slot keyed by run index — the reduce below is index-ordered,
+        /// <summary>
+        /// One 1v1 combat batch: <paramref name="iterations"/> runs on isolated sandbox worlds, run
+        /// <c>i</c> seeded by <c>DeriveRunSeed(seed, i)</c>, records in an index-keyed array so the
+        /// caller's reduce is independent of scheduling. Shared by the Combat and Calibration legs.
+        /// </summary>
+        private RunRecord[] RunBatch(
+            ResolvedCombatant resolvedA,
+            ResolvedCombatant resolvedB,
+            ISimCombatantPolicy policyA,
+            ISimCombatantPolicy policyB,
+            int seed,
+            int iterations,
+            int maxTicksPerRun,
+            int? maxParallelism,
+            CancellationToken cancellationToken,
+            Action? onRunCompleted)
+        {
+            // Runs land in an array slot keyed by run index — the reduce is index-ordered,
             // so the report is independent of scheduling under parallelism.
-            var runRecords = new RunRecord[scenario.Iterations];
+            var runRecords = new RunRecord[iterations];
             var parallelOptions = new ParallelOptions
             {
                 MaxDegreeOfParallelism = maxParallelism ?? Environment.ProcessorCount,
                 CancellationToken = cancellationToken,
             };
 
-            Parallel.For(0, scenario.Iterations, parallelOptions, i =>
+            Parallel.For(0, iterations, parallelOptions, i =>
             {
-                var runSeed = SimSeeds.DeriveRunSeed(scenario.Seed, i);
+                var runSeed = SimSeeds.DeriveRunSeed(seed, i);
                 var random = new SeededRandom(runSeed);
                 var world = _sandboxWorldFactory.Create(random);
 
@@ -84,12 +125,76 @@ namespace Hedron.Core.Modules.Simulation.Systems
                 var entityB = _combatantFactory.Materialize(world, resolvedB);
 
                 var executor = new CombatScenarioExecutor();
-                runRecords[i] = executor.ExecuteRun(world, entityA, entityB, policyA, policyB, scenario.MaxTicksPerRun, i);
+                runRecords[i] = executor.ExecuteRun(world, entityA, entityB, policyA, policyB, maxTicksPerRun, i);
                 onRunCompleted?.Invoke();
             });
 
-            return ReduceCombat(scenario, resolvedA, resolvedB, runRecords);
+            return runRecords;
         }
+
+        /// <summary>
+        /// The Calibration leg (balance-calibration): plan the inline matchups from the anchor's
+        /// resolved reference, run each as a combat batch on the <b>scenario seed</b> (common random
+        /// numbers across matchups), and analyze the counts into one <see cref="CalibrationResult"/>.
+        /// Every matchup is pre-resolved before any run executes (no I/O on the hot path).
+        /// </summary>
+        private SimulationReport RunCalibration(
+            ScenarioDefinition scenario,
+            int? maxParallelism,
+            CancellationToken cancellationToken,
+            Action? onRunCompleted)
+        {
+            var anchorSpec = scenario.Sides[0].Combatants[0];
+            var anchor = CalibrationPlanner.Anchor(scenario);
+            var abilityKit = _standardsRegistry.Get(anchor).ReferenceBuild.AbilityKit;
+            var policy = PolicyById(anchorSpec.PolicyId);
+
+            var plan = CalibrationPlanner.Plan(scenario, _standardsRegistry, _calibrationItems.Find);
+            var resolved = plan
+                .Select(m => (
+                    A: ResolveInline(m.Challenger, m.ChallengerTier, abilityKit, anchorSpec.PolicyId),
+                    B: ResolveInline(m.Opponent, m.OpponentTier, abilityKit, anchorSpec.PolicyId)))
+                .ToList();
+
+            var counts = new List<BatchCounts>(plan.Count);
+            foreach (var (a, b) in resolved)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var records = RunBatch(
+                    a, b, policy, policy, scenario.Seed, scenario.Iterations, scenario.MaxTicksPerRun,
+                    maxParallelism, cancellationToken, onRunCompleted);
+                counts.Add(new BatchCounts(
+                    records.Count(r => r.WinnerSide == 0),
+                    records.Count(r => r.WinnerSide == 1),
+                    records.Count(r => r.WinnerSide is null)));
+            }
+
+            var result = CalibrationAnalysis.Analyze(
+                scenario, plan, counts, _standardsRegistry.Tunables, _standardsRegistry.HuntingLadder,
+                _standardsRegistry.OverriddenCells, _standardsRegistry.GearBudget.TotalUnits);
+
+            var empty = DistributionStats.From(Array.Empty<int>());
+            return new SimulationReport(
+                SchemaVersion: 1,
+                Scenario: scenario,
+                GeneratedAt: _clock.UtcNow,
+                SideAWins: 0,
+                SideBWins: 0,
+                Draws: 0,
+                SideAWinRate: 0.0,
+                SideBWinRate: 0.0,
+                TicksToKill: empty,
+                SideADamageDealt: empty,
+                SideBDamageDealt: empty,
+                Verdicts: Array.Empty<SimVerdict>(),
+                Calibration: result);
+        }
+
+        private ResolvedCombatant ResolveInline(
+            IReadOnlyDictionary<Stats.ScoreId, int> scores, int tier, IReadOnlyList<string> abilityKit, string policyId) =>
+            _combatantFactory.Resolve(new CombatantSpec(
+                CombatantSourceKind.Inline, policyId, Tier: tier,
+                Inline: new InlineStatBlock(scores, abilityKit)));
 
         private SimulationReport ReduceCombat(
             ScenarioDefinition scenario, ResolvedCombatant resolvedA, ResolvedCombatant resolvedB, RunRecord[] runRecords)

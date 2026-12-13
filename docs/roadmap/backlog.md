@@ -330,17 +330,21 @@ Deferred because:
 
 Revisit when the ability authoring pipeline lands or when balance closure (Phase 5 R24–R25) shows ability damage falling behind melee for progressed characters.
 
-### ~~🔵 Equal-cell outcome target is too tight~~ — promoted to gap slice 5d (2026-12-12)
+### ~~🔵 Equal-cell outcome target is too tight~~ — shipped in gap slice 5d (2026-12-13)
 
-Recorded at Phase 5 B1 checkpoint 1 (2026-11-04): in-cell forces every B1 mob to be a coin flip for an unarmed new player, and within-tier reference builds are identical under the compiled standards. Promoted into [`balance-calibration`](../implementation-plans/balance-calibration.md) (outcome-defined band targets + weight calibration), which lands before slice 9.
+Recorded at Phase 5 B1 checkpoint 1 (2026-11-04): in-cell forces every B1 mob to be a coin flip for an unarmed new player, and within-tier reference builds are identical under the compiled standards. Promoted into [`balance-calibration`](completed/balance-calibration.md) (outcome-defined band targets + weight calibration), shipped 2026-12-13: a hunting ladder grades reference-vs-mob fights, and the old tolerances are the reference-vs-reference honesty check.
 
 ### 🔵 B1 pacing: rest downtime and coin to first upgrade (D25, from the Phase 5 B1 walk, 2026-12-12)
 
 Measured on the dev-world Field:
-- A fight takes 40–60 s. Resting back to full takes up to about 2 min (1 HP per 2-second tick while resting), so rest is most of the hunting time.
-- The band's first upgrade (short sword + leather vest, 120 copper) is about 20 rat/snake kills, or roughly an hour of play.
+- A fight takes about 75–100 s since gap slice 5d's closing pass (was 40–60 s): every Field mob now sits in the mob-scale (0,1) cell, so the rat and snake grew from 50/70 HP to ≈ 95. Resting back to full takes up to about 2 min (1 HP per 2-second tick while resting), so rest is most of the hunting time.
+- The band's first upgrade (short sword + leather vest, 120 copper) is about 20 rat/snake kills — now well over an hour of play at the longer fights.
 
-Neither number is wrong yet; both are recorded *descriptive* in the [dev-world README](../../content/dev-world/README.md#band-targets). Decide them with outcome-defined targets in [`balance-calibration`](../implementation-plans/balance-calibration.md) (gap slice 5d), and with [configurable regeneration](#-configurable--richer-resource-regeneration-deferred-from-slice-11-c) for the rest rate. The drop changes none of them (D25).
+Neither number is wrong yet; both are recorded *descriptive* in the [dev-world README](../../content/dev-world/README.md#band-targets). Gap slice 5d fixed the **difficulty** targets (the hunting ladder) and deliberately left **pacing** out of scope (R21): decide fight length, rest and coin-per-hour with the `playtestExpectations` standards family in **PT-2**, with [configurable regeneration](#-configurable--richer-resource-regeneration-deferred-from-slice-11-c) for the rest rate. Fight length is now a stat-magnitude question too — gap slice 5e (combat stat scale) changes how many hits a fight takes.
+
+### 🔵 Further power scales: elite and boss (shaped for later, from balance-calibration)
+
+The oracle classifies wholes on a `PowerScale` (`Character`, `Mob`), each an offset in band steps below the character scale (`tunables.scaleOffsets`); labels and the audit read the scale from the target. An elite or boss tier is a new scale member plus its offset — measured by a calibration run against a group or a stronger reference, not guessed — and a way for a template to name its scale (today: any mob is `Mob`). Build it when the first elite or boss content lands; until then a deliberately hard mob is authored a band or two up on the `Mob` scale.
 
 ### 🔵 Progression narration fires on every XP award (found by the Phase 5 B1 walk)
 

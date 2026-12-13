@@ -47,21 +47,23 @@ namespace Hedron.Core.Modules.Progression
         /// <summary>Anti-grind ratio cap: the scale never exceeds this (no over-strong-victim windfall).</summary>
         public const double AntiGrindCap = 1.5;
 
-        // ── Relative-power label cut-points (inclusive lower bounds) ─────────────
+        // ── Relative-power label boundaries (inclusive lower bounds, in hunting-ladder rungs) ─────
         // The trivial/easy boundary is AntiGrindFloorRatio itself — one constant, one meaning: a
         // target that reads Trivial is exactly one whose kill would be anti-grind ineligible. Never
-        // add a second "easy floor" constant set to the same value. Calibrated against the oracle's
-        // Tier-0 band midpoints so a fresh character reads (0,1) as Even and (0,3) as Dangerous
-        // (SR7) — see docs/design/balance.md.
+        // add a second "easy floor" constant set to the same value. Every other label reads the
+        // rung distance (gap slice 5d): band steps target − subject plus the target scale's offset
+        // (IPowerBudgetSystem.ScaleOffset), so the labels mean the hunting ladder's outcomes — the
+        // in-cell rung (0) is Easy, +1 Even, +2 Dangerous, +3 Deadly — and move with the adopted
+        // mob offset with no constant change. The offset lives only in the standards' scaleOffsets.
 
-        /// <summary>Ratio (target ÷ subject) at or above which <see cref="Systems.IRelativePowerSystem"/> reads <c>Even</c>.</summary>
-        public const double RelativeEvenFloorRatio = 0.85;
+        /// <summary>Rung distance at or above which <see cref="Systems.IRelativePowerSystem"/> reads <c>Even</c> (the ladder's +1 rung, ≈ 50%).</summary>
+        public const double RelativeEvenFloorRung = 1.0;
 
-        /// <summary>Ratio (target ÷ subject) at or above which <see cref="Systems.IRelativePowerSystem"/> reads <c>Dangerous</c>.</summary>
-        public const double RelativeDangerousFloorRatio = 1.12;
+        /// <summary>Rung distance at or above which <see cref="Systems.IRelativePowerSystem"/> reads <c>Dangerous</c> (the +2 rung, ≤ 20%).</summary>
+        public const double RelativeDangerousFloorRung = 2.0;
 
-        /// <summary>Ratio (target ÷ subject) at or above which <see cref="Systems.IRelativePowerSystem"/> reads <c>Deadly</c>.</summary>
-        public const double RelativeDeadlyFloorRatio = 1.30;
+        /// <summary>Rung distance at or above which <see cref="Systems.IRelativePowerSystem"/> reads <c>Deadly</c> (past the ladder).</summary>
+        public const double RelativeDeadlyFloorRung = 3.0;
 
         /// <summary>
         /// The score tracks a combat kill awards — physical-only (owner-accepted default). Kept as

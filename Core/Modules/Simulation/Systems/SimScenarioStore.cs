@@ -9,6 +9,7 @@ using Hedron.Core.Modules.Progression;
 using Hedron.Core.Modules.Stats;
 using Hedron.Core.Systems.Definitions;
 using Microsoft.Extensions.Options;
+using YamlDotNet.Serialization;
 
 namespace Hedron.Core.Modules.Simulation.Systems
 {
@@ -75,6 +76,17 @@ namespace Hedron.Core.Modules.Simulation.Systems
                     dto.Progression.TicksPerKill);
             }
 
+            CalibrationSettings? calibration = null;
+            if (dto.Calibration is not null)
+            {
+                var defaults = new CalibrationSettings(Array.Empty<string>());
+                calibration = new CalibrationSettings(
+                    dto.Calibration.Items ?? new List<string>(),
+                    dto.Calibration.MarginalBandSteps ?? defaults.MarginalBandSteps,
+                    dto.Calibration.OffsetGridStep ?? defaults.OffsetGridStep,
+                    dto.Calibration.OffsetGridMax ?? defaults.OffsetGridMax);
+            }
+
             var scenario = new ScenarioDefinition(
                 kind,
                 dto.Name ?? string.Empty,
@@ -82,7 +94,8 @@ namespace Hedron.Core.Modules.Simulation.Systems
                 dto.Iterations,
                 dto.MaxTicksPerRun,
                 sides,
-                progression);
+                progression,
+                calibration);
 
             if (errors.Count > 0)
                 throw DefinitionValidation.Failed($"scenario '{path}'", errors);
@@ -103,25 +116,33 @@ namespace Hedron.Core.Modules.Simulation.Systems
             // Both shipped kinds are 1v1 (subject/victim for progressionRate, side A/B for combat) —
             // enumerated explicitly rather than blanket-enforced so a future N-vs-N kind opts in.
             var requiresOneVOne = scenario.Kind is ScenarioKind.Combat or ScenarioKind.ProgressionRate;
+            // Calibration is single-anchor: exactly one side holding one ReferenceBuild combatant.
+            var isCalibration = scenario.Kind == ScenarioKind.Calibration;
 
             if (scenario.Sides.Count == 0)
                 errors.Add("scenario must have at least one side.");
             else if (requiresOneVOne && scenario.Sides.Count != 2)
                 errors.Add($"{scenario.Kind} scenarios require exactly 2 sides (had {scenario.Sides.Count}).");
+            else if (isCalibration && scenario.Sides.Count != 1)
+                errors.Add($"Calibration scenarios require exactly 1 side (the anchor; had {scenario.Sides.Count}).");
 
             foreach (var (side, index) in scenario.Sides.Select((s, i) => (s, i)))
             {
                 var label = $"sides[{index}]";
                 if (side.Combatants.Count == 0)
                     errors.Add($"{label}: side has no combatants.");
-                else if (requiresOneVOne && side.Combatants.Count != 1)
+                else if ((requiresOneVOne || isCalibration) && side.Combatants.Count != 1)
                     errors.Add($"{label}: {scenario.Kind} scenarios require exactly 1 combatant per side (had {side.Combatants.Count}).");
+
+                if (isCalibration && side.Combatants.Any(c => c.Source != CombatantSourceKind.ReferenceBuild))
+                    errors.Add($"{label}: the Calibration anchor must be a referenceBuild combatant.");
 
                 foreach (var (combatant, cIndex) in side.Combatants.Select((c, i) => (c, i)))
                     ValidateCombatant(combatant, $"{label}.combatants[{cIndex}]", scenario.Kind, errors);
             }
 
             ValidateProgressionSection(scenario, errors);
+            ValidateCalibrationSection(scenario, errors);
 
             if (errors.Count > 0)
                 throw DefinitionValidation.Failed($"scenario '{scenario.Name}'", errors);
@@ -153,6 +174,34 @@ namespace Hedron.Core.Modules.Simulation.Systems
                 errors.Add($"progression.maxKillsPerRun must be > 0 (was {p.MaxKillsPerRun}).");
             if (p.TicksPerKill is <= 0)
                 errors.Add($"progression.ticksPerKill must be > 0 when present (was {p.TicksPerKill}).");
+        }
+
+        private static void ValidateCalibrationSection(ScenarioDefinition scenario, List<string> errors)
+        {
+            if (scenario.Kind != ScenarioKind.Calibration)
+            {
+                if (scenario.Calibration is not null)
+                    errors.Add($"'calibration' section is only valid for Calibration scenarios (kind was {scenario.Kind}).");
+                return;
+            }
+
+            if (scenario.Calibration is null)
+            {
+                errors.Add("Calibration scenarios require a 'calibration' section.");
+                return;
+            }
+
+            var c = scenario.Calibration;
+            if (c.Items.Any(string.IsNullOrWhiteSpace))
+                errors.Add("calibration.items: an item id is blank.");
+            if (!(c.MarginalBandSteps > 0) || double.IsInfinity(c.MarginalBandSteps))
+                errors.Add($"calibration.marginalBandSteps must be > 0 (was {c.MarginalBandSteps}).");
+            if (!(c.OffsetGridStep > 0) || double.IsInfinity(c.OffsetGridStep))
+                errors.Add($"calibration.offsetGridStep must be > 0 (was {c.OffsetGridStep}).");
+            if (!(c.OffsetGridMax > 0) || double.IsInfinity(c.OffsetGridMax))
+                errors.Add($"calibration.offsetGridMax must be > 0 (was {c.OffsetGridMax}).");
+            else if (c.OffsetGridMax < c.OffsetGridStep)
+                errors.Add($"calibration.offsetGridMax ({c.OffsetGridMax}) must be ≥ offsetGridStep ({c.OffsetGridStep}).");
         }
 
         public async Task<string> SaveAsync(ScenarioDefinition scenario, CancellationToken ct = default)
@@ -189,6 +238,13 @@ namespace Hedron.Core.Modules.Simulation.Systems
                 MaxKillsPerRun = scenario.Progression.MaxKillsPerRun,
                 TicksPerKill = scenario.Progression.TicksPerKill,
             },
+            Calibration = scenario.Calibration is null ? null : new CalibrationDto
+            {
+                Items = scenario.Calibration.Items.ToList(),
+                MarginalBandSteps = scenario.Calibration.MarginalBandSteps,
+                OffsetGridStep = scenario.Calibration.OffsetGridStep,
+                OffsetGridMax = scenario.Calibration.OffsetGridMax,
+            },
         };
 
         private static CombatantDto ToDto(CombatantSpec combatant) => new()
@@ -210,8 +266,9 @@ namespace Hedron.Core.Modules.Simulation.Systems
         private void ValidateCombatant(CombatantSpec combatant, string label, ScenarioKind kind, List<string> errors)
         {
             // Policy id selects an action-choice strategy — meaningless for a kind that never
-            // executes actions (progressionRate). Combat-only, per the scenario-shape design note.
-            if (kind == ScenarioKind.Combat && !_knownPolicyIds.Contains(combatant.PolicyId))
+            // executes actions (progressionRate). Combat and Calibration (whose batches are combat
+            // runs on the anchor's policy), per the scenario-shape design note.
+            if (kind is ScenarioKind.Combat or ScenarioKind.Calibration && !_knownPolicyIds.Contains(combatant.PolicyId))
                 errors.Add($"{label}: unknown policy id '{combatant.PolicyId}'.");
 
             switch (combatant.Source)
@@ -279,6 +336,18 @@ namespace Hedron.Core.Modules.Simulation.Systems
             public int MaxTicksPerRun { get; set; }
             public List<SideDto>? Sides { get; set; }
             public ProgressionDto? Progression { get; set; }
+            // Omitted when null (balance-calibration) so saving a combat/progression scenario stays
+            // byte-identical to the pre-calibration shape (characterization-tested).
+            [YamlMember(DefaultValuesHandling = DefaultValuesHandling.OmitNull)]
+            public CalibrationDto? Calibration { get; set; }
+        }
+
+        private sealed class CalibrationDto
+        {
+            public List<string>? Items { get; set; }
+            public double? MarginalBandSteps { get; set; }
+            public double? OffsetGridStep { get; set; }
+            public double? OffsetGridMax { get; set; }
         }
 
         private sealed class ProgressionDto

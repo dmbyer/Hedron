@@ -29,6 +29,8 @@ namespace Hedron.Tests.Web
                 ScenarioDefinition scenario, int? maxParallelism = null,
                 CancellationToken cancellationToken = default, Action? onRunCompleted = null) =>
                 _behavior(scenario, cancellationToken, onRunCompleted);
+
+            public int PlannedRuns(ScenarioDefinition scenario) => scenario.Iterations;
         }
 
         private sealed class GatedRunner : ISimulationRunner
@@ -46,6 +48,8 @@ namespace Hedron.Tests.Web
                     onRunCompleted?.Invoke();
                 return SampleReport(scenario);
             }
+
+            public int PlannedRuns(ScenarioDefinition scenario) => scenario.Iterations;
         }
 
         private sealed class FakeScenarioStore : ISimScenarioStore
@@ -218,6 +222,56 @@ namespace Hedron.Tests.Web
             var status = StatusOf(service, id);
             Assert.Equal(17, status.TotalRuns);
             Assert.Equal(17, status.CompletedRuns);
+        }
+
+        /// <summary>
+        /// A runner whose planned total is not the scenario's iteration count — a calibration run is
+        /// many batches of <c>Iterations</c> each (balance-calibration WP3, Postcondition 24).
+        /// </summary>
+        private sealed class MultiBatchRunner : ISimulationRunner
+        {
+            public const int Batches = 3;
+
+            public SimulationReport Run(
+                ScenarioDefinition scenario, int? maxParallelism = null,
+                CancellationToken cancellationToken = default, Action? onRunCompleted = null)
+            {
+                for (var i = 0; i < PlannedRuns(scenario); i++)
+                    onRunCompleted?.Invoke();
+                return SampleReport(scenario);
+            }
+
+            public int PlannedRuns(ScenarioDefinition scenario) => Batches * scenario.Iterations;
+        }
+
+        [Fact]
+        public void Total_runs_is_the_runners_planned_runs_and_the_completed_count_reaches_it()
+        {
+            var service = NewService(runner: new MultiBatchRunner());
+            var id = service.Enqueue(ValidScenario(iterations: 4));
+
+            WaitUntil(() => StatusOf(service, id).State == SimRunState.Completed);
+
+            var status = StatusOf(service, id);
+            Assert.Equal(MultiBatchRunner.Batches * 4, status.TotalRuns);
+            Assert.Equal(status.TotalRuns, status.CompletedRuns);
+        }
+
+        [Fact]
+        public void A_queued_run_already_reports_its_planned_total()
+        {
+            var gated = new GatedRunner();
+            var service = NewService(runner: gated);
+            var first = service.Enqueue(ValidScenario("first"));
+            WaitUntil(() => StatusOf(service, first).State == SimRunState.Running);
+
+            var second = service.Enqueue(ValidScenario("second", iterations: 9));
+
+            var queued = StatusOf(service, second);
+            Assert.Equal(SimRunState.Queued, queued.State);
+            Assert.Equal(9, queued.TotalRuns);
+            gated.Gate.Set();
+            WaitUntil(() => StatusOf(service, second).State == SimRunState.Completed);
         }
     }
 }

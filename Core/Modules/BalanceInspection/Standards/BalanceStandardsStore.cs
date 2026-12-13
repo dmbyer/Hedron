@@ -12,6 +12,7 @@ using Hedron.Core.Modules.Stats;
 using Hedron.Core.Systems;
 using Hedron.Core.Systems.Definitions;
 using Microsoft.Extensions.Options;
+using YamlDotNet.Serialization;
 
 namespace Hedron.Core.Modules.BalanceInspection.Standards
 {
@@ -63,6 +64,7 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
             var warnings = new List<string>();
             CollectDriftWarnings(document, warnings);
             CollectAbilityKitWarnings(document, warnings);
+            CollectLadderWarnings(document.HuntingLadder, warnings);
 
             return (document, warnings);
         }
@@ -77,6 +79,7 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
             var warnings = new List<string>();
             CollectDriftWarnings(document, warnings);
             CollectAbilityKitWarnings(document, warnings);
+            CollectLadderWarnings(document.HuntingLadder, warnings);
 
             await _file.WriteAsync(ToDto(document), ct).ConfigureAwait(false);
 
@@ -121,8 +124,28 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
                     errors.Add($"tunables.contributionLadder.{KindName(kind)} must be > 0 (was {fraction}).");
             }
 
+            foreach (var (scale, offset) in tunables.ScaleOffsets)
+            {
+                if (double.IsNaN(offset) || double.IsInfinity(offset))
+                    errors.Add($"tunables.scaleOffsets.{ScaleName(scale)} must be a finite number (was {offset}).");
+                else if (offset < 0)
+                    errors.Add($"tunables.scaleOffsets.{ScaleName(scale)} must be >= 0 (was {offset}).");
+                else if (scale == PowerScale.Character && offset != 0)
+                    errors.Add($"tunables.scaleOffsets.character must be 0 — the character scale is the reference (was {offset}).");
+            }
+
             if (document.BandDriftTolerance < 0)
                 errors.Add($"bandDriftTolerance must be >= 0 (was {document.BandDriftTolerance}).");
+
+            ValidateLadder(document.HuntingLadder, errors);
+
+            foreach (var (slot, units) in document.GearSlotUnits)
+            {
+                if (double.IsNaN(units) || double.IsInfinity(units))
+                    errors.Add($"gearSlotUnits.{SlotName(slot)} must be a finite number (was {units}).");
+                else if (units <= 0)
+                    errors.Add($"gearSlotUnits.{SlotName(slot)} must be > 0 — every slot carries part of the gear budget (was {units}).");
+            }
 
             ValidateTolerances(document.Outcomes, "outcomes", errors);
 
@@ -141,6 +164,62 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
                     ValidateTolerances(cell.OutcomesOverride, $"{label}.outcomes", errors);
             }
         }
+
+        // Hunting ladder (gap slice 5d, R1–R5): structural errors refuse a save and fail a load.
+        private static void ValidateLadder(HuntingLadder ladder, List<string> errors)
+        {
+            var seenOffsets = new HashSet<int>();
+            var hasInCellTarget = false;
+            foreach (var rung in ladder.Rungs)
+            {
+                var label = $"huntingLadder rung (offset {rung.Offset})";
+
+                if (!seenOffsets.Add(rung.Offset))
+                    errors.Add($"{label}: duplicate offset.");
+                if (rung.Min is null && rung.Max is null)
+                    errors.Add($"{label}: needs a min, a max, or both.");
+                if (rung.Min is { } min && !InUnitInterval(min))
+                    errors.Add($"{label}.min must be within [0, 1] (was {min}).");
+                if (rung.Max is { } max && !InUnitInterval(max))
+                    errors.Add($"{label}.max must be within [0, 1] (was {max}).");
+                if (rung.Min is { } lo && rung.Max is { } hi && lo > hi)
+                    errors.Add($"{label}: min ({lo}) must not exceed max ({hi}).");
+                if (rung.Target is { } target &&
+                    (!InUnitInterval(target) || target < (rung.Min ?? 0) || target > (rung.Max ?? 1)))
+                {
+                    errors.Add($"{label}.target ({target}) must lie inside its window " +
+                               $"[{rung.Min?.ToString() ?? "0"}, {rung.Max?.ToString() ?? "1"}].");
+                }
+                if (rung.Offset == 0 && rung.Target is not null)
+                    hasInCellTarget = true;
+            }
+
+            if (!hasInCellTarget)
+                errors.Add("huntingLadder must have an in-cell rung (offset 0) with a target.");
+        }
+
+        private static bool InUnitInterval(double value)
+            => !double.IsNaN(value) && value >= 0 && value <= 1;
+
+        // A harder rung (higher offset) should expect a lower win rate: warn (never block) when a
+        // window or target rises with the offset.
+        private static void CollectLadderWarnings(HuntingLadder ladder, List<string> warnings)
+        {
+            var rungs = ladder.Rungs.OrderBy(rung => rung.Offset).ToList();
+            for (var i = 1; i < rungs.Count; i++)
+            {
+                var (lower, higher) = (rungs[i - 1], rungs[i]);
+                if (Rises(lower.Min, higher.Min) || Rises(lower.Max, higher.Max) || Rises(lower.Target, higher.Target))
+                {
+                    warnings.Add(
+                        $"huntingLadder: the offset {higher.Offset} rung expects a higher win rate than the " +
+                        $"offset {lower.Offset} rung — windows should fall as the offset rises.");
+                }
+            }
+        }
+
+        private static bool Rises(double? lower, double? higher)
+            => lower is { } a && higher is { } b && b > a;
 
         private static void ValidateTolerances(OutcomeTolerances tolerances, string label, List<string> errors)
         {
@@ -269,6 +348,20 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
                 }
             }
 
+            // Scale offsets merge sparsely like the contribution ladder: an omitted scale inherits
+            // its compiled default; an unknown scale is an error.
+            var scaleOffsets = new Dictionary<PowerScale, double>(defaults.ScaleOffsets);
+            if (tunablesDto?.ScaleOffsets is not null)
+            {
+                foreach (var (key, value) in tunablesDto.ScaleOffsets)
+                {
+                    if (Enum.TryParse<PowerScale>(key, ignoreCase: true, out var scale) && Enum.IsDefined(scale))
+                        scaleOffsets[scale] = value;
+                    else
+                        errors.Add($"tunables.scaleOffsets: unknown power scale '{key}'.");
+                }
+            }
+
             var tunables = new PowerBudgetTunables(
                 Weights: weights,
                 BandSpan: tunablesDto?.BandSpan ?? defaults.BandSpan,
@@ -277,7 +370,8 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
                 MaxTier: tunablesDto?.MaxTier ?? defaults.MaxTier,
                 TierBaselineStep: tunablesDto?.TierBaselineStep ?? defaults.TierBaselineStep,
                 TrackedScores: trackedScores,
-                ContributionLadder: contributionLadder);
+                ContributionLadder: contributionLadder,
+                ScaleOffsets: scaleOffsets);
 
             var outcomes = ToOutcomeTolerances(dto.Outcomes) ?? BalanceStandardsDefaults.Outcomes;
 
@@ -287,9 +381,11 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
                 foreach (var cellDto in dto.Cells)
                 {
                     var label = $"cell (tier {cellDto.Tier}, band {cellDto.Band}).gearBonuses";
+                    // Presence is the override (gap slice 5d, R7): an absent gearBonuses key means
+                    // the cell's reference is derived; a present map — even empty — overrides it.
                     var gearBonuses = cellDto.GearBonuses is not null
                         ? ParseScoreMap(cellDto.GearBonuses, label, errors)
-                        : new Dictionary<ScoreId, int>();
+                        : null;
 
                     var abilityKit = cellDto.AbilityKit is not null
                         ? new List<string>(cellDto.AbilityKit)
@@ -303,11 +399,33 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
                 }
             }
 
+            // Slot units merge sparsely like the contribution ladder: an omitted slot inherits its
+            // compiled default (so every slot is priced); an unknown slot is an error.
+            var gearSlotUnits = new Dictionary<WornSlot, double>(BalanceStandardsDefaults.GearSlotUnits);
+            if (dto.GearSlotUnits is not null)
+            {
+                foreach (var (key, value) in dto.GearSlotUnits)
+                {
+                    if (Enum.TryParse<WornSlot>(key, ignoreCase: true, out var slot) && Enum.IsDefined(slot))
+                        gearSlotUnits[slot] = value;
+                    else
+                        errors.Add($"gearSlotUnits: unknown worn slot '{key}'.");
+                }
+            }
+
+            var huntingLadder = dto.HuntingLadder is not null
+                ? new HuntingLadder(dto.HuntingLadder
+                    .Select(rung => new LadderRung(rung.Offset, rung.Target, rung.Min, rung.Max))
+                    .ToList())
+                : BalanceStandardsDefaults.HuntingLadder;
+
             return new BalanceStandardsDocument(
                 tunables,
                 dto.BandDriftTolerance ?? BalanceStandardsDefaults.BandDriftTolerance,
                 outcomes,
-                cells);
+                cells,
+                huntingLadder,
+                gearSlotUnits);
         }
 
         private static OutcomeTolerances? ToOutcomeTolerances(OutcomeTolerancesDto? dto)
@@ -379,14 +497,29 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
                     TrackedScores = document.Tunables.TrackedScores.Select(ScoreName).ToList(),
                     ContributionLadder = document.Tunables.ContributionLadder
                         .ToDictionary(entry => KindName(entry.Key), entry => entry.Value),
+                    ScaleOffsets = document.Tunables.ScaleOffsets
+                        .ToDictionary(entry => ScaleName(entry.Key), entry => entry.Value),
                 },
+                HuntingLadder = document.HuntingLadder.Rungs
+                    .OrderBy(rung => rung.Offset)
+                    .Select(rung => new LadderRungDto
+                    {
+                        Offset = rung.Offset,
+                        Target = rung.Target,
+                        Min = rung.Min,
+                        Max = rung.Max,
+                    })
+                    .ToList(),
+                GearSlotUnits = Enum.GetValues<WornSlot>()
+                    .Where(slot => document.GearSlotUnits.ContainsKey(slot))
+                    .ToDictionary(SlotName, slot => document.GearSlotUnits[slot]),
                 BandDriftTolerance = document.BandDriftTolerance,
                 Outcomes = ToOutcomeTolerancesDto(document.Outcomes),
                 Cells = document.Cells.Select(cell => new CellDto
                 {
                     Tier = cell.Tier,
                     Band = cell.Band,
-                    GearBonuses = ToScoreMapDto(cell.ReferenceBuild.GearBonuses),
+                    GearBonuses = cell.ReferenceBuild.GearBonuses is { } gear ? ToScoreMapDto(gear) : null,
                     AbilityKit = cell.ReferenceBuild.AbilityKit.Count > 0
                         ? new List<string>(cell.ReferenceBuild.AbilityKit)
                         : null,
@@ -416,6 +549,10 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
 
         private static string KindName(ContributionKind kind) => kind.ToString().ToLowerInvariant();
 
+        private static string ScaleName(PowerScale scale) => scale.ToString().ToLowerInvariant();
+
+        private static string SlotName(WornSlot slot) => slot.ToString().ToLowerInvariant();
+
         // ── YAML DTOs ──────────────────────────────────────────────────────────────
 
         private sealed class StandardsFileDto
@@ -423,7 +560,20 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
             public TunablesDto? Tunables { get; set; }
             public int? BandDriftTolerance { get; set; }
             public OutcomeTolerancesDto? Outcomes { get; set; }
+            public List<LadderRungDto>? HuntingLadder { get; set; }
+            public Dictionary<string, double>? GearSlotUnits { get; set; }
             public List<CellDto>? Cells { get; set; }
+        }
+
+        private sealed class LadderRungDto
+        {
+            public int Offset { get; set; }
+            [YamlMember(DefaultValuesHandling = DefaultValuesHandling.OmitNull)]
+            public double? Target { get; set; }
+            [YamlMember(DefaultValuesHandling = DefaultValuesHandling.OmitNull)]
+            public double? Min { get; set; }
+            [YamlMember(DefaultValuesHandling = DefaultValuesHandling.OmitNull)]
+            public double? Max { get; set; }
         }
 
         private sealed class TunablesDto
@@ -436,6 +586,7 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
             public int? TierBaselineStep { get; set; }
             public List<string>? TrackedScores { get; set; }
             public Dictionary<string, double>? ContributionLadder { get; set; }
+            public Dictionary<string, double>? ScaleOffsets { get; set; }
         }
 
         private sealed class OutcomeTolerancesDto
@@ -449,6 +600,8 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
         {
             public int Tier { get; set; }
             public int Band { get; set; }
+            // Omitted when null: absence means "derived", so it must round-trip as absence.
+            [YamlMember(DefaultValuesHandling = DefaultValuesHandling.OmitNull)]
             public Dictionary<string, int>? GearBonuses { get; set; }
             public List<string>? AbilityKit { get; set; }
             public OutcomeTolerancesDto? Outcomes { get; set; }

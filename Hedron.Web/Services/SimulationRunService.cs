@@ -77,7 +77,9 @@ namespace Hedron.Web.Services
         {
             _store.Validate(scenario);
 
-            var entry = new RunEntry(scenario);
+            // The progress total is the engine's own count (a calibration run is many batches), fixed
+            // at enqueue so a queued run already shows its real size (balance-calibration).
+            var entry = new RunEntry(scenario, _runner.PlannedRuns(scenario));
             lock (_lock)
             {
                 _runs[entry.Id] = entry;
@@ -233,7 +235,7 @@ namespace Hedron.Web.Services
             entry.Scenario.Name,
             entry.State,
             entry.Completed,
-            entry.Scenario.Iterations,
+            entry.TotalRuns,
             entry.StartedAt,
             entry.FinishedAt,
             entry.ReportPath,
@@ -242,15 +244,17 @@ namespace Hedron.Web.Services
 
         private sealed class RunEntry
         {
-            public RunEntry(ScenarioDefinition scenario)
+            public RunEntry(ScenarioDefinition scenario, int totalRuns)
             {
                 Id = Guid.NewGuid();
                 Scenario = scenario;
+                TotalRuns = totalRuns;
                 State = SimRunState.Queued;
             }
 
             public Guid Id { get; }
             public ScenarioDefinition Scenario { get; }
+            public int TotalRuns { get; }
             public SimRunState State;
             public int Completed;
             public DateTime? StartedAt;

@@ -58,6 +58,10 @@ namespace Hedron.Core.Modules.BalanceInspection
             // flows through here instead.
             services.AddSingleton(sp => sp.GetRequiredService<IBalanceStandardsRegistry>().Tunables);
 
+            // The gear budget (gap slice 5d) projected the same way: every item measure prices an
+            // item by its slot share through this one instance.
+            services.AddSingleton(sp => sp.GetRequiredService<IBalanceStandardsRegistry>().GearBudget);
+
             services.AddSingleton<IPowerBudgetSystem, PowerBudgetSystem>();
             services.AddSingleton<IBalanceAuditSystem>(sp => new BalanceAuditSystem(
                 sp.GetRequiredService<ITemplateRegistry>(),
@@ -65,7 +69,8 @@ namespace Hedron.Core.Modules.BalanceInspection
                 sp.GetRequiredService<IItemPowerProjectionSystem>(),
                 sp.GetRequiredService<IMobPowerProjectionSystem>(),
                 sp.GetRequiredService<PowerBudgetTunables>(),
-                sp.GetRequiredService<IBalanceStandardsRegistry>().BandDriftTolerance));
+                sp.GetRequiredService<IBalanceStandardsRegistry>().BandDriftTolerance,
+                sp.GetRequiredService<GearBudget>()));
 
             // The per-template counterpart to the audit sweep: the one composition of
             // projection + oracle + drift tolerance both the Blazor MobEditor and the authoring

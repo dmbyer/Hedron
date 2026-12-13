@@ -13,6 +13,12 @@ namespace Hedron.Core.Modules.Simulation
     {
         Combat,
         ProgressionRate,
+
+        /// <summary>
+        /// Weight calibration (balance-calibration): one <see cref="CombatantSourceKind.ReferenceBuild"/>
+        /// anchor, many inline-vs-inline batches on common seeds, one <see cref="CalibrationResult"/>.
+        /// </summary>
+        Calibration,
     }
 
     /// <summary>
@@ -67,11 +73,26 @@ namespace Hedron.Core.Modules.Simulation
         double? TicksPerKill = null);
 
     /// <summary>
+    /// Kind-gated settings for a <see cref="ScenarioKind.Calibration"/> scenario (balance-calibration).
+    /// <see cref="Items"/> are the item blueprint ids measured as "the anchor's reference wearing the
+    /// item" (the composer lists the anchor cell's shop upgrades, so a report records exactly what it
+    /// measured). <see cref="MarginalBandSteps"/> sizes each score's Δ (about half a band step at its
+    /// configured weight); <see cref="OffsetGridStep"/>/<see cref="OffsetGridMax"/> span the
+    /// hunting-offset grid, in band steps.
+    /// </summary>
+    public sealed record CalibrationSettings(
+        IReadOnlyList<string> Items,
+        double MarginalBandSteps = 0.5,
+        double OffsetGridStep = 0.25,
+        double OffsetGridMax = 2.0);
+
+    /// <summary>
     /// The whole run recipe: kind, iteration/termination knobs, and the two sides. YAML-authorable,
     /// editor-composable (sim-3), generator-constructable (later). Validated by
     /// <see cref="Systems.ISimScenarioStore"/> before any run executes.
     /// <see cref="Progression"/> is populated only for <see cref="ScenarioKind.ProgressionRate"/>
-    /// (sim-4, additive optional member — existing call sites compile unchanged).
+    /// (sim-4, additive optional member — existing call sites compile unchanged), and
+    /// <see cref="Calibration"/> only for <see cref="ScenarioKind.Calibration"/> (balance-calibration).
     /// </summary>
     public sealed record ScenarioDefinition(
         ScenarioKind Kind,
@@ -80,5 +101,6 @@ namespace Hedron.Core.Modules.Simulation
         int Iterations,
         int MaxTicksPerRun,
         IReadOnlyList<ScenarioSide> Sides,
-        ProgressionSettings? Progression = null);
+        ProgressionSettings? Progression = null,
+        CalibrationSettings? Calibration = null);
 }

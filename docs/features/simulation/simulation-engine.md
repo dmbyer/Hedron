@@ -183,12 +183,27 @@ Both parameters default to inert, so `SimulateRunMode` and every sim-2 call site
 
 ### Outcome evaluation — one interface, every kind, every surface
 
-`ISimOutcomeEvaluator.Evaluate` (combat) reads `IBalanceStandardsRegistry.OutcomesFor` and computes:
-an **equal-cell** verdict when both sides share a `(Tier, Band)` cell (win rate within tolerance of
-`EqualCellWinRate`), a **one-band-higher** verdict when their `GlobalBandIndex`es differ by exactly
-one (the higher side's win rate at or above `HigherBandWinRateFloor`), or a skipped-with-reason
-verdict otherwise (no cell, no decisive runs, or an undefined band-index gap). Win rate excludes
-draws (decisive-run share). **`EvaluateProgressionRate` (sim-4)** produces two verdicts for every
+`ISimOutcomeEvaluator.Evaluate` (combat) dispatches on the **pairing** (balance-calibration). A
+`MobTemplate` side is mob-scale; a `ReferenceBuild` or `Inline` side is character-scale
+(`ResolvedCombatant.Source`). Two outcome families, each grading only its own pairing:
+
+- **Hunting ladder** (character vs mob, either order — a world-design fact: a band's mobs are prey
+  for that band's players). One `huntingLadder` verdict: the mob's global band-index offset from the
+  character side's cell selects a rung of `IBalanceStandardsRegistry.HuntingLadder`, and the
+  character side's win rate must sit inside the rung's inclusive window. The verdict carries a
+  structured `LadderGrade` (both cells, offset, win rate, rung bounds) that `LadderGradeSummary`
+  rolls up per reference cell (mean over graded mobs; "no mobs (ungraded)" cells) without reading
+  prose. No rung for the offset → descriptive (`Passed = null`), never a FAIL.
+- **Oracle honesty check** (character vs character — an engine fact: equal power ≈ an even fight).
+  Reads `OutcomesFor`: an **equal-cell** verdict when both sides share a `(Tier, Band)` cell (win
+  rate within tolerance of `EqualCellWinRate`), a **one-band-higher** verdict when their
+  `GlobalBandIndex`es differ by exactly one (the higher side's win rate at or above
+  `HigherBandWinRateFloor`), or a skipped-with-reason verdict otherwise.
+
+Mob vs mob is skipped; so is any matchup with no cell on a graded side or no decisive runs. Win rate
+excludes draws (decisive-run share). A `Calibration` report carries no verdicts — its payload is the
+advisory `CalibrationResult` ([flow-33](../../architecture/flows/flow-33-simulation-run.md),
+calibration leg). **`EvaluateProgressionRate` (sim-4)** produces two verdicts for every
 progression-rate report instead: `targetReached` — a real, standards-free pass (every run reached the
 target before the cap; reason names the reached share) — and `progressionRateExpectation`, which is
 **always skipped**, naming the not-yet-authored standards tolerance family. This is deliberate,

@@ -27,19 +27,27 @@ namespace Hedron.Core.Systems
         public int Estimate(PowerSnapshot snapshot, int tier = 0)
             => PowerBudgetMath.Estimate(_tunables, snapshot, tier);
 
-        public PowerBand Classify(int power)
-            => PowerBudgetMath.Classify(_tunables, power);
+        public PowerBand Classify(int power, PowerScale scale)
+            => PowerBudgetMath.Classify(_tunables, power, scale);
 
-        public PowerRange TargetRange(int tier, int band)
-            => PowerBudgetMath.TargetRange(_tunables, tier, band);
+        public PowerRange TargetRange(int tier, int band, PowerScale scale)
+            => PowerBudgetMath.TargetRange(_tunables, tier, band, scale);
+
+        public double BandSteps(int power)
+            => PowerBudgetMath.BandSteps(_tunables, power);
+
+        public double ScaleOffset(PowerScale scale)
+            => _tunables.ScaleOffsets.TryGetValue(scale, out var offset)
+                ? offset
+                : throw new System.ArgumentOutOfRangeException(nameof(scale), scale, $"Power scale '{scale}' has no offset.");
 
         public int BandAnchor(int tier)
             => PowerBudgetMath.BandAnchor(_tunables, tier);
 
-        public ContributionReading MeasureContribution(ContributionKind kind, PowerSnapshot part)
-            => PowerBudgetMath.MeasureContribution(_tunables, kind, part);
+        public ContributionReading MeasureContribution(ContributionKind kind, PowerSnapshot part, double share)
+            => PowerBudgetMath.MeasureContribution(_tunables, kind, part, share);
 
-        public PowerRange ContributionRange(ContributionKind kind, int tier, int band)
-            => PowerBudgetMath.ContributionRange(_tunables, kind, tier, band);
+        public PowerRange ContributionRange(ContributionKind kind, int tier, int band, double share)
+            => PowerBudgetMath.ContributionRange(_tunables, kind, tier, band, share);
     }
 }

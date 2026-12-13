@@ -30,12 +30,12 @@ Each band's target numbers are recorded here in prose until the `playtestExpecta
 
 Through the onboarding loop: Hub Square → North → Training Yard → Outfitting Lane → General Store → Market Lane → Hub Gate → Field Entrance. The East Road returns from the Gate to the Square.
 
-- **Time to first kill:** under 1 minute of fighting, about 1½ minutes from login. A fresh, unarmed character beats a field rat in about 22 heartbeat ticks (≈45 s; sim mean 22.6). The walk took 41 s.
-- **Fresh-character win rate** (the `(0,1)` reference build, melee only, from the `sim/` combat reports): rat 100%, snake 99.5%, wild dog 67%, boar 49%. `consider` reads rat and snake as *easy* and wild dog and boar as *even*. Nothing in the Field reads above *even*.
-- **Kills per track improvement:** about 14 snake kills per Body improvement (`b1-progression`, kill XP only). *Descriptive.* Live play also earns use-based XP from damage taken, which the sim can't see yet, so real improvements come sooner.
+- **Time to first kill:** about 1½ minutes of fighting, about 2¼ minutes from login. A fresh, unarmed character beats a field rat in about 45 heartbeat ticks (≈90 s; sim mean 45.3). The walk took 41 s. *Descriptive* — the fight length is PT-2 pacing scope.
+- **Fresh-character win rate — the hunting ladder's in-cell rung (75–98%, target ≈ 85%).** Every Field mob sits in the mob-scale `(0,1)` cell, so the `(0,1)` reference build (melee only) is graded on that rung by `simulate --all` and guarded by `DevWorldLadderTests`. Committed seeds (N 200): rat 93.5%, snake 87.5%, wild dog 87%, boar 79.5% (calibration seed 42: 96.5 / 94 / 87.5 / 86). The rat and snake are the easiest prey (aim 90–97%), the wild dog and boar the hardest (aim ≈ 85%). `consider` reads all four as *easy* for a fresh character; nothing in the Field reads above *easy*.
+- **Kills per track improvement:** about 12 snake kills per Body improvement (`b1-progression`, kill XP only; sim mean 11.6). *Descriptive.* Live play also earns use-based XP from damage taken, which the sim can't see yet, so real improvements come sooner.
 - **Coin to first upgrade:** **120 copper**, the short sword (70) plus the leather vest (50) from the General Store. Kills pay 3–6 copper (rat), 5–8 (snake), 7–11 (wild dog) and 9–13 (boar), and found junk sells for 1–2 copper. At the walk's pace that's about 20 rat/snake kills, or about an hour of hunting once rest is counted. The price is the target; the hour is *descriptive*.
-- **Deaths per hour:** *descriptive*, with no deaths in the walk. Rats and snakes are near-certain wins. Even at full HP, a fresh character wins only about two thirds of wild dog fights and half of boar fights, so deaths come from the Field's east side.
-- **Pacing:** a fight is 40–60 s and resting back to full is up to about 2 min (1 HP per 2-second tick). Rest is most of the hunting time. The field refills about 3× faster than one hunter can clear it.
+- **Deaths per hour:** *descriptive*, with no deaths in the walk. A fresh character at full HP loses about one fight in ten to one in five (the ladder's in-cell rung), so deaths come from hunting without resting.
+- **Pacing:** a fight is about 75–100 s (37–51 ticks) and resting back to full is up to about 2 min (1 HP per 2-second tick). Rest is still most of the hunting time. *Descriptive* — PT-2 owns pacing. The field refills about 3× faster than one hunter can clear it.
 
 ## Baseline conformance (CI guard)
 

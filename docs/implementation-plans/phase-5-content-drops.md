@@ -230,12 +230,12 @@ The editor readout can't size gear at all. The maintainer widened the fix to one
 
 **Checkpoint-1 decisions (maintainer, 2026-11-04):**
 1. **Graded B1 mobs are approved.** Easy mobs below the reference build are wanted: rat and snake read *easy*, wild dog and boar read *even*.
-   - The sim's equal-cell expectation (50% ± 10% win rate vs. the unarmed reference) is **considered too tight**. Better, outcome-defined targets come from gap slice 5d ([`balance-calibration`](balance-calibration.md)).
+   - The sim's equal-cell expectation (50% ± 10% win rate vs. the unarmed reference) is **considered too tight**. Better, outcome-defined targets come from gap slice 5d ([`balance-calibration`](../roadmap/completed/balance-calibration.md)).
    - Until then, the easy mobs' advisory combat FAILs are expected and recorded as descriptive (D25).
 2. **The provisional numbers below stand as the proposal.** Mob stats and coin are approved in shape. **Gear stats and values are re-derived after 5c**, against its item contribution ladder; 5c's provisional default is chosen so this sheet's gear reads (0,1). Spawn counts and delays stay provisional until checkpoint 2.
 3. **Reframe (2026-12-12).** The fix splits in two:
    - **5c (blocking)** measures items as contributions in band steps on a tunable ladder.
-   - **5d ([`balance-calibration`](balance-calibration.md), not blocking B1)** makes the simulator the judge. It calibrates the oracle's weights against outcomes and sets outcome-defined band targets. 5d's numbers may later re-grade B1 as a balance-tuning pass, not a content redo.
+   - **5d ([`balance-calibration`](../roadmap/completed/balance-calibration.md), not blocking B1)** makes the simulator the judge. It calibrates the oracle's weights against outcomes and sets outcome-defined band targets. 5d's numbers may later re-grade B1 as a balance-tuning pass, not a content redo.
 4. **Gear approved (2026-12-12).** Re-checked on 5c's item ladder (AttackPower and Defense weigh 8 power a point; one item step is 20 power): club, gloves and vest +8 power (+0.20 band), sword +16 (+0.40 band), all (0,1). Stats and Values unchanged from the sheet below. +3 of one stat (24 power) would read (0,2).
 5. **Checkpoint 2: numbers signed off as authored (2026-12-12).** The maintainer accepted, unchanged:
    - the mob stats and coin ranges;

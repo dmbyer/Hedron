@@ -177,5 +177,65 @@ namespace Hedron.Tests.Simulation
             Assert.Null(reread.ProgressionRate.TicksToTarget);
             Assert.Single(reread.Verdicts);
         }
+            // ── balance-calibration WP2: additive report fields (schema stays 1) ──
+
+        [Fact]
+        public async Task A_report_with_a_ladder_grade_and_a_calibration_section_round_trips()
+        {
+            var grade = new LadderGrade(new Hedron.Core.Systems.PowerBand(0, 1), new Hedron.Core.Systems.PowerBand(0, 2), 1, 0.5, 0.35, 0.65);
+            var calibration = new CalibrationResult(
+                42, 400, new Hedron.Core.Systems.PowerBand(0, 1), 40, 0.48,
+                new CalibrationYardstick(3, 0.9, 0.7, true),
+                new[] { new CalibrationScoreRow(Hedron.Core.Modules.Stats.ScoreId.AttackPower, 8, 3, 0.97, 2.9, 38.7, 30.7, false) },
+                new CalibrationSpacing(new Hedron.Core.Systems.PowerBand(0, 1), new Hedron.Core.Systems.PowerBand(0, 2), 0.8, 2.3, 1.0),
+                new CalibrationOffset(0.85, new[] { new CalibrationOffsetPoint(3, 0.9, 0.8) }, 1.1, 1.6, 0.0, false),
+                new[] { new CalibrationItemRow("item.sword", "sword", new Hedron.Core.Systems.PowerBand(0, 1), 0.9, 2.0, 0.4, false) },
+                new CalibrationItemFraction(0.5, 0.5,
+                    new CalibrationGearSet(new[] { "item.sword" }, 2.0, 8.0, 0.9, 2.0, 0.4, 0.125, false)),
+                System.Array.Empty<Hedron.Core.Systems.PowerBand>());
+            var report = SampleReport("graded", new DateTime(2026, 12, 12, 0, 0, 0, DateTimeKind.Utc)) with
+            {
+                Verdicts = new[] { new SimVerdict("huntingLadder", true, "x", grade) },
+                Calibration = calibration,
+            };
+
+            var reread = NewReader().Read(await NewWriter().WriteAsync(report));
+
+            Assert.Equal(1, reread.SchemaVersion);
+            Assert.Equal(grade, reread.Verdicts[0].Grade);
+            Assert.True(reread.Verdicts[0].Grade!.IsGraded);
+            var c = reread.Calibration!;
+            Assert.Equal(calibration.Yardstick, c.Yardstick);
+            Assert.Equal(calibration.Scores.Single(), c.Scores.Single());
+            Assert.Equal(calibration.Spacing, c.Spacing);
+            Assert.Equal(calibration.Offset.Grid.Single(), c.Offset.Grid.Single());
+            Assert.Equal(calibration.Offset.SuggestedOffset, c.Offset.SuggestedOffset);
+            Assert.Equal(calibration.Items.Single(), c.Items.Single());
+            Assert.Equal(calibration.ItemFraction with { GearSet = null }, c.ItemFraction with { GearSet = null });
+            Assert.Equal(calibration.ItemFraction.GearSet!.Items, c.ItemFraction.GearSet!.Items);
+            Assert.Equal(calibration.ItemFraction.GearSet with { Items = System.Array.Empty<string>() },
+                c.ItemFraction.GearSet with { Items = System.Array.Empty<string>() });
+            Assert.DoesNotContain("isGraded", await File.ReadAllTextAsync(Directory.EnumerateFiles(_tempDir, "*.json").Single()));
+
+            // WP3: the listing carries the calibration section, so a history list summarizes it without a second read.
+            Assert.Equal(calibration.Yardstick, NewReader().List().Single().Calibration!.Yardstick);
+        }
+
+        [Fact]
+        public async Task A_pre_calibration_report_without_the_new_fields_still_reads()
+        {
+            var path = await NewWriter().WriteAsync(SampleReport("legacy", new DateTime(2026, 7, 1, 0, 0, 0, DateTimeKind.Utc)));
+            var legacy = System.Text.RegularExpressions.Regex.Replace(
+                await File.ReadAllTextAsync(path), @",\s*""(grade|calibration)"": null", string.Empty);
+            Assert.DoesNotContain("\"grade\"", legacy);
+            Assert.DoesNotContain("\"calibration\"", legacy);
+            await File.WriteAllTextAsync(path, legacy);
+
+            var reread = NewReader().Read(path);
+
+            Assert.Null(reread.Calibration);
+            Assert.Null(reread.Verdicts[0].Grade);
+            Assert.Equal("equalCellWinRate", reread.Verdicts[0].Name);
+        }
     }
 }
