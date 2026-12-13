@@ -117,18 +117,18 @@ namespace Hedron.Core.Modules.Mobs.Templates
             });
 
             var level = Level > 0 ? Level : 1;
-            var maxHp = MaxHp > 0 ? MaxHp : 100;
+            var maxHp = MaxHp > 0 ? MaxHp : 2000;
             entityService.AddComponent(entity.Id, new AttributesComponent
             {
                 Level = level,
-                Mind = Mind > 0 ? Mind : 10,
-                Body = Body > 0 ? Body : 10,
-                Spirit = Spirit > 0 ? Spirit : 10,
-                Attunement = Attunement > 0 ? Attunement : 10,
+                Mind = Mind > 0 ? Mind : 200,
+                Body = Body > 0 ? Body : 200,
+                Spirit = Spirit > 0 ? Spirit : 200,
+                Attunement = Attunement > 0 ? Attunement : 200,
             });
-            var maxMana = MaxMana > 0 ? MaxMana : 50;
-            var maxStamina = MaxStamina > 0 ? MaxStamina : 50;
-            var maxAstra = MaxAstra > 0 ? MaxAstra : 10;
+            var maxMana = MaxMana > 0 ? MaxMana : 1000;
+            var maxStamina = MaxStamina > 0 ? MaxStamina : 1000;
+            var maxAstra = MaxAstra > 0 ? MaxAstra : 200;
             entityService.AddComponent(entity.Id, new PoolsComponent
             {
                 MaxHp = maxHp,

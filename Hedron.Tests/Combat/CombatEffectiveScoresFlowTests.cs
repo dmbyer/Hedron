@@ -38,22 +38,22 @@ namespace Hedron.Tests.Combat
             var ecs = new EntityService();
             var progression = new ProgressionSystem(ecs, new FakeRandom(1), new AdvancementRuleRegistry());
             var effects = new EffectSystem(ecs, new IEffectContributor[] { new ProgressionEffectContributor(progression) });
-            var attributes = new AttributeSystem(ecs, effects, Options.Create(new DeathOptions { HpFloor = -10 }));
+            var attributes = new AttributeSystem(ecs, effects, Options.Create(new DeathOptions()));
             var stats = new StatSystem(attributes, effects);
             var combat = new CombatSystem(ecs, stats, attributes, new AspectSystem(ecs), new FakeRandom(Seed));
 
             var registry = new TemplateRegistry(ecs);
-            registry.Register("mob.test.brute", new MobTemplate("mob.test.brute") { Name = "brute", Body = 12, MaxHp = 110 });
+            registry.Register("mob.test.brute", new MobTemplate("mob.test.brute") { Name = "brute", Body = 240, MaxHp = 2200 });
 
-            var player = new EntityBuilder(ecs).AsPlayer().WithAttributes(body: 10).WithPools(hp: 100).Build();
+            var player = new EntityBuilder(ecs).AsPlayer().WithAttributes(body: 200).WithPools(hp: 2000).Build();
             if (progressed)
             {
                 ecs.AddComponent(player, new ProgressionComponent
                 {
                     Improvements =
                     {
-                        [ProgressionTrack.Of(ScoreId.Body)] = 5,   // +10 Body
-                        [ProgressionTrack.Of(ScoreId.HpMax)] = 10, // +20 HpMax
+                        [ProgressionTrack.Of(ScoreId.Body)] = 5,   // +200 Body (5 × PowerPerImprovement)
+                        [ProgressionTrack.Of(ScoreId.HpMax)] = 10, // +400 HpMax
                     },
                 });
             }
@@ -83,8 +83,8 @@ namespace Hedron.Tests.Combat
             var progressed = PlayerWins(progressed: true);
 
             Assert.True(progressed > fresh, $"progressed {progressed} vs fresh {fresh}");
-            // Golden pins at (seed 2026, N 200).
-            Assert.Equal(8, fresh);
+            // Golden pins at (seed 2026, N 200), re-pinned at the combat stat scale (gap slice 5e).
+            Assert.Equal(11, fresh);
             Assert.Equal(200, progressed);
         }
     }

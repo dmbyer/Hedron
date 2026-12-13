@@ -29,7 +29,7 @@ namespace Hedron.Tests.Abilities
         /// Hand-rolled stub for <see cref="IAttributeSystem"/> that stores all pool values
         /// in a plain dictionary so tests can set and inspect them directly.
         /// Pool setters clamp CurrentX to [0, MaxX] for non-HP pools,
-        /// and [-10, MaxX] for HP (matching the production AttributeSystem default floor).
+        /// and [-200, MaxX] for HP (matching the production AttributeSystem default floor).
         /// </summary>
         private sealed class StubAttributeSystem : IAttributeSystem
         {
@@ -54,10 +54,10 @@ namespace Hedron.Tests.Abilities
 
             // ── IAttributeSystem ─────────────────────────────────────────────────
             public int GetLevel(uint id) => 1;
-            public int GetMind(uint id) => 10;
-            public int GetBody(uint id) => 10;
-            public int GetSpirit(uint id) => 10;
-            public int GetAttunement(uint id) => 10;
+            public int GetMind(uint id) => 200;
+            public int GetBody(uint id) => 200;
+            public int GetSpirit(uint id) => 200;
+            public int GetAttunement(uint id) => 200;
 
             public int GetBaseMaxHp(uint id)       => EnsurePool(id).MaxHp;
             public int GetCurrentHp(uint id)   => EnsurePool(id).CurrentHp;
@@ -78,7 +78,7 @@ namespace Hedron.Tests.Abilities
             public void SetCurrentHp(uint id, int v)
             {
                 var p = EnsurePool(id);
-                p.CurrentHp = Math.Clamp(v, -10, p.MaxHp);
+                p.CurrentHp = Math.Clamp(v, -200, p.MaxHp);
             }
 
             public void SetMaxMana(uint id, int v) { var p = EnsurePool(id); p.MaxMana = v; }
@@ -149,10 +149,10 @@ namespace Hedron.Tests.Abilities
 
             private sealed class PoolState
             {
-                public int MaxHp = 100; public int CurrentHp = 100;
-                public int MaxMana = 50; public int CurrentMana = 50;
-                public int MaxStamina = 50; public int CurrentStamina = 50;
-                public int MaxAstra = 10; public int CurrentAstra = 10;
+                public int MaxHp = 2000; public int CurrentHp = 2000;
+                public int MaxMana = 1000; public int CurrentMana = 1000;
+                public int MaxStamina = 1000; public int CurrentStamina = 1000;
+                public int MaxAstra = 200; public int CurrentAstra = 200;
             }
         }
 
@@ -242,7 +242,7 @@ namespace Hedron.Tests.Abilities
             EntityService ecs,
             StubAttributeSystem attributes,
             AbilitySystem system,
-            int hp = 100, int mana = 50, int stamina = 50, int astra = 10)
+            int hp = 2000, int mana = 1000, int stamina = 1000, int astra = 200)
         {
             var id = new EntityBuilder(ecs).AsPlayer().Build();
             attributes.Seed(id, hp, mana, stamina, astra);
@@ -280,14 +280,14 @@ namespace Hedron.Tests.Abilities
         public void Activate_ability_not_learned_returns_NotKnown()
         {
             var (system, ecs, attributes, _, _) = Build();
-            var actor = PlayerWith(ecs, attributes, system, mana: 50);
+            var actor = PlayerWith(ecs, attributes, system, mana: 1000);
 
-            // "empower" is in the registry (Mana cost 10) but not learned by this entity.
+            // "empower" is in the registry (Mana cost 200) but not learned by this entity.
             var result = system.Activate(actor, "empower");
 
             Assert.Equal(AbilityActivationOutcome.NotKnown, result.Outcome);
             // No mana spent.
-            Assert.Equal(50, attributes.GetCurrentMana(actor));
+            Assert.Equal(1000, attributes.GetCurrentMana(actor));
         }
 
         // ═══════════════════════════════════════════════════════════════════════════
@@ -320,7 +320,7 @@ namespace Hedron.Tests.Abilities
         public void Activate_when_incapacitated_returns_StateBlocked()
         {
             var (system, ecs, attributes, _, entityState) = Build();
-            var actor = PlayerWith(ecs, attributes, system, mana: 50);
+            var actor = PlayerWith(ecs, attributes, system, mana: 1000);
             system.Learn(actor, "empower");
 
             // Force Incapacitated state directly (bypassing the normal HP-floor path
@@ -331,7 +331,7 @@ namespace Hedron.Tests.Abilities
 
             Assert.Equal(AbilityActivationOutcome.StateBlocked, result.Outcome);
             // No mana spent.
-            Assert.Equal(50, attributes.GetCurrentMana(actor));
+            Assert.Equal(1000, attributes.GetCurrentMana(actor));
         }
 
         // ═══════════════════════════════════════════════════════════════════════════
@@ -345,7 +345,7 @@ namespace Hedron.Tests.Abilities
         public void Activate_while_on_cooldown_returns_OnCooldown()
         {
             var (system, ecs, attributes, _, _) = Build();
-            var actor = PlayerWith(ecs, attributes, system, mana: 100);
+            var actor = PlayerWith(ecs, attributes, system, mana: 2000);
             system.Learn(actor, "empower");
 
             // First activation succeeds and puts empower on cooldown (30s).
@@ -373,22 +373,22 @@ namespace Hedron.Tests.Abilities
         public void Activate_with_insufficient_mana_returns_InsufficientResources()
         {
             var (system, ecs, attributes, _, _) = Build();
-            // empower costs 10 Mana; seed with only 5.
-            var actor = PlayerWith(ecs, attributes, system, mana: 5);
+            // empower costs 200 Mana; seed with only 100.
+            var actor = PlayerWith(ecs, attributes, system, mana: 100);
             system.Learn(actor, "empower");
 
             var result = system.Activate(actor, "empower");
 
             Assert.Equal(AbilityActivationOutcome.InsufficientResources, result.Outcome);
             // No mana spent.
-            Assert.Equal(5, attributes.GetCurrentMana(actor));
+            Assert.Equal(100, attributes.GetCurrentMana(actor));
         }
 
         [Fact]
         public void Activate_with_insufficient_stamina_returns_InsufficientResources()
         {
             var (system, ecs, attributes, _, _) = Build();
-            // kick costs 10 Stamina; seed with 0.
+            // kick costs 200 Stamina; seed with 0.
             var actor = PlayerWith(ecs, attributes, system, stamina: 0);
             system.Learn(actor, "kick");
 
@@ -411,7 +411,7 @@ namespace Hedron.Tests.Abilities
         public void Activate_cooldown_failure_does_not_spend_any_resource()
         {
             var (system, ecs, attributes, _, _) = Build();
-            var actor = PlayerWith(ecs, attributes, system, hp: 100, mana: 50);
+            var actor = PlayerWith(ecs, attributes, system, hp: 2000, mana: 1000);
             system.Learn(actor, "blood_pact");
 
             // First activation: succeeds, sets cooldown, spends both HP and Mana.
@@ -437,16 +437,16 @@ namespace Hedron.Tests.Abilities
         public void Activate_multi_cost_partial_failure_spends_nothing()
         {
             var (system, ecs, attributes, _, _) = Build();
-            // blood_pact: Hp 10, Mana 15. Seed with enough HP but too little Mana.
-            var actor = PlayerWith(ecs, attributes, system, hp: 100, mana: 5);
+            // blood_pact: Hp 200, Mana 300. Seed with enough HP but too little Mana.
+            var actor = PlayerWith(ecs, attributes, system, hp: 2000, mana: 100);
             system.Learn(actor, "blood_pact");
 
             var result = system.Activate(actor, "blood_pact");
 
             Assert.Equal(AbilityActivationOutcome.InsufficientResources, result.Outcome);
             // HP must be unchanged because the resource check failed before the spend block.
-            Assert.Equal(100, attributes.GetCurrentHp(actor));
-            Assert.Equal(5,   attributes.GetCurrentMana(actor));
+            Assert.Equal(2000, attributes.GetCurrentHp(actor));
+            Assert.Equal(100,   attributes.GetCurrentMana(actor));
         }
 
         // ═══════════════════════════════════════════════════════════════════════════
@@ -460,21 +460,21 @@ namespace Hedron.Tests.Abilities
         public void Activate_success_spends_mana_cost()
         {
             var (system, ecs, attributes, _, _) = Build();
-            var actor = PlayerWith(ecs, attributes, system, mana: 50);
+            var actor = PlayerWith(ecs, attributes, system, mana: 1000);
             system.Learn(actor, "empower");
 
             var result = system.Activate(actor, "empower");
 
             Assert.Equal(AbilityActivationOutcome.Activated, result.Outcome);
-            // empower costs 10 Mana.
-            Assert.Equal(40, attributes.GetCurrentMana(actor));
+            // empower costs 200 Mana.
+            Assert.Equal(800, attributes.GetCurrentMana(actor));
         }
 
         [Fact]
         public void Activate_success_sets_cooldown()
         {
             var (system, ecs, attributes, _, _) = Build();
-            var actor = PlayerWith(ecs, attributes, system, mana: 50);
+            var actor = PlayerWith(ecs, attributes, system, mana: 1000);
             system.Learn(actor, "empower");
 
             system.Activate(actor, "empower");
@@ -487,7 +487,7 @@ namespace Hedron.Tests.Abilities
         public void Activate_success_applies_effects_via_effect_system()
         {
             var (system, ecs, attributes, effects, _) = Build();
-            var actor = PlayerWith(ecs, attributes, system, mana: 50);
+            var actor = PlayerWith(ecs, attributes, system, mana: 1000);
             system.Learn(actor, "empower");
 
             var result = system.Activate(actor, "empower");
@@ -501,7 +501,7 @@ namespace Hedron.Tests.Abilities
         public void Activate_success_result_contains_spent_costs()
         {
             var (system, ecs, attributes, _, _) = Build();
-            var actor = PlayerWith(ecs, attributes, system, mana: 50);
+            var actor = PlayerWith(ecs, attributes, system, mana: 1000);
             system.Learn(actor, "empower");
 
             var result = system.Activate(actor, "empower");
@@ -509,14 +509,14 @@ namespace Hedron.Tests.Abilities
             Assert.Equal(AbilityActivationOutcome.Activated, result.Outcome);
             Assert.Single(result.Spent);
             Assert.Equal(ResourceType.Mana, result.Spent[0].Resource);
-            Assert.Equal(10, result.Spent[0].Amount);
+            Assert.Equal(200, result.Spent[0].Amount);
         }
 
         [Fact]
         public void Activate_success_result_contains_applied_effects()
         {
             var (system, ecs, attributes, _, _) = Build();
-            var actor = PlayerWith(ecs, attributes, system, mana: 50);
+            var actor = PlayerWith(ecs, attributes, system, mana: 1000);
             system.Learn(actor, "empower");
 
             var result = system.Activate(actor, "empower");
@@ -533,15 +533,15 @@ namespace Hedron.Tests.Abilities
         public void Activate_kick_spends_stamina_cost()
         {
             var (system, ecs, attributes, _, _) = Build();
-            var actor  = PlayerWith(ecs, attributes, system, stamina: 50);
+            var actor  = PlayerWith(ecs, attributes, system, stamina: 1000);
             var target = new EntityBuilder(ecs).AsMob("goblin").Build();
             system.Learn(actor, "kick");
 
             var result = system.Activate(actor, "kick", target);
 
             Assert.Equal(AbilityActivationOutcome.Activated, result.Outcome);
-            // kick costs 10 Stamina.
-            Assert.Equal(40, attributes.GetCurrentStamina(actor));
+            // kick costs 200 Stamina.
+            Assert.Equal(800, attributes.GetCurrentStamina(actor));
         }
 
         // ═══════════════════════════════════════════════════════════════════════════
@@ -549,35 +549,35 @@ namespace Hedron.Tests.Abilities
         // ═══════════════════════════════════════════════════════════════════════════
 
         /// <summary>
-        /// blood_pact costs HP (10) and Mana (15). On success, both pools must be reduced.
+        /// blood_pact costs HP (200) and Mana (300). On success, both pools must be reduced.
         /// </summary>
         [Fact]
         public void Activate_blood_pact_spends_both_hp_and_mana()
         {
             var (system, ecs, attributes, _, _) = Build();
-            var actor = PlayerWith(ecs, attributes, system, hp: 100, mana: 50);
+            var actor = PlayerWith(ecs, attributes, system, hp: 2000, mana: 1000);
             system.Learn(actor, "blood_pact");
 
             var result = system.Activate(actor, "blood_pact");
 
             Assert.Equal(AbilityActivationOutcome.Activated, result.Outcome);
-            Assert.Equal(90,  attributes.GetCurrentHp(actor));   // HP cost: 10
-            Assert.Equal(35,  attributes.GetCurrentMana(actor)); // Mana cost: 15
+            Assert.Equal(1800,  attributes.GetCurrentHp(actor));   // HP cost: 200
+            Assert.Equal(700,  attributes.GetCurrentMana(actor)); // Mana cost: 300
         }
 
         [Fact]
         public void Activate_blood_pact_result_contains_both_spent_costs()
         {
             var (system, ecs, attributes, _, _) = Build();
-            var actor = PlayerWith(ecs, attributes, system, hp: 100, mana: 50);
+            var actor = PlayerWith(ecs, attributes, system, hp: 2000, mana: 1000);
             system.Learn(actor, "blood_pact");
 
             var result = system.Activate(actor, "blood_pact");
 
             Assert.Equal(AbilityActivationOutcome.Activated, result.Outcome);
             Assert.Equal(2, result.Spent.Count);
-            Assert.Contains(result.Spent, c => c.Resource == ResourceType.Hp   && c.Amount == 10);
-            Assert.Contains(result.Spent, c => c.Resource == ResourceType.Mana && c.Amount == 15);
+            Assert.Contains(result.Spent, c => c.Resource == ResourceType.Hp   && c.Amount == 200);
+            Assert.Contains(result.Spent, c => c.Resource == ResourceType.Mana && c.Amount == 300);
         }
 
         // ═══════════════════════════════════════════════════════════════════════════
@@ -593,7 +593,7 @@ namespace Hedron.Tests.Abilities
         public void Activate_resolveOffensiveExternally_skips_damage_effect_and_returns_power()
         {
             var (system, ecs, attributes, effects, _) = Build();
-            var actor  = PlayerWith(ecs, attributes, system, stamina: 50);
+            var actor  = PlayerWith(ecs, attributes, system, stamina: 1000);
             var target = new EntityBuilder(ecs).AsMob("goblin").Build();
             system.Learn(actor, "kick");
 
@@ -617,7 +617,7 @@ namespace Hedron.Tests.Abilities
         public void Activate_default_applies_offensive_effect_and_OffensivePower_is_null()
         {
             var (system, ecs, attributes, effects, _) = Build();
-            var actor  = PlayerWith(ecs, attributes, system, stamina: 50);
+            var actor  = PlayerWith(ecs, attributes, system, stamina: 1000);
             var target = new EntityBuilder(ecs).AsMob("goblin").Build();
             system.Learn(actor, "kick");
 
@@ -639,7 +639,7 @@ namespace Hedron.Tests.Abilities
         public void AdvanceCooldowns_decrements_cooldown_by_elapsed_time()
         {
             var (system, ecs, attributes, _, _) = Build();
-            var actor = PlayerWith(ecs, attributes, system, mana: 50);
+            var actor = PlayerWith(ecs, attributes, system, mana: 1000);
             system.Learn(actor, "empower");
             system.Activate(actor, "empower"); // sets 30s cooldown
 
@@ -655,7 +655,7 @@ namespace Hedron.Tests.Abilities
         public void AdvanceCooldowns_clamps_at_zero()
         {
             var (system, ecs, attributes, _, _) = Build();
-            var actor = PlayerWith(ecs, attributes, system, mana: 50);
+            var actor = PlayerWith(ecs, attributes, system, mana: 1000);
             system.Learn(actor, "empower");
             system.Activate(actor, "empower"); // 30s cooldown
 
@@ -673,7 +673,7 @@ namespace Hedron.Tests.Abilities
         public void AdvanceCooldowns_fully_expired_allows_reactivation()
         {
             var (system, ecs, attributes, _, _) = Build();
-            var actor = PlayerWith(ecs, attributes, system, mana: 100);
+            var actor = PlayerWith(ecs, attributes, system, mana: 2000);
             system.Learn(actor, "empower");
 
             // First activation.
@@ -695,8 +695,8 @@ namespace Hedron.Tests.Abilities
         public void AdvanceCooldowns_advances_all_entities()
         {
             var (system, ecs, attributes, _, _) = Build();
-            var actor1 = PlayerWith(ecs, attributes, system, mana: 50);
-            var actor2 = PlayerWith(ecs, attributes, system, mana: 50);
+            var actor1 = PlayerWith(ecs, attributes, system, mana: 1000);
+            var actor2 = PlayerWith(ecs, attributes, system, mana: 1000);
             system.Learn(actor1, "empower");
             system.Learn(actor2, "empower");
 
@@ -866,22 +866,22 @@ namespace Hedron.Tests.Abilities
         public void Activate_validation_order_cooldown_before_resource_check()
         {
             var (system, ecs, attributes, _, _) = Build();
-            // Mana is borderline: empower costs 10; seed 5 (not enough).
-            var actor = PlayerWith(ecs, attributes, system, mana: 100);
+            // Mana is borderline: empower costs 200; seed 100 (not enough).
+            var actor = PlayerWith(ecs, attributes, system, mana: 2000);
             system.Learn(actor, "empower");
 
             // Activate once to set cooldown and drain mana.
             system.Activate(actor, "empower");
             // Now drain remaining mana so next attempt would also fail resource check.
-            attributes.SetCurrentMana(actor, 5); // below 10 cost
+            attributes.SetCurrentMana(actor, 100); // below 200 cost
 
             // At this point: cooldown active (30s) AND mana insufficient.
             var result = system.Activate(actor, "empower");
 
             // Cooldown gate (5) should fire before resource gate (6).
             Assert.Equal(AbilityActivationOutcome.OnCooldown, result.Outcome);
-            // Mana is still 5 (nothing was spent).
-            Assert.Equal(5, attributes.GetCurrentMana(actor));
+            // Mana is still 100 (nothing was spent).
+            Assert.Equal(100, attributes.GetCurrentMana(actor));
         }
 
         /// <summary>
@@ -892,14 +892,14 @@ namespace Hedron.Tests.Abilities
         public void Activate_validation_order_state_before_resource_check()
         {
             var (system, ecs, attributes, _, _) = Build();
-            var actor = PlayerWith(ecs, attributes, system, mana: 5); // insufficient
+            var actor = PlayerWith(ecs, attributes, system, mana: 100); // insufficient
             system.Learn(actor, "empower");
             ecs.AddComponent(actor, new EntityStateComponent { ActiveStates = EntityStateFlags.Incapacitated });
 
             var result = system.Activate(actor, "empower");
 
             Assert.Equal(AbilityActivationOutcome.StateBlocked, result.Outcome);
-            Assert.Equal(5, attributes.GetCurrentMana(actor)); // no spend
+            Assert.Equal(100, attributes.GetCurrentMana(actor)); // no spend
         }
 
         // ═══════════════════════════════════════════════════════════════════════════
@@ -941,7 +941,7 @@ namespace Hedron.Tests.Abilities
         public void GetCooldownRemaining_returns_full_cooldown_immediately_after_activation()
         {
             var (system, ecs, attributes, _, _) = Build();
-            var actor = PlayerWith(ecs, attributes, system, mana: 50);
+            var actor = PlayerWith(ecs, attributes, system, mana: 1000);
             system.Learn(actor, "empower");
             system.Activate(actor, "empower");
 
@@ -953,14 +953,14 @@ namespace Hedron.Tests.Abilities
         // ═══════════════════════════════════════════════════════════════════════════
 
         /// <summary>
-        /// "mend" is a self-targeted heal (Instant, HpCurrent +20).
+        /// "mend" is a self-targeted heal (Instant, HpCurrent +400).
         /// After activation the actor's HP should increase (via the attribute system stub).
         /// </summary>
         [Fact]
         public void Activate_mend_calls_effect_apply_for_mend_heal_effect()
         {
             var (system, ecs, attributes, effects, _) = Build();
-            var actor = PlayerWith(ecs, attributes, system, hp: 80, mana: 50);
+            var actor = PlayerWith(ecs, attributes, system, hp: 1600, mana: 1000);
             system.Learn(actor, "mend");
 
             var result = system.Activate(actor, "mend");

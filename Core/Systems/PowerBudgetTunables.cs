@@ -97,23 +97,26 @@ namespace Hedron.Core.Systems
                 [ScoreId.AttackPower] = 31,
                 [ScoreId.Defense] = 19,
             },
-            BandSpan: 20,
+            // Stat-unit anchors at the combat stat scale (gap slice 5e, ×20): BandSpan, the
+            // reference base scores and the tier baseline step are absolute power/stat units;
+            // everything measured in band steps (weights' ratios, ladder, offsets) is unchanged.
+            BandSpan: 400,
             BandsPerTier: 3,
             ReferenceBaseScores: new Dictionary<ScoreId, int>
             {
-                [ScoreId.Mind] = 10,
-                [ScoreId.Body] = 10,
-                [ScoreId.Spirit] = 10,
-                [ScoreId.Attunement] = 10,
-                [ScoreId.HpMax] = 100,
-                [ScoreId.ManaMax] = 50,
-                [ScoreId.StaminaMax] = 50,
-                [ScoreId.AstraMax] = 10,
-                [ScoreId.AttackPower] = 5,
-                [ScoreId.Defense] = 2,
+                [ScoreId.Mind] = 200,
+                [ScoreId.Body] = 200,
+                [ScoreId.Spirit] = 200,
+                [ScoreId.Attunement] = 200,
+                [ScoreId.HpMax] = 2000,
+                [ScoreId.ManaMax] = 1000,
+                [ScoreId.StaminaMax] = 1000,
+                [ScoreId.AstraMax] = 200,
+                [ScoreId.AttackPower] = 100,
+                [ScoreId.Defense] = 50,
             },
             MaxTier: 6,
-            TierBaselineStep: 10,
+            TierBaselineStep: 200,
             TrackedScores: new[] { ScoreId.Body, ScoreId.HpMax });
 
         /// <summary>

@@ -43,29 +43,43 @@ namespace Hedron.Tests.Progression
             // Real EffectSystem with the production equipment + progression contributors, feeding
             // a real StatSystem — so GetEffectivePower sees exactly what IStatSystem.Get folds in DI.
             // Frozen tunables by default: these tests pin the read's mechanism, not shipped weights.
+            public PowerBudgetTunables Tunables { get; }
+
             public TestWorld(PowerBudgetTunables? tunables = null)
             {
-                PowerBudget = new PowerBudgetSystem(tunables ?? TestTunables.Frozen);
+                Tunables = tunables ?? TestTunables.Frozen;
+                PowerBudget = new PowerBudgetSystem(Tunables);
                 Progression = new ProgressionSystem(Ecs, new FakeRandom(seed: 1), new AdvancementRuleRegistry());
                 Effects = new EffectSystem(Ecs, new IEffectContributor[]
                 {
                     new EquipmentEffectContributor(Ecs),
                     new ProgressionEffectContributor(Progression),
                 });
-                var attributes = new AttributeSystem(Ecs, Effects, Options.Create(new DeathOptions { HpFloor = -10 }));
+                var attributes = new AttributeSystem(Ecs, Effects, Options.Create(new DeathOptions()));
                 Stats = new StatSystem(attributes, Effects);
                 RelativePower = new RelativePowerSystem(Ecs, Stats, PowerBudget);
             }
 
-            /// <summary>Default attributes (10s) and pools (100 HP) — the T0 reference build.</summary>
-            public uint FreshPlayer() => new EntityBuilder(Ecs).AsPlayer().WithAttributes().WithPools().Build();
+            /// <summary>
+            /// The T0 reference build at this world's scale: attributes and pools from the oracle's
+            /// <see cref="PowerBudgetTunables.ReferenceBaseScores"/> (10s / 100 HP under
+            /// <see cref="TestTunables.Frozen"/>; the shipped 200s / 2000 HP under the shipped defaults).
+            /// </summary>
+            public uint FreshPlayer() => Reference(new EntityBuilder(Ecs).AsPlayer(), Ref(ScoreId.HpMax)).Build();
 
-            public uint Mob(int hp = 100, int tier = 0)
+            /// <summary>A reference-build mob; <paramref name="hp"/> defaults to the reference HpMax.</summary>
+            public uint Mob(int? hp = null, int tier = 0)
             {
-                var id = new EntityBuilder(Ecs).AsMob("wolf").WithAttributes().WithPools(hp: hp).Build();
+                var id = Reference(new EntityBuilder(Ecs).AsMob("wolf"), hp ?? Ref(ScoreId.HpMax)).Build();
                 Ecs.Get<MobDataComponent>(id).Tier = tier;
                 return id;
             }
+
+            public int Ref(ScoreId score) => Tunables.ReferenceBaseScores[score];
+
+            private EntityBuilder Reference(EntityBuilder builder, int hp) => builder
+                .WithAttributes(mind: Ref(ScoreId.Mind), body: Ref(ScoreId.Body), spirit: Ref(ScoreId.Spirit), attunement: Ref(ScoreId.Attunement))
+                .WithPools(hp: hp, mana: Ref(ScoreId.ManaMax), stamina: Ref(ScoreId.StaminaMax), astra: Ref(ScoreId.AstraMax));
 
             public PowerSnapshot Snapshot(uint entityId) => new(
                 ((ScoreId[])Enum.GetValues(typeof(ScoreId))).ToDictionary(s => s, s => Stats.Get(entityId, s)));
@@ -205,12 +219,13 @@ namespace Hedron.Tests.Progression
             // steps plus the target scale's offset, read from the oracle at label time.
             var world = new TestWorld(PowerBudgetTunables.Default);
             var player = world.FreshPlayer();
-            var mob = world.Mob(hp: 150);
+            var mob = world.Mob(hp: world.Ref(ScoreId.HpMax) + 1000);
 
             var reading = world.RelativePower.Relate(player, mob);
 
             Assert.Equal(world.PowerBudget.BandSteps(reading.TargetPower - reading.SubjectPower), reading.BandStepDistance);
-            Assert.Equal(100.0 / 40.0, reading.BandStepDistance, precision: 9); // +50 HpMax × w2 = +100 power
+            var extra = 1000 * world.Tunables.Weights[ScoreId.HpMax]; // +1000 HpMax × w(HpMax)
+            Assert.Equal((double)extra / world.Tunables.BandStep(), reading.BandStepDistance, precision: 9);
             Assert.Equal(reading.BandStepDistance + world.PowerBudget.ScaleOffset(PowerScale.Mob), reading.RungDistance, precision: 12);
             Assert.Equal(world.RelativePower.Classify(reading.Ratio, reading.RungDistance), reading.Label);
             Assert.Equal(0.0, RelativePowerReading.Unreadable.RungDistance);
@@ -451,7 +466,7 @@ namespace Hedron.Tests.Progression
             var hpWeight = PowerBudgetTunables.Default.Weights[ScoreId.HpMax];
             var delta = midpoint - world.RelativePower.GetEffectivePower(freshPlayer);
 
-            var mob = world.Mob(hp: 100 + (int)Math.Round((double)delta / hpWeight));
+            var mob = world.Mob(hp: world.Ref(ScoreId.HpMax) + (int)Math.Round((double)delta / hpWeight));
             var power = world.RelativePower.GetEffectivePower(mob);
 
             Assert.InRange(power, range.MinPower, range.MaxPower);

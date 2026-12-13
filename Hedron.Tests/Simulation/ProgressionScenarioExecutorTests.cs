@@ -28,7 +28,7 @@ namespace Hedron.Tests.Simulation
             return factory.Create(random);
         }
 
-        private static uint NewCombatant(SandboxWorld world, int body, int mind = 10, int spirit = 10, int attunement = 10, int hp = 1000)
+        private static uint NewCombatant(SandboxWorld world, int body, int mind = 200, int spirit = 200, int attunement = 200, int hp = 20000)
         {
             var entity = world.EntityService.CreateEntity();
             world.EntityService.AddComponent(entity.Id, new MobDataComponent { Name = "probe" });
@@ -44,8 +44,8 @@ namespace Hedron.Tests.Simulation
             // 10 every kill. ThresholdBase 100 / 10 per kill = 10 kills to the first crossing.
             var random = new FakeRandom(Enumerable.Repeat(10, 40).ToArray());
             var world = NewWorld(random);
-            var subject = NewCombatant(world, body: 20);
-            var victim = NewCombatant(world, body: 20);
+            var subject = NewCombatant(world, body: 400);
+            var victim = NewCombatant(world, body: 400);
             var settings = new ProgressionSettings(ScoreId.Body, TargetImprovements: 1, MaxKillsPerRun: 20);
 
             var record = new ProgressionScenarioExecutor().ExecuteRun(world, subject, victim, settings, runIndex: 0);
@@ -62,8 +62,8 @@ namespace Hedron.Tests.Simulation
             // kill 15 (xp=150).
             var random = new FakeRandom(Enumerable.Repeat(10, 40).ToArray());
             var world = NewWorld(random);
-            var subject = NewCombatant(world, body: 20);
-            var victim = NewCombatant(world, body: 20);
+            var subject = NewCombatant(world, body: 400);
+            var victim = NewCombatant(world, body: 400);
             var settings = new ProgressionSettings(ScoreId.Body, TargetImprovements: 2, MaxKillsPerRun: 30);
 
             var record = new ProgressionScenarioExecutor().ExecuteRun(world, subject, victim, settings, runIndex: 0);
@@ -80,8 +80,8 @@ namespace Hedron.Tests.Simulation
             // must stop at the cap rather than loop forever.
             var random = new FakeRandom(Enumerable.Repeat(8, 20).ToArray());
             var world = NewWorld(random);
-            var subject = NewCombatant(world, body: 20);
-            var victim = NewCombatant(world, body: 20);
+            var subject = NewCombatant(world, body: 400);
+            var victim = NewCombatant(world, body: 400);
             var settings = new ProgressionSettings(ScoreId.Body, TargetImprovements: 1, MaxKillsPerRun: 5);
 
             var record = new ProgressionScenarioExecutor().ExecuteRun(world, subject, victim, settings, runIndex: 0);
@@ -98,10 +98,10 @@ namespace Hedron.Tests.Simulation
             // award rounds to zero -> the run exhausts the cap with no improvement whatsoever.
             // scale <= 0 short-circuits the random draw, so an empty FakeRandom is safe here.
             // The victim's pool is shrunk too: on effective power HpMax is weighted, so a
-            // 1000-HP victim would read ~0.5 of the subject, not trivial (relative-power WP-2).
+            // 20000-HP victim would read ~0.5 of the subject, not trivial (relative-power WP-2).
             var random = new FakeRandom();
             var world = NewWorld(random);
-            var subject = NewCombatant(world, body: 100, mind: 100, spirit: 100, attunement: 100);
+            var subject = NewCombatant(world, body: 2000, mind: 2000, spirit: 2000, attunement: 2000);
             var victim = NewCombatant(world, body: 1, mind: 1, spirit: 1, attunement: 1, hp: 1);
             var settings = new ProgressionSettings(ScoreId.Body, TargetImprovements: 1, MaxKillsPerRun: 10);
 
@@ -124,8 +124,8 @@ namespace Hedron.Tests.Simulation
             // A small HP pool keeps the improvement visible against the weighted HpMax.
             var random = new FakeRandom(Enumerable.Repeat(12, 20).ToArray());
             var world = NewWorld(random);
-            var subject = NewCombatant(world, body: 10, hp: 10);
-            var victim = NewCombatant(world, body: 10, hp: 10);
+            var subject = NewCombatant(world, body: 200, hp: 200);
+            var victim = NewCombatant(world, body: 200, hp: 200);
             var settings = new ProgressionSettings(ScoreId.Body, TargetImprovements: 5, MaxKillsPerRun: 10);
 
             var record = new ProgressionScenarioExecutor().ExecuteRun(world, subject, victim, settings, runIndex: 0);
@@ -146,8 +146,8 @@ namespace Hedron.Tests.Simulation
             // agree with a direct read through the same seam (no bypass write anywhere in the loop).
             var random = new FakeRandom(Enumerable.Repeat(10, 40).ToArray());
             var world = NewWorld(random);
-            var subject = NewCombatant(world, body: 20);
-            var victim = NewCombatant(world, body: 20);
+            var subject = NewCombatant(world, body: 400);
+            var victim = NewCombatant(world, body: 400);
             var settings = new ProgressionSettings(ScoreId.Body, TargetImprovements: 1, MaxKillsPerRun: 20);
 
             var record = new ProgressionScenarioExecutor().ExecuteRun(world, subject, victim, settings, runIndex: 0);
@@ -164,8 +164,8 @@ namespace Hedron.Tests.Simulation
         {
             var random = new FakeRandom(Enumerable.Repeat(10, 40).ToArray());
             var world = NewWorld(random);
-            var subject = NewCombatant(world, body: 20);
-            var victim = NewCombatant(world, body: 20);
+            var subject = NewCombatant(world, body: 400);
+            var victim = NewCombatant(world, body: 400);
             var settings = new ProgressionSettings(ScoreId.Body, TargetImprovements: 1, MaxKillsPerRun: 20);
 
             var record = new ProgressionScenarioExecutor().ExecuteRun(world, subject, victim, settings, runIndex: 7);

@@ -84,8 +84,8 @@ namespace Hedron.Core.Modules.Combat.Systems
 
         public CombatRoundResult ExecuteRound(uint attackerEntityId, uint defenderEntityId)
         {
-            var roll = _random.Next(1, 21) + _statSystem.Get(attackerEntityId, ScoreId.Body) / 2;
-            var defenseThreshold = 10 + _statSystem.Get(defenderEntityId, ScoreId.Defense);
+            var roll = _random.Next(1, CombatConstants.HitDieSides + 1) + _statSystem.Get(attackerEntityId, ScoreId.Body) / 2;
+            var defenseThreshold = CombatConstants.HitThresholdBase + _statSystem.Get(defenderEntityId, ScoreId.Defense);
             var hit = roll >= defenseThreshold;
 
             if (!hit)
@@ -100,7 +100,7 @@ namespace Hedron.Core.Modules.Combat.Systems
             }
 
             var attackPower = _statSystem.Get(attackerEntityId, ScoreId.AttackPower);
-            var rawDamage = _random.Next(1, attackPower + 2);
+            var rawDamage = _random.Next(CombatConstants.DamageRollMin, attackPower + CombatConstants.DamageRollMin + 1);
 
             // Composition source for melee: the attacker's entity affinity (empty = untyped).
             var composition = _aspectSystem.Affinity(attackerEntityId);
@@ -116,7 +116,10 @@ namespace Hedron.Core.Modules.Combat.Systems
             AspectComposition? composition = null)
         {
             // Ability strikes always land — no hit/miss roll.
-            var rawDamage = System.Math.Max(1, _random.Next(1, basePower + 2) - _statSystem.Get(defenderEntityId, ScoreId.Defense));
+            var rawDamage = System.Math.Max(
+                CombatConstants.AbilityStrikeMinDamage,
+                _random.Next(CombatConstants.DamageRollMin, basePower + CombatConstants.DamageRollMin + 1)
+                    - _statSystem.Get(defenderEntityId, ScoreId.Defense));
 
             var comp = composition ?? AspectComposition.Empty;
             var damage = _aspectSystem.Resolve(rawDamage, comp, attackerEntityId, defenderEntityId);

@@ -21,16 +21,16 @@ namespace Hedron.Tests.Simulation
             return factory.Create(new FakeRandom(1));
         }
 
-        private static uint NewCombatant(SandboxWorld world, int stamina = 50, int mana = 50)
+        private static uint NewCombatant(SandboxWorld world, int stamina = 1000, int mana = 1000)
         {
             var entity = world.EntityService.CreateEntity();
-            world.EntityService.AddComponent(entity.Id, new AttributesComponent { Body = 10, Mind = 10, Spirit = 10, Attunement = 10, Level = 1 });
+            world.EntityService.AddComponent(entity.Id, new AttributesComponent { Body = 200, Mind = 200, Spirit = 200, Attunement = 200, Level = 1 });
             world.EntityService.AddComponent(entity.Id, new PoolsComponent
             {
-                MaxHp = 100, CurrentHp = 100,
-                MaxMana = 50, CurrentMana = mana,
-                MaxStamina = 50, CurrentStamina = stamina,
-                MaxAstra = 10, CurrentAstra = 10,
+                MaxHp = 2000, CurrentHp = 2000,
+                MaxMana = 1000, CurrentMana = mana,
+                MaxStamina = 1000, CurrentStamina = stamina,
+                MaxAstra = 200, CurrentAstra = 200,
             });
             return entity.Id;
         }
@@ -123,9 +123,9 @@ namespace Hedron.Tests.Simulation
         public void CooldownFirstPolicy_SkipsUnaffordableAbility()
         {
             var world = NewWorld();
-            var self = NewCombatant(world, stamina: 0, mana: 50);
-            world.Abilities.Learn(self, "kick");    // costs 10 stamina — unaffordable
-            world.Abilities.Learn(self, "empower"); // costs 10 mana — affordable
+            var self = NewCombatant(world, stamina: 0, mana: 1000);
+            world.Abilities.Learn(self, "kick");    // costs 200 stamina — unaffordable
+            world.Abilities.Learn(self, "empower"); // costs 200 mana — affordable
 
             var policy = new CooldownFirstPolicy(new AbilityRegistry());
             var action = Assert.IsType<SimAction.UseAbility>(policy.ChooseAction(world, self, self, 0));

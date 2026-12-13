@@ -186,7 +186,7 @@ namespace Hedron.Core.Modules.Authoring.Systems
         {
             var id = counters.NextMob();
             // Small deterministic stat jitter so sibling mobs are not byte-identical.
-            var jitter = rng.Next(0, 11);
+            var jitter = rng.Next(0, 201);
             return new MobTemplate(id)
             {
                 Name = $"Generated Mob {id}",
@@ -211,7 +211,7 @@ namespace Hedron.Core.Modules.Authoring.Systems
                 Description = "A procedurally generated item.",
                 Keywords = new List<string> { "generated", "item" },
                 ItemType = ItemType.Misc,
-                StatBonuses = new List<EquipmentStatBonus> { new(ScoreId.AttackPower, rng.Next(0, 5)) },
+                StatBonuses = new List<EquipmentStatBonus> { new(ScoreId.AttackPower, rng.Next(0, 81)) },
             };
         }
 
@@ -288,8 +288,8 @@ namespace Hedron.Core.Modules.Authoring.Systems
             var l = Math.Max(1, level);
             return curve switch
             {
-                ScalingCurve.Quadratic => 50 + l * l * 2,
-                _ => 50 + l * 10,
+                ScalingCurve.Quadratic => 1000 + l * l * 40,
+                _ => 1000 + l * 200,
             };
         }
 
@@ -298,8 +298,8 @@ namespace Hedron.Core.Modules.Authoring.Systems
             var l = Math.Max(1, level);
             return curve switch
             {
-                ScalingCurve.Quadratic => 10 + l * l,
-                _ => 10 + l * 2,
+                ScalingCurve.Quadratic => 200 + l * l * 20,
+                _ => 200 + l * 40,
             };
         }
     }

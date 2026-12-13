@@ -21,8 +21,8 @@ namespace Hedron.Tests.Regeneration
     /// Coverage contract: Postconditions of docs/use-cases/resource-regeneration.md.
     /// State-based regeneration rates:
     ///   InCombat  → no regen (suppressed entirely)
-    ///   Resting   → +RegenAmount (=1) to each pool every tick
-    ///   Idle      → +RegenAmount (=1) to each pool every IdleIntervalTicks-th tick (tickId % 3 == 0)
+    ///   Resting   → +RegenAmount (=20) to each pool every tick
+    ///   Idle      → +RegenAmount (=20) to each pool every IdleIntervalTicks-th tick (tickId % 3 == 0)
     ///   Full pool → no-op (IAttributeSystem clamps at max)
     /// </summary>
     public sealed class RegenerationSystemTests
@@ -33,7 +33,7 @@ namespace Hedron.Tests.Regeneration
         private const long IdleIntervalTicks = 3;
 
         /// <summary>Must match <c>RegenerationSystem.RegenAmount</c>.</summary>
-        private const int RegenAmount = 1;
+        private const int RegenAmount = 20;
 
         // ── Build helper ─────────────────────────────────────────────────────────
 
@@ -49,7 +49,7 @@ namespace Hedron.Tests.Regeneration
         {
             var ecs = new EntityService();
             var noEffects = new EffectSystem(ecs, Array.Empty<IEffectContributor>());
-            var deathOpts = Options.Create(new DeathOptions { HpFloor = -10 });
+            var deathOpts = Options.Create(new DeathOptions());
             var attributes = new AttributeSystem(ecs, noEffects, deathOpts);
             var stateService = new EntityStateService(ecs);
             var regen = new RegenerationSystem(ecs, stateService, attributes);
@@ -57,18 +57,18 @@ namespace Hedron.Tests.Regeneration
         }
 
         /// <summary>
-        /// Creates a player with depleted pools (current = max - 10) so regen has room to act.
+        /// Creates a player with depleted pools (current = max - 200) so regen has room to act.
         /// </summary>
-        private static uint MakeIdlePlayerLow(EntityService ecs, int hp = 100, int mana = 50,
-                                              int stamina = 50, int astra = 10)
+        private static uint MakeIdlePlayerLow(EntityService ecs, int hp = 2000, int mana = 1000,
+                                              int stamina = 1000, int astra = 200)
             => new EntityBuilder(ecs)
                 .AsPlayer()
                 .With(new PoolsComponent
                 {
-                    MaxHp = hp,      CurrentHp = hp - 10,
-                    MaxMana = mana,  CurrentMana = mana - 10,
-                    MaxStamina = stamina, CurrentStamina = stamina - 10,
-                    MaxAstra = astra, CurrentAstra = Math.Max(0, astra - 10),
+                    MaxHp = hp,      CurrentHp = hp - 200,
+                    MaxMana = mana,  CurrentMana = mana - 200,
+                    MaxStamina = stamina, CurrentStamina = stamina - 200,
+                    MaxAstra = astra, CurrentAstra = Math.Max(0, astra - 200),
                 })
                 .Build();
 
@@ -117,7 +117,7 @@ namespace Hedron.Tests.Regeneration
             // Give astra room to regen
             var id = new EntityBuilder(ecs)
                 .AsPlayer()
-                .With(new PoolsComponent { MaxAstra = 20, CurrentAstra = 5 })
+                .With(new PoolsComponent { MaxAstra = 400, CurrentAstra = 100 })
                 .Build();
             var before = ecs.Get<PoolsComponent>(id).CurrentAstra;
 
@@ -155,7 +155,7 @@ namespace Hedron.Tests.Regeneration
         public void Idle_entity_regens_on_every_third_tick_across_multiple_intervals()
         {
             var (regen, _, _, ecs) = Build();
-            var id = MakeIdlePlayerLow(ecs, hp: 100);
+            var id = MakeIdlePlayerLow(ecs, hp: 2000);
             var start = ecs.Get<PoolsComponent>(id).CurrentHp;
 
             // Simulate ticks 1..9; interval ticks are 3, 6, 9 → 3 regen pulses
@@ -213,7 +213,7 @@ namespace Hedron.Tests.Regeneration
             var (regen, _, stateService, ecs) = Build();
             var id = new EntityBuilder(ecs)
                 .AsPlayer()
-                .With(new PoolsComponent { MaxAstra = 20, CurrentAstra = 5 })
+                .With(new PoolsComponent { MaxAstra = 400, CurrentAstra = 100 })
                 .Build();
             stateService.TryEnterState(id, EntityStateFlags.Resting, out _);
             var before = ecs.Get<PoolsComponent>(id).CurrentAstra;
@@ -227,7 +227,7 @@ namespace Hedron.Tests.Regeneration
         public void Resting_entity_regens_on_ALL_ticks_including_interval_tick()
         {
             var (regen, _, stateService, ecs) = Build();
-            var id = MakeIdlePlayerLow(ecs, hp: 100);
+            var id = MakeIdlePlayerLow(ecs, hp: 2000);
             stateService.TryEnterState(id, EntityStateFlags.Resting, out _);
             var start = ecs.Get<PoolsComponent>(id).CurrentHp;
 
@@ -271,7 +271,7 @@ namespace Hedron.Tests.Regeneration
         public void InCombat_entity_receives_NO_regen_on_any_tick()
         {
             var (regen, _, stateService, ecs) = Build();
-            var id = MakeIdlePlayerLow(ecs, hp: 100);
+            var id = MakeIdlePlayerLow(ecs, hp: 2000);
             stateService.TryEnterState(id, EntityStateFlags.InCombat, out _);
             var start = ecs.Get<PoolsComponent>(id).CurrentHp;
 
@@ -441,15 +441,15 @@ namespace Hedron.Tests.Regeneration
             regen.ApplyTickRegen(IdleIntervalTicks);
 
             foreach (var id in ids)
-                Assert.Equal(90 + RegenAmount, ecs.Get<PoolsComponent>(id).CurrentHp);
+                Assert.Equal(1800 + RegenAmount, ecs.Get<PoolsComponent>(id).CurrentHp);
         }
 
         [Fact]
         public void Mixed_entities_only_non_combat_ones_regen()
         {
             var (regen, _, stateService, ecs) = Build();
-            var idle = MakeIdlePlayerLow(ecs, hp: 100);
-            var combatant = MakeIdlePlayerLow(ecs, hp: 100);
+            var idle = MakeIdlePlayerLow(ecs, hp: 2000);
+            var combatant = MakeIdlePlayerLow(ecs, hp: 2000);
             stateService.TryEnterState(combatant, EntityStateFlags.InCombat, out _);
 
             var idleBefore = ecs.Get<PoolsComponent>(idle).CurrentHp;
@@ -487,7 +487,7 @@ namespace Hedron.Tests.Regeneration
         {
             var ecs = new EntityService();
             var effects = new EffectSystem(ecs, Array.Empty<IEffectContributor>());
-            var attributes = new AttributeSystem(ecs, effects, Options.Create(new DeathOptions { HpFloor = -10 }));
+            var attributes = new AttributeSystem(ecs, effects, Options.Create(new DeathOptions()));
             var stateService = new EntityStateService(ecs);
             var regen = new RegenerationSystem(ecs, stateService, attributes);
             var player = new EntityBuilder(ecs).AsPlayer().WithAttributes().WithPools(hp: 100).Build();
@@ -498,6 +498,66 @@ namespace Hedron.Tests.Regeneration
                 regen.ApplyTickRegen(tick);
 
             Assert.Equal(130, attributes.GetCurrentHp(player));
+        }
+
+        // ── Rest time preserved at the combat stat scale (gap slice 5e, P6) ─────
+
+        /// <summary>
+        /// From empty pools at the shipped character maxima, resting reaches full in the pre-scale
+        /// tick counts (HP 100, Mana 50, Stamina 50, Astra 10): regeneration scales with the pools.
+        /// </summary>
+        [Fact]
+        public void Resting_from_empty_reaches_full_in_the_pre_scale_tick_counts()
+        {
+            var counts = TicksToFull(resting: true);
+
+            Assert.Equal(100, counts[0]);
+            Assert.Equal(50, counts[1]);
+            Assert.Equal(50, counts[2]);
+            Assert.Equal(10, counts[3]);
+        }
+
+        /// <summary>Idling regenerates only every third tick, so empty → full takes three times as long.</summary>
+        [Fact]
+        public void Idling_from_empty_reaches_full_in_three_times_the_resting_ticks()
+        {
+            var counts = TicksToFull(resting: false);
+
+            Assert.Equal(300, counts[0]);
+            Assert.Equal(150, counts[1]);
+            Assert.Equal(150, counts[2]);
+            Assert.Equal(30, counts[3]);
+        }
+
+        /// <summary>Ticks (starting at tick 1) until each pool — HP, Mana, Stamina, Astra — first reads full.</summary>
+        private static long[] TicksToFull(bool resting)
+        {
+            var (regen, _, stateService, ecs) = Build();
+            var defaults = new Hedron.Core.Modules.Account.CharacterDefaultsOptions();
+            var id = new EntityBuilder(ecs)
+                .AsPlayer()
+                .With(new PoolsComponent
+                {
+                    MaxHp = defaults.MaxHp, CurrentHp = 0,
+                    MaxMana = defaults.MaxMana, CurrentMana = 0,
+                    MaxStamina = defaults.MaxStamina, CurrentStamina = 0,
+                    MaxAstra = defaults.MaxAstra, CurrentAstra = 0,
+                })
+                .Build();
+            if (resting)
+                Assert.True(stateService.TryEnterState(id, EntityStateFlags.Resting, out _));
+
+            var full = new long[4];
+            for (long t = 1; t <= 1000 && Array.IndexOf(full, 0L) >= 0; t++)
+            {
+                regen.ApplyTickRegen(t);
+                var p = ecs.Get<PoolsComponent>(id);
+                if (full[0] == 0 && p.CurrentHp == p.MaxHp) full[0] = t;
+                if (full[1] == 0 && p.CurrentMana == p.MaxMana) full[1] = t;
+                if (full[2] == 0 && p.CurrentStamina == p.MaxStamina) full[2] = t;
+                if (full[3] == 0 && p.CurrentAstra == p.MaxAstra) full[3] = t;
+            }
+            return full;
         }
     }
 }

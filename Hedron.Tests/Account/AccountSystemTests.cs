@@ -380,11 +380,11 @@ namespace Hedron.Tests.Account
 
             Assert.True(ecs.HasComponent<AttributesComponent>(charId));
             var attrs = ecs.Get<AttributesComponent>(charId);
-            // CharacterDefaultsOptions.AttributeDefault = 10
-            Assert.Equal(10, attrs.Mind);
-            Assert.Equal(10, attrs.Body);
-            Assert.Equal(10, attrs.Spirit);
-            Assert.Equal(10, attrs.Attunement);
+            var defaults = new CharacterDefaultsOptions();
+            Assert.Equal(defaults.AttributeDefault, attrs.Mind);
+            Assert.Equal(defaults.AttributeDefault, attrs.Body);
+            Assert.Equal(defaults.AttributeDefault, attrs.Spirit);
+            Assert.Equal(defaults.AttributeDefault, attrs.Attunement);
         }
 
         [Fact]
@@ -397,11 +397,11 @@ namespace Hedron.Tests.Account
 
             Assert.True(ecs.HasComponent<PoolsComponent>(charId));
             var pools = ecs.Get<PoolsComponent>(charId);
-            // CharacterDefaultsOptions defaults: MaxHp=100, MaxMana=50, MaxStamina=50, MaxAstra=10
-            Assert.Equal(100, pools.MaxHp);
-            Assert.Equal(100, pools.CurrentHp);
-            Assert.Equal(50, pools.MaxMana);
-            Assert.Equal(50, pools.CurrentMana);
+            var defaults = new CharacterDefaultsOptions();
+            Assert.Equal(defaults.MaxHp, pools.MaxHp);
+            Assert.Equal(defaults.MaxHp, pools.CurrentHp);
+            Assert.Equal(defaults.MaxMana, pools.MaxMana);
+            Assert.Equal(defaults.MaxMana, pools.CurrentMana);
         }
 
         [Fact]
@@ -634,9 +634,10 @@ namespace Hedron.Tests.Account
 
             var character = await system.CreateCharacterAsync(account, "Hero");
 
-            Assert.Equal(125, attributes.GetEffectiveMax(character, ResourceType.Hp));
-            Assert.Equal(125, attributes.GetCurrentHp(character));
-            Assert.Equal(125, ecs.Get<PoolsComponent>(character).CurrentHp);
+            var expected = new CharacterDefaultsOptions().MaxHp + 25; // the fake passive's +25 HpMax
+            Assert.Equal(expected, attributes.GetEffectiveMax(character, ResourceType.Hp));
+            Assert.Equal(expected, attributes.GetCurrentHp(character));
+            Assert.Equal(expected, ecs.Get<PoolsComponent>(character).CurrentHp);
         }
     }
 }

@@ -9,7 +9,7 @@ namespace Hedron.Core.Modules.Regeneration.Systems
     {
         // Category-3 balance constants — promotion to configuration lands with the
         // dedicated regeneration use-case (depends on the backlogged robust-config model).
-        private const int RegenAmount = 1;
+        private const int RegenAmount = 20;
         private const int IdleIntervalTicks = 3;
 
         private readonly EntityService _entityService;

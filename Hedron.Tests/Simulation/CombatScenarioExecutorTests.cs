@@ -25,7 +25,7 @@ namespace Hedron.Tests.Simulation
         {
             var entity = world.EntityService.CreateEntity();
             world.EntityService.AddComponent(entity.Id, new MobDataComponent { Name = "probe" });
-            world.EntityService.AddComponent(entity.Id, new AttributesComponent { Body = body, Mind = 10, Spirit = 10, Attunement = 10, Level = 1 });
+            world.EntityService.AddComponent(entity.Id, new AttributesComponent { Body = body, Mind = 200, Spirit = 200, Attunement = 200, Level = 1 });
             world.EntityService.AddComponent(entity.Id, new PoolsComponent { MaxHp = hp, CurrentHp = hp });
             return entity.Id;
         }
@@ -34,8 +34,8 @@ namespace Hedron.Tests.Simulation
         public void ExecuteRun_LopsidedMatchup_StrongerSideWinsOnFirstTick()
         {
             var world = NewWorld(new FakeRandom(12345));
-            var strong = NewMobCombatant(world, body: 30, hp: 200); // attackPower 15, threshold vs weak = 11 — always hits, always kills
-            var weak = NewMobCombatant(world, body: 5, hp: 1);
+            var strong = NewMobCombatant(world, body: 600, hp: 4000); // roll term 300 vs threshold 181 + 25 = 206 — always hits, always kills
+            var weak = NewMobCombatant(world, body: 100, hp: 1);
 
             var executor = new CombatScenarioExecutor();
             var record = executor.ExecuteRun(world, strong, weak, new MeleeOnlyPolicy(), new MeleeOnlyPolicy(), maxTicksPerRun: 20, runIndex: 0);

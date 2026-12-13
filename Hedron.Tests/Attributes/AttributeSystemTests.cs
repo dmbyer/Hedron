@@ -1,6 +1,7 @@
 using System;
 using Hedron.Core.ECS;
 using Hedron.Core.ECS.Components;
+using Hedron.Core.Modules.Account;
 using Hedron.Core.Modules.Attributes.Systems;
 using Hedron.Core.Modules.Death;
 using Hedron.Core.Modules.Effects.Systems;
@@ -478,77 +479,80 @@ namespace Hedron.Tests.Attributes
         }
 
         // ── Missing component — getters return defaults; setters are no-ops ───
+        // The no-component fallbacks are the default character block (gap slice 5e parity).
+
+        private static readonly CharacterDefaultsOptions Defaults = new();
 
         [Fact]
-        public void GetCurrentHp_returns_default_100_when_entity_has_no_PoolsComponent()
+        public void GetCurrentHp_returns_the_character_default_when_entity_has_no_PoolsComponent()
         {
             var (sys, ecs) = Build();
             var id = ecs.CreateEntity().Id;  // no pools component added
 
-            Assert.Equal(100, sys.GetCurrentHp(id));
+            Assert.Equal(Defaults.MaxHp, sys.GetCurrentHp(id));
         }
 
         [Fact]
-        public void GetMaxHp_returns_default_100_when_entity_has_no_PoolsComponent()
+        public void GetMaxHp_returns_the_character_default_when_entity_has_no_PoolsComponent()
         {
             var (sys, ecs) = Build();
             var id = ecs.CreateEntity().Id;
 
-            Assert.Equal(100, sys.GetBaseMaxHp(id));
+            Assert.Equal(Defaults.MaxHp, sys.GetBaseMaxHp(id));
         }
 
         [Fact]
-        public void GetCurrentMana_returns_default_50_when_entity_has_no_PoolsComponent()
+        public void GetCurrentMana_returns_the_character_default_when_entity_has_no_PoolsComponent()
         {
             var (sys, ecs) = Build();
             var id = ecs.CreateEntity().Id;
 
-            Assert.Equal(50, sys.GetCurrentMana(id));
+            Assert.Equal(Defaults.MaxMana, sys.GetCurrentMana(id));
         }
 
         [Fact]
-        public void GetMaxMana_returns_default_50_when_entity_has_no_PoolsComponent()
+        public void GetMaxMana_returns_the_character_default_when_entity_has_no_PoolsComponent()
         {
             var (sys, ecs) = Build();
             var id = ecs.CreateEntity().Id;
 
-            Assert.Equal(50, sys.GetBaseMaxMana(id));
+            Assert.Equal(Defaults.MaxMana, sys.GetBaseMaxMana(id));
         }
 
         [Fact]
-        public void GetCurrentStamina_returns_default_50_when_entity_has_no_PoolsComponent()
+        public void GetCurrentStamina_returns_the_character_default_when_entity_has_no_PoolsComponent()
         {
             var (sys, ecs) = Build();
             var id = ecs.CreateEntity().Id;
 
-            Assert.Equal(50, sys.GetCurrentStamina(id));
+            Assert.Equal(Defaults.MaxStamina, sys.GetCurrentStamina(id));
         }
 
         [Fact]
-        public void GetMaxStamina_returns_default_50_when_entity_has_no_PoolsComponent()
+        public void GetMaxStamina_returns_the_character_default_when_entity_has_no_PoolsComponent()
         {
             var (sys, ecs) = Build();
             var id = ecs.CreateEntity().Id;
 
-            Assert.Equal(50, sys.GetBaseMaxStamina(id));
+            Assert.Equal(Defaults.MaxStamina, sys.GetBaseMaxStamina(id));
         }
 
         [Fact]
-        public void GetCurrentAstra_returns_default_10_when_entity_has_no_PoolsComponent()
+        public void GetCurrentAstra_returns_the_character_default_when_entity_has_no_PoolsComponent()
         {
             var (sys, ecs) = Build();
             var id = ecs.CreateEntity().Id;
 
-            Assert.Equal(10, sys.GetCurrentAstra(id));
+            Assert.Equal(Defaults.MaxAstra, sys.GetCurrentAstra(id));
         }
 
         [Fact]
-        public void GetMaxAstra_returns_default_10_when_entity_has_no_PoolsComponent()
+        public void GetMaxAstra_returns_the_character_default_when_entity_has_no_PoolsComponent()
         {
             var (sys, ecs) = Build();
             var id = ecs.CreateEntity().Id;
 
-            Assert.Equal(10, sys.GetBaseMaxAstra(id));
+            Assert.Equal(Defaults.MaxAstra, sys.GetBaseMaxAstra(id));
         }
 
         [Fact]
@@ -561,12 +565,12 @@ namespace Hedron.Tests.Attributes
         }
 
         [Fact]
-        public void GetMind_returns_default_10_when_entity_has_no_AttributesComponent()
+        public void GetMind_returns_the_character_default_when_entity_has_no_AttributesComponent()
         {
             var (sys, ecs) = Build();
             var id = ecs.CreateEntity().Id;
 
-            Assert.Equal(10, sys.GetMind(id));
+            Assert.Equal(Defaults.AttributeDefault, sys.GetMind(id));
         }
 
         [Fact]
@@ -578,7 +582,7 @@ namespace Hedron.Tests.Attributes
             // Should not throw; default is returned on read.
             sys.SetCurrentHp(id, 50);
 
-            Assert.Equal(100, sys.GetCurrentHp(id));
+            Assert.Equal(Defaults.MaxHp, sys.GetCurrentHp(id));
         }
 
         [Fact]
@@ -589,7 +593,7 @@ namespace Hedron.Tests.Attributes
 
             sys.SetMaxHp(id, 200);
 
-            Assert.Equal(100, sys.GetBaseMaxHp(id));  // still returns default
+            Assert.Equal(Defaults.MaxHp, sys.GetBaseMaxHp(id));  // still returns default
         }
 
         [Fact]

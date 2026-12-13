@@ -36,16 +36,16 @@ namespace Hedron.Core.Modules.Attributes.Systems
             => _entityService.TryGet<AttributesComponent>(entityId, out var a) ? a.Level : 1;
 
         public int GetMind(uint entityId)
-            => _entityService.TryGet<AttributesComponent>(entityId, out var a) ? a.Mind : 10;
+            => _entityService.TryGet<AttributesComponent>(entityId, out var a) ? a.Mind : 200;
 
         public int GetBody(uint entityId)
-            => _entityService.TryGet<AttributesComponent>(entityId, out var a) ? a.Body : 10;
+            => _entityService.TryGet<AttributesComponent>(entityId, out var a) ? a.Body : 200;
 
         public int GetSpirit(uint entityId)
-            => _entityService.TryGet<AttributesComponent>(entityId, out var a) ? a.Spirit : 10;
+            => _entityService.TryGet<AttributesComponent>(entityId, out var a) ? a.Spirit : 200;
 
         public int GetAttunement(uint entityId)
-            => _entityService.TryGet<AttributesComponent>(entityId, out var a) ? a.Attunement : 10;
+            => _entityService.TryGet<AttributesComponent>(entityId, out var a) ? a.Attunement : 200;
 
         public int GetBaseMaxHp(uint entityId) => GetBaseMax(entityId, ResourceType.Hp);
         public int GetCurrentHp(uint entityId) => GetCurrent(entityId, ResourceType.Hp);
