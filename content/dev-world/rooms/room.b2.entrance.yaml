@@ -1,0 +1,12 @@
+schemaVersion: 
+id: room.b2.entrance
+name: Woods Edge
+description: The open field gives way to dense woods here. The animals in these woods are quicker and stronger than anything in the field, so come prepared. The field lies back to the west; the woods continue east.
+areaId: area.b2
+x: -2
+y: 0
+z: 0
+exits:
+  East: room.b2.west
+  West: room.b1.far_edge
+spawnRules: 

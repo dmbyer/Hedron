@@ -1,0 +1,12 @@
+blueprintId: item.b2.antler_tip
+name: antler tip
+description: The broken tip of a deer's antler. The general store will pay a few coins for it.
+keywords:
+- antler
+- tip
+itemType: Misc
+wornSlots: 
+statBonuses: 
+value: 8
+tier: 
+band: 

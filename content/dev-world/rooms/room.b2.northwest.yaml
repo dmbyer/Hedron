@@ -1,0 +1,16 @@
+schemaVersion: 
+id: room.b2.northwest
+name: Northwest Thicket
+description: Brambles tangle between the trunks here, and the ground is thick with old leaves. Paths lead south and east.
+areaId: area.b2
+x: -1
+y: 1
+z: 0
+exits:
+  South: room.b2.west
+  East: room.b2.north
+spawnRules:
+- id: mob.b2.lynx
+  blueprintId: mob.b2.lynx
+  count: 1
+  respawnDelaySeconds: 120

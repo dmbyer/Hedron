@@ -1,0 +1,12 @@
+blueprintId: item.b2.feathers
+name: bundle of feathers
+description: A loose bundle of brown feathers. The general store will pay a few coins for them.
+keywords:
+- feathers
+- bundle
+itemType: Misc
+wornSlots: 
+statBonuses: 
+value: 5
+tier: 
+band: 

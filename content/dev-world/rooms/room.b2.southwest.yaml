@@ -1,0 +1,20 @@
+schemaVersion: 
+id: room.b2.southwest
+name: Southwest Thicket
+description: Mossy ground and low bushes, damp underfoot. Paths lead north and east.
+areaId: area.b2
+x: -1
+y: -1
+z: 0
+exits:
+  North: room.b2.west
+  East: room.b2.south
+spawnRules:
+- id: mob.b2.badger
+  blueprintId: mob.b2.badger
+  count: 1
+  respawnDelaySeconds: 150
+- id: item.b2.feathers
+  blueprintId: item.b2.feathers
+  count: 1
+  respawnDelaySeconds: 300

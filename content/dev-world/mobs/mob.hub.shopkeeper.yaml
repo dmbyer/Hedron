@@ -31,3 +31,7 @@ shop:
     quantity: 2
   - blueprintId: item.b1.leather_vest
     quantity: 2
+  - blueprintId: item.b2.iron_hand_axe
+    quantity: 2
+  - blueprintId: item.b2.studded_jerkin
+    quantity: 2

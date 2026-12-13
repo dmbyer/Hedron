@@ -37,6 +37,28 @@ Through the onboarding loop: Hub Square → North → Training Yard → Outfitti
 - **Deaths per hour:** *descriptive*, with no deaths in the walk. A fresh character at full HP loses about one fight in ten to one in five (the ladder's in-cell rung), so deaths come from hunting without resting.
 - **Pacing:** a fight is about 75–100 s (37–51 ticks) and resting back to full is up to about 2 min (20 HP per 2-second tick, for a typical post-fight deficit). Rest is still most of the hunting time. *Descriptive* — PT-2 owns pacing. The field refills about 3× faster than one hunter can clear it.
 
+### Band 2 — the Woods (`area.b2`, Tier 0)
+
+East of the Field: Far Edge → Woods Edge. That is the only way in, so a character crosses the whole Field first. The Woods is 12 rooms: Woods Edge, a 3×3 grid of thickets around the Center Clearing, then Deep Woods and the Far Trail, which warns that the country beyond is more dangerous.
+
+- **Time to first kill:** about 1–1½ minutes of fighting (31–48 heartbeat ticks for the `(0,2)` reference; the walk's geared wolf fight took about 80 s), after a walk of about a minute from the hub through the Field. *Descriptive* — PT-2 pacing scope.
+- **Reference win rate — the hunting ladder's in-cell rung (75–98%, target ≈ 85%).**
+  - Every Woods mob sits in the mob-scale `(0,2)` cell. The `(0,2)` reference build (melee only) is a fresh character with +20 Body, +102 HP, +6 attack power and +11 defense, about one band of progression and gear.
+  - `simulate --all` grades it on that rung, and `DevWorldLadderTests` guards it.
+  - Committed seeds (N 200): lynx 94%, badger 88.5%, wolf 87%, stag 80%. The lynx is the quick, fragile prey; the stag is the hardest.
+- **Fresh characters:**
+  - Against a fresh character, all four read *an even fight* in `consider`.
+  - In the sim, a fresh character wins 50% (stag) to 72.5% (lynx).
+  - The walk: a fresh character in the two B2 shop pieces beat the wolf with 57 of 2000 HP left. The Woods is meant for a character who has grown in the Field.
+- **Kills per track improvement:** about 12 wolf kills per Body improvement (`b2-progression`, kill XP only; sim mean 11.6), the same pace as the Field. *Descriptive.*
+- **Coin to the band's upgrade:** **300 copper**, the iron hand axe (180) plus the studded jerkin (120) from the General Store.
+  - Kills pay 10–14 copper (lynx), 12–16 (badger), 14–19 (wolf) and 16–22 (stag), about twice the Field.
+  - Found junk sells for 3–4 copper.
+  - That's about 18 kills. The price is the target; the kill count is *descriptive*.
+- **Deaths per hour:** *descriptive*, with no deaths in the walk. The `(0,2)` reference loses about one fight in eight; a character entering straight from the Field loses one in four to one in two, so deaths come from entering ungrown or fighting without resting.
+- **Found gear:** a leather cap (South Thicket, 900 s) and hide boots (Far Trail, 1200 s), each +2 defense.
+- **Pacing:** a fight is about 60–100 s (31–48 ticks), and a hard fight can cost most of the HP pool. Resting back to full from 777/2000 took under 2½ min. *Descriptive*: PT-2 owns pacing.
+
 ## Baseline conformance (CI guard)
 
 `DevWorldConformanceTests` enforces the baseline content policy on every PR. A *hunting mob* is any room-spawned mob that is neither `untargetable` nor a shop; a *hunting area* is an area whose rooms place one. Nothing names a band — the rules derive from content:
