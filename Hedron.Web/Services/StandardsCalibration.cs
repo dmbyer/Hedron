@@ -124,9 +124,9 @@ namespace Hedron.Web.Services
                 CalibrationAdoption.RoundOffset(offset) != CalibrationAdoption.RoundOffset(result.Offset.CurrentOffset))
                 offers.Add(new CalibrationAdoptionChoice.MobOffset(offset));
 
-            // Only with evidence: the fraction's meaning is fixed, so without a measured in-cell item
-            // there is nothing to say it is wrong.
-            if (result.ItemFraction.InCellMeanBandSteps is not null &&
+            // Only with evidence: the fraction's meaning is fixed (gear's share of a band), so without
+            // a measured gear set there is nothing to say it is wrong.
+            if (result.ItemFraction.GearSet?.MeasuredBandSteps is not null &&
                 result.ItemFraction.Suggested != result.ItemFraction.Current)
                 offers.Add(new CalibrationAdoptionChoice.ItemFraction(result.ItemFraction.Suggested));
 

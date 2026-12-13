@@ -15,7 +15,8 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
     /// </summary>
     /// <remarks>
     /// Static initializers run in textual order: every member <see cref="Document"/> reads (including
-    /// <see cref="HuntingLadder"/>, which the document normalizes a null ladder to) is declared above it.
+    /// <see cref="HuntingLadder"/> and <see cref="GearSlotUnits"/>, which the document normalizes nulls
+    /// to) is declared above it.
     /// </remarks>
     public static class BalanceStandardsDefaults
     {
@@ -60,11 +61,45 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
                 [ScoreId.HpMax] = 0.25,
             });
 
+        /// <summary>
+        /// The gear budget's slot units (gap slice 5d, decision 24): a full set is 8 units — main
+        /// hand 2, chest 1.5, off hand 1; head, legs, feet, hands, arms and waist 0.5 each; neck,
+        /// both fingers and both wrists 0.1 each. Weapons and body armor carry the most, accessories
+        /// the least. Designer-editable on the Standards page; every slot must stay &gt; 0.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<WornSlot, double> GearSlotUnits =
+            new ReadOnlyDictionary<WornSlot, double>(new Dictionary<WornSlot, double>
+            {
+                [WornSlot.MainHand] = 2.0,
+                [WornSlot.OffHand] = 1.0,
+                [WornSlot.Head] = 0.5,
+                [WornSlot.Chest] = 1.5,
+                [WornSlot.Feet] = 0.5,
+                [WornSlot.Legs] = 0.5,
+                [WornSlot.Hands] = 0.5,
+                [WornSlot.Arms] = 0.5,
+                [WornSlot.Waist] = 0.5,
+                [WornSlot.Neck] = 0.1,
+                [WornSlot.Finger] = 0.1,
+                [WornSlot.Finger2] = 0.1,
+                [WornSlot.Wrist] = 0.1,
+                [WornSlot.Wrist2] = 0.1,
+            });
+
+        /// <summary>
+        /// Gear's share of each band's growth (gap slice 5d, decision 22): the gear scores'
+        /// (<c>AttackPower</c>, <c>Defense</c>) share of <see cref="ReferenceStepMix"/> — ½. The
+        /// item contribution fraction means this share for a full set, so calibration suggests it.
+        /// </summary>
+        public static double GearShareOfBand =>
+            ReferenceStepMix[ScoreId.AttackPower] + ReferenceStepMix[ScoreId.Defense];
+
         public static readonly BalanceStandardsDocument Document = new(
             Tunables: PowerBudgetTunables.Default,
             BandDriftTolerance: BandDriftTolerance,
             Outcomes: Outcomes,
             Cells: Array.Empty<BalanceStandard>(),
-            HuntingLadder: HuntingLadder);
+            HuntingLadder: HuntingLadder,
+            GearSlotUnits: GearSlotUnits);
     }
 }

@@ -298,11 +298,12 @@ sequenceDiagram
    uses (Flow 1, step 2), so the page always reflects on-disk truth, not the frozen boot-time
    singleton.
 2. Designer edits tunables (weights, band span, reference base scores, tracked scores, the
-   contribution ladder's per-kind fraction — today the item fraction), per-cell
+   contribution ladder's per-kind fraction — today the item fraction — and the gear slot units), per-cell
    reference builds (gear bonuses, ability kit) and their "authored" flag, global/per-cell outcome
    tolerances, and the band-drift tolerance — all in an in-memory form.
-3. The page previews each cell's derived whole-block `TargetRange` (character scale) and its item contribution
-   range (`ContributionRange(Item, …)`), plus the derived "one item step" rung, live through the
+3. The page previews each cell's derived whole-block `TargetRange` (character scale) and its full
+   item-set contribution range (`ContributionRange(Item, …, share: 1)`), plus the derived "one full
+   item set step" rung and a main-hand line at the candidate slot units (`GearBudget.Share`), live through the
    pure `PowerBudgetMath` statics over the candidate tunables (hoisted once per render) — never
    touching the DI-composed oracle. An invalid in-progress fraction or an out-of-table cell
    renders "—". The document's hunting ladder and `scaleOffsets` are carried through a save

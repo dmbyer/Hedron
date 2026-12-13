@@ -21,7 +21,8 @@ page** (`/simulation`) in `Hedron.Web`, against one of three scenario kinds:
 - **Calibration** (balance-calibration) — measure what each weighted score is *worth* in outcome
   terms: the anchor cell's reference against itself plus a little of one score, converted into band
   steps against a weight-independent yardstick, giving each score's **implied weight** beside its
-  configured one; plus the reference spacing, the suggested **hunting offset** and each in-cell shop
+  configured one (normalized so the tracked scores keep their sum — the band step — so adopting
+  the weights converges); plus the reference spacing, the suggested **hunting offset** and each in-cell shop
   item measured in band steps. Advisory: adoption is an explicit Standards-page edit.
 
 A combat scenario of a character-scale side (a reference or celled inline build) against an authored
@@ -45,7 +46,7 @@ summary with a link to the Standards page; a calibration scenario is never compo
 The **Standards page** (balance-calibration) is where calibration is run and read: **Run
 calibration** (anchor cell, seed, runs per point) enqueues the same composed scenario as
 `simulate --calibrate`, with a progress total of every planned run; the latest calibration report
-renders with an **Adopt** button per row that differs (a weight, the mob offset, the item fraction),
+renders a **gear set** line (one in-cell shop item per slot, measured against its slot-weighted budget) and an **Adopt** button per row that differs (a weight, the mob offset, the item fraction),
 each previewing the band step and how far the cell anchors move, saving through the standards store
 and stating restart-to-apply. Its **Ladder grading** panel rolls up the latest report of every
 committed scenario per cell, and **Re-run committed scenarios** enqueues what `simulate --all` runs.

@@ -6,6 +6,7 @@ using Hedron.Core.Modules.Items.Templates;
 using Hedron.Core.Modules.Stats;
 using Hedron.Core.Systems;
 using Xunit;
+using Hedron.Tests.Harness;
 
 namespace Hedron.Tests.Modules.BalanceInspection
 {
@@ -18,7 +19,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
     public sealed class ItemPowerReadoutSystemTests
     {
         private static readonly IBalanceStandardsRegistry Standards =
-            new BalanceStandardsRegistry(BalanceStandardsDefaults.Document);
+            new BalanceStandardsRegistry(TestTunables.FrozenDocument);
 
         private static ItemPowerReadoutSystem NewSystem() => new(
             new PowerBudgetSystem(Standards.Tunables),
@@ -41,10 +42,34 @@ namespace Hedron.Tests.Modules.BalanceInspection
             var readout = NewSystem().Read(template);
 
             var expected = new PowerBudgetSystem(Standards.Tunables)
-                .MeasureContribution(ContributionKind.Item, new ItemPowerProjectionSystem().Project(template));
+                .MeasureContribution(ContributionKind.Item, new ItemPowerProjectionSystem().Project(template), 1.0);
             Assert.Equal(expected, readout.Contribution);
             Assert.Equal(16, readout.Contribution.Power); // no tier baseline despite authored tier 2
             Assert.Equal(new PowerBand(0, 1), readout.Contribution.Cell);
+        }
+
+        [Fact]
+        public void An_item_is_priced_at_its_slot_share()
+        {
+            // +1 attack power = 8 power. A main hand (¼ of the set: 5-power rungs) reads (0,2); the
+            // same stats on a two-handed item (⅜ of the set: 7.5-power rungs) read (0,2) too, and a
+            // ring (0.1 of 8 units: ¼-power rungs) reads far higher. Unwearable → full-set rung.
+            var mainHand = Item(tier: 0, band: 1, attackPower: 1);
+            mainHand.WornSlots.Add(Hedron.Core.WornSlot.MainHand);
+            var twoHanded = Item(tier: 0, band: 1, attackPower: 1);
+            twoHanded.WornSlots.AddRange(new[] { Hedron.Core.WornSlot.MainHand, Hedron.Core.WornSlot.OffHand });
+            var ring = Item(tier: 0, band: 1, attackPower: 1);
+            ring.WornSlots.Add(Hedron.Core.WornSlot.Finger);
+            var unworn = Item(tier: 0, band: 1, attackPower: 1);
+
+            var system = NewSystem();
+            Assert.Equal(new PowerBand(0, 2), system.Read(mainHand).Contribution.Cell);
+            Assert.Equal(new PowerRange(0, 5), system.Read(mainHand).AuthoredTargetRange);
+            Assert.Equal(new PowerRange(0, 8), system.Read(twoHanded).AuthoredTargetRange); // [0, ceil(7.5))
+            Assert.Equal(new PowerBand(0, 2), system.Read(twoHanded).Contribution.Cell);
+            Assert.True(Standards.Tunables.GlobalBandIndex(system.Read(ring).Contribution.Cell.Tier, system.Read(ring).Contribution.Cell.Band) > 3);
+            Assert.Equal(new PowerBand(0, 1), system.Read(unworn).Contribution.Cell);
+            Assert.Equal(new PowerRange(0, 20), system.Read(unworn).AuthoredTargetRange);
         }
 
         [Fact]

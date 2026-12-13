@@ -24,6 +24,7 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
         public PowerBudgetTunables Tunables { get; }
         public int BandDriftTolerance { get; }
         public HuntingLadder HuntingLadder { get; }
+        public GearBudget GearBudget { get; }
         public IReadOnlyList<PowerBand> OverriddenCells { get; }
 
         public BalanceStandardsRegistry(BalanceStandardsDocument document)
@@ -32,6 +33,7 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
             Tunables = document.Tunables;
             BandDriftTolerance = document.BandDriftTolerance;
             HuntingLadder = document.HuntingLadder;
+            GearBudget = new GearBudget(document.GearSlotUnits);
             _globalOutcomes = document.Outcomes;
 
             var overridden = new List<PowerBand>();

@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Hedron.Core;
 using Hedron.Core.Modules.BalanceInspection.Standards;
 using Hedron.Core.Modules.Simulation;
 using Hedron.Core.Modules.Simulation.Systems;
 using Hedron.Core.Modules.Stats;
 using Hedron.Core.Systems;
 using Xunit;
+using Hedron.Tests.Harness;
 
 namespace Hedron.Tests.Simulation
 {
@@ -18,14 +20,15 @@ namespace Hedron.Tests.Simulation
             new[] { new ScenarioSide(new[] { new CombatantSpec(CombatantSourceKind.ReferenceBuild, "melee-only", Tier: tier, Band: band) }) },
             Calibration: new CalibrationSettings(items));
 
-        internal static CalibrationItem Item(string id, int attackPower = 2) => new(
+        internal static CalibrationItem Item(string id, int attackPower = 2, params WornSlot[] slots) => new(
             id, id, new PowerBand(0, 1),
             new PowerSnapshot(new Dictionary<ScoreId, int> { [ScoreId.AttackPower] = attackPower }),
-            new ContributionReading(attackPower * 8, attackPower * 8 / 40.0, new PowerBand(0, 1)));
+            new ContributionReading(attackPower * 8, attackPower * 8 / 40.0, new PowerBand(0, 1)),
+            slots.Length > 0 ? slots : new[] { WornSlot.MainHand });
 
         internal static Func<string, CalibrationItem?> Lookup => id => Item(id);
 
-        private static readonly IBalanceStandardsRegistry Defaults = new BalanceStandardsRegistry(BalanceStandardsDefaults.Document);
+        private static readonly IBalanceStandardsRegistry Defaults = new BalanceStandardsRegistry(TestTunables.FrozenDocument);
 
         [Fact]
         public void Point_count_is_three_plus_score_rows_plus_grid_points_plus_items()
@@ -38,9 +41,10 @@ namespace Hedron.Tests.Simulation
             var expected = 3
                 + CalibrationPlanner.MeasuredScores(tunables, reference).Count
                 + CalibrationPlanner.GridPoints(tunables, scenario.Calibration!).Count
-                + 2;
+                + 2   // the items
+                + 1;  // the gear set
             Assert.Equal(expected, plan.Count);
-            Assert.Equal(3 + 10 + 7 + 2, plan.Count); // at the compiled defaults
+            Assert.Equal(3 + 10 + 7 + 2 + 1, plan.Count); // at the compiled defaults
             Assert.Equal(plan.Count, CalibrationPlanner.Count(scenario, Defaults));
         }
 
@@ -87,11 +91,11 @@ namespace Hedron.Tests.Simulation
         [Fact]
         public void The_offset_opponent_is_the_reference_lowered_along_the_tracked_scores_and_clamped_at_one()
         {
-            var tunables = PowerBudgetTunables.Default with
+            var tunables = TestTunables.Frozen with
             {
-                ReferenceBaseScores = new Dictionary<ScoreId, int>(PowerBudgetTunables.Default.ReferenceBaseScores) { [ScoreId.Body] = 3 },
+                ReferenceBaseScores = new Dictionary<ScoreId, int>(TestTunables.Frozen.ReferenceBaseScores) { [ScoreId.Body] = 3 },
             };
-            var registry = new BalanceStandardsRegistry(BalanceStandardsDefaults.Document with { Tunables = tunables });
+            var registry = new BalanceStandardsRegistry(TestTunables.FrozenDocument with { Tunables = tunables });
             var reference = registry.ReferenceSnapshot(0, 1).Scores;
 
             var grid = CalibrationPlanner.Plan(Scenario(), registry, Lookup).Where(m => m.Kind == CalibrationMatchupKind.OffsetGrid).ToList();
@@ -140,6 +144,40 @@ namespace Hedron.Tests.Simulation
             Assert.Equal("item.sword", item.Item!.BlueprintId);
             Assert.Equal(ReferenceComposition.Wearing(reference, item.Item.Part.Scores), item.Challenger);
             Assert.Equal(reference[ScoreId.AttackPower] + 2, item.Challenger[ScoreId.AttackPower]);
+        }
+
+        [Fact]
+        public void No_items_means_no_gear_set()
+        {
+            var plan = CalibrationPlanner.Plan(Scenario(0, 1), Defaults, Lookup);
+
+            Assert.DoesNotContain(plan, m => m.Kind == CalibrationMatchupKind.GearSet);
+            Assert.Equal(plan.Count, CalibrationPlanner.Count(Scenario(0, 1), Defaults));
+        }
+
+        [Fact]
+        public void The_gear_set_wears_one_item_per_slot_first_by_id_and_carries_its_budget()
+        {
+            var items = new Dictionary<string, CalibrationItem>
+            {
+                ["item.b.club"] = Item("item.b.club", attackPower: 1, WornSlot.MainHand),
+                ["item.a.sword"] = Item("item.a.sword", attackPower: 2, WornSlot.MainHand),
+                ["item.c.vest"] = Item("item.c.vest", attackPower: 1, WornSlot.Chest),
+                ["item.d.pole"] = Item("item.d.pole", attackPower: 5, WornSlot.MainHand, WornSlot.OffHand),
+            };
+            var scenario = Scenario(0, 2, items.Keys.ToArray());
+            var plan = CalibrationPlanner.Plan(scenario, Defaults, id => items[id]);
+            var set = plan.Single(m => m.Kind == CalibrationMatchupKind.GearSet);
+            var reference = Defaults.ReferenceSnapshot(0, 2).Scores;
+
+            // sword (first main hand by id) + vest; the club's slot is taken, the pole overlaps it.
+            Assert.Equal(new[] { "item.a.sword", "item.c.vest" }, set.SetItems!.Select(i => i.BlueprintId));
+            Assert.Equal(reference[ScoreId.AttackPower] + 3, set.Challenger[ScoreId.AttackPower]);
+            Assert.Equal(reference, set.Opponent);
+            Assert.Equal(3.5, set.SetSlotUnits, precision: 12); // main hand 2 + chest 1.5
+            // (0,2) is global index 1: the rung top is (1 + 1) · 0.5 · 3.5 / 8 band steps.
+            Assert.Equal(2 * 0.5 * 3.5 / 8, set.ExpectedBandSteps, precision: 12);
+            Assert.Equal(plan.Count, CalibrationPlanner.Count(scenario, Defaults));
         }
 
         [Fact]

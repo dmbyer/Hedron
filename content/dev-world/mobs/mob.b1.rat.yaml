@@ -6,9 +6,9 @@ keywords:
 - field
 type: Creature
 level: 0
-maxHp: 50
+maxHp: 94
 mind: 2
-body: 6
+body: 8
 spirit: 2
 attunement: 2
 maxMana: 0

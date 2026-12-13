@@ -2,6 +2,7 @@
 @implements IDisposable
 @using System.Linq
 @using System.Threading
+@using Hedron.Core
 @using Hedron.Core.Modules.BalanceInspection
 @using Hedron.Core.Modules.BalanceInspection.Standards
 @using Hedron.Core.Modules.Simulation
@@ -123,8 +124,9 @@ else
         <p class="hint">
             Parts (gear; later abilities) are judged by their own contribution &mdash; the power they add
             to a build, with no tier baseline &mdash; on a ladder of one rung per (Tier, Band) cell.
-            Each kind's fraction is the share of one band step a single such part is worth per band
-            level (must be &gt; 0). Provisional until weight calibration re-sets it.
+            Each kind's fraction is the share of one band step its <em>whole</em> budget is worth per
+            band level (must be &gt; 0): for items, a full gear set &mdash; gear carries half of each
+            band's growth at 0.5. One item gets its slot units' share of that.
         </p>
         <div class="field-row">
             @foreach (var kind in AllContributionKinds)
@@ -144,6 +146,23 @@ else
         {
             <p class="hint-inline">@LadderRungLine(ladderTunables, kind)</p>
         }
+
+        <h4>Gear slot units</h4>
+        <p class="hint">
+            How much of a full set's budget an item in each slot may claim (must be &gt; 0). An item
+            filling several slots counts each. Weapons and body armor carry the most, accessories the least.
+        </p>
+        <div class="field-row wrap">
+            @foreach (var slot in AllWornSlots)
+            {
+                <div class="field">
+                    <label>@slot</label>
+                    <input type="number" step="0.1" value="@GetSlotUnits(slot)"
+                           @onchange="e => SetSlotUnits(slot, e.Value?.ToString())" />
+                </div>
+            }
+        </div>
+        <p class="hint-inline">@SlotUnitsLine(ladderTunables)</p>
     </fieldset>
 
     <fieldset class="hunting-ladder">
@@ -207,7 +226,7 @@ else
     <table class="grid">
         <thead>
             <tr>
-                <th>Tier</th><th>Band</th><th>Character range</th><th>Mob range</th><th>Item range</th>
+                <th>Tier</th><th>Band</th><th>Character range</th><th>Mob range</th><th>Item set range</th>
                 <th>Derived reference</th><th>Override</th><th>Ability kit</th><th>Outcomes override</th>
             </tr>
         </thead>
@@ -222,6 +241,7 @@ else
             {
                 var range = TargetRangeFor(candidateTunables, cell.Tier, cell.Band, PowerScale.Character);
                 var mobRange = TargetRangeFor(candidateTunables, cell.Tier, cell.Band, PowerScale.Mob);
+                // The full gear set's range (share 1); one slot's range is its slot-units share of it.
                 var itemRange = ContributionRangeFor(candidateTunables, ContributionKind.Item, cell.Tier, cell.Band);
                 var derived = DerivedFor(candidateTunables, cell.Tier, cell.Band);
                 <tr>
@@ -395,9 +415,14 @@ else
                 </p>
             }
 
+            <p class="hint-inline">
+                @(cal.WeightNormalization is { } norm
+                    ? $"Implied = raw × {norm.ToString("0.000", Inv)}: normalized so the tracked scores keep their configured sum (the band step), so adopted weights re-measure to themselves."
+                    : "No tracked-score normalization (a tracked score is unmeasured) — no weight suggestions.")
+            </p>
             <table class="grid">
                 <thead>
-                    <tr><th>Score</th><th>Configured</th><th>+Δ</th><th>Win</th><th>Band steps</th><th>Implied</th><th></th></tr>
+                    <tr><th>Score</th><th>Configured</th><th>+Δ</th><th>Win</th><th>Band steps</th><th>Raw</th><th>Implied</th><th></th></tr>
                 </thead>
                 <tbody>
                     @foreach (var row in cal.Scores)
@@ -409,6 +434,7 @@ else
                             <td class="mono">+@row.Delta</td>
                             <td class="mono">@Pct(row.WinRate)</td>
                             <td class="mono">@Num(row.BandSteps)</td>
+                            <td class="mono">@Num(row.RawImpliedWeight)</td>
                             <td class="mono">
                                 @Num(row.ImpliedWeight)
                                 @if (row.NoMeasurableEffect)
@@ -466,10 +492,26 @@ else
                     </tbody>
                 </table>
             }
+            @if (cal.ItemFraction.GearSet is { } set)
+            {
+                <p>
+                    Gear set (@string.Join(", ", set.Items); @set.SlotUnits.ToString("0.##", Inv) of
+                    @set.TotalUnits.ToString("0.##", Inv) slot units): measured @Num(set.MeasuredBandSteps)
+                    band steps against a budget of at most @set.BudgetBandSteps.ToString("0.00", Inv)
+                    (reads @set.ReadingBandSteps.ToString("0.00", Inv)).
+                    @if (set.NoMeasurableEffect)
+                    {
+                        <span class="hint-inline">&nbsp;no measurable effect</span>
+                    }
+                    else if (set.MeasuredBandSteps is { } measured && measured > set.BudgetBandSteps)
+                    {
+                        <span class="warning-inline">&nbsp;over budget</span>
+                    }
+                </p>
+            }
             <p>
                 Item fraction: current @cal.ItemFraction.Current.ToString("0.00", Inv), meaning
-                @cal.ItemFraction.Suggested.ToString("0.00", Inv) (two in-cell items ≈ one band step);
-                in-cell items measured @Num(cal.ItemFraction.InCellMeanBandSteps) band steps on average.
+                @cal.ItemFraction.Suggested.ToString("0.00", Inv) (a full gear set carries gear's share of each band).
                 @AdoptCell(offers.OfType<CalibrationAdoptionChoice.ItemFraction>().FirstOrDefault(), current)
             </p>
             <p class="hint-inline">
@@ -590,6 +632,7 @@ else
     private static readonly System.Globalization.CultureInfo Inv = System.Globalization.CultureInfo.InvariantCulture;
 
     private TunablesForm _tunables = new();
+    private Dictionary<WornSlot, double> _slotUnits = new(BalanceStandardsDefaults.GearSlotUnits);
     private List<RungForm> _rungs = new();
     private double _equalCellWinRate;
     private double _winRateTolerance;
@@ -656,6 +699,7 @@ else
             ContributionLadder = new Dictionary<ContributionKind, double>(document.Tunables.ContributionLadder),
             ScaleOffsets = new Dictionary<PowerScale, double>(document.Tunables.ScaleOffsets),
         };
+        _slotUnits = new Dictionary<WornSlot, double>(document.GearSlotUnits);
         _rungs = document.HuntingLadder.Rungs
             .OrderBy(rung => rung.Offset)
             .Select(rung => new RungForm { Offset = rung.Offset, Target = rung.Target, Min = rung.Min, Max = rung.Max })
@@ -780,11 +824,11 @@ else
 
     // Same pure-preview precedent as TargetRangeFor: an invalid in-progress fraction (≤ 0) or an
     // out-of-table cell renders "—" — the contribution statics throw ArgumentOutOfRangeException.
-    private static PowerRange? ContributionRangeFor(PowerBudgetTunables tunables, ContributionKind kind, int tier, int band)
+    private static PowerRange? ContributionRangeFor(PowerBudgetTunables tunables, ContributionKind kind, int tier, int band, double share = 1.0)
     {
         try
         {
-            return PowerBudgetMath.ContributionRange(tunables, kind, tier, band);
+            return PowerBudgetMath.ContributionRange(tunables, kind, tier, band, share);
         }
         catch (ArgumentOutOfRangeException)
         {
@@ -793,6 +837,34 @@ else
     }
 
     // ── Contribution ladder helpers ───────────────────────────────────────────
+
+    private static readonly WornSlot[] AllWornSlots = Enum.GetValues<WornSlot>();
+
+    private double GetSlotUnits(WornSlot slot) =>
+        _slotUnits.TryGetValue(slot, out var units) ? units : 0;
+
+    private void SetSlotUnits(WornSlot slot, string? raw)
+    {
+        if (double.TryParse(raw, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var units))
+            _slotUnits[slot] = units;
+    }
+
+    // "full set = 8 units; main hand (2) = 25% of the set: 0-5 power at (0,1)" — through the same
+    // GearBudget.Share and PowerBudgetMath.ContributionRange every item reading uses. Store
+    // validation (on save) is the authority on an invalid unit; this line just says so.
+    private string SlotUnitsLine(PowerBudgetTunables tunables)
+    {
+        var budget = new GearBudget(_slotUnits);
+        if (_slotUnits.Values.Any(units => !(units > 0)))
+            return $"full set = {budget.TotalUnits.ToString("0.##", Inv)} units — every slot must be > 0";
+
+        var share = budget.Share(new[] { WornSlot.MainHand });
+        var range = ContributionRangeFor(tunables, ContributionKind.Item, 0, 1, share);
+        return $"full set = {budget.TotalUnits.ToString("0.##", Inv)} units; main hand " +
+               $"({GetSlotUnits(WornSlot.MainHand).ToString("0.##", Inv)}) = {share.ToString("P0", Inv).Replace(" ", "")} of the set: " +
+               $"{RangeText(range)} power at (0,1)";
+    }
 
     private static readonly ContributionKind[] AllContributionKinds = Enum.GetValues<ContributionKind>();
 
@@ -819,7 +891,8 @@ else
         {
             var rung = PowerBudgetMath.LadderRung(tunables, kind);
             var inv = System.Globalization.CultureInfo.InvariantCulture;
-            return $"one {name} step = {rung.ToString("0.##", inv)} power ({tunables.ContributionLadder[kind].ToString("0.00", inv)} band)";
+            var whole = kind == ContributionKind.Item ? "full item set" : name;
+            return $"one {whole} step = {rung.ToString("0.##", inv)} power ({tunables.ContributionLadder[kind].ToString("0.00", inv)} band)";
         }
         catch (ArgumentOutOfRangeException)
         {
@@ -955,7 +1028,8 @@ else
         var ladder = new HuntingLadder(_rungs
             .Select(rung => new LadderRung(rung.Offset, rung.Target, rung.Min, rung.Max))
             .ToList());
-        return new BalanceStandardsDocument(tunables, _bandDriftTolerance, outcomes, cells, ladder);
+        return new BalanceStandardsDocument(
+            tunables, _bandDriftTolerance, outcomes, cells, ladder, new Dictionary<WornSlot, double>(_slotUnits));
     }
 
     // ── Baseline sweep (sim-3) ───────────────────────────────────────────────

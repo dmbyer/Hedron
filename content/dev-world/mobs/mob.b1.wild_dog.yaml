@@ -6,7 +6,7 @@ keywords:
 - wild
 type: Creature
 level: 0
-maxHp: 90
+maxHp: 78
 mind: 6
 body: 10
 spirit: 6

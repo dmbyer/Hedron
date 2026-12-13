@@ -44,10 +44,10 @@ namespace Hedron.Core.Systems
         public int BandAnchor(int tier)
             => PowerBudgetMath.BandAnchor(_tunables, tier);
 
-        public ContributionReading MeasureContribution(ContributionKind kind, PowerSnapshot part)
-            => PowerBudgetMath.MeasureContribution(_tunables, kind, part);
+        public ContributionReading MeasureContribution(ContributionKind kind, PowerSnapshot part, double share)
+            => PowerBudgetMath.MeasureContribution(_tunables, kind, part, share);
 
-        public PowerRange ContributionRange(ContributionKind kind, int tier, int band)
-            => PowerBudgetMath.ContributionRange(_tunables, kind, tier, band);
+        public PowerRange ContributionRange(ContributionKind kind, int tier, int band, double share)
+            => PowerBudgetMath.ContributionRange(_tunables, kind, tier, band, share);
     }
 }

@@ -75,19 +75,23 @@ namespace Hedron.Core.Systems
         /// <paramref name="kind"/>'s contribution-ladder cell, clamped to (0, 1) below zero and to
         /// (<c>MaxTier</c>, <c>BandsPerTier</c>) past the top rung. Takes no tier by design — never
         /// classify a part with <c>Classify(Estimate(part, tier))</c> (the whole-character scale).
-        /// Throws <see cref="System.ArgumentOutOfRangeException"/> for a kind missing from the
-        /// ladder or a non-positive rung.
+        /// <paramref name="share"/> is the part's share of its kind's whole budget — an item's slot
+        /// units over a full set's (<c>GearBudget.Share</c>, gap slice 5d), <c>1</c> for a kind
+        /// without slots — and scales the rung the part is classified on. Required, so every caller
+        /// states it. Throws <see cref="System.ArgumentOutOfRangeException"/> for a kind missing from
+        /// the ladder, a non-positive rung, or a share that is not a positive finite number.
         /// </summary>
-        ContributionReading MeasureContribution(ContributionKind kind, PowerSnapshot part);
+        ContributionReading MeasureContribution(ContributionKind kind, PowerSnapshot part, double share);
 
         /// <summary>
         /// Inverts a cell to its <paramref name="kind"/> contribution range — the "build toward"
         /// target for a part authored at (<paramref name="tier"/>, <paramref name="band"/>).
         /// Half-open; <c>MaxPower</c> is the next cell's <c>MinPower</c>; every integer power in the
-        /// range classifies back into the cell. Throws
+        /// range classifies back into the cell. <paramref name="share"/> as in
+        /// <see cref="MeasureContribution"/>. Throws
         /// <see cref="System.ArgumentOutOfRangeException"/> for an out-of-table cell, a kind missing
-        /// from the ladder, or a non-positive rung.
+        /// from the ladder, a non-positive rung, or a share that is not a positive finite number.
         /// </summary>
-        PowerRange ContributionRange(ContributionKind kind, int tier, int band);
+        PowerRange ContributionRange(ContributionKind kind, int tier, int band, double share);
     }
 }

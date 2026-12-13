@@ -16,18 +16,21 @@ namespace Hedron.Core.Modules.Simulation.Systems
         Spacing,
         OffsetGrid,
         Item,
+        GearSet,
     }
 
     /// <summary>
-    /// An item the calibration measures, resolved once: its projected part and its current
-    /// contribution reading (the oracle's estimate the measurement is compared against).
+    /// An item the calibration measures, resolved once: its projected part, its current
+    /// contribution reading (the oracle's estimate the measurement is compared against), and the
+    /// slots it occupies (the gear set picks one item per slot).
     /// </summary>
     public sealed record CalibrationItem(
         string BlueprintId,
         string Name,
         PowerBand? Cell,
         PowerSnapshot Part,
-        ContributionReading Reading);
+        ContributionReading Reading,
+        IReadOnlyList<WornSlot> Slots);
 
     /// <summary>
     /// One inline-vs-inline batch of a calibration plan. The <b>challenger</b> (side A) is the side
@@ -47,7 +50,9 @@ namespace Hedron.Core.Modules.Simulation.Systems
         double GapBandSteps = 0.0,
         double ExpectedBandSteps = 0.0,
         PowerBand? SpacingTo = null,
-        CalibrationItem? Item = null);
+        CalibrationItem? Item = null,
+        IReadOnlyList<CalibrationItem>? SetItems = null,
+        double SetSlotUnits = 0.0);
 
     /// <summary>
     /// Pure planning for a <see cref="ScenarioKind.Calibration"/> scenario (balance-calibration). From
@@ -55,8 +60,10 @@ namespace Hedron.Core.Modules.Simulation.Systems
     /// order: the baseline (<c>R</c> vs <c>R</c>), the yardstick (<c>R + d</c> on every tracked score),
     /// one marginal per weighted score (excluding the <c>*Current</c> pools), the reference spacing
     /// (next cell's reference vs <c>R</c>; omitted at the top cell), the hunting-offset grid
-    /// (<c>R</c> vs <c>R − k</c> on every tracked score, clamped ≥ 1, distinct <c>k</c>), and one
-    /// matchup per listed item (<c>R</c> wearing it). Band-step sizes come from
+    /// (<c>R</c> vs <c>R − k</c> on every tracked score, clamped ≥ 1, distinct <c>k</c>), one
+    /// matchup per listed item (<c>R</c> wearing it), and — when any item is listed — the gear set
+    /// (<c>R</c> wearing one listed item per slot, first by id; its budget in
+    /// <see cref="CalibrationMatchup.ExpectedBandSteps"/>). Band-step sizes come from
     /// <see cref="PowerBudgetTunables.UniformTrackedGainBandSteps"/> — never a local division by bands
     /// per tier. No I/O; the caller supplies item resolution.
     /// </summary>
@@ -68,26 +75,78 @@ namespace Hedron.Core.Modules.Simulation.Systems
             Func<string, CalibrationItem?> itemLookup)
         {
             var plan = PlanWithoutItems(scenario, registry, out var reference, out var anchor);
+            var items = new List<CalibrationItem>();
             foreach (var itemId in Settings(scenario).Items)
             {
                 var item = itemLookup(itemId)
                     ?? throw new InvalidOperationException($"calibration item '{itemId}' is not an item template.");
+                items.Add(item);
                 plan.Add(new CalibrationMatchup(
                     CalibrationMatchupKind.Item, $"wearing {itemId}",
                     ReferenceComposition.Wearing(reference, item.Part.Scores), anchor.Tier, reference, anchor.Tier,
                     Item: item));
             }
 
+            if (items.Count > 0)
+                plan.Add(GearSetMatchup(items, reference, anchor, registry));
+
             return plan;
+        }
+
+        /// <summary>
+        /// The gear-set matchup: <c>R</c> wearing one item per slot — items in ordinal id order, each
+        /// taken when none of its slots is filled yet (an item with no slot is skipped). Its budget
+        /// is the anchor cell's rung top for the filled slots:
+        /// <c>(k + 1) · LadderRung(Item) · GearBudget.Share(slots) ÷ BandStep</c> band steps
+        /// (= <c>(k + 1) · ContributionLadder[Item] · units ÷ TotalUnits</c>).
+        /// </summary>
+        public static CalibrationMatchup GearSetMatchup(
+            IReadOnlyList<CalibrationItem> items,
+            IReadOnlyDictionary<ScoreId, int> reference,
+            PowerBand anchor,
+            IBalanceStandardsRegistry registry)
+        {
+            var filled = new HashSet<WornSlot>();
+            var set = new List<CalibrationItem>();
+            foreach (var item in items.OrderBy(i => i.BlueprintId, StringComparer.Ordinal))
+            {
+                if (item.Slots.Count == 0 || item.Slots.Any(filled.Contains))
+                    continue;
+                set.Add(item);
+                filled.UnionWith(item.Slots);
+            }
+
+            var wearing = reference;
+            foreach (var item in set)
+                wearing = ReferenceComposition.Wearing(wearing, item.Part.Scores);
+
+            var tunables = registry.Tunables;
+            var units = registry.GearBudget.Units(filled);
+            var k = tunables.GlobalBandIndex(anchor.Tier, anchor.Band);
+            // The set's share comes from GearBudget (its one home, INV-19) and its rung from the
+            // oracle's LadderRung (which refuses a missing or invalid fraction). An empty set has
+            // no budget — Share treats "no units" as a whole item, which a set of nothing is not.
+            var budget = set.Count == 0
+                ? 0.0
+                : (k + 1) * PowerBudgetMath.LadderRung(tunables, ContributionKind.Item)
+                    * registry.GearBudget.Share(filled) / tunables.BandStep();
+
+            return new CalibrationMatchup(
+                CalibrationMatchupKind.GearSet, $"gear set ({set.Count} item(s))",
+                wearing, anchor.Tier, reference, anchor.Tier,
+                ExpectedBandSteps: budget, SetItems: set, SetSlotUnits: units);
         }
 
         /// <summary>
         /// The plan's matchup count without resolving any item (the progress total
         /// <see cref="ISimulationRunner.PlannedRuns"/> needs at enqueue time) — the same structure
-        /// <see cref="Plan"/> builds, plus one per listed item.
+        /// <see cref="Plan"/> builds, plus one per listed item and the gear set when any is listed.
         /// </summary>
-        public static int Count(ScenarioDefinition scenario, IBalanceStandardsRegistry registry) =>
-            PlanWithoutItems(scenario, registry, out _, out _).Count + Settings(scenario).Items.Count;
+        public static int Count(ScenarioDefinition scenario, IBalanceStandardsRegistry registry)
+        {
+            var listed = Settings(scenario).Items.Count;
+            return PlanWithoutItems(scenario, registry, out _, out _).Count + listed + (listed > 0 ? 1 : 0);
+        }
 
         private static CalibrationSettings Settings(ScenarioDefinition scenario) =>
             scenario.Calibration

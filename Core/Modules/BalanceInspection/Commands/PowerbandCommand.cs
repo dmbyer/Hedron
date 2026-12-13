@@ -78,8 +78,10 @@ namespace Hedron.Core.Modules.BalanceInspection.Commands
             for (var band = 1; band <= _tunables.BandsPerTier; band++)
             {
                 var contributionRanges = new Dictionary<ContributionKind, PowerRange>();
+                // The whole budget per kind (share 1: for items, a full gear set) — one slot's
+                // range is its GearBudget share of it.
                 foreach (var kind in _tunables.ContributionLadder.Keys)
-                    contributionRanges[kind] = _powerBudget.ContributionRange(kind, tier, band);
+                    contributionRanges[kind] = _powerBudget.ContributionRange(kind, tier, band, share: 1.0);
                 var scaleRanges = new Dictionary<PowerScale, PowerRange>();
                 foreach (var scale in _tunables.ScaleOffsets.Keys)
                     if (scale != PowerScale.Character)

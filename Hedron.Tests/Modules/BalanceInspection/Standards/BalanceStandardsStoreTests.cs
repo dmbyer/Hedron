@@ -442,6 +442,51 @@ namespace Hedron.Tests.Modules.BalanceInspection.Standards
             Assert.Equal(1.25, loaded.Tunables.ScaleOffsets[PowerScale.Mob]);
         }
 
+        // ── Gear slot units (gap slice 5d, decision 24) ─────────────────────────
+
+        [Fact]
+        public void Gear_slot_units_default_to_eight_and_merge_sparsely()
+        {
+            File.WriteAllText(_path, "gearSlotUnits:\n  mainhand: 3\n");
+
+            var (document, _) = BuildStore().Load();
+
+            Assert.Equal(3.0, document.GearSlotUnits[Hedron.Core.WornSlot.MainHand]);
+            Assert.Equal(1.5, document.GearSlotUnits[Hedron.Core.WornSlot.Chest]);
+            Assert.Equal(Enum.GetValues<Hedron.Core.WornSlot>().Length, document.GearSlotUnits.Count);
+            Assert.Equal(8.0, new GearBudget(BalanceStandardsDefaults.GearSlotUnits).TotalUnits, precision: 12);
+        }
+
+        [Theory]
+        [InlineData("tail: 1", "unknown worn slot 'tail'")]
+        [InlineData("chest: 0", "gearSlotUnits.chest must be > 0")]
+        [InlineData("chest: -1", "gearSlotUnits.chest must be > 0")]
+        [InlineData("chest: .nan", "gearSlotUnits.chest must be a finite number")]
+        public void An_invalid_gear_slot_unit_throws(string entry, string expected)
+        {
+            File.WriteAllText(_path, "gearSlotUnits:\n  " + entry + "\n");
+
+            var ex = Assert.Throws<InvalidOperationException>(() => BuildStore().Load());
+            Assert.Contains(expected, ex.Message);
+        }
+
+        [Fact]
+        public async Task SaveAsync_refuses_a_zero_slot_unit_and_round_trips_a_valid_table()
+        {
+            var units = new Dictionary<Hedron.Core.WornSlot, double>(BalanceStandardsDefaults.GearSlotUnits)
+            {
+                [Hedron.Core.WornSlot.Neck] = 0,
+            };
+            var refused = await BuildStore().SaveAsync(BalanceStandardsDefaults.Document with { GearSlotUnits = units });
+            Assert.False(refused.Success);
+            Assert.Contains(refused.Errors, e => e.Contains("gearSlotUnits.neck"));
+
+            units[Hedron.Core.WornSlot.Neck] = 0.25;
+            await BuildStore().SaveAsync(BalanceStandardsDefaults.Document with { GearSlotUnits = units });
+            var (loaded, _) = BuildStore().Load();
+            Assert.Equal(0.25, loaded.GearSlotUnits[Hedron.Core.WornSlot.Neck]);
+        }
+
         // ── gearBonuses presence = override (Postcondition 10) ─────────────────
 
         [Fact]

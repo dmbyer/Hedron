@@ -321,7 +321,8 @@ namespace Hedron.Core.Output
                     foreach (var (scale, range) in row.ScaleRanges.OrderBy(entry => entry.Key))
                         sb.Append($"   {scale.ToString().ToLowerInvariant()}: {range.MinPower}-{range.MaxPower}");
                 foreach (var (kind, range) in row.ContributionRanges.OrderBy(entry => entry.Key))
-                    sb.Append($"   {kind.ToString().ToLowerInvariant()}: {range.MinPower}-{range.MaxPower}");
+                    // The whole budget per kind: for items, a full gear set (one slot gets its share).
+                    sb.Append($"   {(kind == Hedron.Core.Systems.ContributionKind.Item ? "item set" : kind.ToString().ToLowerInvariant())}: {range.MinPower}-{range.MaxPower}");
                 sb.AppendLine();
             }
             return sb.ToString().TrimEnd();

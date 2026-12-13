@@ -20,6 +20,19 @@ namespace Hedron.Tests.Simulation
 
         private static double L(BatchCounts c) => CalibrationAnalysis.Logit(c.Corrected);
 
+        /// <summary>Tracked marginals at the yardstick's rate (300) so normalization is defined; everything else from <paramref name="rest"/>.</summary>
+        private static Func<CalibrationMatchup, BatchCounts> WithTracked(Func<CalibrationMatchup, BatchCounts> rest) =>
+            m => m.Kind == CalibrationMatchupKind.Marginal && Registry.Tunables.TrackedScores.Contains(m.Score!.Value) ? Wins(300) : rest(m);
+
+        /// <summary>The normalization factor when both tracked marginals read the yardstick's rate: 12 ÷ (raw Body + raw HpMax).</summary>
+        private static double TrackedK(IReadOnlyList<CalibrationMatchup> plan)
+        {
+            var y = Registry.Tunables.UniformTrackedGainBandSteps(3);
+            var raw = plan.Where(m => m.Kind == CalibrationMatchupKind.Marginal && Registry.Tunables.TrackedScores.Contains(m.Score!.Value))
+                .Sum(m => y * 40.0 / m.Delta);
+            return 12.0 / raw;
+        }
+
         private static (ScenarioDefinition Scenario, IReadOnlyList<CalibrationMatchup> Plan) NewPlan(params string[] items)
         {
             var scenario = CalibrationPlannerTests.Scenario(0, 1, items);
@@ -39,22 +52,26 @@ namespace Hedron.Tests.Simulation
                 _ => other?.Invoke(m) ?? Wins(baseline),
             }).ToList();
             return CalibrationAnalysis.Analyze(
-                scenario, plan, counts, tunables ?? Registry.Tunables, Registry.HuntingLadder, Registry.OverriddenCells);
+                scenario, plan, counts, tunables ?? Registry.Tunables, Registry.HuntingLadder, Registry.OverriddenCells,
+                Registry.GearBudget.TotalUnits);
         }
 
         [Fact]
         public void Implied_weight_follows_the_logit_ratio_formula()
         {
             var (scenario, plan) = NewPlan();
-            var result = Analyze(plan, scenario, other: m => m.Score == ScoreId.AttackPower ? Wins(350) : Wins(200));
+            var result = Analyze(plan, scenario, other: WithTracked(m => m.Score == ScoreId.AttackPower ? Wins(350) : Wins(200)));
 
             var row = result.Scores.Single(r => r.Score == ScoreId.AttackPower);
             var y = Registry.Tunables.UniformTrackedGainBandSteps(3);
             var expectedSteps = y * (L(Wins(350)) - L(Wins(200))) / (L(Wins(300)) - L(Wins(200)));
+            var k = TrackedK(plan);
 
             Assert.Equal(expectedSteps, row.BandSteps!.Value, precision: 12);
-            Assert.Equal(expectedSteps * 40 / row.Delta, row.ImpliedWeight!.Value, precision: 12);
-            Assert.Equal(row.ImpliedWeight.Value - 8, row.Difference!.Value, precision: 12);
+            Assert.Equal(expectedSteps * 40 / row.Delta, row.RawImpliedWeight!.Value, precision: 12);
+            Assert.Equal(k, result.WeightNormalization!.Value, precision: 12);
+            Assert.Equal(expectedSteps * 40 / row.Delta * k, row.ImpliedWeight!.Value, precision: 12);
+            Assert.Equal(row.ImpliedWeight.Value - row.ConfiguredWeight, row.Difference!.Value, precision: 12);
             Assert.False(row.NoMeasurableEffect);
         }
 
@@ -75,12 +92,12 @@ namespace Hedron.Tests.Simulation
         public void The_continuity_correction_keeps_zero_and_all_wins_finite()
         {
             var (scenario, plan) = NewPlan();
-            var result = Analyze(plan, scenario, other: m => m.Score switch
+            var result = Analyze(plan, scenario, other: WithTracked(m => m.Score switch
             {
                 ScoreId.AttackPower => Wins(N),
                 ScoreId.Defense => Wins(0),
                 _ => Wins(200),
-            });
+            }));
 
             Assert.True(double.IsFinite(result.Scores.Single(r => r.Score == ScoreId.AttackPower).ImpliedWeight!.Value));
             Assert.True(double.IsFinite(result.Scores.Single(r => r.Score == ScoreId.Defense).ImpliedWeight!.Value));
@@ -101,11 +118,33 @@ namespace Hedron.Tests.Simulation
         public void A_negative_implied_weight_is_shown_as_measured_and_flagged()
         {
             var (scenario, plan) = NewPlan();
-            var result = Analyze(plan, scenario, other: m => m.Score == ScoreId.Defense ? Wins(150) : Wins(200));
+            var result = Analyze(plan, scenario, other: WithTracked(m => m.Score == ScoreId.Defense ? Wins(150) : Wins(200)));
 
             var row = result.Scores.Single(r => r.Score == ScoreId.Defense);
             Assert.True(row.ImpliedWeight < 0);
             Assert.True(row.NoMeasurableEffect);
+        }
+
+        [Fact]
+        public void Normalized_tracked_weights_keep_their_configured_sum_so_the_band_step_holds()
+        {
+            var (scenario, plan) = NewPlan();
+            var result = Analyze(plan, scenario, other: WithTracked(_ => Wins(200)));
+
+            var tracked = result.Scores.Where(r => Registry.Tunables.TrackedScores.Contains(r.Score)).ToList();
+            Assert.Equal(12.0, tracked.Sum(r => r.ImpliedWeight!.Value), precision: 9); // Body 10 + HpMax 2
+            Assert.True(tracked.Sum(r => r.RawImpliedWeight!.Value) > 12.0);
+        }
+
+        [Fact]
+        public void A_noisy_tracked_score_leaves_no_normalization_and_no_weight_suggestion()
+        {
+            var (scenario, plan) = NewPlan();
+            var result = Analyze(plan, scenario, other: m => m.Score == ScoreId.AttackPower ? Wins(350) : Wins(200));
+
+            Assert.Null(result.WeightNormalization);
+            Assert.All(result.Scores, r => Assert.Null(r.ImpliedWeight));
+            Assert.NotNull(result.Scores.Single(r => r.Score == ScoreId.AttackPower).RawImpliedWeight);
         }
 
         [Theory]
@@ -122,7 +161,7 @@ namespace Hedron.Tests.Simulation
             Assert.All(result.Scores, r => { Assert.Null(r.ImpliedWeight); Assert.Null(r.BandSteps); });
             Assert.Null(result.Offset.SuggestedOffset);
             Assert.Null(result.Items.Single().MeasuredBandSteps);
-            Assert.Null(result.ItemFraction.InCellMeanBandSteps);
+            Assert.Null(result.ItemFraction.GearSet!.MeasuredBandSteps);
         }
 
         [Fact]
@@ -167,14 +206,18 @@ namespace Hedron.Tests.Simulation
         }
 
         [Fact]
-        public void Items_are_measured_in_band_steps_beside_their_reading_and_feed_the_fraction_check()
+        public void Items_are_measured_in_band_steps_beside_their_reading_and_the_gear_set_feeds_the_fraction_check()
         {
             var (scenario, plan) = NewPlan("item.a", "item.b");
-            var result = Analyze(plan, scenario, other: m => m.Item?.BlueprintId switch
+            var result = Analyze(plan, scenario, other: m => m.Kind switch
             {
-                "item.a" => Wins(300), // = the yardstick → exactly y band steps
-                "item.b" => Wins(200), // = the baseline → 0 steps
-                _ => Wins(200),
+                CalibrationMatchupKind.GearSet => Wins(300), // = the yardstick → exactly y band steps
+                _ => m.Item?.BlueprintId switch
+                {
+                    "item.a" => Wins(300), // = the yardstick → exactly y band steps
+                    "item.b" => Wins(200), // = the baseline → 0 steps
+                    _ => Wins(200),
+                },
             });
 
             var y = Registry.Tunables.UniformTrackedGainBandSteps(3);
@@ -183,9 +226,19 @@ namespace Hedron.Tests.Simulation
             Assert.Equal(0.4, result.Items[0].ReadingBandSteps, precision: 12);
             Assert.True(result.Items[1].NoMeasurableEffect);
 
-            Assert.Equal(CalibrationAnalysis.ItemFractionMeaning, result.ItemFraction.Suggested);
+            Assert.Equal(BalanceStandardsDefaults.GearShareOfBand, result.ItemFraction.Suggested);
+            Assert.Equal(0.5, result.ItemFraction.Suggested, precision: 12);
             Assert.Equal(Registry.Tunables.ContributionLadder[ContributionKind.Item], result.ItemFraction.Current);
-            Assert.Equal(y / 2, result.ItemFraction.InCellMeanBandSteps!.Value, precision: 12);
+
+            // Both items are main hand: the set wears the first by id only.
+            var set = result.ItemFraction.GearSet!;
+            Assert.Equal(new[] { "item.a" }, set.Items);
+            Assert.Equal(2.0, set.SlotUnits, precision: 12);
+            Assert.Equal(8.0, set.TotalUnits, precision: 12);
+            Assert.Equal(y, set.MeasuredBandSteps!.Value, precision: 12);
+            Assert.Equal(0.4, set.ReadingBandSteps, precision: 12);
+            Assert.Equal(1 * 0.5 * 2.0 / 8.0, set.BudgetBandSteps, precision: 12);
+            Assert.False(set.NoMeasurableEffect);
         }
 
         [Fact]

@@ -62,7 +62,7 @@ namespace Hedron.Tests.Progression
                 var attributes = new AttributeSystem(Ecs, effects, Options.Create(new DeathOptions { HpFloor = -10 }));
                 var stats = new StatSystem(attributes, effects);
                 var combat = new CombatSystem(Ecs, stats, attributes, new AspectSystem(Ecs), new FakeRandom(1));
-                RelativePower = new RelativePowerSystem(Ecs, stats, new PowerBudgetSystem(PowerBudgetTunables.Default));
+                RelativePower = new RelativePowerSystem(Ecs, stats, new PowerBudgetSystem(TestTunables.Frozen));
                 EntityState = new EntityStateService(Ecs);
                 Command = new ConsiderCommand(RelativePower, combat, new ItemSystem(Ecs), Ecs, Bus);
             }
@@ -105,16 +105,19 @@ namespace Hedron.Tests.Progression
         }
 
         /// <summary>
-        /// Five mobs vs. the 386-power fresh character, one per label band:
-        /// trivial ≈ 0.09, easy ≈ 0.75, even = 1.0, dangerous ≈ 1.13, deadly ≈ 1.31 (tier 1).
+        /// Six mobs vs. the 386-power fresh character under the frozen tunables (mob offset 0, so the
+        /// rung distance is the band-step distance, 40 power a rung): trivial by ratio ≈ 0.09; easy
+        /// below and at equal power (rungs −0.6, 0); even +1.5 (+60); dangerous +2.5 (+100); deadly
+        /// +3.5 (tier 1's +120, then −20 HP).
         /// </summary>
         public static IEnumerable<object[]> LabelFixtures() => new[]
         {
             new object[] { RelativePowerLabel.Trivial, 1, 10, 0 },
             new object[] { RelativePowerLabel.Easy, 5, 100, 0 },
-            new object[] { RelativePowerLabel.Even, 10, 100, 0 },
-            new object[] { RelativePowerLabel.Dangerous, 10, 125, 0 },
-            new object[] { RelativePowerLabel.Deadly, 10, 100, 1 },
+            new object[] { RelativePowerLabel.Easy, 10, 100, 0 },
+            new object[] { RelativePowerLabel.Even, 10, 130, 0 },
+            new object[] { RelativePowerLabel.Dangerous, 10, 150, 0 },
+            new object[] { RelativePowerLabel.Deadly, 10, 110, 1 },
         };
 
         // ── One line per label (Post 1, 2, 7) ───────────────────────────────────
@@ -169,7 +172,7 @@ namespace Hedron.Tests.Progression
         {
             var world = new TestWorld();
             var player = world.Player();
-            world.Mob("wolf", hp: 125); // 436 vs 386 → dangerous
+            world.Mob("wolf", hp: 150); // 486 vs 386 → +2.5 rungs → dangerous
 
             var before = await world.Consider(player, "wolf");
 
@@ -177,7 +180,7 @@ namespace Hedron.Tests.Progression
             world.Ecs.AddComponent(weapon, new ItemDataComponent
             {
                 Name = "blade",
-                StatBonuses = { new EquipmentStatBonus(ScoreId.AttackPower, 10) }, // +80 power → 466
+                StatBonuses = { new EquipmentStatBonus(ScoreId.AttackPower, 5) }, // +40 power → 426, +1.5 rungs
             });
             world.Ecs.AddComponent(player, new EquipmentComponent { Slots = { [WornSlot.MainHand] = weapon } });
 
@@ -296,7 +299,7 @@ namespace Hedron.Tests.Progression
 
             var line = Assert.Single(await world.Consider(player, "wolf"));
 
-            Assert.Equal(ConsiderCommand.Phrase(RelativePowerLabel.Even, "Wolf"), line);
+            Assert.Equal(ConsiderCommand.Phrase(RelativePowerLabel.Easy, "Wolf"), line); // equal power: the in-cell rung
             Assert.True(world.EntityState.IsInState(player, EntityStateFlags.InCombat));
             Assert.Equal(40, pools.CurrentHp);
             Assert.Equal(7, pools.CurrentStamina);

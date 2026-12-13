@@ -182,8 +182,8 @@ namespace Hedron.Tests.Systems.Definitions
         private const string StandardsGolden =
             "tunables:\n" +
             "  weights:\n" +
-            "    mind: 1\n    body: 10\n    spirit: 1\n    attunement: 1\n    hpmax: 2\n    manamax: 0\n    staminamax: 0\n    astramax: 0\n" +
-            "    hpcurrent: 0\n    manacurrent: 0\n    staminacurrent: 0\n    astracurrent: 0\n    attackpower: 8\n    defense: 8\n" +
+            "    mind: 0\n    body: 10\n    spirit: 0\n    attunement: 0\n    hpmax: 2\n    manamax: 0\n    staminamax: 0\n    astramax: 0\n" +
+            "    hpcurrent: 0\n    manacurrent: 0\n    staminacurrent: 0\n    astracurrent: 0\n    attackpower: 31\n    defense: 19\n" +
             "  bandSpan: 20\n" +
             "  bandsPerTier: 3\n" +
             "  referenceBaseScores:\n" +
@@ -195,7 +195,7 @@ namespace Hedron.Tests.Systems.Definitions
             // power-contribution-budget: the deliberate new shape (contribution ladder, compiled default).
             "  contributionLadder:\n    item: 0.5\n" +
             // balance-calibration: the deliberate new shapes (scale offsets, hunting ladder; compiled defaults).
-            "  scaleOffsets:\n    character: 0\n    mob: 0\n" +
+            "  scaleOffsets:\n    character: 0\n    mob: 1.6\n" +
             "bandDriftTolerance: 1\n" +
             "outcomes:\n  equalCellWinRate: 0.5\n  winRateTolerance: 0.1\n  higherBandWinRateFloor: 0.65\n" +
             "huntingLadder:\n" +
@@ -203,6 +203,10 @@ namespace Hedron.Tests.Systems.Definitions
             "- offset: 0\n  target: 0.85\n  min: 0.75\n  max: 0.98\n" +
             "- offset: 1\n  target: 0.5\n  min: 0.35\n  max: 0.65\n" +
             "- offset: 2\n  max: 0.2\n" +
+            // Gap slice 5d (decision 24): the gear budget's slot units, in WornSlot order.
+            "gearSlotUnits:\n" +
+            "  mainhand: 2\n  offhand: 1\n  head: 0.5\n  chest: 1.5\n  feet: 0.5\n  legs: 0.5\n  hands: 0.5\n" +
+            "  arms: 0.5\n  waist: 0.5\n  neck: 0.1\n  finger: 0.1\n  finger2: 0.1\n  wrist: 0.1\n  wrist2: 0.1\n" +
             "cells: []\n";
     }
 }

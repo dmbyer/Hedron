@@ -47,7 +47,8 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
     /// <summary>
     /// The balance-standards document (Spine F registry backing store): the oracle's
     /// <see cref="PowerBudgetTunables"/>, the band-drift audit tolerance (seed OQ7), the global
-    /// reference-vs-reference outcome tolerances, the hunting ladder, and the sparse-authored cell
+    /// reference-vs-reference outcome tolerances, the hunting ladder, the gear budget's slot units,
+    /// and the sparse-authored cell
     /// table (dense-filled by <see cref="BalanceStandardsRegistry"/> — seed OQ4). Immutable; a save
     /// produces a new document rather than mutating this one.
     /// </summary>
@@ -56,7 +57,8 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
         int BandDriftTolerance,
         OutcomeTolerances Outcomes,
         IReadOnlyList<BalanceStandard> Cells,
-        HuntingLadder? HuntingLadder = null)
+        HuntingLadder? HuntingLadder = null,
+        IReadOnlyDictionary<WornSlot, double>? GearSlotUnits = null)
     {
         /// <summary>
         /// The hunting ladder (R1). Optional in the constructor — <see langword="null"/> normalizes
@@ -64,5 +66,13 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
         /// shipped defaults.
         /// </summary>
         public HuntingLadder HuntingLadder { get; init; } = HuntingLadder ?? BalanceStandardsDefaults.HuntingLadder;
+
+        /// <summary>
+        /// The gear budget's slot units (gap slice 5d, decision 24) — what share of a full gear set
+        /// an item in each slot may claim (<see cref="GearBudget"/>). Optional in the constructor —
+        /// <see langword="null"/> normalizes to <see cref="BalanceStandardsDefaults.GearSlotUnits"/>.
+        /// </summary>
+        public IReadOnlyDictionary<WornSlot, double> GearSlotUnits { get; init; } =
+            GearSlotUnits ?? BalanceStandardsDefaults.GearSlotUnits;
     }
 }

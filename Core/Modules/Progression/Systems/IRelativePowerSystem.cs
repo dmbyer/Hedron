@@ -1,3 +1,5 @@
+using Hedron.Core.Systems;
+
 namespace Hedron.Core.Modules.Progression.Systems
 {
     /// <summary>
@@ -9,8 +11,10 @@ namespace Hedron.Core.Modules.Progression.Systems
     /// <para>
     /// <see cref="BandStepDistance"/> is <c>(TargetPower − SubjectPower)</c> in band steps
     /// (<c>IPowerBudgetSystem.BandSteps</c>) — the ladder's own unit, which unlike the ratio does
-    /// not compress at higher tiers. Additive: it does not yet select the label. <c>0.0</c> when
-    /// unreadable.
+    /// not compress at higher tiers. <see cref="RungDistance"/> is it plus the target scale's offset
+    /// (<c>IPowerBudgetSystem.ScaleOffset</c> — the mob scale's hunting offset for a mob, 0 for a
+    /// character): the hunting-ladder rung the target sits on relative to the subject, which selects
+    /// every label but <c>Trivial</c> (gap slice 5d). Both <c>0.0</c> when unreadable.
     /// </para>
     /// </summary>
     public readonly record struct RelativePowerReading(
@@ -19,7 +23,8 @@ namespace Hedron.Core.Modules.Progression.Systems
         int TargetPower,
         double Ratio,
         RelativePowerLabel? Label,
-        double BandStepDistance = 0.0)
+        double BandStepDistance = 0.0,
+        double RungDistance = 0.0)
     {
         /// <summary>The single unreadable shape: no powers, ratio <c>0.0</c>, no label.</summary>
         public static RelativePowerReading Unreadable { get; } = new(false, 0, 0, 0.0, null);
@@ -62,16 +67,19 @@ namespace Hedron.Core.Modules.Progression.Systems
 
         /// <summary>
         /// Power-keyed overload — the entity overload delegates here once it has the target's
-        /// effective power. Shaped for later consumers that compare against a cell anchor rather
-        /// than an entity. A negative <paramref name="targetPower"/> clamps to 0.
+        /// effective power and scale (<see cref="PowerScale.Mob"/> for a mob, else
+        /// <see cref="PowerScale.Character"/>). Shaped for later consumers that compare against a
+        /// cell anchor rather than an entity. A negative <paramref name="targetPower"/> clamps to 0.
         /// </summary>
-        RelativePowerReading Relate(uint subjectEntityId, int targetPower);
+        RelativePowerReading Relate(uint subjectEntityId, int targetPower, PowerScale targetScale);
 
         /// <summary>
-        /// Ratio → label, inclusive lower bounds: <c>&lt; AntiGrindFloorRatio</c> Trivial;
-        /// <c>&lt; RelativeEvenFloorRatio</c> Easy; <c>&lt; RelativeDangerousFloorRatio</c> Even;
-        /// <c>&lt; RelativeDeadlyFloorRatio</c> Dangerous; else Deadly.
+        /// The label, inclusive lower bounds: <paramref name="ratio"/> <c>&lt; AntiGrindFloorRatio</c>
+        /// Trivial (the anti-grind floor — one constant, one meaning); otherwise by
+        /// <paramref name="rungDistance"/>: <c>&lt; RelativeEvenFloorRung</c> (1) Easy;
+        /// <c>&lt; RelativeDangerousFloorRung</c> (2) Even; <c>&lt; RelativeDeadlyFloorRung</c> (3)
+        /// Dangerous; else Deadly.
         /// </summary>
-        RelativePowerLabel Classify(double ratio);
+        RelativePowerLabel Classify(double ratio, double rungDistance);
     }
 }

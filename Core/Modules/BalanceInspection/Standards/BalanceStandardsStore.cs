@@ -139,6 +139,14 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
 
             ValidateLadder(document.HuntingLadder, errors);
 
+            foreach (var (slot, units) in document.GearSlotUnits)
+            {
+                if (double.IsNaN(units) || double.IsInfinity(units))
+                    errors.Add($"gearSlotUnits.{SlotName(slot)} must be a finite number (was {units}).");
+                else if (units <= 0)
+                    errors.Add($"gearSlotUnits.{SlotName(slot)} must be > 0 — every slot carries part of the gear budget (was {units}).");
+            }
+
             ValidateTolerances(document.Outcomes, "outcomes", errors);
 
             var seenCells = new HashSet<(int Tier, int Band)>();
@@ -391,6 +399,20 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
                 }
             }
 
+            // Slot units merge sparsely like the contribution ladder: an omitted slot inherits its
+            // compiled default (so every slot is priced); an unknown slot is an error.
+            var gearSlotUnits = new Dictionary<WornSlot, double>(BalanceStandardsDefaults.GearSlotUnits);
+            if (dto.GearSlotUnits is not null)
+            {
+                foreach (var (key, value) in dto.GearSlotUnits)
+                {
+                    if (Enum.TryParse<WornSlot>(key, ignoreCase: true, out var slot) && Enum.IsDefined(slot))
+                        gearSlotUnits[slot] = value;
+                    else
+                        errors.Add($"gearSlotUnits: unknown worn slot '{key}'.");
+                }
+            }
+
             var huntingLadder = dto.HuntingLadder is not null
                 ? new HuntingLadder(dto.HuntingLadder
                     .Select(rung => new LadderRung(rung.Offset, rung.Target, rung.Min, rung.Max))
@@ -402,7 +424,8 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
                 dto.BandDriftTolerance ?? BalanceStandardsDefaults.BandDriftTolerance,
                 outcomes,
                 cells,
-                huntingLadder);
+                huntingLadder,
+                gearSlotUnits);
         }
 
         private static OutcomeTolerances? ToOutcomeTolerances(OutcomeTolerancesDto? dto)
@@ -487,6 +510,9 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
                         Max = rung.Max,
                     })
                     .ToList(),
+                GearSlotUnits = Enum.GetValues<WornSlot>()
+                    .Where(slot => document.GearSlotUnits.ContainsKey(slot))
+                    .ToDictionary(SlotName, slot => document.GearSlotUnits[slot]),
                 BandDriftTolerance = document.BandDriftTolerance,
                 Outcomes = ToOutcomeTolerancesDto(document.Outcomes),
                 Cells = document.Cells.Select(cell => new CellDto
@@ -525,6 +551,8 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
 
         private static string ScaleName(PowerScale scale) => scale.ToString().ToLowerInvariant();
 
+        private static string SlotName(WornSlot slot) => slot.ToString().ToLowerInvariant();
+
         // ── YAML DTOs ──────────────────────────────────────────────────────────────
 
         private sealed class StandardsFileDto
@@ -533,6 +561,7 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
             public int? BandDriftTolerance { get; set; }
             public OutcomeTolerancesDto? Outcomes { get; set; }
             public List<LadderRungDto>? HuntingLadder { get; set; }
+            public Dictionary<string, double>? GearSlotUnits { get; set; }
             public List<CellDto>? Cells { get; set; }
         }
 

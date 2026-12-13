@@ -171,7 +171,7 @@ namespace Hedron.Core.Modules.Simulation.Systems
 
             var result = CalibrationAnalysis.Analyze(
                 scenario, plan, counts, _standardsRegistry.Tunables, _standardsRegistry.HuntingLadder,
-                _standardsRegistry.OverriddenCells);
+                _standardsRegistry.OverriddenCells, _standardsRegistry.GearBudget.TotalUnits);
 
             var empty = DistributionStats.From(Array.Empty<int>());
             return new SimulationReport(

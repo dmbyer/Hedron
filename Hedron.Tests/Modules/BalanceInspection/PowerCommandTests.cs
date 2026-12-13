@@ -97,11 +97,11 @@ namespace Hedron.Tests.Modules.BalanceInspection
             {
                 var itemSystem = new ItemSystem(Ecs);
                 var combatSystem = new StubCombatSystem(Ecs);
-                var powerBudget = new PowerBudgetSystem(tunables ?? PowerBudgetTunables.Default);
+                var powerBudget = new PowerBudgetSystem(tunables ?? TestTunables.Frozen);
                 var itemReadout = new ItemPowerReadoutSystem(
                     powerBudget,
                     new ItemPowerProjectionSystem(),
-                    new BalanceStandardsRegistry(BalanceStandardsDefaults.Document));
+                    new BalanceStandardsRegistry(TestTunables.FrozenDocument));
                 RelativePower = new RelativePowerSystem(Ecs, Stats, powerBudget);
                 Command = new PowerCommand(powerBudget, RelativePower, itemSystem, itemReadout, combatSystem, Ecs);
             }
@@ -287,7 +287,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
             Assert.True(expected.IsReadable);
             Assert.Equal(expected.Ratio, readout.RelationRatio!.Value);
             Assert.Equal(expected.Label!.Value.ToString().ToLowerInvariant(), readout.RelationLabel);
-            Assert.Equal(RelativePowerLabel.Even, expected.Label);   // 1.095 ∈ [0.85, 1.12)
+            Assert.Equal(RelativePowerLabel.Even, expected.Label);   // +62 power = 1.55 band steps, + mob offset 0 (frozen) → rung 1.55 ∈ [1, 2)
             // balance-calibration WP1: the relation also carries band steps (62 / 40).
             Assert.Equal(expected.BandStepDistance, readout.RelationBandSteps);
             Assert.Equal(62.0 / 40.0, readout.RelationBandSteps!.Value, precision: 9);
@@ -358,7 +358,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
             [Fact]
         public async Task Mob_target_is_classified_on_the_mob_scale_and_self_on_the_character_scale()
         {
-            var tunables = PowerBudgetTunables.Default with
+            var tunables = TestTunables.Frozen with
             {
                 ScaleOffsets = new Dictionary<PowerScale, double> { [PowerScale.Character] = 0.0, [PowerScale.Mob] = 1.0 },
             };

@@ -11,6 +11,7 @@ using Hedron.Core.Modules.Stats;
 using Hedron.Core.Systems;
 using Microsoft.Extensions.Options;
 using Xunit;
+using Hedron.Tests.Harness;
 
 namespace Hedron.Tests.Simulation
 {
@@ -20,7 +21,7 @@ namespace Hedron.Tests.Simulation
     /// </summary>
     public sealed class CalibrationScenarioComposerTests
     {
-        private static readonly IBalanceStandardsRegistry Registry = new BalanceStandardsRegistry(BalanceStandardsDefaults.Document);
+        private static readonly IBalanceStandardsRegistry Registry = new BalanceStandardsRegistry(TestTunables.FrozenDocument);
 
         private static ItemTemplate Item(string id, int tier, int band, params (ScoreId Score, int Magnitude)[] bonuses) =>
             new(id)

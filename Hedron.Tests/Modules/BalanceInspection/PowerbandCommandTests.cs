@@ -73,7 +73,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
                     Assert.Equal(band, row.Band);
                     Assert.Equal(powerBudget.TargetRange(tier, band, PowerScale.Character), row.Range);
                     Assert.Equal(
-                        powerBudget.ContributionRange(ContributionKind.Item, tier, band),
+                        powerBudget.ContributionRange(ContributionKind.Item, tier, band, 1.0),
                         row.ContributionRanges[ContributionKind.Item]);
                 }
             }
@@ -122,7 +122,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
                 Assert.Equal(band, row.Band);
                 Assert.Equal(powerBudget.TargetRange(3, band, PowerScale.Character), row.Range);
                 Assert.Equal(
-                    powerBudget.ContributionRange(ContributionKind.Item, 3, band),
+                    powerBudget.ContributionRange(ContributionKind.Item, 3, band, 1.0),
                     row.ContributionRanges[ContributionKind.Item]);
             }
         }

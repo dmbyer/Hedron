@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Hedron.Core.Modules.BalanceInspection.Standards;
+using Hedron.Core.Modules.Stats;
 using Hedron.Core.Systems;
 
 namespace Hedron.Core.Modules.Simulation.Systems
@@ -22,8 +23,12 @@ namespace Hedron.Core.Modules.Simulation.Systems
     /// Pure analysis of a calibration plan's batch counts (balance-calibration). Every comparison is
     /// in logit space on the continuity-corrected decisive win rate. For a matchup <c>s</c> with rate
     /// <c>p_s</c>, baseline <c>p₀</c> and yardstick <c>p_Y</c> (worth exactly <c>y</c> band steps):
-    /// <c>steps_s = y × (L(p_s) − L(p₀)) ÷ (L(p_Y) − L(p₀))</c>, and a score's implied weight is
-    /// <c>steps_s × BandStep ÷ Δ_s</c>. <b>No measurable effect</b> when
+    /// <c>steps_s = y × (L(p_s) − L(p₀)) ÷ (L(p_Y) − L(p₀))</c>, and a score's raw implied weight is
+    /// <c>steps_s × BandStep ÷ Δ_s</c>. Raw weights are then <b>normalized</b> by one factor so the
+    /// tracked scores keep their configured sum (<see cref="NormalizationFactor"/>): the tracked sum
+    /// <em>defines</em> the band step, and logit effects don't add (the tracked marginals measured one
+    /// at a time sum to more than the yardstick that moves them together), so adopting raw weights
+    /// would grow the band step and re-inflate every weight on the next run instead of converging. <b>No measurable effect</b> when
     /// <c>|p_s − p₀| &lt; 2·√(2·p̄(1 − p̄) ÷ N)</c> (unpaired, conservative under common random
     /// numbers). An unmeasurable yardstick (<c>p_Y</c> outside [0.05, 0.95], or within noise of
     /// <c>p₀</c>) suppresses every suggestion. Negative values are reported as measured, never clamped.
@@ -34,8 +39,6 @@ namespace Hedron.Core.Modules.Simulation.Systems
         public const double YardstickMinRate = 0.05;
         public const double YardstickMaxRate = 0.95;
 
-        /// <summary>"Two in-cell items ≈ one band step" — the item fraction's meaning, independent of the weights (R15).</summary>
-        public const double ItemFractionMeaning = 0.5;
 
         public static CalibrationResult Analyze(
             ScenarioDefinition scenario,
@@ -43,7 +46,8 @@ namespace Hedron.Core.Modules.Simulation.Systems
             IReadOnlyList<BatchCounts> counts,
             PowerBudgetTunables tunables,
             HuntingLadder ladder,
-            IReadOnlyList<PowerBand> overriddenCells)
+            IReadOnlyList<PowerBand> overriddenCells,
+            double totalSlotUnits)
         {
             if (plan.Count != counts.Count)
                 throw new ArgumentException($"plan has {plan.Count} matchups but {counts.Count} batch counts were supplied.", nameof(counts));
@@ -66,19 +70,31 @@ namespace Hedron.Core.Modules.Simulation.Systems
 
             double? Steps(BatchCounts c) => measurable ? y * (Logit(c.Corrected) - l0) / (lY - l0) : null;
 
-            var scoreRows = rows
+            var marginals = rows
                 .Where(r => r.Matchup.Kind == CalibrationMatchupKind.Marginal)
                 .Select(r =>
                 {
-                    var score = r.Matchup.Score!.Value;
-                    var configured = tunables.Weights.TryGetValue(score, out var w) ? w : 0;
                     var steps = Steps(r.Count);
-                    double? implied = steps is { } s ? s * bandStep / r.Matchup.Delta : null;
-                    var noise = IsNoise(r.Count, baseline);
+                    double? raw = steps is { } s ? s * bandStep / r.Matchup.Delta : null;
+                    return (Row: r, Steps: steps, Raw: raw, Noise: IsNoise(r.Count, baseline) || raw is < 0);
+                })
+                .ToList();
+
+            var normalization = NormalizationFactor(
+                tunables,
+                marginals.Select(m => (m.Row.Matchup.Score!.Value, m.Raw, m.Noise)).ToList());
+
+            var scoreRows = marginals
+                .Select(m =>
+                {
+                    var score = m.Row.Matchup.Score!.Value;
+                    var configured = tunables.Weights.TryGetValue(score, out var w) ? w : 0;
+                    double? implied = m.Raw is { } raw && normalization is { } k ? raw * k : null;
                     return new CalibrationScoreRow(
-                        score, configured, r.Matchup.Delta, r.Count.WinRate, steps, implied,
+                        score, configured, m.Row.Matchup.Delta, m.Row.Count.WinRate, m.Steps, implied,
                         implied is { } i ? i - configured : null,
-                        NoMeasurableEffect: noise || implied is < 0);
+                        NoMeasurableEffect: m.Noise,
+                        RawImpliedWeight: m.Raw);
                 })
                 .ToList();
 
@@ -105,11 +121,26 @@ namespace Hedron.Core.Modules.Simulation.Systems
                 })
                 .ToList();
 
-            var measuredItems = itemRows.Where(i => i.MeasuredBandSteps is not null).Select(i => i.MeasuredBandSteps!.Value).ToList();
+            CalibrationGearSet? gearSet = null;
+            var setRow = rows.SingleOrDefault(r => r.Matchup.Kind == CalibrationMatchupKind.GearSet);
+            if (setRow.Matchup is { } setMatchup)
+            {
+                var setItems = setMatchup.SetItems ?? Array.Empty<CalibrationItem>();
+                gearSet = new CalibrationGearSet(
+                    setItems.Select(i => i.BlueprintId).ToList(),
+                    setMatchup.SetSlotUnits,
+                    totalSlotUnits,
+                    setRow.Count.WinRate,
+                    Steps(setRow.Count),
+                    setItems.Sum(i => i.Reading.BandSteps),
+                    setMatchup.ExpectedBandSteps,
+                    IsNoise(setRow.Count, baseline));
+            }
+
             var fraction = new CalibrationItemFraction(
                 tunables.ContributionLadder.TryGetValue(ContributionKind.Item, out var current) ? current : 0.0,
-                ItemFractionMeaning,
-                measuredItems.Count > 0 ? measuredItems.Average() : null);
+                BalanceStandardsDefaults.GearShareOfBand,
+                gearSet);
 
             return new CalibrationResult(
                 scenario.Seed,
@@ -123,7 +154,33 @@ namespace Hedron.Core.Modules.Simulation.Systems
                 offset,
                 itemRows,
                 fraction,
-                overriddenCells);
+                overriddenCells,
+                normalization);
+        }
+
+        /// <summary>
+        /// The factor that scales raw implied weights so the tracked scores keep their configured
+        /// sum: <c>Σ_tracked configured ÷ Σ_tracked raw</c>. The tracked sum is the band step
+        /// (<c>TierSpan = Σ w[tracked] × TierBaselineStep</c>), which the yardstick pins; this keeps
+        /// it, so an adopted set of weights re-measures to itself (a fixed point) instead of growing
+        /// each run. <see langword="null"/> — and so no weight suggestions — when any tracked score
+        /// has no usable measurement (unmeasurable yardstick, noise, or a non-positive raw weight).
+        /// </summary>
+        public static double? NormalizationFactor(
+            PowerBudgetTunables tunables,
+            IReadOnlyList<(ScoreId Score, double? Raw, bool Noise)> marginals)
+        {
+            var configured = 0.0;
+            var raw = 0.0;
+            foreach (var score in tunables.TrackedScores)
+            {
+                var row = marginals.FirstOrDefault(m => m.Score == score);
+                if (row.Raw is not { } r || row.Noise || r <= 0)
+                    return null;
+                configured += tunables.Weights.TryGetValue(score, out var w) ? w : 0;
+                raw += r;
+            }
+            return raw > 0 && configured > 0 ? configured / raw : null;
         }
 
         /// <summary>

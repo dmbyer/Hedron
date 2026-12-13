@@ -31,6 +31,12 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
         HuntingLadder HuntingLadder { get; }
 
         /// <summary>
+        /// The gear budget (gap slice 5d, decision 24): the document's slot units, and the one home
+        /// that turns an item's worn slots into its contribution share.
+        /// </summary>
+        GearBudget GearBudget { get; }
+
+        /// <summary>
         /// The cell's <b>resolved</b> reference bonuses: the authored override when the cell's
         /// <c>GearBonuses</c> is present, else <see cref="ReferenceLadder.Derive"/> over
         /// <see cref="Tunables"/>.

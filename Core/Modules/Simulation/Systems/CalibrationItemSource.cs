@@ -62,7 +62,8 @@ namespace Hedron.Core.Modules.Simulation.Systems
                 string.IsNullOrWhiteSpace(item.Name) ? item.BlueprintId : item.Name,
                 item.Band >= 1 ? new PowerBand(item.Tier, item.Band) : null,
                 _itemProjection.Project(item),
-                readout.Contribution);
+                readout.Contribution,
+                item.WornSlots.ToList());
         }
     }
 }

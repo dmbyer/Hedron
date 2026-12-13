@@ -12,6 +12,9 @@ namespace Hedron.Core.Modules.Simulation
     /// <para>
     /// Win rates are decisive win rates (draws excluded) of the measured side. Band-step figures are
     /// <see langword="null"/> when the yardstick was unmeasurable (no suggestions are made).
+    /// <see cref="WeightNormalization"/> is the factor raw implied weights were scaled by so the
+    /// tracked scores keep their configured sum (the band step) — <see langword="null"/> when it
+    /// couldn't be computed, and then no weight is suggested.
     /// </para>
     /// </summary>
     public sealed record CalibrationResult(
@@ -26,7 +29,8 @@ namespace Hedron.Core.Modules.Simulation
         CalibrationOffset Offset,
         IReadOnlyList<CalibrationItemRow> Items,
         CalibrationItemFraction ItemFraction,
-        IReadOnlyList<PowerBand> OverriddenCells);
+        IReadOnlyList<PowerBand> OverriddenCells,
+        double? WeightNormalization = null);
 
     /// <summary>
     /// The weight-independent yardstick: +<see cref="Points"/> on every tracked score, worth exactly
@@ -38,8 +42,9 @@ namespace Hedron.Core.Modules.Simulation
 
     /// <summary>
     /// One weighted score's marginal: +<see cref="Delta"/> of <see cref="Score"/> on the anchor's
-    /// reference vs the reference. <see cref="ImpliedWeight"/> = <c>BandSteps × BandStep ÷ Delta</c>;
-    /// a negative value is shown as measured (never clamped) and flagged.
+    /// reference vs the reference. <see cref="RawImpliedWeight"/> = <c>BandSteps × BandStep ÷ Delta</c>;
+    /// <see cref="ImpliedWeight"/> is it × the result's <c>WeightNormalization</c> (the suggestion).
+    /// A negative value is shown as measured (never clamped) and flagged.
     /// </summary>
     public sealed record CalibrationScoreRow(
         ScoreId Score,
@@ -49,7 +54,8 @@ namespace Hedron.Core.Modules.Simulation
         double? BandSteps,
         double? ImpliedWeight,
         double? Difference,
-        bool NoMeasurableEffect);
+        bool NoMeasurableEffect,
+        double? RawImpliedWeight = null);
 
     /// <summary>
     /// The reference-spacing readout (the honesty view): the next cell's reference vs the anchor's,
@@ -91,9 +97,28 @@ namespace Hedron.Core.Modules.Simulation
         bool NoMeasurableEffect);
 
     /// <summary>
-    /// The item-fraction check (R15): the fraction the meaning "two in-cell items ≈ one band step"
-    /// fixes (<see cref="Suggested"/>, weight-independent), the current one, and the measured in-cell
-    /// items' mean, which is the cross-check.
+    /// The item-fraction check (R15, decision 22): the fraction gear's share of a band fixes
+    /// (<see cref="Suggested"/>, <c>BalanceStandardsDefaults.GearShareOfBand</c>, weight-independent),
+    /// the current one, and the measured <see cref="GearSet"/>, which is the cross-check (a single
+    /// item's budget is below calibration's noise floor). <see cref="GearSet"/> is
+    /// <see langword="null"/> when the scenario lists no item.
     /// </summary>
-    public sealed record CalibrationItemFraction(double Current, double Suggested, double? InCellMeanBandSteps);
+    public sealed record CalibrationItemFraction(double Current, double Suggested, CalibrationGearSet? GearSet);
+
+    /// <summary>
+    /// The gear-set evidence (gap slice 5d, decision 24): the anchor's reference wearing one listed
+    /// item per slot (the first by id per slot), measured in band steps beside the set's summed
+    /// contribution reading and its budget — the top of the anchor cell's rung for the slots it
+    /// fills (<c>(k + 1) · fraction · SlotUnits ÷ TotalUnits</c> band steps, <c>k</c> the anchor's
+    /// global band index).
+    /// </summary>
+    public sealed record CalibrationGearSet(
+        IReadOnlyList<string> Items,
+        double SlotUnits,
+        double TotalUnits,
+        double WinRate,
+        double? MeasuredBandSteps,
+        double ReadingBandSteps,
+        double BudgetBandSteps,
+        bool NoMeasurableEffect);
 }

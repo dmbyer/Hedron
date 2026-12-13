@@ -32,14 +32,16 @@ namespace Hedron.Tests.Web
         private static CalibrationResult Result(
             IReadOnlyList<CalibrationScoreRow>? scores = null,
             double? suggestedOffset = 1.6, double currentOffset = 0,
-            double fractionCurrent = 1.0, double? inCellMean = 1.34) => new(
+            double fractionCurrent = 1.0, double? gearSetSteps = 1.34) => new(
             Seed: 42, Iterations: 400, Anchor: new PowerBand(0, 1), BandStep: 40, BaselineWinRate: 0.48,
             Yardstick: new CalibrationYardstick(3, 0.9, 0.73, Measurable: true),
             Scores: scores ?? Array.Empty<CalibrationScoreRow>(),
             Spacing: null,
             Offset: new CalibrationOffset(0.85, Array.Empty<CalibrationOffsetPoint>(), 1.1, suggestedOffset, currentOffset, NonMonotonic: false),
             Items: Array.Empty<CalibrationItemRow>(),
-            ItemFraction: new CalibrationItemFraction(fractionCurrent, CalibrationAnalysis.ItemFractionMeaning, inCellMean),
+            ItemFraction: new CalibrationItemFraction(
+                fractionCurrent, BalanceStandardsDefaults.GearShareOfBand,
+                new CalibrationGearSet(new[] { "item.sword" }, 2.0, 8.0, 0.9, gearSetSteps, 0.4, 0.125, NoMeasurableEffect: false)),
             OverriddenCells: Array.Empty<PowerBand>());
 
         private static SimulationReport Report(ScenarioDefinition scenario, CalibrationResult? calibration = null) => new(
@@ -159,7 +161,8 @@ namespace Hedron.Tests.Web
 
             Assert.Equal(preview.BandStepBefore, preview.BandStepAfter);
             Assert.Equal(0, preview.CharacterAnchorShift);
-            Assert.Equal(after.Tunables.ScaleShift(PowerScale.Mob) - before.Tunables.ScaleShift(PowerScale.Mob), preview.MobAnchorShift);
+            Assert.Equal(Math.Abs(after.Tunables.ScaleShift(PowerScale.Mob) - before.Tunables.ScaleShift(PowerScale.Mob)), preview.MobAnchorShift);
+            Assert.NotEqual(0, preview.MobAnchorShift);
         }
 
         [Fact]
@@ -181,7 +184,7 @@ namespace Hedron.Tests.Web
             CalibrationAdoptionChoice choice = kind switch
             {
                 0 => new CalibrationAdoptionChoice.Weight(ScoreId.AttackPower, 39.16),
-                1 => new CalibrationAdoptionChoice.MobOffset(1.6123),
+                1 => new CalibrationAdoptionChoice.MobOffset(2.2123),
                 _ => new CalibrationAdoptionChoice.ItemFraction(0.75),
             };
 
@@ -239,11 +242,11 @@ namespace Hedron.Tests.Web
         }
 
         [Fact]
-        public void Offers_the_item_fraction_only_with_in_cell_evidence_and_when_it_differs()
+        public void Offers_the_item_fraction_only_with_gear_set_evidence_and_when_it_differs()
         {
-            Assert.Single(StandardsCalibration.Offers(Result(fractionCurrent: 1.0, inCellMean: 1.34)).OfType<CalibrationAdoptionChoice.ItemFraction>());
-            Assert.Empty(StandardsCalibration.Offers(Result(fractionCurrent: 1.0, inCellMean: null)).OfType<CalibrationAdoptionChoice.ItemFraction>());
-            Assert.Empty(StandardsCalibration.Offers(Result(fractionCurrent: 0.5, inCellMean: 1.34)).OfType<CalibrationAdoptionChoice.ItemFraction>());
+            Assert.Single(StandardsCalibration.Offers(Result(fractionCurrent: 1.0, gearSetSteps: 1.34)).OfType<CalibrationAdoptionChoice.ItemFraction>());
+            Assert.Empty(StandardsCalibration.Offers(Result(fractionCurrent: 1.0, gearSetSteps: null)).OfType<CalibrationAdoptionChoice.ItemFraction>());
+            Assert.Empty(StandardsCalibration.Offers(Result(fractionCurrent: 0.5, gearSetSteps: 1.34)).OfType<CalibrationAdoptionChoice.ItemFraction>());
         }
     }
 }

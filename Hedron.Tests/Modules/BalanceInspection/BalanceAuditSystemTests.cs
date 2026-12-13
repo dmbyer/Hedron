@@ -2,6 +2,7 @@ using System.Linq;
 using Hedron.Core.ECS;
 using Hedron.Core.ECS.Components;
 using Hedron.Core.Modules.BalanceInspection;
+using Hedron.Core.Modules.BalanceInspection.Standards;
 using Hedron.Core.Modules.BalanceInspection.Systems;
 using Hedron.Core.Modules.Items.Systems;
 using Hedron.Core.Modules.Items.Templates;
@@ -10,6 +11,7 @@ using Hedron.Core.Modules.Mobs.Templates;
 using Hedron.Core.Modules.Stats;
 using Hedron.Core.Systems;
 using Xunit;
+using Hedron.Tests.Harness;
 
 namespace Hedron.Tests.Modules.BalanceInspection
 {
@@ -28,11 +30,12 @@ namespace Hedron.Tests.Modules.BalanceInspection
             var registry = new TemplateRegistry(ecs);
             var system = new BalanceAuditSystem(
                 registry,
-                new PowerBudgetSystem(PowerBudgetTunables.Default),
+                new PowerBudgetSystem(TestTunables.Frozen),
                 new ItemPowerProjectionSystem(),
                 new MobPowerProjectionSystem(),
-                PowerBudgetTunables.Default,
-                bandDriftTolerance);
+                TestTunables.Frozen,
+                bandDriftTolerance,
+                new GearBudget(BalanceStandardsDefaults.GearSlotUnits));
             return (system, registry);
         }
 
@@ -93,6 +96,38 @@ namespace Hedron.Tests.Modules.BalanceInspection
             var report = system.Audit();
 
             Assert.Empty(report.Drifted);
+            Assert.Equal(1, report.BucketCounts[(1, 1)]);
+        }
+
+        [Fact]
+        public void Audit_prices_an_item_at_its_slot_share()
+        {
+            // WP3b call-site parity: the audit passes GearBudget.Share(slots). Same +2 attack power
+            // (16 power): slotless (share 1, rung 20) → index 0 → (0,1); main hand (2 of 8 units,
+            // share ¼, rung 5) → index 3 → (1,1). Each is tagged at its own cell, so neither drifts.
+            var (system, registry) = Build(bandDriftTolerance: 0);
+            var slotless = new ItemTemplate("item.share.slotless")
+            {
+                Name = "Loose Blade",
+                Tier = 0,
+                Band = 1,
+                StatBonuses = { new EquipmentStatBonus(ScoreId.AttackPower, 2) },
+            };
+            var mainHand = new ItemTemplate("item.share.mainhand")
+            {
+                Name = "Held Blade",
+                Tier = 1,
+                Band = 1,
+                WornSlots = { Hedron.Core.WornSlot.MainHand },
+                StatBonuses = { new EquipmentStatBonus(ScoreId.AttackPower, 2) },
+            };
+            registry.Register(slotless.BlueprintId, slotless);
+            registry.Register(mainHand.BlueprintId, mainHand);
+
+            var report = system.Audit();
+
+            Assert.Empty(report.Drifted);
+            Assert.Equal(1, report.BucketCounts[(0, 1)]);
             Assert.Equal(1, report.BucketCounts[(1, 1)]);
         }
 
@@ -195,7 +230,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
             Assert.Equal(2, report.BucketCounts.Values.Sum());
         }
             // balance-calibration WP1: the mob scale one band step below the character scale.
-        private static readonly PowerBudgetTunables MobOffsetOne = PowerBudgetTunables.Default with
+        private static readonly PowerBudgetTunables MobOffsetOne = TestTunables.Frozen with
         {
             ScaleOffsets = new System.Collections.Generic.Dictionary<PowerScale, double>
             {
@@ -219,7 +254,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
                 Attunement = 10,
             };
 
-            AuditOne(PowerBudgetTunables.Default, out var characterScale);
+            AuditOne(TestTunables.Frozen, out var characterScale);
             AuditOne(MobOffsetOne, out var mobScale);
 
             // Offset 0: 386 power reads (0,1), one cell under its (0,2) tag. Offset 1.0: it reads (0,2).
@@ -232,7 +267,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
                 registry.Register(mob.BlueprintId, mob);
                 report = new BalanceAuditSystem(
                     registry, new PowerBudgetSystem(tunables), new ItemPowerProjectionSystem(),
-                    new MobPowerProjectionSystem(), tunables, bandDriftTolerance: 0).Audit();
+                    new MobPowerProjectionSystem(), tunables, bandDriftTolerance: 0, new GearBudget(BalanceStandardsDefaults.GearSlotUnits)).Audit();
             }
         }
     }

@@ -783,19 +783,20 @@ namespace Hedron.Tests.Architecture
                 string.Join("\n", violations));
         }
 
-        // ── sim-5: conformance fitter ctor shape stays pinned to its five named seams ──
+        // ── sim-5: conformance fitter ctor shape stays pinned to its named seams ──
 
         /// <summary>
         /// Sim-5 spec-gate finding: pins <c>TemplateConformanceSystem</c>'s constructor to exactly
-        /// its five named seams (<c>IContentDefinitionCatalog</c>, <c>IPowerBudgetSystem</c>,
+        /// its named seams (<c>IContentDefinitionCatalog</c>, <c>IPowerBudgetSystem</c>,
         /// <c>IItemPowerProjectionSystem</c>, <c>IMobPowerProjectionSystem</c>,
-        /// <c>IBalanceAuditSystem</c>) — precedent <see cref="PowerBudgetSystem_has_no_domain_module_dependency"/>.
+        /// <c>IBalanceAuditSystem</c>, and since gap slice 5d the immutable <c>GearBudget</c> data
+        /// that prices an item's slot share) — precedent <see cref="PowerBudgetSystem_has_no_domain_module_dependency"/>.
         /// No existing guard would catch the fitter quietly gaining an <c>EntityService</c> or
         /// <c>IPersistenceSystem</c> dependency, which would be scope creep into live-entity
         /// mutation (this slice is YAML-side only, INV-22/23).
         /// </summary>
         [Fact]
-        public void TemplateConformanceSystem_has_exactly_the_five_named_seam_dependencies()
+        public void TemplateConformanceSystem_has_exactly_its_named_seam_dependencies()
         {
             var type = typeof(Hedron.Core.Modules.BalanceInspection.Systems.TemplateConformanceSystem);
 
@@ -809,6 +810,7 @@ namespace Hedron.Tests.Architecture
                 typeof(Hedron.Core.Modules.Items.Systems.IItemPowerProjectionSystem),
                 typeof(Hedron.Core.Modules.Mobs.Systems.IMobPowerProjectionSystem),
                 typeof(Hedron.Core.Modules.BalanceInspection.Systems.IBalanceAuditSystem),
+                typeof(Hedron.Core.Modules.BalanceInspection.Standards.GearBudget),
             };
 
             Assert.True(

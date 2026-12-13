@@ -89,7 +89,7 @@ namespace Hedron.Tests.Progression
                 var deathOpts = Options.Create(new DeathOptions { HpFloor = -10 });
                 var attributes = new AttributeSystem(Ecs, effects, deathOpts);
                 Stats = new StatSystem(attributes, effects);
-                RelativePower = new RelativePowerSystem(Ecs, Stats, new PowerBudgetSystem(PowerBudgetTunables.Default));
+                RelativePower = new RelativePowerSystem(Ecs, Stats, new PowerBudgetSystem(TestTunables.Frozen));
 
                 var aspects = new AspectSystem(Ecs);
                 Combat = new CombatSystem(Ecs, Stats, attributes, aspects, rng);
@@ -414,7 +414,7 @@ namespace Hedron.Tests.Progression
             });
             var liveAttributes = new AttributeSystem(liveEcs, liveEffects, Options.Create(new DeathOptions { HpFloor = -10 }));
             var liveRelative = new RelativePowerSystem(
-                liveEcs, new StatSystem(liveAttributes, liveEffects), new PowerBudgetSystem(PowerBudgetTunables.Default));
+                liveEcs, new StatSystem(liveAttributes, liveEffects), new PowerBudgetSystem(TestTunables.Frozen));
 
             var liveKiller = new EntityBuilder(liveEcs).AsPlayer().WithAttributes().WithPools(hp: 100).Build();
             var liveVictim = new EntityBuilder(liveEcs).AsMob("wolf").WithAttributes().WithPools(hp: 100).Build();
@@ -422,7 +422,7 @@ namespace Hedron.Tests.Progression
 
             // ── Sandbox composition ──
             var sandbox = new SandboxWorldFactory(
-                    abilityRegistry, effectRegistry, new PowerBudgetSystem(PowerBudgetTunables.Default),
+                    abilityRegistry, effectRegistry, new PowerBudgetSystem(TestTunables.Frozen),
                     Options.Create(new DeathOptions()))
                 .Create(new FakeRandom(seed));
 

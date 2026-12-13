@@ -6,9 +6,9 @@ keywords:
 - grass
 type: Creature
 level: 0
-maxHp: 70
+maxHp: 98
 mind: 4
-body: 8
+body: 9
 spirit: 4
 attunement: 4
 maxMana: 0

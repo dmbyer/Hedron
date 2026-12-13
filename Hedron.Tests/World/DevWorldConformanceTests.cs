@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using Hedron.Core.Modules.BalanceInspection;
 using Hedron.Core.Modules.Abilities;
 using Hedron.Core.Modules.Simulation;
 using Hedron.Core.Modules.Simulation.Systems;
@@ -59,9 +61,39 @@ namespace Hedron.Tests.World
         public void Every_powered_item_is_banded() =>
             AssertConforms(DevWorldConformanceRules.EveryPoweredItemIsBanded(_world.Registry));
 
+        /// <summary>
+        /// Recorded debt (gap slice 5d, decision 25): under the slot-weighted gear budget a B1 stat
+        /// item's rung is a few power wide, and today's integer stats can't express items that small
+        /// (+1 attack power or defense is already 8 power). These items read several cells high until
+        /// slice 5e (combat stat scale) rescales stats and brings them onto their rungs. Mobs, and
+        /// every other item, stay a hard guard.
+        /// </summary>
+        private static readonly string[] RecordedItemDrift =
+        {
+            "item.b1.leather_vest",
+            "item.b1.padded_gloves",
+            "item.b1.short_sword",
+            "item.b1.wooden_club", // WP4: AttackPower's calibrated weight (31) prices +1 AP past a main-hand share
+        };
+
+        private bool IsRecordedDebt(BalanceAuditEntry entry) =>
+            entry.Kind == BalanceAuditKind.Item && RecordedItemDrift.Contains(entry.BlueprintId);
+
         [Fact]
-        public void Band_drift_audit_is_clean() =>
-            AssertConforms(DevWorldConformanceRules.BandDriftAuditIsClean(_world.Audit()));
+        public void Band_drift_audit_is_clean_outside_the_recorded_item_debt() =>
+            AssertConforms(_world.Audit().Audit().Drifted
+                .Where(entry => !IsRecordedDebt(entry))
+                .Select(entry => $"{entry.Kind} '{entry.BlueprintId}' authored Tier {entry.AuthoredTier} Band {entry.AuthoredBand} " +
+                                 $"computes to Tier {entry.ComputedTier} Band {entry.ComputedBand} (drift {entry.Drift}).")
+                .ToList());
+
+        /// <summary>The ratchet: when 5e brings a recorded item onto its rung, this fails until its pin is removed.</summary>
+        [Fact]
+        public void The_recorded_item_drift_is_still_owed()
+        {
+            var drifted = _world.Audit().Audit().Drifted.Where(IsRecordedDebt).Select(entry => entry.BlueprintId).ToHashSet();
+            Assert.All(RecordedItemDrift, id => Assert.Contains(id, drifted));
+        }
 
         [Fact]
         public void Every_committed_scenario_resolves()

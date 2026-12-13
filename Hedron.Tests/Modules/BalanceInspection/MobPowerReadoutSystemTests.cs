@@ -4,6 +4,7 @@ using Hedron.Core.Modules.Mobs.Systems;
 using Hedron.Core.Modules.Mobs.Templates;
 using Hedron.Core.Systems;
 using Xunit;
+using Hedron.Tests.Harness;
 
 namespace Hedron.Tests.Modules.BalanceInspection
 {
@@ -15,7 +16,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
     public sealed class MobPowerReadoutSystemTests
     {
         private static readonly IBalanceStandardsRegistry Standards =
-            new BalanceStandardsRegistry(BalanceStandardsDefaults.Document);
+            new BalanceStandardsRegistry(TestTunables.FrozenDocument);
 
         private static MobPowerReadoutSystem NewSystem() => new(
             new PowerBudgetSystem(Standards.Tunables),
@@ -137,7 +138,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
             Assert.Equal(333, template.MaxHp);
         }
             // balance-calibration WP1: the mob scale one band step below the character scale.
-        private static readonly PowerBudgetTunables MobOffsetOne = PowerBudgetTunables.Default with
+        private static readonly PowerBudgetTunables MobOffsetOne = TestTunables.Frozen with
         {
             ScaleOffsets = new System.Collections.Generic.Dictionary<PowerScale, double>
             {
@@ -149,7 +150,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
         [Fact]
         public void The_readout_classifies_and_targets_on_the_mob_scale()
         {
-            var standards = new BalanceStandardsRegistry(BalanceStandardsDefaults.Document with { Tunables = MobOffsetOne });
+            var standards = new BalanceStandardsRegistry(TestTunables.FrozenDocument with { Tunables = MobOffsetOne });
             var oracle = new PowerBudgetSystem(MobOffsetOne);
             var system = new MobPowerReadoutSystem(oracle, new MobPowerProjectionSystem(), standards);
 

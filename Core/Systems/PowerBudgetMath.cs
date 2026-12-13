@@ -127,42 +127,46 @@ namespace Hedron.Core.Systems
         /// baseline</b>, the same value in band steps, and its contribution-ladder cell. See
         /// <see cref="IPowerBudgetSystem.MeasureContribution"/> for the contract. Deliberately takes
         /// no tier — a part's authored tier selects which cell's range it is judged against; it is
-        /// not extra power.
+        /// not extra power. <paramref name="share"/> is the part's share of its kind's whole budget
+        /// (an item's slot units ÷ a full set's — gap slice 5d, decision 24; <c>1</c> for a kind
+        /// without slots): the rung the part is classified on is <see cref="LadderRung"/> × share.
         /// </summary>
         public static ContributionReading MeasureContribution(
-            PowerBudgetTunables tunables, ContributionKind kind, PowerSnapshot part)
+            PowerBudgetTunables tunables, ContributionKind kind, PowerSnapshot part, double share)
         {
             var power = Estimate(tunables, part, tier: 0);
             return new ContributionReading(
                 power,
                 BandSteps(tunables, power),
-                ClassifyContribution(tunables, kind, power));
+                ClassifyContribution(tunables, kind, power, share));
         }
 
         /// <summary>
         /// Classifies a contribution on <paramref name="kind"/>'s ladder:
-        /// <c>k = floor(power / (w · BandStep()))</c> → <see cref="PowerBudgetTunables.CellAt"/>,
+        /// <c>k = floor(power / (w · BandStep() · share))</c> → <see cref="PowerBudgetTunables.CellAt"/>,
         /// tier-major and monotonic across the whole table. A negative contribution floors to
         /// (0, 1); one past the top rung clamps to (<c>MaxTier</c>, <c>BandsPerTier</c>).
-        /// Throws <see cref="ArgumentOutOfRangeException"/> for a kind missing from the ladder or a
-        /// non-positive rung.
+        /// Throws <see cref="ArgumentOutOfRangeException"/> for a kind missing from the ladder, a
+        /// non-positive rung, or a share that is not a positive finite number.
         /// </summary>
-        public static PowerBand ClassifyContribution(PowerBudgetTunables tunables, ContributionKind kind, int power)
+        public static PowerBand ClassifyContribution(PowerBudgetTunables tunables, ContributionKind kind, int power, double share)
         {
-            var unit = LadderRung(tunables, kind);
+            var unit = SharedRung(tunables, kind, share);
             return tunables.CellAt(LadderIndex(power, unit));
         }
 
         /// <summary>
         /// Inverts a cell to its contribution range on <paramref name="kind"/>'s ladder:
-        /// <c>[ceil(k·unit), ceil((k+1)·unit))</c> for <c>k = GlobalBandIndex(tier, band)</c>,
+        /// <c>[ceil(k·unit), ceil((k+1)·unit))</c> for <c>k = GlobalBandIndex(tier, band)</c> and
+        /// <c>unit = LadderRung × share</c>,
         /// half-open, abutting the next cell's <c>MinPower</c>. Bounds are derived so that for every
         /// integer power <c>p ∈ [Min, Max) ⇔ ClassifyContribution(p) == (tier, band)</c> even when the
-        /// rung is not an integer (floating rounding cannot split them). Throws
+        /// rung is not an integer (floating rounding cannot split them). A rung under one power leaves
+        /// some cells empty (<c>Min == Max</c>): no integer power classifies there. Throws
         /// <see cref="ArgumentOutOfRangeException"/> for an out-of-table cell, a kind missing from the
-        /// ladder, or a non-positive rung.
+        /// ladder, a non-positive rung, or a share that is not a positive finite number.
         /// </summary>
-        public static PowerRange ContributionRange(PowerBudgetTunables tunables, ContributionKind kind, int tier, int band)
+        public static PowerRange ContributionRange(PowerBudgetTunables tunables, ContributionKind kind, int tier, int band, double share)
         {
             if (tier < 0 || tier > tunables.MaxTier)
                 throw new ArgumentOutOfRangeException(
@@ -171,7 +175,7 @@ namespace Hedron.Core.Systems
                 throw new ArgumentOutOfRangeException(
                     nameof(band), band, $"Band must be 1-{tunables.BandsPerTier}.");
 
-            var unit = LadderRung(tunables, kind);
+            var unit = SharedRung(tunables, kind, share);
             var k = tunables.GlobalBandIndex(tier, band);
             return new PowerRange(RungFloor(k, unit), RungFloor(k + 1, unit));
         }
@@ -191,8 +195,8 @@ namespace Hedron.Core.Systems
         }
 
         /// <summary>
-        /// The rung width of <paramref name="kind"/>'s contribution ladder: <c>w · BandStep()</c>
-        /// (20 power for items at the defaults) — the one home for the rung and its validity rule
+        /// The rung width of <paramref name="kind"/>'s contribution ladder for a <b>whole</b> budget
+        /// (share 1): <c>w · BandStep()</c> (20 power for a full item set at the defaults) — the one home for the rung and its validity rule
         /// (INV-27). Throws <see cref="ArgumentOutOfRangeException"/> for a kind missing from the
         /// ladder or a rung that is not a positive finite number, so it is never divided by.
         /// </summary>
@@ -208,6 +212,16 @@ namespace Hedron.Core.Systems
                     nameof(kind), unit,
                     $"Contribution ladder rung for '{kind}' must be a positive finite number (fraction {fraction} × band step {tunables.BandStep()}).");
             return unit;
+        }
+
+        // The part's rung: the kind's whole-budget rung scaled by the part's share (validated here,
+        // the one home for the share rule).
+        private static double SharedRung(PowerBudgetTunables tunables, ContributionKind kind, double share)
+        {
+            if (!(share > 0) || double.IsInfinity(share))
+                throw new ArgumentOutOfRangeException(
+                    nameof(share), share, "A contribution share must be a positive finite number.");
+            return LadderRung(tunables, kind) * share;
         }
 
         // floor(power / unit), saturated into int range before the cast (CellAt clamps further).

@@ -91,7 +91,8 @@ namespace Hedron.Tests.World
             new ItemPowerProjectionSystem(),
             new MobPowerProjectionSystem(),
             Standards.Tunables,
-            Standards.BandDriftTolerance);
+            Standards.BandDriftTolerance,
+            new GearBudget(Standards.GearSlotUnits));
 
         /// <summary>The committed sim scenario folder inside the temp copy.</summary>
         public string ScenarioDirectory => Path.Combine(ContentDirectory, "sim");

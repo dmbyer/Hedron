@@ -58,7 +58,7 @@ Main flow:
 ## Decisions
 
 **Checkpoint 1 (maintainer, 2026-11-04), with additions made on 2026-12-12:**
-1. **Graded mobs are approved.** Rat and snake read *easy*, wild dog and boar *even*. The sim's equal-cell expectation (50% ± 10%) is too tight, so the easy mobs' `equalCellWinRate` FAILs are recorded as descriptive. Outcome-defined targets come from gap slice 5d ([`balance-calibration`](../../implementation-plans/balance-calibration.md)).
+1. **Graded mobs are approved.** Rat and snake read *easy*, wild dog and boar *even*. The sim's equal-cell expectation (50% ± 10%) is too tight, so the easy mobs' `equalCellWinRate` FAILs are recorded as descriptive. Outcome-defined targets come from gap slice 5d ([`balance-calibration`](balance-calibration.md)).
 2. **The derivation sheet stands as the proposal.** Gear was to be re-derived after 5c.
 3. **The blocking finding split in two.** Gap slice 5c ([`power-contribution-budget`](power-contribution-budget.md)) measures items as contributions (blocking). 5d calibrates weights against outcomes (not blocking).
 4. **Gear approved (2026-12-12)** on 5c's ladder, where one item step is 20 power:

@@ -28,15 +28,16 @@ namespace Hedron.Core.Systems
         /// Compiled default scale offsets, in band steps: one per <see cref="PowerScale"/>. Must
         /// carry every scale (unit-tested) — the standards store merges sparsely over it.
         /// <see cref="PowerScale.Character"/> is always 0 (the reference scale).
-        /// <see cref="PowerScale.Mob"/> is the hunting offset; it stays 0 (behavior-neutral) until
-        /// gap slice 5d's closing pass sets the measured value. Declared before <see cref="Default"/>
+        /// <see cref="PowerScale.Mob"/> is the hunting offset: 1.6 band steps, measured by calibration
+        /// (gap slice 5d WP4, DevWorld seed 42, N 400 — the gap at which the reference wins the in-cell
+        /// rung's 85%, plus ½ so the fitter's mob-cell midpoint lands there). Declared before <see cref="Default"/>
         /// because static initializers run in textual order.
         /// </summary>
         public static readonly IReadOnlyDictionary<PowerScale, double> DefaultScaleOffsets =
             new ReadOnlyDictionary<PowerScale, double>(new Dictionary<PowerScale, double>
             {
                 [PowerScale.Character] = 0.0,
-                [PowerScale.Mob] = 0.0,
+                [PowerScale.Mob] = 1.6,
             });
 
         /// <summary>
@@ -50,8 +51,8 @@ namespace Hedron.Core.Systems
         /// <summary>
         /// Compiled default contribution ladder: one fraction per <see cref="ContributionKind"/>.
         /// Must carry every kind (unit-tested) — the standards store merges sparsely over it, so a
-        /// complete default is what makes every merged ladder complete. Provisional: gap slice 5d
-        /// (balance-calibration) re-sets these from calibrated weights. Declared before
+        /// complete default is what makes every merged ladder complete. Items: <c>0.5</c> — a full
+        /// in-cell gear set carries half of each band's growth (gap slice 5d, decision 22). Declared before
         /// <see cref="Default"/> because static initializers run in textual order.
         /// </summary>
         public static readonly IReadOnlyDictionary<ContributionKind, double> DefaultContributionLadder =
@@ -61,10 +62,11 @@ namespace Hedron.Core.Systems
             });
 
         /// <summary>
-        /// Per-kind ladder fraction: the share of one band step (<see cref="BandStep"/>) a single
-        /// part of that kind is worth per band level. Cell <c>k</c> (by
-        /// <see cref="GlobalBandIndex"/>) of kind <c>K</c> covers contributions in
-        /// <c>[k·w·step, (k+1)·w·step)</c>. Optional in the constructor — <c>null</c> normalizes to
+        /// Per-kind ladder fraction: the share of one band step (<see cref="BandStep"/>) the kind's
+        /// <b>whole budget</b> (for items, a full gear set) is worth per band level. A part with
+        /// share <c>s</c> of the whole (an item's slot units ÷ a full set's) classifies on cell
+        /// <c>k</c> (by <see cref="GlobalBandIndex"/>) for contributions in
+        /// <c>[k·w·s·step, (k+1)·w·s·step)</c>. Optional in the constructor — <c>null</c> normalizes to
         /// <see cref="DefaultContributionLadder"/>, so pre-ladder call sites keep their meaning.
         /// </summary>
         public IReadOnlyDictionary<ContributionKind, double> ContributionLadder { get; init; } =
@@ -77,10 +79,13 @@ namespace Hedron.Core.Systems
         public static readonly PowerBudgetTunables Default = new(
             Weights: new Dictionary<ScoreId, int>
             {
-                [ScoreId.Mind] = 1,
+                // Calibrated (gap slice 5d WP4, DevWorld seed 42, N 400, normalized to the tracked
+                // sum): Mind/Spirit/Attunement have no combat effect yet (melee-only content, R13);
+                // they rise again when spells give them one, through the same report.
+                [ScoreId.Mind] = 0,
                 [ScoreId.Body] = 10,
-                [ScoreId.Spirit] = 1,
-                [ScoreId.Attunement] = 1,
+                [ScoreId.Spirit] = 0,
+                [ScoreId.Attunement] = 0,
                 [ScoreId.HpMax] = 2,
                 [ScoreId.ManaMax] = 0,
                 [ScoreId.StaminaMax] = 0,
@@ -89,8 +94,8 @@ namespace Hedron.Core.Systems
                 [ScoreId.ManaCurrent] = 0,
                 [ScoreId.StaminaCurrent] = 0,
                 [ScoreId.AstraCurrent] = 0,
-                [ScoreId.AttackPower] = 8,
-                [ScoreId.Defense] = 8,
+                [ScoreId.AttackPower] = 31,
+                [ScoreId.Defense] = 19,
             },
             BandSpan: 20,
             BandsPerTier: 3,

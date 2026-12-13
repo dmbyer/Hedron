@@ -190,7 +190,8 @@ namespace Hedron.Tests.Simulation
                 new CalibrationSpacing(new Hedron.Core.Systems.PowerBand(0, 1), new Hedron.Core.Systems.PowerBand(0, 2), 0.8, 2.3, 1.0),
                 new CalibrationOffset(0.85, new[] { new CalibrationOffsetPoint(3, 0.9, 0.8) }, 1.1, 1.6, 0.0, false),
                 new[] { new CalibrationItemRow("item.sword", "sword", new Hedron.Core.Systems.PowerBand(0, 1), 0.9, 2.0, 0.4, false) },
-                new CalibrationItemFraction(0.5, 0.5, 2.0),
+                new CalibrationItemFraction(0.5, 0.5,
+                    new CalibrationGearSet(new[] { "item.sword" }, 2.0, 8.0, 0.9, 2.0, 0.4, 0.125, false)),
                 System.Array.Empty<Hedron.Core.Systems.PowerBand>());
             var report = SampleReport("graded", new DateTime(2026, 12, 12, 0, 0, 0, DateTimeKind.Utc)) with
             {
@@ -210,7 +211,10 @@ namespace Hedron.Tests.Simulation
             Assert.Equal(calibration.Offset.Grid.Single(), c.Offset.Grid.Single());
             Assert.Equal(calibration.Offset.SuggestedOffset, c.Offset.SuggestedOffset);
             Assert.Equal(calibration.Items.Single(), c.Items.Single());
-            Assert.Equal(calibration.ItemFraction, c.ItemFraction);
+            Assert.Equal(calibration.ItemFraction with { GearSet = null }, c.ItemFraction with { GearSet = null });
+            Assert.Equal(calibration.ItemFraction.GearSet!.Items, c.ItemFraction.GearSet!.Items);
+            Assert.Equal(calibration.ItemFraction.GearSet with { Items = System.Array.Empty<string>() },
+                c.ItemFraction.GearSet with { Items = System.Array.Empty<string>() });
             Assert.DoesNotContain("isGraded", await File.ReadAllTextAsync(Directory.EnumerateFiles(_tempDir, "*.json").Single()));
 
             // WP3: the listing carries the calibration section, so a history list summarizes it without a second read.

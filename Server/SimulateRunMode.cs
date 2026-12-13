@@ -305,12 +305,15 @@ namespace Hedron.Server
                 $"yardstick: +{y.Points} on every tracked score = {y.BandSteps:F2} band steps, win {y.WinRate:P1}" +
                 (y.Measurable ? string.Empty : "  UNMEASURABLE — no suggestions"));
             output.WriteLine($"baseline (mirror): win {result.BaselineWinRate:P1}");
-            output.WriteLine($"{"score",-14}{"configured",11}{"delta",7}{"win",8}{"implied",9}{"diff",8}   note");
+            output.WriteLine(result.WeightNormalization is { } k
+                ? $"implied weights = raw × {k:F3} (normalized so the tracked scores keep their configured sum — the band step)"
+                : "implied weights: no tracked-score normalization (a tracked score is unmeasured) — no weight suggestions");
+            output.WriteLine($"{"score",-14}{"configured",11}{"delta",7}{"win",8}{"raw",9}{"implied",9}{"diff",8}   note");
             foreach (var row in result.Scores)
             {
                 output.WriteLine(
                     $"{row.Score,-14}{row.ConfiguredWeight,11}{"+" + row.Delta,7}{row.WinRate,8:P1}" +
-                    $"{Format(row.ImpliedWeight),9}{Format(row.Difference, signed: true),8}   " +
+                    $"{Format(row.RawImpliedWeight),9}{Format(row.ImpliedWeight),9}{Format(row.Difference, signed: true),8}   " +
                     (row.NoMeasurableEffect ? "no measurable effect" : string.Empty));
             }
 
@@ -340,9 +343,15 @@ namespace Hedron.Server
             }
 
             var fraction = result.ItemFraction;
+            if (fraction.GearSet is { } set)
+            {
+                output.WriteLine(
+                    $"gear set ({string.Join(", ", set.Items)}; {set.SlotUnits:0.##} of {set.TotalUnits:0.##} slot units): " +
+                    $"measured {Format(set.MeasuredBandSteps, signed: true)} vs budget ≤ {set.BudgetBandSteps:F2}, reads {set.ReadingBandSteps:+0.00;-0.00;0.00}" +
+                    (set.NoMeasurableEffect ? "   no measurable effect" : string.Empty));
+            }
             output.WriteLine(
-                $"item fraction: \"two in-cell items ≈ one band step\" → {fraction.Suggested:F2} (current {fraction.Current:F2})" +
-                (fraction.InCellMeanBandSteps is { } mean ? $"; in-cell mean {mean:F2}" : string.Empty));
+                $"item fraction: gear's share of a band (full set) → {fraction.Suggested:F2} (current {fraction.Current:F2})");
             output.WriteLine(result.OverriddenCells.Count == 0
                 ? "overridden cells: none"
                 : "overridden cells: " + string.Join(", ", result.OverriddenCells.Select(c => $"({c.Tier},{c.Band})")));

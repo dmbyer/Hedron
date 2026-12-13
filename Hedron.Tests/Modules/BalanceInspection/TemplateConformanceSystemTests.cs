@@ -8,6 +8,7 @@ using Hedron.Core.ECS.Components;
 using Hedron.Core.Modules.Authoring;
 using Hedron.Core.Modules.Authoring.Systems;
 using Hedron.Core.Modules.BalanceInspection;
+using Hedron.Core.Modules.BalanceInspection.Standards;
 using Hedron.Core.Modules.BalanceInspection.Systems;
 using Hedron.Core.Modules.Economy;
 using Hedron.Core.Modules.Items.Systems;
@@ -18,6 +19,7 @@ using Hedron.Core.Modules.Stats;
 using Hedron.Core.Modules.World.Templates;
 using Hedron.Core.Systems;
 using Xunit;
+using Hedron.Tests.Harness;
 
 namespace Hedron.Tests.Modules.BalanceInspection
 {
@@ -100,10 +102,11 @@ namespace Hedron.Tests.Modules.BalanceInspection
             var audit = new FakeBalanceAuditSystem();
             var system = new TemplateConformanceSystem(
                 catalog,
-                new PowerBudgetSystem(tunables ?? PowerBudgetTunables.Default),
+                new PowerBudgetSystem(tunables ?? TestTunables.Frozen),
                 new ItemPowerProjectionSystem(),
                 new MobPowerProjectionSystem(),
-                audit);
+                audit,
+                new GearBudget(BalanceStandardsDefaults.GearSlotUnits));
             return (system, catalog, audit);
         }
 
@@ -129,15 +132,15 @@ namespace Hedron.Tests.Modules.BalanceInspection
 
             Assert.Equal(ConformanceStatus.Fitted, preview.Status);
             // Re-golded (power-contribution-budget): the item is a part — a 160 contribution
-            // → (2,3) — fitted into ContributionRange(Item,2,2) = [140,160), midpoint 150:
+            // → (2,3) — fitted into ContributionRange(Item,2,2, 1.0) = [140,160), midpoint 150:
             // k = 0.9375 → +14/+5 = 152.
             Assert.Equal(160, preview.PowerBefore);
             Assert.Equal(new PowerBand(2, 3), preview.CellBefore);
             Assert.InRange(preview.PowerAfter, 140, 159);
             Assert.Equal(new PowerBand(2, 2), preview.CellAfter);
-            var powerBudget = new PowerBudgetSystem(PowerBudgetTunables.Default);
+            var powerBudget = new PowerBudgetSystem(TestTunables.Frozen);
             Assert.Equal(new PowerBand(2, 2),
-                PowerBudgetMath.ClassifyContribution(PowerBudgetTunables.Default, ContributionKind.Item, preview.PowerAfter));
+                PowerBudgetMath.ClassifyContribution(TestTunables.Frozen, ContributionKind.Item, preview.PowerAfter, 1.0));
 
             var atk = Assert.Single(preview.FieldChanges, c => c.Field == ScoreId.AttackPower);
             var def = Assert.Single(preview.FieldChanges, c => c.Field == ScoreId.Defense);
@@ -148,7 +151,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
             Assert.Equal(5, def.After);
             Assert.Equal(152, powerBudget.MeasureContribution(
                 ContributionKind.Item,
-                new PowerSnapshot(new Dictionary<ScoreId, int> { [ScoreId.AttackPower] = atk.After, [ScoreId.Defense] = def.After })).Power);
+                new PowerSnapshot(new Dictionary<ScoreId, int> { [ScoreId.AttackPower] = atk.After, [ScoreId.Defense] = def.After }), 1.0).Power);
 
             // Apply and assert every non-StatBonuses field is byte-identical.
             var applyResult = await system.ApplyAsync(BalanceAuditKind.Item, item.BlueprintId);
@@ -185,6 +188,33 @@ namespace Hedron.Tests.Modules.BalanceInspection
             Assert.Equal(4, atk.After); // midpoint 30 / 8 = 3.75 → 4 → 32
         }
 
+        [Fact]
+        public void Preview_fits_a_slotted_item_into_its_slot_share_range()
+        {
+            // WP3b call-site parity: the fitter's target and its verify both use the item's share.
+            // Main hand (share ¼): (1,1) is [15,20) — not the slotless [60,80). +1 attack power (8)
+            // scales to the midpoint 17.5 / 8 → 2 → 16.
+            var (system, catalog, _) = Build();
+            var item = new ItemTemplate("item.slotted.test")
+            {
+                Tier = 1,
+                Band = 1,
+                WornSlots = { WornSlot.MainHand },
+                StatBonuses = { new EquipmentStatBonus(ScoreId.AttackPower, 1) },
+            };
+            catalog.Seed(ContentKind.Item, item);
+            var share = new GearBudget(BalanceStandardsDefaults.GearSlotUnits).Share(item.WornSlots);
+            var range = new PowerBudgetSystem(TestTunables.Frozen).ContributionRange(ContributionKind.Item, 1, 1, share);
+
+            var preview = system.Preview(BalanceAuditKind.Item, item.BlueprintId);
+
+            Assert.Equal(0.25, share, precision: 12);
+            Assert.Equal(ConformanceStatus.Fitted, preview.Status);
+            Assert.InRange(preview.PowerAfter, range.MinPower, range.MaxPower - 1);
+            Assert.Equal(new PowerBand(1, 1), preview.CellAfter);
+            Assert.Equal(2, Assert.Single(preview.FieldChanges).After);
+        }
+
         // ── 2. Mob fit ──────────────────────────────────────────────────────────────
 
         [Fact]
@@ -206,7 +236,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
             var preview = system.Preview(BalanceAuditKind.Mob, mob.BlueprintId);
 
             Assert.Equal(ConformanceStatus.Fitted, preview.Status);
-            var powerBudget = new PowerBudgetSystem(PowerBudgetTunables.Default);
+            var powerBudget = new PowerBudgetSystem(TestTunables.Frozen);
             Assert.Equal(new PowerBand(3, 2), powerBudget.Classify(preview.PowerAfter, PowerScale.Mob));
 
             var body = Assert.Single(preview.FieldChanges, c => c.Field == ScoreId.Body);
@@ -270,7 +300,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
             var mob = new MobTemplate("mob.boundary.test") { Tier = 3, Band = 3, Body = 12, MaxHp = 80 };
             catalog.Seed(ContentKind.Mob, mob);
 
-            var powerBudget = new PowerBudgetSystem(PowerBudgetTunables.Default);
+            var powerBudget = new PowerBudgetSystem(TestTunables.Frozen);
             var mobProjection = new MobPowerProjectionSystem();
 
             // Sanity: the naive (uncorrected) single-shot scale really does miss the target cell —
@@ -354,7 +384,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
         public async Task NotFittable_for_a_zero_weighted_power_vector_with_no_write()
         {
             var (system, catalog, _) = Build();
-            // ManaMax carries a zero weight in PowerBudgetTunables.Default — the whole vector
+            // ManaMax carries a zero weight in TestTunables.Frozen — the whole vector
             // contributes zero power, so there is nothing to scale.
             var item = new ItemTemplate("item.zero-vector.test")
             {
@@ -514,7 +544,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
             }
         }
             // balance-calibration WP1: the mob scale one band step below the character scale.
-        private static readonly PowerBudgetTunables MobOffsetOne = PowerBudgetTunables.Default with
+        private static readonly PowerBudgetTunables MobOffsetOne = TestTunables.Frozen with
         {
             ScaleOffsets = new System.Collections.Generic.Dictionary<PowerScale, double>
             {

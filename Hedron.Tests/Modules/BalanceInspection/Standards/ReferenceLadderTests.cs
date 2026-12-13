@@ -5,6 +5,7 @@ using Hedron.Core.Modules.BalanceInspection.Standards;
 using Hedron.Core.Modules.Stats;
 using Hedron.Core.Systems;
 using Xunit;
+using Hedron.Tests.Harness;
 
 namespace Hedron.Tests.Modules.BalanceInspection.Standards
 {
@@ -16,7 +17,7 @@ namespace Hedron.Tests.Modules.BalanceInspection.Standards
     /// </summary>
     public sealed class ReferenceLadderTests
     {
-        private static readonly PowerBudgetTunables Tunables = PowerBudgetTunables.Default;
+        private static readonly PowerBudgetTunables Tunables = TestTunables.Frozen;
 
         private static int Power(PowerBudgetTunables tunables, IReadOnlyDictionary<ScoreId, int> bonuses, int tier)
             => PowerBudgetMath.Estimate(tunables, ReferenceLadder.Compose(tunables, bonuses), tier);
