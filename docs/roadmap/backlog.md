@@ -46,6 +46,22 @@ Decide before any feature that adds a *new* concurrent writer to world state (mo
 
 **Known instance — reload teardown vs heartbeat respawn** (pre-existing; recorded by spawn-authoring). `reload` runs `DestroyWorldContent` on a session thread while the heartbeat can fire `SpawnSystem.TryRespawn` against the old tracker before `WorldContentReadyEvent` rebuilds it. Mostly closed in-slice: inside the tracker lock a due slot whose room has lost its `RoomComponent` is skipped. What remains — a tick interleaved *between* individual `DestroyEntity` calls (room alive, its mobs already gone) — needs this decision. See [Flow 5](../architecture/flows/flow-05-content-reload.md).
 
+### 🔵 Persistence schema versioning (deferred from combat-stat-scale, gap slice 5e)
+
+Saved characters carry no format or scale version, so a breaking change to what a saved number *means* can't be detected at load. Gap slice 5e's ×20 stat rescale is the first such change. It chose a hard break: operators delete pre-scale saves, and one that isn't deleted silently loads at old-scale base stats. That is harmless pre-MVP with no live players, and it follows the slice-2 spawn precedent. **Revisit before the first real players**, or at the next breaking change to persisted meaning. The shape is a version stamp on persisted entities, plus ordered load-time upgraders that convert (or knowingly reset) an older payload. A version check alone isn't enough: it also needs a policy for each old version.
+
+### 🔵 Consolidate the default character stat block (deferred from combat-stat-scale, gap slice 5e)
+
+The default character stats (attributes 10, HP 100 and the other pools, before 5e's ×20) are written out in about nine places:
+- `CharacterDefaultsOptions` and both `appsettings` files;
+- the `AttributesComponent`/`PoolsComponent` field defaults;
+- the `AttributeSystem` no-component fallbacks;
+- the unset-stat fallbacks in `MobTemplate.Apply` and `SimCombatantFactory`;
+- the `PowerScaling` `byAttunement` fallback;
+- `PowerBudgetTunables.Default.ReferenceBaseScores`.
+
+Gap slice 5e re-authors each one in place and adds a parity test, so drift is a red test. Collapsing them into one compiled home was left out to keep 5e a pure units change. **Revisit** when the defaults next change, or when character creation moves to authored content (the `CharacterDefaults` end state in [stat-system.md](../features/character-stats/stat-system.md#configuration)).
+
 ## Phase 3+ ideas (not yet a slice)
 
 ### 🔵 Crafting & potions (punted out of the MVP, 2026-07-17)
