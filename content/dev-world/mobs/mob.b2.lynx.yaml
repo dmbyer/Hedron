@@ -1,0 +1,25 @@
+blueprintId: mob.b2.lynx
+name: a lynx
+description: A lean, tufted-eared lynx crouches low in the undergrowth, ready to spring.
+keywords:
+- lynx
+- cat
+type: Creature
+level: 0
+maxHp: 1280
+mind: 160
+body: 240
+spirit: 160
+attunement: 160
+maxMana: 0
+maxStamina: 0
+maxAstra: 0
+currencyLoot:
+  Coin:
+    min: 10
+    max: 14
+protection: 
+tier: 
+band: 2
+xpScale: 
+shop: 

@@ -393,6 +393,7 @@ Agent-observed while authoring B1 in the browser pane; none blocked the drop:
 - There's no per-area spawn overview; checking a band's density means opening every room.
 - The ItemEditor power readout splits across accessibility nodes.
 - The Simulation page has no "save as / duplicate". Per-mob scenarios are made by editing the name, so it's easy to overwrite the previous one.
+- *Added by the B2 authoring (2026-12-13), where every item above recurred:* the grid's Notices banner shifts the layout after a save, so a click aimed at one cell lands on another; and rapid click-to-connect drops an exit unless clicks are about 1 s apart.
 
 ### 🔵 Slot-class gear budgets (deferred from power-contribution-budget, 2026-11-04)
 

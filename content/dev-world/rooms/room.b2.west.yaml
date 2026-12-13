@@ -1,0 +1,18 @@
+schemaVersion: 
+id: room.b2.west
+name: West Thicket
+description: Low brush and young trees crowd together here. Woods Edge and the field lie to the west; paths lead north, south and east into the woods.
+areaId: area.b2
+x: -1
+y: 0
+z: 0
+exits:
+  West: room.b2.entrance
+  East: room.b2.center
+  North: room.b2.northwest
+  South: room.b2.southwest
+spawnRules:
+- id: mob.b2.lynx
+  blueprintId: mob.b2.lynx
+  count: 1
+  respawnDelaySeconds: 120

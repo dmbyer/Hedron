@@ -1,0 +1,16 @@
+blueprintId: item.b2.leather_cap
+name: leather cap
+description: A close-fitting cap of thick boiled leather that softens a blow to the head.
+keywords:
+- cap
+- leather
+- armor
+itemType: Armor
+wornSlots:
+- head
+statBonuses:
+- targetScore: defense
+  magnitude: 2
+value: 30
+tier: 
+band: 2

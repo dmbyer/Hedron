@@ -1,0 +1,18 @@
+schemaVersion: 
+id: room.b2.center
+name: Center Clearing
+description: A small clearing in the middle of the woods, the ground trampled by animal tracks. Paths lead in every direction.
+areaId: area.b2
+x: 0
+y: 0
+z: 0
+exits:
+  East: room.b2.east
+  West: room.b2.west
+  North: room.b2.north
+  South: room.b2.south
+spawnRules:
+- id: mob.b2.badger
+  blueprintId: mob.b2.badger
+  count: 1
+  respawnDelaySeconds: 150

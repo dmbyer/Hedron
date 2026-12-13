@@ -1,0 +1,16 @@
+schemaVersion: 
+id: room.b2.deep
+name: Deep Woods
+description: The trees are old and tall here, and little light reaches the ground. The thickets lie back to the west; a narrow trail continues east.
+areaId: area.b2
+x: 2
+y: 0
+z: 0
+exits:
+  East: room.b2.far_edge
+  West: room.b2.east
+spawnRules:
+- id: mob.b2.stag
+  blueprintId: mob.b2.stag
+  count: 1
+  respawnDelaySeconds: 240

@@ -1,0 +1,12 @@
+blueprintId: item.b2.tattered_pelt
+name: tattered pelt
+description: A torn, tattered animal pelt. The general store buys these.
+keywords:
+- pelt
+- tattered
+itemType: Misc
+wornSlots: 
+statBonuses: 
+value: 6
+tier: 
+band: 

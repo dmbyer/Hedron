@@ -1,0 +1,21 @@
+schemaVersion: 
+id: room.b2.north
+name: North Thicket
+description: Tall ferns hide the ground between old trees. Paths lead west, east and south.
+areaId: area.b2
+x: 0
+y: 1
+z: 0
+exits:
+  West: room.b2.northwest
+  East: room.b2.northeast
+  South: room.b2.center
+spawnRules:
+- id: mob.b2.lynx
+  blueprintId: mob.b2.lynx
+  count: 1
+  respawnDelaySeconds: 120
+- id: item.b2.tattered_pelt
+  blueprintId: item.b2.tattered_pelt
+  count: 1
+  respawnDelaySeconds: 300

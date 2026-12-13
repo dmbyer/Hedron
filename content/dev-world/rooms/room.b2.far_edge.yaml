@@ -1,0 +1,19 @@
+schemaVersion: 
+id: room.b2.far_edge
+name: Woods Far Trail
+description: A narrow trail at the far eastern edge of the woods. Past here the land climbs toward a rocky ridge, and the animals there are far more dangerous than anything in the woods. The woods lie back to the west.
+areaId: area.b2
+x: 3
+y: 0
+z: 0
+exits:
+  West: room.b2.deep
+spawnRules:
+- id: mob.b2.stag
+  blueprintId: mob.b2.stag
+  count: 1
+  respawnDelaySeconds: 240
+- id: item.b2.hide_boots
+  blueprintId: item.b2.hide_boots
+  count: 1
+  respawnDelaySeconds: 1200

@@ -1,0 +1,25 @@
+kind: ProgressionRate
+name: b2-progression
+seed: 1234
+iterations: 200
+maxTicksPerRun: 100
+sides:
+- combatants:
+  - source: ReferenceBuild
+    policyId: melee-only
+    mobBlueprintId: 
+    tier: 0
+    band: 2
+    inline: 
+- combatants:
+  - source: MobTemplate
+    policyId: melee-only
+    mobBlueprintId: mob.b2.wolf
+    tier: 
+    band: 
+    inline: 
+progression:
+  targetTrack: body
+  targetImprovements: 1
+  maxKillsPerRun: 100
+  ticksPerKill: 37.94

@@ -1,0 +1,21 @@
+kind: Combat
+name: b2-combat-lynx
+seed: 1234
+iterations: 200
+maxTicksPerRun: 100
+sides:
+- combatants:
+  - source: ReferenceBuild
+    policyId: melee-only
+    mobBlueprintId: 
+    tier: 0
+    band: 2
+    inline: 
+- combatants:
+  - source: MobTemplate
+    policyId: melee-only
+    mobBlueprintId: mob.b2.lynx
+    tier: 
+    band: 
+    inline: 
+progression: 

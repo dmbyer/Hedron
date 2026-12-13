@@ -1,0 +1,25 @@
+blueprintId: mob.b2.wolf
+name: a grey wolf
+description: A grey wolf pads between the trees, yellow eyes fixed on anything that moves.
+keywords:
+- wolf
+- grey
+type: Creature
+level: 0
+maxHp: 1640
+mind: 160
+body: 220
+spirit: 160
+attunement: 160
+maxMana: 0
+maxStamina: 0
+maxAstra: 0
+currencyLoot:
+  Coin:
+    min: 14
+    max: 19
+protection: 
+tier: 
+band: 2
+xpScale: 
+shop: 
