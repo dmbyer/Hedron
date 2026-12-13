@@ -28,16 +28,17 @@ namespace Hedron.Core.Systems
         /// Compiled default scale offsets, in band steps: one per <see cref="PowerScale"/>. Must
         /// carry every scale (unit-tested) — the standards store merges sparsely over it.
         /// <see cref="PowerScale.Character"/> is always 0 (the reference scale).
-        /// <see cref="PowerScale.Mob"/> is the hunting offset: 1.6 band steps, measured by calibration
-        /// (gap slice 5d WP4, DevWorld seed 42, N 400 — the gap at which the reference wins the in-cell
-        /// rung's 85%, plus ½ so the fitter's mob-cell midpoint lands there). Declared before <see cref="Default"/>
+        /// <see cref="PowerScale.Mob"/> is the hunting offset: 1.7 band steps, measured by calibration
+        /// (gap slice 5e, DevWorld seed 42, N 400 — the gap at which the reference wins the in-cell
+        /// rung's 85%, plus ½ so the fitter's mob-cell midpoint lands there; 5d read 1.6 at the pre-scale
+        /// stats). Declared before <see cref="Default"/>
         /// because static initializers run in textual order.
         /// </summary>
         public static readonly IReadOnlyDictionary<PowerScale, double> DefaultScaleOffsets =
             new ReadOnlyDictionary<PowerScale, double>(new Dictionary<PowerScale, double>
             {
                 [PowerScale.Character] = 0.0,
-                [PowerScale.Mob] = 1.6,
+                [PowerScale.Mob] = 1.7,
             });
 
         /// <summary>
@@ -79,9 +80,11 @@ namespace Hedron.Core.Systems
         public static readonly PowerBudgetTunables Default = new(
             Weights: new Dictionary<ScoreId, int>
             {
-                // Calibrated (gap slice 5d WP4, DevWorld seed 42, N 400, normalized to the tracked
-                // sum): Mind/Spirit/Attunement have no combat effect yet (melee-only content, R13);
-                // they rise again when spells give them one, through the same report.
+                // Calibrated (gap slice 5e, DevWorld seed 42, N 400, normalized to the tracked sum;
+                // re-measured at the combat stat scale — 5d read AttackPower 31 / Defense 19 at the
+                // pre-scale stats; Defense straddles 17.5 at N 400 — read 18.1 at 17 and 17.2 at 18 —
+                // and 18 is kept): Mind/Spirit/Attunement have no combat effect yet (melee-only
+                // content, R13); they rise again when spells give them one, through the same report.
                 [ScoreId.Mind] = 0,
                 [ScoreId.Body] = 10,
                 [ScoreId.Spirit] = 0,
@@ -94,8 +97,8 @@ namespace Hedron.Core.Systems
                 [ScoreId.ManaCurrent] = 0,
                 [ScoreId.StaminaCurrent] = 0,
                 [ScoreId.AstraCurrent] = 0,
-                [ScoreId.AttackPower] = 31,
-                [ScoreId.Defense] = 19,
+                [ScoreId.AttackPower] = 33,
+                [ScoreId.Defense] = 18,
             },
             // Stat-unit anchors at the combat stat scale (gap slice 5e, ×20): BandSpan, the
             // reference base scores and the tier baseline step are absolute power/stat units;

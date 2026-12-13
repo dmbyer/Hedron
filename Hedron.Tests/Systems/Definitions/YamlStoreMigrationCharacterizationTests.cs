@@ -179,23 +179,24 @@ namespace Hedron.Tests.Systems.Definitions
             ScenarioSideGolden + ScenarioSideGolden +
             "progression: \n";
 
+        // Gap slice 5e (combat stat scale): the shipped standards at the x20 scale and the 5e calibration.
         private const string StandardsGolden =
             "tunables:\n" +
             "  weights:\n" +
             "    mind: 0\n    body: 10\n    spirit: 0\n    attunement: 0\n    hpmax: 2\n    manamax: 0\n    staminamax: 0\n    astramax: 0\n" +
-            "    hpcurrent: 0\n    manacurrent: 0\n    staminacurrent: 0\n    astracurrent: 0\n    attackpower: 31\n    defense: 19\n" +
-            "  bandSpan: 20\n" +
+            "    hpcurrent: 0\n    manacurrent: 0\n    staminacurrent: 0\n    astracurrent: 0\n    attackpower: 33\n    defense: 18\n" +
+            "  bandSpan: 400\n" +
             "  bandsPerTier: 3\n" +
             "  referenceBaseScores:\n" +
-            "    mind: 10\n    body: 10\n    spirit: 10\n    attunement: 10\n    hpmax: 100\n    manamax: 50\n    staminamax: 50\n    astramax: 10\n" +
-            "    attackpower: 5\n    defense: 2\n" +
+            "    mind: 200\n    body: 200\n    spirit: 200\n    attunement: 200\n    hpmax: 2000\n    manamax: 1000\n    staminamax: 1000\n    astramax: 200\n" +
+            "    attackpower: 100\n    defense: 50\n" +
             "  maxTier: 6\n" +
-            "  tierBaselineStep: 10\n" +
+            "  tierBaselineStep: 200\n" +
             "  trackedScores:\n  - body\n  - hpmax\n" +
             // power-contribution-budget: the deliberate new shape (contribution ladder, compiled default).
             "  contributionLadder:\n    item: 0.5\n" +
             // balance-calibration: the deliberate new shapes (scale offsets, hunting ladder; compiled defaults).
-            "  scaleOffsets:\n    character: 0\n    mob: 1.6\n" +
+            "  scaleOffsets:\n    character: 0\n    mob: 1.7\n" +
             "bandDriftTolerance: 1\n" +
             "outcomes:\n  equalCellWinRate: 0.5\n  winRateTolerance: 0.1\n  higherBandWinRateFloor: 0.65\n" +
             "huntingLadder:\n" +

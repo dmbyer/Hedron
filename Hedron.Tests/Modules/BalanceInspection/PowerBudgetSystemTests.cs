@@ -694,8 +694,8 @@ namespace Hedron.Tests.Modules.BalanceInspection
             foreach (var scale in global::System.Enum.GetValues<PowerScale>())
                 Assert.True(PowerBudgetTunables.DefaultScaleOffsets.ContainsKey(scale), $"Default offsets lack '{scale}'.");
             Assert.Equal(0.0, PowerBudgetTunables.DefaultScaleOffsets[PowerScale.Character]);
-            // Shipped pin (balance-calibration WP4, DevWorld seed 42, N 400) — re-pin on adoption.
-            Assert.Equal(1.6, PowerBudgetTunables.DefaultScaleOffsets[PowerScale.Mob], precision: 12);
+            // Shipped pin (gap slice 5e calibration, DevWorld seed 42, N 400; was 1.6 at 5d) — re-pin on adoption.
+            Assert.Equal(1.7, PowerBudgetTunables.DefaultScaleOffsets[PowerScale.Mob], precision: 12);
         }
 
         [Fact]

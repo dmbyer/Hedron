@@ -10,7 +10,7 @@ wornSlots:
 - chest
 statBonuses:
 - targetScore: defense
-  magnitude: 1
+  magnitude: 2
 value: 25
 tier: 
 band: 1
