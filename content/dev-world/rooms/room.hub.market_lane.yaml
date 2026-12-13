@@ -1,0 +1,12 @@
+schemaVersion: 
+id: room.hub.market_lane
+name: Market Lane
+description: A lane running from the general store in the north down to the hub gate in the south. Creatures beyond the gate drop coin when defeated, and anything you find out there can be sold at the store.
+areaId: area.hub
+x: 2
+y: 1
+z: 0
+exits:
+  North: room.hub.general_store
+  South: room.hub.gate
+spawnRules: 

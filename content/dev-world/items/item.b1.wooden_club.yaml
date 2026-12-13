@@ -1,0 +1,16 @@
+blueprintId: item.b1.wooden_club
+name: wooden club
+description: A heavy length of wood, thicker at one end. Better than bare hands.
+keywords:
+- club
+- wooden
+- weapon
+itemType: Weapon
+wornSlots:
+- mainhand
+statBonuses:
+- targetScore: attackpower
+  magnitude: 1
+value: 10
+tier: 
+band: 1

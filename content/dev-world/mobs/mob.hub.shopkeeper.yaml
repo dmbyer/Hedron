@@ -1,0 +1,33 @@
+blueprintId: mob.hub.shopkeeper
+name: the shopkeeper
+description: The shopkeeper stands behind a worn counter, ready to sell basic gear and buy whatever you have found.
+keywords:
+- shopkeeper
+- keeper
+- vendor
+type: Vendor
+level: 0
+maxHp: 0
+mind: 0
+body: 0
+spirit: 0
+attunement: 0
+maxMana: 0
+maxStamina: 0
+maxAstra: 0
+currencyLoot: 
+protection:
+- Untargetable
+- EffectImmune
+tier: 
+band: 
+xpScale: 
+shop:
+  acceptedCurrency: Coin
+  tillSeed: 0
+  ratioOverride: 
+  baseStock:
+  - blueprintId: item.b1.short_sword
+    quantity: 2
+  - blueprintId: item.b1.leather_vest
+    quantity: 2

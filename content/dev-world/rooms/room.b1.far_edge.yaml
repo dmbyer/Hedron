@@ -1,0 +1,19 @@
+schemaVersion: 
+id: room.b1.far_edge
+name: Far Edge
+description: The far eastern edge of the field. Past here the country turns rougher and more dangerous than anything in the field. The field lies back to the west.
+areaId: area.b1
+x: 3
+y: 0
+z: 0
+exits:
+  West: room.b1.east
+spawnRules:
+- id: item.b1.padded_gloves
+  blueprintId: item.b1.padded_gloves
+  count: 1
+  respawnDelaySeconds: 900
+- id: mob.b1.boar
+  blueprintId: mob.b1.boar
+  count: 1
+  respawnDelaySeconds: 240

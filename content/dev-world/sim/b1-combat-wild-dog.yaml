@@ -1,0 +1,21 @@
+kind: Combat
+name: b1-combat-wild-dog
+seed: 1234
+iterations: 200
+maxTicksPerRun: 100
+sides:
+- combatants:
+  - source: ReferenceBuild
+    policyId: melee-only
+    mobBlueprintId: 
+    tier: 0
+    band: 1
+    inline: 
+- combatants:
+  - source: MobTemplate
+    policyId: melee-only
+    mobBlueprintId: mob.b1.wild_dog
+    tier: 
+    band: 
+    inline: 
+progression: 

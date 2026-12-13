@@ -334,6 +334,46 @@ Revisit when the ability authoring pipeline lands or when balance closure (Phase
 
 Recorded at Phase 5 B1 checkpoint 1 (2026-11-04): in-cell forces every B1 mob to be a coin flip for an unarmed new player, and within-tier reference builds are identical under the compiled standards. Promoted into [`balance-calibration`](../implementation-plans/balance-calibration.md) (outcome-defined band targets + weight calibration), which lands before slice 9.
 
+### 🔵 B1 pacing: rest downtime and coin to first upgrade (D25, from the Phase 5 B1 walk, 2026-12-12)
+
+Measured on the dev-world Field:
+- A fight takes 40–60 s. Resting back to full takes up to about 2 min (1 HP per 2-second tick while resting), so rest is most of the hunting time.
+- The band's first upgrade (short sword + leather vest, 120 copper) is about 20 rat/snake kills, or roughly an hour of play.
+
+Neither number is wrong yet; both are recorded *descriptive* in the [dev-world README](../../content/dev-world/README.md#band-targets). Decide them with outcome-defined targets in [`balance-calibration`](../implementation-plans/balance-calibration.md) (gap slice 5d), and with [configurable regeneration](#-configurable--richer-resource-regeneration-deferred-from-slice-11-c) for the rest rate. The drop changes none of them (D25).
+
+### 🔵 Progression narration fires on every XP award (found by the Phase 5 B1 walk)
+
+"You feel your Body grow stronger." prints on each `ExperienceAwardedEvent`, which can be several times in one fight, while `progress` still shows 0 improvements. The line should mark a `TrackImprovedEvent`; an XP award should be silent or say something weaker. Players get a false sense of growth, and the line drowns the combat log. Fix in `ProgressionNarrationHandler`, with a flow test asserting one line per improvement.
+
+### 🔵 Admin inspector for a live mob's pools and state (found by the Phase 5 B1 walk)
+
+No builder verb shows a live mob's current HP/pools, combat state or entity id; `power` shows only power and cell. Diagnosing the counterattack mob-death bug ([#173](https://github.com/dmbyer/Hedron/pull/173)) took code reading and a throwaway test. Pair it with the [item-definition inspector](#-in-game-item-definition-inspector-defs-item--iteminfo) as one `inspect <target>` family.
+
+### 🔵 DevWorld character creation logs unknown starting abilities (found by the Phase 5 B1 walk)
+
+On the `DevWorld` profile, every new character logs "Unknown starting ability id 'kick' / 'empower' — skipped." `CharacterDefaults:StartingAbilities` defaults to abilities dev-world doesn't define. Either the profile pins an empty (or dev-world-valid) list, or dev-world ships those abilities once ability authoring exists.
+
+### 🔵 Player-facing output nits from the B1 walk
+
+- The shop `list` prints one line per stocked instance (two identical "short sword" rows) instead of grouping by item with a count.
+- The room occupant line uses the mob name verbatim at the start of a sentence ("the shopkeeper is here.").
+- `wear` on a weapon says "You wear short sword." ("wield" would read better).
+
+Fold them into the [player-facing message catalog](#-player-facing-message-catalog-configurable-phrasing) or the next shop/output touch.
+
+### 🔵 Editor friction from the B1 authoring (D23 log, 2026-12-12)
+
+Agent-observed while authoring B1 in the browser pane; none blocked the drop:
+- Grid-created rooms get `room.adhoc.<rand>` ids, and each needs a Rename. The new-item/new-area id field is prefilled with an adhoc id that looks like a placeholder, so typing appends to it.
+- After a click-to-connect in the grid, the side form shows stale exits, and saving that form can drop the new exit.
+- Grid-created rooms aren't appended to the area file's `rooms:` list, and no editor surface writes that list. Runtime membership comes from each room's `areaId`, so only the file drifts, but `ContentReferenceIndex` reads `Area.Rooms[]` as a reference edge. Dev-world ships with `area.hub` listing 3 of its 9 rooms and `area.b1` listing none, until an editor surface can fix them (D19: not by hand).
+- An empty grid shows only cells −2..2. Neither the room editor nor `dig` sets coordinates, and cross-area exits go through the room editor (see [multi-area grid](#-multi-area-world-view-grid-editor-deferred-from-world-editor-grid)).
+- The Integrity page's drift and count section reads the boot-time live registry and shows "clean" until **Apply to live** runs.
+- There's no per-area spawn overview; checking a band's density means opening every room.
+- The ItemEditor power readout splits across accessibility nodes.
+- The Simulation page has no "save as / duplicate". Per-mob scenarios are made by editing the name, so it's easy to overwrite the previous one.
+
 ### 🔵 Slot-class gear budgets (deferred from power-contribution-budget, 2026-11-04)
 
 Gap slice 5c gives gear **one** per-item power range per cell, keyed so a slot-class dimension (weapon / armor / accessory, or per `WornSlot`) can be added as data without reshaping the seam. Split when authored gear shows one range mis-sizing a slot class in practice (e.g. rings reading as over-budget weapons). See [`completed/power-contribution-budget.md`](completed/power-contribution-budget.md) and the [contribution ladder](../features/progression/power-budget-system.md#wholes-vs-parts--the-contribution-ladder-power-contribution-budget).
@@ -383,6 +423,8 @@ The work: an `abilities/*.yaml` schema + `AbilityDeserializer` (mirroring `MobTe
 **One asymmetry to close while doing it.** The per-mob `XpScale` is resolved *system*-side, inside `AwardCombatExperience`, precisely so a live kill and a sandbox kill cannot drift. The per-ability `XpScale`/`XpAttributeTrack` are resolved *handler*-side in `AdvancementHandler` from `IAbilityRegistry`. That is fine today (nothing else calls the ability path), but an executor that calls `AwardUseExperience(…, XpSource.AbilityUse, …)` directly would silently see `ContentScale = 1.0` and `SubjectAttributeTrack = null`. Fix it in the same slice by adding an `AwardAbilityUseExperience(entityId, abilityId)` wrapper that resolves the definition internally, mirroring the mob wrapper — then the handler passes only the ability id and both paths share one read site.
 
 This is the concrete instance of the event-source generalization already described above ("Progression-rate sweep — event-source generalization"), whose stated **alignment trigger** — "when the ≥3-source advancement-rule table lands in Progression, repoint the sweep's event model at the same `XpSource`/rule vocabulary" — has now fired. The rule table exists (`ProgressionConstants.Rules` behind `IAdvancementRuleRegistry`), so the generalization has a vocabulary to point at: `ProgressionSettings` gains a modeled-event-source list keyed by `XpSource`, and the executor dispatches each through `IProgressionSystem.AwardUseExperience` rather than branching per source. Needs its own scenario-schema work; folding it into prog-6 would have repeated the sizing mistake that slice's spec gate caught.
+
+**Live evidence (Phase 5 B1 walk, 2026-12-12).** A fresh character's first rat fight produced 5–9 DamageTaken/kill XP awards across Body and HpMax. `b1-progression` (kill XP only) predicts about 14 snake kills per Body improvement. Real B1 progression is faster than the sim reports, by an unmeasured amount.
 
 **Anti-grind on the use rows (relative-power-consider).** The `AbilityUse`/`DamageTaken` rows now apply anti-grind when the trigger names an opponent, which the kill-only sweep likewise cannot validate. A future use-based executor must also gather `OpponentPowerRatio` caller-side, through `IRelativePowerSystem`, exactly as the kill executor does.
 

@@ -1,6 +1,6 @@
 # Phase 5 content drops B1 → B2 → B3 (slices 6–8)
 
-- **Status:** `partial` — B1 was parked on a blocking gap (2026-11-04) that gap slice 5c ([`power-contribution-budget`](../roadmap/completed/power-contribution-budget.md)) closed on 2026-12-11. Work package 1 (guard, profile pins, docs) is done and green. Maintainer checkpoint 1 ran; see [Blocking finding](#blocking-finding-power-contribution-budget). Work packages 2–3 resume once 5c merges, in a **local desktop session with the browser pane** (D19: the editor is driven in the browser directly, never by scripts). B2/B3 run off the checklist.
+- **Status:** `partial` — B1 was parked on a blocking gap (2026-11-04) that gap slice 5c ([`power-contribution-budget`](../roadmap/completed/power-contribution-budget.md)) closed on 2026-12-11. Work package 1 (guard, profile pins, docs) is done and green. Maintainer checkpoint 1 ran; see [Blocking finding](#blocking-finding-power-contribution-budget). Work package 2 is **authored** (2026-12-12, editor in the browser pane, D19): 19 rooms, 4 hunting mobs, a shopkeeper and 7 items; `dotnet test` and the Integrity page are clean. Work package 3 is **run** (2026-12-12): five scenarios saved and run on the Simulation page, the non-vacuity fact added, and the D27 walk done. The walk surfaced an engine bug: a mob killed on the counterattack never died. It was fixed in its own slice ([#173](https://github.com/dmbyer/Hedron/pull/173)) before the walk resumed. Maintainer checkpoint 2 signed the numbers off as authored (2026-12-12), and the code gate passed after the onboarding-prose fix. **B1 is shipped**, with its record at [`phase-5-content-drop-b1`](../roadmap/completed/phase-5-content-drop-b1.md). B2 is next. B2/B3 run off the checklist.
 - **Actors:**
   - Administrator: the agent authoring through the real tooling, and the maintainer approving numbers and reviewing each drop.
   - Player: a fresh character walking the loop.
@@ -236,6 +236,44 @@ The editor readout can't size gear at all. The maintainer widened the fix to one
 3. **Reframe (2026-12-12).** The fix splits in two:
    - **5c (blocking)** measures items as contributions in band steps on a tunable ladder.
    - **5d ([`balance-calibration`](balance-calibration.md), not blocking B1)** makes the simulator the judge. It calibrates the oracle's weights against outcomes and sets outcome-defined band targets. 5d's numbers may later re-grade B1 as a balance-tuning pass, not a content redo.
+4. **Gear approved (2026-12-12).** Re-checked on 5c's item ladder (AttackPower and Defense weigh 8 power a point; one item step is 20 power): club, gloves and vest +8 power (+0.20 band), sword +16 (+0.40 band), all (0,1). Stats and Values unchanged from the sheet below. +3 of one stat (24 power) would read (0,2).
+5. **Checkpoint 2: numbers signed off as authored (2026-12-12).** The maintainer accepted, unchanged:
+   - the mob stats and coin ranges;
+   - the gear, with the upgrade pair costing 120 copper;
+   - the sheet's spawn counts and delays.
+
+   The easy mobs' `equalCellWinRate` FAILs stay descriptive (decision 1). The pacing numbers (rest downtime, about an hour to the first upgrade) are filed for 5d, not changed here (D25).
+
+**As authored (WP2, 2026-12-12).**
+- **Coordinates are per area** (the grid editor's local spaces, [`content-tooling.md`](../features/admin-authoring/content-tooling.md)), so B1's 3×3 field sits at x 0–2, y −1…1 in `area.b1`, with Far Edge at (3,0). The Field Entrance (0,0) links west to the Hub Gate. The layout below keeps its shape but not its x values.
+- **Ids:** `area.b1`, `room.hub.*` / `room.b1.*`, `mob.b1.{rat,snake,wild_dog,boar}`, `mob.hub.shopkeeper` (General Store), `item.b1.*`.
+- **Placement:** rats in Northwest/North/Southwest, snakes in Center/South, wild dogs in Northeast/Southeast, boars in East/Far Edge (one slot each, sheet delays). Old bone in Northwest, hide in North, flint in South. Club in Southwest (near the entrance), gloves at the Far Edge. The Entrance holds nothing.
+- **Re-derived spawn check (D12), from "Simulate vs reference" (melee-only, 200 runs, 2 s heartbeat):** mean ticks per fight are rat 22.6, snake 34.1, wild dog 41.2 and boar 44.1. Win rates are within 1 point of the sheet, except wild dog, whose reference win rate is now 69.5% (sheet: 67.5% fresh unarmed). The area refills about 4.2 mobs/min against a ceiling of about 1.3 kills/min for one hunter (rats back to back, no rest), a ~3× margin. Taken alone, wild dogs and boars refill slower than nonstop back-to-back kills, but even-cell fights force rest. **Proposal for checkpoint 2:** keep the sheet's counts and delays.
+
+**As run (WP3, 2026-12-12).**
+- **Scenarios (D22)** in `content/dev-world/sim/`, all seed 1234, 200 runs, the `(0,1)` reference build as side A, `melee-only` both sides:
+
+  | Scenario | Side-A win rate | Mean / p90 ticks | Verdict |
+  |---|---|---|---|
+  | `b1-combat-rat` | 100% | 22.6 / 28 | `equalCellWinRate` FAIL (descriptive, checkpoint-1 decision 1) |
+  | `b1-combat-snake` | 99.5% | 34.1 / 42 | FAIL (descriptive) |
+  | `b1-combat-wild-dog` | 67% | 41.4 / 49 | FAIL (descriptive) |
+  | `b1-combat-boar` | 49% | 44.1 / 51 | PASS |
+  | `b1-progression` (vs snake, Body ×1, ticks per kill 34.13 from the snake report) | — | 477 ticks to target | `targetReached` PASS (200/200); the rate expectation is skipped (no tolerance family yet) |
+
+  `b1-progression` needs a mean of 14.0 kills (p10–p90: 13–15) for one Body improvement. The kill-XP path is the only one the sim can see.
+- **Walk (D27), after the #173 fix,** with a fresh character (Body 10, HP 100, Attack 5, Defense 2):
+  - `consider`: rat and snake read *easy prey*, wild dog and boar read *an even fight*. All four are at or below *even* (R21).
+  - Rat, unarmed: won in 41 s, 3 copper.
+  - Club found in the Southwest, worn (Attack 6). Rat: 37 s, 3 copper. Snake: 50 s, 6 copper.
+  - Rest from 39 to 100 HP: about 2 min.
+  - Old bone sold for 1 copper, club sold for 5 copper.
+  - Coin topped up to 125 copper with `setwallet` (stated in the transcript) instead of grinding about an hour live. Bought and wore the short sword and the leather vest (Attack 7, Defense 3).
+  - Wild dog, geared: won in 63 s, ending on 18/100 HP, 11 copper.
+  - No deaths.
+- **Help topics (D18):** `getting-started`, `combat`, `death`, `shops` and `progression` read correctly against the layout. Death wakes you in the Hub Square with reduced pools, and the shop offers buy-back. Flagged, not changed: `combat` mentions abilities (`skills`/`spells`), but dev-world characters have none yet (see the starting-abilities backlog entry).
+- **Onboarding prose (D5, D6), fixed after the code gate:** the hub path's descriptions now name the D6 verbs in context. That's `look`, movement and `help` in the Square; `score`/`progress` in North; `consider`/`kill`/`flee` in the Training Yard; `inventory`/`wear`/`equipment` in Outfitting Lane; `list`/`buy`/`sell` in the General Store; and death and respawn, `rest`/`stand` and `help death` in Hub South. The Hub Gate and the Field Entrance now say plainly that the field's animals fight back and are more dangerous than anything in the hub. All of it was edited in the room editor.
+- **Before the fix,** two fresh characters each dealt 131 damage to a 50-HP rat and bled out. In `CombatTickHandler`, the lower entity id (always a boot-spawned mob) strikes first, and the counterattack branch never routed `MobDied`. The sim has its own loop and so didn't show it.
 
 **Provisional B1 derivation sheet** (from headless sim probes of candidate stat blocks; fresh character = 386 power; `(0,1)` = up to 425, and lower also reads Band 1):
 

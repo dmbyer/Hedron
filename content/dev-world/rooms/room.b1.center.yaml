@@ -1,0 +1,18 @@
+schemaVersion: 
+id: room.b1.center
+name: Field Center
+description: The middle of the open field. Small animals move through the long grass in every direction.
+areaId: area.b1
+x: 1
+y: 0
+z: 0
+exits:
+  West: room.b1.entrance
+  East: room.b1.east
+  North: room.b1.north
+  South: room.b1.south
+spawnRules:
+- id: mob.b1.snake
+  blueprintId: mob.b1.snake
+  count: 1
+  respawnDelaySeconds: 120

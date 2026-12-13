@@ -1,0 +1,16 @@
+schemaVersion: 
+id: room.b1.northeast
+name: Field Northeast
+description: The northeast corner of the field, open to the sky.
+areaId: area.b1
+x: 2
+y: 1
+z: 0
+exits:
+  West: room.b1.north
+  South: room.b1.east
+spawnRules:
+- id: mob.b1.wild_dog
+  blueprintId: mob.b1.wild_dog
+  count: 1
+  respawnDelaySeconds: 180

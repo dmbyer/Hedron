@@ -1,0 +1,16 @@
+blueprintId: item.b1.padded_gloves
+name: padded gloves
+description: A pair of thick, padded gloves that soften a bite or a blow.
+keywords:
+- gloves
+- padded
+- armor
+itemType: Armor
+wornSlots:
+- hands
+statBonuses:
+- targetScore: defense
+  magnitude: 1
+value: 15
+tier: 
+band: 1

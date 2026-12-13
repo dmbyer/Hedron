@@ -1,0 +1,12 @@
+blueprintId: item.b1.old_bone
+name: old bone
+description: A dry, old bone picked clean. Worth a coin or two to the general store.
+keywords:
+- bone
+- old
+itemType: Misc
+wornSlots: 
+statBonuses: 
+value: 2
+tier: 
+band: 

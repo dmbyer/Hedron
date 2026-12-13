@@ -1,0 +1,24 @@
+blueprintId: mob.b1.boar
+name: a boar
+description: A stocky boar roots in the earth, tusks caked with mud.
+keywords:
+- boar
+type: Creature
+level: 0
+maxHp: 100
+mind: 10
+body: 10
+spirit: 10
+attunement: 10
+maxMana: 0
+maxStamina: 0
+maxAstra: 0
+currencyLoot:
+  Coin:
+    min: 9
+    max: 13
+protection: 
+tier: 
+band: 1
+xpScale: 
+shop: 

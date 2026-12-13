@@ -1,0 +1,20 @@
+schemaVersion: 
+id: room.b1.northwest
+name: Field Northwest
+description: A quiet corner in the northwest of the field.
+areaId: area.b1
+x: 0
+y: 1
+z: 0
+exits:
+  East: room.b1.north
+  South: room.b1.entrance
+spawnRules:
+- id: mob.b1.rat
+  blueprintId: mob.b1.rat
+  count: 1
+  respawnDelaySeconds: 90
+- id: item.b1.old_bone
+  blueprintId: item.b1.old_bone
+  count: 1
+  respawnDelaySeconds: 300
