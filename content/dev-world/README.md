@@ -35,7 +35,7 @@ Through the onboarding loop: Hub Square → North → Training Yard → Outfitti
 - **Kills per track improvement:** about 12 snake kills per Body improvement (`b1-progression`, kill XP only; sim mean 11.6). *Descriptive.* Live play also earns use-based XP from damage taken, which the sim can't see yet, so real improvements come sooner.
 - **Coin to first upgrade:** **120 copper**, the short sword (70) plus the leather vest (50) from the General Store. Kills pay 3–6 copper (rat), 5–8 (snake), 7–11 (wild dog) and 9–13 (boar), and found junk sells for 1–2 copper. At the walk's pace that's about 20 rat/snake kills, or about an hour of hunting once rest is counted. The price is the target; the hour is *descriptive*.
 - **Deaths per hour:** *descriptive*, with no deaths in the walk. A fresh character at full HP loses about one fight in ten to one in five (the ladder's in-cell rung), so deaths come from hunting without resting.
-- **Pacing:** a fight is about 75–100 s (37–51 ticks) and resting back to full is up to about 2 min (20 HP per 2-second tick, against a 2000 HP pool). Rest is still most of the hunting time. *Descriptive* — PT-2 owns pacing. The field refills about 3× faster than one hunter can clear it.
+- **Pacing:** a fight is about 75–100 s (37–51 ticks) and resting back to full is up to about 2 min (20 HP per 2-second tick, for a typical post-fight deficit). Rest is still most of the hunting time. *Descriptive* — PT-2 owns pacing. The field refills about 3× faster than one hunter can clear it.
 
 ## Baseline conformance (CI guard)
 

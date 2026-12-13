@@ -49,7 +49,7 @@ The `PoolsComponent` sweep includes mobs. A damaged mob that was left alive (e.g
 
 ## Considerations
 
-- **Silent by design.** Per-tick regeneration produces no message. A "you regenerate 1 hp" line every few seconds would be spam; the player observes recovery via `score`. A future "fully rested" notification is an additive handler.
+- **Silent by design.** Per-tick regeneration produces no message. A "you regenerate 20 hp" line every few seconds would be spam; the player observes recovery via `score`. A future "fully rested" notification is an additive handler.
 - **Inspection is `score`.** Regeneration's observable state is the pool values `score` already renders. No new inspection surface is needed.
 - **Authoring of rates is deferred.** The constants are isolated in `RegenerationSystem` so promotion to configuration is a cheap, localized change. It depends on the backlogged robust-config model — tracked in [`../../roadmap/backlog.md`](../../roadmap/backlog.md).
 

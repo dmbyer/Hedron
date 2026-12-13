@@ -62,10 +62,10 @@ sequenceDiagram
     SIC->>P: InvokeAsync(actorId, "kick", def, tail, output, context)
     note over P: in-combat → CombatStateComponent.OpponentEntityId
     P->>AS: Activate(actorId, "kick", goblinId, resolveOffensiveExternally:true)
-    AS-->>P: Activated, OffensivePower=15
+    AS-->>P: Activated, OffensivePower=300
     P->>Bus: AbilityActivatedEvent(actor, "kick", goblin, IsOffensive=true)
-    P->>CS: ResolveAbilityStrike(actor, goblin, 15)
-    CS-->>P: CombatRoundResult{damage=12, ...}
+    P->>CS: ResolveAbilityStrike(actor, goblin, 300)
+    CS-->>P: CombatRoundResult{damage=262, ...}
     P->>Bus: AbilityStrikeResolvedEvent(actor, goblin, room, result, "kick", "goblin")
 ```
 

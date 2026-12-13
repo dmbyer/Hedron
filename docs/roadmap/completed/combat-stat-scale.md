@@ -184,7 +184,7 @@ All four are in-cell and their prices are unchanged.
 
 - **The boar was retuned to Body 160.** Decision 9 anticipated this kind of change, but the plan didn't name the mob in advance.
 - **AttackPower sits exactly at R2's envelope (33).** See the pre-check above.
-- **The appsettings parity test excludes `StartingAbilities`.** The .NET configuration binder appends a bound array onto the initializer's array, so the bound list reads `[kick, empower, kick, empower]`. This is a pre-existing quirk, not caused by this slice and left as-is. It is worth a look whenever `CharacterDefaultsOptions` is next touched.
+- **The appsettings parity test excludes `StartingAbilities`.** The .NET configuration binder appends a bound array onto the initializer's array, so the bound list reads `[kick, empower, kick, empower]`. This is a pre-existing quirk, not caused by this slice and left as-is. It is parked in the [backlog](../backlog.md) beside the DevWorld unknown-starting-abilities entry.
 - **Debt carried:**
   - the default-character block in ~9 homes ([backlog](../backlog.md), "Consolidate the default character stat block");
   - persistence schema versioning (backlog).

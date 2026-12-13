@@ -530,7 +530,7 @@ Registered as a singleton in `AuthoringModule.AddAuthoringModule`. Implemented (
 ```csharp
 public interface IEffectRegistry : IRegistry<string, EffectDefinition> { }
 ```
-Registered entries: `empower` (Body +5, Buff, 30s, HighestWins), `weaken` (Body -5, Debuff, 30s, HighestWins), `regen` (HpCurrent +10/tick, Blessing, 60s, Stack, Early), `poison` (HpCurrent -8/tick, Poison, 30s, Stack, Late), `minor_curse` (Mind -3, Curse, permanent, Stack). Extended in slice 11-a: `kick_damage` (HpCurrent -15, Instant, Replace), `mend_heal` (HpCurrent +20, Instant, Replace), `toughness_passive` (HpMax +20, StatModifier, HighestWins). Registered via `AddEffectsModule()`. Implemented (Phase 3 slice 9-e; extended 11-a; retrofitted 11-d).
+Registered entries: `empower` (Body +100, Buff, 30s, HighestWins), `weaken` (Body -100, Debuff, 30s, HighestWins), `regen` (HpCurrent +200/tick, Blessing, 60s, Stack, Early), `poison` (HpCurrent -160/tick, Poison, 30s, Stack, Late), `minor_curse` (Mind -60, Curse, permanent, Stack). Extended in slice 11-a: `kick_damage` (HpCurrent -300, Instant, Replace), `mend_heal` (HpCurrent +400, Instant, Replace), `toughness_passive` (HpMax +400, StatModifier, HighestWins). Magnitudes are at the combat stat scale (×20, gap slice 5e). Registered via `AddEffectsModule()`. Implemented (Phase 3 slice 9-e; extended 11-a; retrofitted 11-d).
 
 ### CombatSystem
 **Purpose:** Domain system for combat resolution. Handles target lookup, combat state attachment/removal, round resolution, and ability-powered strikes. Pure: no events, no persistence (INV-5, INV-8). Computes attack resolution via `IStatSystem`; applies aspect resolution via `IAspectSystem.Resolve`; mutates HP via `IAttributeSystem.SetCurrentHp`; returns structured `CombatRoundResult` to callers.
@@ -572,7 +572,7 @@ Registered via `AddAspectsModule()`. Composed by `CombatSystem`: called in both 
 ```csharp
 public interface IAbilityRegistry : IRegistry<string, AbilityDefinition> { }
 ```
-Starter set: `toughness` (Skill/Passive/Self — `toughness_passive` effect), `kick` (Skill/Active/Target — 10 stamina, `kick_damage`), `empower` (Spell/Active/Self — 10 mana, `empower`), `mend` (Spell/Active/Self — 15 mana, `mend_heal`), `blood_pact` (Spell/Active/Self — 10 hp + 15 mana, `empower`). `AbilityDefinition.Aspect` is now `AspectComposition?` (migrated from `string?` stub). Registered via `AddAbilitiesModule()`. Implemented (Phase 3 slice 11-a; retrofitted 11-d).
+Starter set: `toughness` (Skill/Passive/Self — `toughness_passive` effect), `kick` (Skill/Active/Target — 200 stamina, `kick_damage`), `empower` (Spell/Active/Self — 200 mana, `empower`), `mend` (Spell/Active/Self — 300 mana, `mend_heal`), `blood_pact` (Spell/Active/Self — 200 hp + 300 mana, `empower`). `AbilityDefinition.Aspect` is now `AspectComposition?` (migrated from `string?` stub). Registered via `AddAbilitiesModule()`. Implemented (Phase 3 slice 11-a; retrofitted 11-d).
 
 ### AbilityEffectContributor
 **Purpose:** Implements the `IEffectContributor` seam (INV-24). Derives `WhileKnown` passive ability effects into `EffectSystem.GetModifiers`/`GetActive` at read time. Each tick of `GetModifiers`, this contributor returns the stat modifiers implied by any `Passive` abilities the entity knows and that have `WhileKnown` effects in `IEffectRegistry`. No domain types are referenced from core; the adapter owns the translation.
