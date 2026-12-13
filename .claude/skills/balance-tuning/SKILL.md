@@ -84,7 +84,8 @@ strong an entity effectively is:
    `power`/`powerband` in-game). A **mob** reads whole-block power and its (Tier, Band) cell; an
    **item** reads its **contribution** — its own power with no tier baseline, in band steps
    (`+16 power (+0.40 band)`) — and its cell on the item contribution ladder.
-2. Off-target? The design target is `IPowerBudgetSystem.TargetRange(tier, band)` for a mob and
+2. Off-target? The design target is `IPowerBudgetSystem.TargetRange(tier, band, PowerScale.Mob)` for a
+   mob (the mob scale — the character window lowered by the hunting offset) and
    `IPowerBudgetSystem.ContributionRange(ContributionKind.Item, tier, band)` for an item (the
    editor's "build toward" range; `powerband`'s `item:` column). Or let the Integrity page's
    conformance **preview/apply** scale the stat vector to the cell.
@@ -98,8 +99,14 @@ strong an entity effectively is:
 - **Interactive:** the Blazor Simulation page composes/saves/launches scenarios and browses the
   same reports; `MobEditor`/`ItemEditor` "Simulate vs reference" and the Standards page's
   "Re-run baseline sweep" prefill common cases.
-- Combat scenarios grade against the standards' outcome tolerances; progression-rate scenarios
-  report kills-to-improvement (descriptive until a tolerance is authored — see backlog).
+- Combat scenarios grade by pairing: a reference (or celled inline build) vs a mob grades on the
+  standards' **hunting ladder** (the rung for the mob's band offset — `huntingLadder` verdicts;
+  `simulate --all` prints the per-cell summary); a reference vs a reference keeps the **honesty
+  check** (equal-cell / one-band-higher tolerances). Progression-rate scenarios report
+  kills-to-improvement (descriptive until a tolerance is authored — see backlog).
+- `simulate --calibrate [--anchor T,B]` measures each score's implied weight, the hunting offset and
+  in-cell item steps against a weight-independent yardstick — advisory; adopt per row on the
+  Standards page (WP3), then re-pin goldens in the same commit.
 - Determinism: identical scenario + seed ⇒ identical report; sweep comparisons are
   apples-to-apples only at the same seed and iteration count.
 

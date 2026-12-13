@@ -166,5 +166,36 @@ namespace Hedron.Tests.Composition
 
             Assert.Equal(Path.Combine(Path.GetFullPath(Path.Combine(_checkout, "content", "dev-world")), "help"), help.WorldTopicDirectory);
         }
-    }
+    
+        // ── Committed-content warning (balance-calibration WP3, Postcondition 24) ──
+
+        [Fact]
+        public void The_default_standards_path_is_inside_the_data_directory()
+        {
+            var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>()).Build();
+            var sp = Compose(new());
+
+            Assert.True(DataPaths.IsInside(Get<BalanceOptions>(sp).StandardsPath, DataPaths.DataDirectory(config, _appBase)));
+        }
+
+        [Fact]
+        public void The_dev_world_standards_path_is_outside_the_data_directory()
+        {
+            var settings = new Dictionary<string, string?> { ["Balance:StandardsPath"] = "content/dev-world/balance/standards.yaml" };
+            var config = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
+            var sp = Compose(settings);
+
+            Assert.False(DataPaths.IsInside(Get<BalanceOptions>(sp).StandardsPath, DataPaths.DataDirectory(config, _appBase)));
+        }
+
+        [Theory]
+        [InlineData("data/balance/standards.yaml", "data", true)]
+        [InlineData("DATA/x.yaml", "data", true)]
+        [InlineData("data-other/x.yaml", "data", false)]
+        [InlineData("data", "data", false)]
+        public void Is_inside_compares_whole_directory_segments(string path, string directory, bool expected)
+        {
+            Assert.Equal(expected, DataPaths.IsInside(Path.Combine(_checkout, path), Path.Combine(_checkout, directory)));
+        }
+}
 }

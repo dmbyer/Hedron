@@ -71,11 +71,34 @@ namespace Hedron.Tests.Modules.BalanceInspection
                     var row = message.Rows[index++];
                     Assert.Equal(tier, row.Tier);
                     Assert.Equal(band, row.Band);
-                    Assert.Equal(powerBudget.TargetRange(tier, band), row.Range);
+                    Assert.Equal(powerBudget.TargetRange(tier, band, PowerScale.Character), row.Range);
                     Assert.Equal(
                         powerBudget.ContributionRange(ContributionKind.Item, tier, band),
                         row.ContributionRanges[ContributionKind.Item]);
                 }
+            }
+        }
+
+        [Fact]
+        public async Task Rows_carry_the_mob_scale_range_beside_the_character_range()
+        {
+            var tunables = PowerBudgetTunables.Default with
+            {
+                ScaleOffsets = new Dictionary<PowerScale, double> { [PowerScale.Character] = 0.0, [PowerScale.Mob] = 1.0 },
+            };
+            var powerBudget = new PowerBudgetSystem(tunables);
+            var command = new PowerbandCommand(powerBudget, tunables);
+            var output = new RecordingOutput();
+
+            await command.ExecuteAsync(MakeContext(MakeArgs("1"), output));
+
+            var message = Assert.Single(GetMessages(output));
+            foreach (var row in message.Rows)
+            {
+                Assert.NotNull(row.ScaleRanges);
+                Assert.False(row.ScaleRanges!.ContainsKey(PowerScale.Character));
+                Assert.Equal(powerBudget.TargetRange(row.Tier, row.Band, PowerScale.Mob), row.ScaleRanges[PowerScale.Mob]);
+                Assert.Equal(row.Range.MinPower - 40, row.ScaleRanges[PowerScale.Mob].MinPower);
             }
         }
 
@@ -97,7 +120,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
                 var row = message.Rows[band - 1];
                 Assert.Equal(3, row.Tier);
                 Assert.Equal(band, row.Band);
-                Assert.Equal(powerBudget.TargetRange(3, band), row.Range);
+                Assert.Equal(powerBudget.TargetRange(3, band, PowerScale.Character), row.Range);
                 Assert.Equal(
                     powerBudget.ContributionRange(ContributionKind.Item, 3, band),
                     row.ContributionRanges[ContributionKind.Item]);

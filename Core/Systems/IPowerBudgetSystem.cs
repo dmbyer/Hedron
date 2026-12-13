@@ -26,8 +26,12 @@ namespace Hedron.Core.Systems
         /// buckets the position within that tier's power span into thirds (low/mid/high); a power
         /// still in the tier-boundary overlap (below the tier's own reference power) floors to band 1.
         /// Computed <c>Band</c> is never 0 &#8212; that value is exclusively the authored "unbanded" tag.
+        /// <paramref name="scale"/> is <b>required</b>: a whole is read on its own scale —
+        /// <c>Classify(p, s) == Classify(p + ScaleShift(s), Character)</c>. Mobs pass
+        /// <see cref="PowerScale.Mob"/>; characters (players, reference builds) pass
+        /// <see cref="PowerScale.Character"/>.
         /// </summary>
-        PowerBand Classify(int power);
+        PowerBand Classify(int power, PowerScale scale);
 
         /// <summary>
         /// Inverts a <see cref="PowerBand"/> cell to its target power window — the near-free
@@ -37,8 +41,24 @@ namespace Hedron.Core.Systems
         /// <see cref="PowerRange.MinPower"/>. Throws <see cref="System.ArgumentOutOfRangeException"/>
         /// for a <paramref name="tier"/> outside <c>[0, MaxTier]</c> or a <paramref name="band"/>
         /// outside <c>[1, BandsPerTier]</c> (fail-fast — never a reverse-engineered stat block).
+        /// On <paramref name="scale"/> (required) both bounds are the character window's, lowered by
+        /// <c>ScaleShift(scale)</c>.
         /// </summary>
-        PowerRange TargetRange(int tier, int band);
+        PowerRange TargetRange(int tier, int band, PowerScale scale);
+
+        /// <summary>
+        /// A power value in band steps (<c>power / BandStep()</c>) — facade over
+        /// <see cref="PowerBudgetMath.BandSteps"/>. The relative-power read's band-step distance uses it.
+        /// </summary>
+        double BandSteps(int power);
+
+        /// <summary>
+        /// <paramref name="scale"/>'s offset in band steps (<see cref="PowerBudgetTunables.ScaleOffsets"/>).
+        /// The <c>consider</c> labels read the hunting offset (<see cref="PowerScale.Mob"/>) here, so
+        /// it has one home. Throws <see cref="System.ArgumentOutOfRangeException"/> for a scale
+        /// missing from the map.
+        /// </summary>
+        double ScaleOffset(PowerScale scale);
 
         /// <summary>
         /// The lower power anchor for <paramref name="tier"/>: the reference base build's power at

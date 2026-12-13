@@ -57,10 +57,14 @@ namespace Hedron.Core.Systems
         }
 
         /// <summary>
-        /// Classifies a power scalar into a (Tier, Band) cell. See
+        /// Classifies a whole's power scalar into a (Tier, Band) cell on <paramref name="scale"/>:
+        /// the character-scale classification of <c>power + ScaleShift(scale)</c>. See
         /// <see cref="IPowerBudgetSystem.Classify"/> for the contract.
         /// </summary>
-        public static PowerBand Classify(PowerBudgetTunables tunables, int power)
+        public static PowerBand Classify(PowerBudgetTunables tunables, int power, PowerScale scale)
+            => ClassifyCharacter(tunables, power + tunables.ScaleShift(scale));
+
+        private static PowerBand ClassifyCharacter(PowerBudgetTunables tunables, int power)
         {
             var tier = 0;
             for (var t = tunables.MaxTier; t >= 0; t--)
@@ -76,11 +80,19 @@ namespace Hedron.Core.Systems
         }
 
         /// <summary>
-        /// Inverts a (Tier, Band) cell to its target power window. See
+        /// Inverts a (Tier, Band) cell to its target power window on <paramref name="scale"/>: the
+        /// character-scale window with both bounds lowered by <c>ScaleShift(scale)</c>. See
         /// <see cref="IPowerBudgetSystem.TargetRange"/> for the contract, including the fail-fast
         /// <see cref="ArgumentOutOfRangeException"/> on an out-of-table cell.
         /// </summary>
-        public static PowerRange TargetRange(PowerBudgetTunables tunables, int tier, int band)
+        public static PowerRange TargetRange(PowerBudgetTunables tunables, int tier, int band, PowerScale scale)
+        {
+            var range = CharacterTargetRange(tunables, tier, band);
+            var shift = tunables.ScaleShift(scale);
+            return new PowerRange(range.MinPower - shift, range.MaxPower - shift);
+        }
+
+        private static PowerRange CharacterTargetRange(PowerBudgetTunables tunables, int tier, int band)
         {
             if (tier < 0 || tier > tunables.MaxTier)
                 throw new ArgumentOutOfRangeException(

@@ -56,7 +56,9 @@ namespace Hedron.Core.Modules.Progression.Systems
 
             var clampedTarget = Math.Max(0, targetPower);
             var ratio = (double)clampedTarget / subjectPower;
-            return new RelativePowerReading(true, subjectPower, clampedTarget, ratio, Classify(ratio));
+            return new RelativePowerReading(
+                true, subjectPower, clampedTarget, ratio, Classify(ratio),
+                _powerBudget.BandSteps(clampedTarget - subjectPower));
         }
 
         public RelativePowerLabel Classify(double ratio)

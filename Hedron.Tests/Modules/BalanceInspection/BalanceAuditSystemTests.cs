@@ -194,5 +194,46 @@ namespace Hedron.Tests.Modules.BalanceInspection
             Assert.Equal(2, report.BucketCounts[(0, 1)]);
             Assert.Equal(2, report.BucketCounts.Values.Sum());
         }
+            // balance-calibration WP1: the mob scale one band step below the character scale.
+        private static readonly PowerBudgetTunables MobOffsetOne = PowerBudgetTunables.Default with
+        {
+            ScaleOffsets = new System.Collections.Generic.Dictionary<PowerScale, double>
+            {
+                [PowerScale.Character] = 0.0,
+                [PowerScale.Mob] = 1.0,
+            },
+        };
+
+        [Fact]
+        public void Audit_classifies_mobs_on_the_mob_scale()
+        {
+            var mob = new MobTemplate("mob.scale.test")
+            {
+                Name = "Scaled",
+                Tier = 0,
+                Band = 2,
+                Body = 10,
+                MaxHp = 100,
+                Mind = 10,
+                Spirit = 10,
+                Attunement = 10,
+            };
+
+            AuditOne(PowerBudgetTunables.Default, out var characterScale);
+            AuditOne(MobOffsetOne, out var mobScale);
+
+            // Offset 0: 386 power reads (0,1), one cell under its (0,2) tag. Offset 1.0: it reads (0,2).
+            Assert.Equal(1, characterScale.BucketCounts[(0, 1)]);
+            Assert.Equal(1, mobScale.BucketCounts[(0, 2)]);
+
+            void AuditOne(PowerBudgetTunables tunables, out BalanceAuditReport report)
+            {
+                var registry = new TemplateRegistry(new EntityService());
+                registry.Register(mob.BlueprintId, mob);
+                report = new BalanceAuditSystem(
+                    registry, new PowerBudgetSystem(tunables), new ItemPowerProjectionSystem(),
+                    new MobPowerProjectionSystem(), tunables, bandDriftTolerance: 0).Audit();
+            }
+        }
     }
 }

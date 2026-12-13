@@ -207,7 +207,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
 
             Assert.Equal(ConformanceStatus.Fitted, preview.Status);
             var powerBudget = new PowerBudgetSystem(PowerBudgetTunables.Default);
-            Assert.Equal(new PowerBand(3, 2), powerBudget.Classify(preview.PowerAfter));
+            Assert.Equal(new PowerBand(3, 2), powerBudget.Classify(preview.PowerAfter, PowerScale.Mob));
 
             var body = Assert.Single(preview.FieldChanges, c => c.Field == ScoreId.Body);
             var hp = Assert.Single(preview.FieldChanges, c => c.Field == ScoreId.HpMax);
@@ -279,12 +279,12 @@ namespace Hedron.Tests.Modules.BalanceInspection
             var naiveMaxHp = 110;
             var naiveTemplate = new MobTemplate("naive") { Body = naiveBody, MaxHp = naiveMaxHp };
             var naivePower = powerBudget.Estimate(mobProjection.Project(naiveTemplate), 3);
-            Assert.NotEqual(new PowerBand(3, 3), powerBudget.Classify(naivePower));
+            Assert.NotEqual(new PowerBand(3, 3), powerBudget.Classify(naivePower, PowerScale.Mob));
 
             var preview = system.Preview(BalanceAuditKind.Mob, mob.BlueprintId);
 
             Assert.Equal(ConformanceStatus.Fitted, preview.Status);
-            Assert.Equal(new PowerBand(3, 3), powerBudget.Classify(preview.PowerAfter));
+            Assert.Equal(new PowerBand(3, 3), powerBudget.Classify(preview.PowerAfter, PowerScale.Mob));
         }
 
         [Fact]
@@ -512,6 +512,40 @@ namespace Hedron.Tests.Modules.BalanceInspection
                 Assert.Equal(expected.Status, actual.Status);
                 Assert.Equal(expected.PowerAfter, actual.PowerAfter);
             }
+        }
+            // balance-calibration WP1: the mob scale one band step below the character scale.
+        private static readonly PowerBudgetTunables MobOffsetOne = PowerBudgetTunables.Default with
+        {
+            ScaleOffsets = new System.Collections.Generic.Dictionary<PowerScale, double>
+            {
+                [PowerScale.Character] = 0.0,
+                [PowerScale.Mob] = 1.0,
+            },
+        };
+
+        [Fact]
+        public void Preview_fits_a_mob_to_its_mob_scale_midpoint()
+        {
+            var (system, catalog, _) = Build(MobOffsetOne);
+            var mob = new MobTemplate("mob.scale.fit")
+            {
+                Name = "Overfed",
+                Tier = 0,
+                Band = 2,
+                Body = 30,
+                MaxHp = 300,
+            };
+            catalog.Seed(ContentKind.Mob, mob);
+
+            var preview = system.Preview(BalanceAuditKind.Mob, mob.BlueprintId);
+
+            var oracle = new PowerBudgetSystem(MobOffsetOne);
+            var mobRange = oracle.TargetRange(0, 2, PowerScale.Mob);
+            Assert.Equal(ConformanceStatus.Fitted, preview.Status);
+            Assert.Equal(new PowerBand(0, 2), preview.CellAfter);
+            Assert.InRange(preview.PowerAfter, mobRange.MinPower, mobRange.MaxPower - 1);
+            // The fit lands below the character-scale (0,2) range: the offset is honored, not ignored.
+            Assert.True(preview.PowerAfter < oracle.TargetRange(0, 2, PowerScale.Character).MinPower);
         }
     }
 }

@@ -165,7 +165,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
 
             var powerBudget = new PowerBudgetSystem(PowerBudgetTunables.Default);
             var reprojected = powerBudget.Estimate(new MobPowerProjectionSystem().Project(reloadedMob), reloadedMob.Tier);
-            Assert.Equal(new PowerBand(3, 2), powerBudget.Classify(reprojected));
+            Assert.Equal(new PowerBand(3, 2), powerBudget.Classify(reprojected, PowerScale.Mob));
         }
     }
 }

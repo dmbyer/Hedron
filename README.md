@@ -45,7 +45,7 @@ Listens on `Server:Port` (default `4000`). Connect with any telnet client, e.g. 
 dotnet run --project Hedron.Web
 ```
 
-Serves the Blazor authoring editor at `Web:BindUrl` (default `http://127.0.0.1:5050`, loopback only). Edits write YAML to the content directory; use the editor's **Apply** action (or restart the game server) to load changes into a live world. The editor's **Simulation** page (`/simulation`) composes, launches, and inspects batch combat or progression-rate runs in the background — the same engine and report artifact the headless `simulate` run-mode below produces — with "Simulate vs reference" entry points on the mob/item editors and a "Re-run baseline sweep" affordance on the Standards page.
+Serves the Blazor authoring editor at `Web:BindUrl` (default `http://127.0.0.1:5050`, loopback only). Edits write YAML to the content directory; use the editor's **Apply** action (or restart the game server) to load changes into a live world. The editor's **Simulation** page (`/simulation`) composes, launches, and inspects batch combat or progression-rate runs in the background — the same engine and report artifact the headless `simulate` run-mode below produces — with "Simulate vs reference" entry points on the mob/item editors and a "Re-run baseline sweep" affordance on the Standards page. The **Standards** page (`/standards`) also runs weight calibration and adopts its suggestions (restart-to-apply), and grades the committed scenarios on the hunting ladder.
 
 > **The same port also serves an unauthenticated JSON API at `/api`** — mob create/save/delete plus read-only area/room lookups, over the same content catalog. There is no authentication; the protection is loopback binding plus a same-origin/JSON-content-type filter, so **any process on your machine can write content while this host is running**. Do not bind it to a non-loopback address. Its contract is published at [`Hedron.Web/Hedron.Web_authoring.json`](Hedron.Web/Hedron.Web_authoring.json).
 >
@@ -70,12 +70,18 @@ Run a deterministic batch of combat scenarios — an isolated sandbox world per 
 
 ```bash
 dotnet run --project Server -- simulate --scenario <path-to-scenario.yaml> [--seed N]
+dotnet run --project Server -- simulate --calibrate [--anchor T,B] [--seed N] [--iterations N]
+dotnet run --project Server -- simulate --all [--seed N]
 ```
 
-- `--scenario <path>` (**required**) — a scenario definition (see [`data/sim/scenarios/example-equal-cell.yaml`](data/sim/scenarios/example-equal-cell.yaml)).
-- `--seed N` (optional) — overrides the scenario's seed; a fixed seed reproduces byte-identical results regardless of parallelism.
+Exactly one mode per run:
 
-Prints a win-rate/time-to-kill/verdict summary and writes a JSON report artifact under `Simulation:ReportDirectory` (default `data/sim/reports/`). Exits `0` on a clean run, `1` on an engine failure, `2` on a usage or scenario-validation error.
+- `--scenario <path>` — one scenario definition (see [`data/sim/scenarios/example-equal-cell.yaml`](data/sim/scenarios/example-equal-cell.yaml)).
+- `--calibrate` — the weight-calibration report for an anchor cell (default `0,1`; `--iterations` = runs per measured point, default 400; seed default 42): implied weights, reference spacing, the suggested hunting offset and item evidence. Advisory — adopt values on the Standards page.
+- `--all` — every combat/progression scenario in `Simulation:ScenarioDirectory` (calibration files are skipped), then the hunting-ladder summary per cell.
+- `--seed N` (optional) — overrides the seed; a fixed seed reproduces byte-identical results regardless of parallelism.
+
+Prints a summary (win rates/time-to-kill/verdicts, or the calibration table) and writes a JSON report artifact per run under `Simulation:ReportDirectory` (default `data/sim/reports/`). Exits `0` on a clean run (FAIL verdicts are advisory), `1` on an engine failure, `2` on a usage or scenario-validation error.
 
 ## Configuration
 

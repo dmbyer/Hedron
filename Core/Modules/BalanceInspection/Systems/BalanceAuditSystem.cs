@@ -59,7 +59,7 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
                     case MobTemplate mob:
                     {
                         var power = _powerBudget.Estimate(_mobProjection.Project(mob), mob.Tier);
-                        var computed = _powerBudget.Classify(power);
+                        var computed = _powerBudget.Classify(power, PowerScale.Mob);
                         Bucket(bucketCounts, computed);
                         TryAddDrifted(drifted, BalanceAuditKind.Mob, blueprintId, mob.Tier, mob.Band, computed);
                         break;

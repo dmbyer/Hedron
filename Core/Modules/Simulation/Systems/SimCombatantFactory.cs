@@ -85,7 +85,8 @@ namespace Hedron.Core.Modules.Simulation.Systems
                     : null;
 
             return new ResolvedCombatant(
-                template.Name, scores, Array.Empty<string>(), template.Tier, spec.PolicyId, cell);
+                template.Name, scores, Array.Empty<string>(), template.Tier, spec.PolicyId, cell,
+                CombatantSourceKind.MobTemplate);
         }
 
         private ResolvedCombatant ResolveReferenceBuild(CombatantSpec spec)
@@ -94,6 +95,7 @@ namespace Hedron.Core.Modules.Simulation.Systems
             var band = spec.Band ?? throw new InvalidOperationException("referenceBuild source requires band.");
 
             var standard = _standardsRegistry.Get(new PowerBand(tier, band));
+            // The registry's resolved reference: the cell's override when authored, else derived.
             var snapshot = _standardsRegistry.ReferenceSnapshot(tier, band);
 
             return new ResolvedCombatant(
@@ -102,7 +104,8 @@ namespace Hedron.Core.Modules.Simulation.Systems
                 standard.ReferenceBuild.AbilityKit,
                 tier,
                 spec.PolicyId,
-                new PowerBand(tier, band));
+                new PowerBand(tier, band),
+                CombatantSourceKind.ReferenceBuild);
         }
 
         private static ResolvedCombatant ResolveInline(CombatantSpec spec)
@@ -121,7 +124,8 @@ namespace Hedron.Core.Modules.Simulation.Systems
                 : (PowerBand?)null;
 
             return new ResolvedCombatant(
-                "inline", inline.Scores, inline.AbilityKit, spec.Tier ?? 0, spec.PolicyId, cell);
+                "inline", inline.Scores, inline.AbilityKit, spec.Tier ?? 0, spec.PolicyId, cell,
+                CombatantSourceKind.Inline);
         }
 
         public uint Materialize(SandboxWorld world, ResolvedCombatant resolved)

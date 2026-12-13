@@ -53,7 +53,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
             var readout = NewSystem().Read(Mob(tier: 3, band: 2, body: 40, maxHp: 400));
 
             Assert.Equal(
-                new PowerBudgetSystem(Standards.Tunables).Classify(readout.Power),
+                new PowerBudgetSystem(Standards.Tunables).Classify(readout.Power, PowerScale.Mob),
                 readout.Computed);
         }
 
@@ -72,7 +72,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
             var readout = NewSystem().Read(Mob(tier: 2, band: 2));
 
             Assert.Equal(
-                new PowerBudgetSystem(Standards.Tunables).TargetRange(2, 2),
+                new PowerBudgetSystem(Standards.Tunables).TargetRange(2, 2, PowerScale.Mob),
                 readout.AuthoredTargetRange);
         }
 
@@ -135,6 +135,31 @@ namespace Hedron.Tests.Modules.BalanceInspection
             Assert.Equal(2, template.Band);
             Assert.Equal(33, template.Body);
             Assert.Equal(333, template.MaxHp);
+        }
+            // balance-calibration WP1: the mob scale one band step below the character scale.
+        private static readonly PowerBudgetTunables MobOffsetOne = PowerBudgetTunables.Default with
+        {
+            ScaleOffsets = new System.Collections.Generic.Dictionary<PowerScale, double>
+            {
+                [PowerScale.Character] = 0.0,
+                [PowerScale.Mob] = 1.0,
+            },
+        };
+
+        [Fact]
+        public void The_readout_classifies_and_targets_on_the_mob_scale()
+        {
+            var standards = new BalanceStandardsRegistry(BalanceStandardsDefaults.Document with { Tunables = MobOffsetOne });
+            var oracle = new PowerBudgetSystem(MobOffsetOne);
+            var system = new MobPowerReadoutSystem(oracle, new MobPowerProjectionSystem(), standards);
+
+            // A fresh-character-strength mob: character (0,1), one band step up on the mob scale.
+            var readout = system.Read(Mob(tier: 0, band: 2));
+
+            Assert.Equal(new PowerBand(0, 1), oracle.Classify(readout.Power, PowerScale.Character));
+            Assert.Equal(new PowerBand(0, 2), readout.Computed);
+            Assert.Equal(oracle.TargetRange(0, 2, PowerScale.Mob), readout.AuthoredTargetRange);
+            Assert.False(readout.DriftsFromAuthoredCell);
         }
     }
 }

@@ -21,8 +21,32 @@ namespace Hedron.Core.Systems
         int MaxTier,
         int TierBaselineStep,
         IReadOnlyList<ScoreId> TrackedScores,
-        IReadOnlyDictionary<ContributionKind, double>? ContributionLadder = null)
+        IReadOnlyDictionary<ContributionKind, double>? ContributionLadder = null,
+        IReadOnlyDictionary<PowerScale, double>? ScaleOffsets = null)
     {
+        /// <summary>
+        /// Compiled default scale offsets, in band steps: one per <see cref="PowerScale"/>. Must
+        /// carry every scale (unit-tested) — the standards store merges sparsely over it.
+        /// <see cref="PowerScale.Character"/> is always 0 (the reference scale).
+        /// <see cref="PowerScale.Mob"/> is the hunting offset; it stays 0 (behavior-neutral) until
+        /// gap slice 5d's closing pass sets the measured value. Declared before <see cref="Default"/>
+        /// because static initializers run in textual order.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<PowerScale, double> DefaultScaleOffsets =
+            new ReadOnlyDictionary<PowerScale, double>(new Dictionary<PowerScale, double>
+            {
+                [PowerScale.Character] = 0.0,
+                [PowerScale.Mob] = 0.0,
+            });
+
+        /// <summary>
+        /// Per-scale offset in band steps: a whole on scale <c>s</c> is classified as if it were
+        /// <see cref="ScaleShift"/>(s) power stronger on the character scale. Optional in the
+        /// constructor — <c>null</c> normalizes to <see cref="DefaultScaleOffsets"/>.
+        /// </summary>
+        public IReadOnlyDictionary<PowerScale, double> ScaleOffsets { get; init; } =
+            ScaleOffsets ?? DefaultScaleOffsets;
+
         /// <summary>
         /// Compiled default contribution ladder: one fraction per <see cref="ContributionKind"/>.
         /// Must carry every kind (unit-tested) — the standards store merges sparsely over it, so a
@@ -116,6 +140,37 @@ namespace Hedron.Core.Systems
         /// <c>BandSpan</c> calibration check and the contribution ladder all call it.
         /// </summary>
         public int BandStep() => TierSpan() / BandsPerTier;
+
+        /// <summary>
+        /// The power shift for <paramref name="scale"/>:
+        /// <c>round-half-away-from-zero(ScaleOffsets[scale] × BandStep())</c>. The single home for the
+        /// shift (INV-19/27) — every whole-block consumer reaches it through the oracle's
+        /// <c>Classify</c>/<c>TargetRange</c> scale argument, never by hand. Throws
+        /// <see cref="ArgumentOutOfRangeException"/> for a scale missing from the map.
+        /// </summary>
+        public int ScaleShift(PowerScale scale)
+        {
+            if (!ScaleOffsets.TryGetValue(scale, out var offset))
+                throw new ArgumentOutOfRangeException(
+                    nameof(scale), scale, $"Power scale '{scale}' has no offset.");
+            return (int)Math.Round(offset * BandStep(), MidpointRounding.AwayFromZero);
+        }
+
+        /// <summary>
+        /// The band steps that a gain of <paramref name="points"/> in <b>every</b> tracked score is
+        /// worth: <c>points × BandsPerTier / TierBaselineStep</c>. Weight-independent by definition,
+        /// because <see cref="TierSpan"/> is <c>Σ w[tracked] × TierBaselineStep</c> — so calibration
+        /// uses it as its yardstick (gap slice 5d). The single home for that conversion, beside
+        /// <see cref="BandStep"/> (INV-27). Throws <see cref="ArgumentOutOfRangeException"/> when
+        /// <see cref="TierBaselineStep"/> is not positive.
+        /// </summary>
+        public double UniformTrackedGainBandSteps(int points)
+        {
+            if (TierBaselineStep <= 0)
+                throw new ArgumentOutOfRangeException(
+                    nameof(TierBaselineStep), TierBaselineStep, "TierBaselineStep must be > 0 to size a tracked-score gain.");
+            return (double)points * BandsPerTier / TierBaselineStep;
+        }
 
         /// <summary>
         /// The per-tier power step (Σ weight[TrackedScores] × TierBaselineStep) — constant across

@@ -6,13 +6,20 @@ namespace Hedron.Core.Modules.Progression.Systems
     /// An unreadable reading (<see cref="IsReadable"/> false) has <c>Ratio == 0.0</c> and a
     /// <see langword="null"/> <c>Label</c> — at <c>0.0</c> the anti-grind floor makes any award
     /// ineligible, so a caller can pass <c>Ratio</c> through verbatim.
+    /// <para>
+    /// <see cref="BandStepDistance"/> is <c>(TargetPower − SubjectPower)</c> in band steps
+    /// (<c>IPowerBudgetSystem.BandSteps</c>) — the ladder's own unit, which unlike the ratio does
+    /// not compress at higher tiers. Additive: it does not yet select the label. <c>0.0</c> when
+    /// unreadable.
+    /// </para>
     /// </summary>
     public readonly record struct RelativePowerReading(
         bool IsReadable,
         int SubjectPower,
         int TargetPower,
         double Ratio,
-        RelativePowerLabel? Label)
+        RelativePowerLabel? Label,
+        double BandStepDistance = 0.0)
     {
         /// <summary>The single unreadable shape: no powers, ratio <c>0.0</c>, no label.</summary>
         public static RelativePowerReading Unreadable { get; } = new(false, 0, 0, 0.0, null);

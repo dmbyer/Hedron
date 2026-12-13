@@ -85,7 +85,7 @@ namespace Hedron.Core.Modules.BalanceInspection.Commands
                 string.Equals(target, "me", StringComparison.OrdinalIgnoreCase))
             {
                 await WriteReadout(context, "You", _relativePower.GetEffectivePower(context.InvokerEntityId),
-                    authoredTier: null, authoredBand: null).ConfigureAwait(false);
+                    PowerScale.Character, authoredTier: null, authoredBand: null).ConfigureAwait(false);
                 return;
             }
 
@@ -108,8 +108,9 @@ namespace Hedron.Core.Modules.BalanceInspection.Commands
             {
                 var mob = _entityService.Get<MobDataComponent>(mobId);
                 var relation = _relativePower.Relate(context.InvokerEntityId, mobId);
+                // A mob is read on the mob scale (the hunting offset), like the audit and the editor.
                 await WriteReadout(context, mob.Name, _relativePower.GetEffectivePower(mobId),
-                    mob.Tier, mob.Band, relation).ConfigureAwait(false);
+                    PowerScale.Mob, mob.Tier, mob.Band, relation).ConfigureAwait(false);
                 return;
             }
 
@@ -118,16 +119,17 @@ namespace Hedron.Core.Modules.BalanceInspection.Commands
         }
 
         private async Task WriteReadout(
-            CommandContext context, string label, int power, int? authoredTier, int? authoredBand,
+            CommandContext context, string label, int power, PowerScale scale, int? authoredTier, int? authoredBand,
             RelativePowerReading? relation = null)
         {
-            var computed = _powerBudget.Classify(power);
+            var computed = _powerBudget.Classify(power, scale);
             // Label → lower-case name is presentation; the ratio → label rule is the read's.
             // An unreadable relation carries its 0.0 ratio and a null label ("unreadable").
             await context.Output.WriteAsync(new PowerReadoutMessage(
                     label, power, computed, authoredTier, authoredBand,
                     RelationRatio: relation?.Ratio,
-                    RelationLabel: relation?.Label?.ToString().ToLowerInvariant()))
+                    RelationLabel: relation?.Label?.ToString().ToLowerInvariant(),
+                    RelationBandSteps: relation is { IsReadable: true } readable ? readable.BandStepDistance : null))
                 .ConfigureAwait(false);
         }
     }

@@ -197,6 +197,22 @@ namespace Hedron.Tests.Progression
         }
 
         [Fact]
+        public void The_reading_carries_its_band_step_distance_without_changing_the_label()
+        {
+            // balance-calibration WP1 (Postcondition 11): additive; labels still come from the ratio.
+            var world = new TestWorld();
+            var player = world.FreshPlayer();
+            var mob = world.Mob(hp: 150);
+
+            var reading = world.RelativePower.Relate(player, mob);
+
+            Assert.Equal(world.PowerBudget.BandSteps(reading.TargetPower - reading.SubjectPower), reading.BandStepDistance);
+            Assert.Equal(100.0 / 40.0, reading.BandStepDistance, precision: 9); // +50 HpMax × w2 = +100 power
+            Assert.Equal(world.RelativePower.Classify(reading.Ratio), reading.Label);
+            Assert.Equal(0.0, RelativePowerReading.Unreadable.BandStepDistance);
+        }
+
+        [Fact]
         public void The_power_overload_equals_the_entity_overload_at_the_same_power()
         {
             var world = new TestWorld();
@@ -344,7 +360,7 @@ namespace Hedron.Tests.Progression
         /// </summary>
         private static uint MidpointMob(TestWorld world, uint freshPlayer, int band)
         {
-            var range = world.PowerBudget.TargetRange(0, band);
+            var range = world.PowerBudget.TargetRange(0, band, PowerScale.Character); // raw-power midpoint; WP4 rewrites this fixture on the mob scale
             var midpoint = (range.MinPower + range.MaxPower) / 2;
             var hpWeight = PowerBudgetTunables.Default.Weights[ScoreId.HpMax];
             var delta = midpoint - world.RelativePower.GetEffectivePower(freshPlayer);

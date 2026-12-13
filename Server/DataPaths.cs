@@ -56,6 +56,29 @@ public static class DataPaths
     }
 
     /// <summary>
+    /// The resolved <c>Paths:DataDirectory</c> (default <see cref="DefaultDataDirectory"/>) for a
+    /// host started from <paramref name="appBaseDirectory"/>.
+    /// </summary>
+    public static string DataDirectory(IConfiguration configuration, string appBaseDirectory)
+    {
+        var configured = configuration["Paths:DataDirectory"];
+        return Resolve(FindRoot(appBaseDirectory), string.IsNullOrWhiteSpace(configured) ? DefaultDataDirectory : configured);
+    }
+
+    /// <summary>
+    /// True when <paramref name="path"/> lies inside <paramref name="directory"/> (both resolved to
+    /// full paths; case-insensitive, as on Windows). A path outside the data directory is an
+    /// operator-overridden location — under the <c>DevWorld</c> profile, a committed file — so the
+    /// Standards page warns before writing there (balance-calibration, Postcondition 24).
+    /// </summary>
+    public static bool IsInside(string path, string directory)
+    {
+        var full = Path.GetFullPath(path);
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory)) + Path.DirectorySeparatorChar;
+        return full.StartsWith(root, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
     /// Applies the rule to every path-bearing options type. Runs after the section binding, so a
     /// per-location key that is present wins; an absent one is derived from the data directory.
     /// </summary>
@@ -72,9 +95,7 @@ public static class DataPaths
             if (!string.IsNullOrWhiteSpace(explicitPath))
                 return Resolve(root, explicitPath);
 
-            var configuredData = configuration["Paths:DataDirectory"];
-            var dataDirectory = Resolve(root, string.IsNullOrWhiteSpace(configuredData) ? DefaultDataDirectory : configuredData);
-            return Path.Combine(dataDirectory, underData);
+            return Path.Combine(DataDirectory(configuration, appBaseDirectory), underData);
         }
 
         services.PostConfigure<WorldOptions>(o => o.ContentDirectory = Location("World:ContentDirectory", "content"));

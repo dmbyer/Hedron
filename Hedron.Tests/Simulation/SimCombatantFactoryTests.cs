@@ -276,5 +276,47 @@ namespace Hedron.Tests.Simulation
             var spec = new CombatantSpec(CombatantSourceKind.Inline, "melee-only", Inline: inline);
             Assert.Throws<InvalidOperationException>(() => factory.Resolve(spec));
         }
+            // ── balance-calibration WP1: Source + the resolved (derived or overridden) reference ──
+
+        [Fact]
+        public void Resolve_sets_Source_for_each_kind()
+        {
+            var (factory, catalog, _, _) = NewFixture();
+            catalog.AddMob(new MobTemplate("mob.test.source") { Name = "Source", Tier = 0, Band = 1, Body = 10, MaxHp = 50 });
+
+            var mob = factory.Resolve(new CombatantSpec(CombatantSourceKind.MobTemplate, "melee-only", MobBlueprintId: "mob.test.source"));
+            var reference = factory.Resolve(new CombatantSpec(CombatantSourceKind.ReferenceBuild, "melee-only", Tier: 0, Band: 1));
+            var inline = factory.Resolve(new CombatantSpec(
+                CombatantSourceKind.Inline, "melee-only",
+                Inline: new InlineStatBlock(new Dictionary<ScoreId, int> { [ScoreId.Body] = 10 }, new List<string>())));
+
+            Assert.Equal(CombatantSourceKind.MobTemplate, mob.Source);
+            Assert.Equal(CombatantSourceKind.ReferenceBuild, reference.Source);
+            Assert.Equal(CombatantSourceKind.Inline, inline.Source);
+        }
+
+        [Fact]
+        public void Resolve_ReferenceBuild_at_an_unauthored_cell_uses_the_derived_bonuses()
+        {
+            var (factory, _, registry, _) = NewFixture();
+
+            var resolved = factory.Resolve(new CombatantSpec(CombatantSourceKind.ReferenceBuild, "melee-only", Tier: 0, Band: 2));
+
+            var expected = ReferenceLadder.Compose(PowerBudgetTunables.Default, ReferenceLadder.Derive(PowerBudgetTunables.Default, 0, 2));
+            Assert.Equal(expected.Scores, resolved.Scores);
+            Assert.False(registry.IsReferenceOverridden(0, 2));
+        }
+
+        [Fact]
+        public void Resolve_ReferenceBuild_at_an_overridden_cell_uses_the_override()
+        {
+            var (factory, _, registry, _) = NewFixture();
+
+            var resolved = factory.Resolve(new CombatantSpec(CombatantSourceKind.ReferenceBuild, "melee-only", Tier: 2, Band: 2));
+
+            Assert.True(registry.IsReferenceOverridden(2, 2));
+            Assert.Equal(PowerBudgetTunables.Default.ReferenceBaseScores[ScoreId.AttackPower] + 6, resolved.Scores[ScoreId.AttackPower]);
+            Assert.Equal(PowerBudgetTunables.Default.ReferenceBaseScores[ScoreId.HpMax], resolved.Scores[ScoreId.HpMax]);
+        }
     }
 }

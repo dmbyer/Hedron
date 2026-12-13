@@ -9,6 +9,8 @@ namespace Hedron.Core.Modules.Simulation.Systems
     /// when the file could not be parsed as a <see cref="SimulationReport"/>; <see cref="Error"/>
     /// then carries the reason and every other field beyond <see cref="Path"/>/<see cref="FileName"/>
     /// is unset. A listing never throws on a bad file — it flags the row instead (Postcondition 6).
+    /// <see cref="Calibration"/> (balance-calibration) is the report's calibration section, so a
+    /// history list can summarize a calibration report without reading it again.
     /// </summary>
     public sealed record SimReportSummary(
         string Path,
@@ -16,7 +18,8 @@ namespace Hedron.Core.Modules.Simulation.Systems
         bool Readable,
         DateTime? GeneratedAt = null,
         string? ScenarioName = null,
-        string? Error = null);
+        string? Error = null,
+        CalibrationResult? Calibration = null);
 
     /// <summary>
     /// Read-side counterpart to <see cref="ISimReportWriter"/> — shares its

@@ -26,7 +26,7 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
         public MobPowerReadout Read(MobTemplate template)
         {
             var power = _powerBudget.Estimate(_projection.Project(template), template.Tier);
-            var computed = _powerBudget.Classify(power);
+            var computed = _powerBudget.Classify(power, PowerScale.Mob);
 
             var drift = Math.Abs(
                 _standards.Tunables.GlobalBandIndex(template.Tier, template.Band) -
@@ -55,7 +55,7 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
 
             try
             {
-                return _powerBudget.TargetRange(tier, band);
+                return _powerBudget.TargetRange(tier, band, PowerScale.Mob);
             }
             catch (ArgumentOutOfRangeException)
             {

@@ -26,6 +26,76 @@ namespace Hedron.Core.Modules.Simulation.Systems
             int sideBWins,
             int draws)
         {
+            // Pairing dispatch (balance-calibration): each outcome family grades only its own pairing.
+            // A MobTemplate side is mob-scale; a ReferenceBuild or Inline side is character-scale.
+            var aIsMob = sideA.Source == CombatantSourceKind.MobTemplate;
+            var bIsMob = sideB.Source == CombatantSourceKind.MobTemplate;
+
+            if (aIsMob && bIsMob)
+            {
+                return new[]
+                {
+                    new SimVerdict("outcome", null, "skipped — mob vs mob has no hunting-ladder or honesty check"),
+                };
+            }
+
+            if (aIsMob != bIsMob)
+            {
+                return aIsMob
+                    ? new[] { HuntingLadderVerdict(character: sideB, mob: sideA, characterWins: sideBWins, decisive: sideAWins + sideBWins) }
+                    : new[] { HuntingLadderVerdict(character: sideA, mob: sideB, characterWins: sideAWins, decisive: sideAWins + sideBWins) };
+            }
+
+            return HonestyVerdicts(sideA, sideB, sideAWins, sideBWins);
+        }
+
+        /// <summary>
+        /// The world-design family: a character-scale side against a mob, graded on the rung for the
+        /// mob's global band-index offset from the character's cell (inclusive window). An offset
+        /// with no rung is descriptive (<c>Passed = null</c>), never a FAIL.
+        /// </summary>
+        private SimVerdict HuntingLadderVerdict(ResolvedCombatant character, ResolvedCombatant mob, int characterWins, int decisive)
+        {
+            if (character.Cell is not { } referenceCell)
+                return new SimVerdict("huntingLadder", null, "skipped — the character side has no (Tier, Band) cell");
+            if (mob.Cell is not { } mobCell)
+                return new SimVerdict("huntingLadder", null, "skipped — the mob has no (Tier, Band) cell (unbanded)");
+            if (decisive == 0)
+                return new SimVerdict("huntingLadder", null, "skipped — no decisive runs (all draws)");
+
+            var tunables = _standardsRegistry.Tunables;
+            var offset = tunables.GlobalBandIndex(mobCell.Tier, mobCell.Band)
+                - tunables.GlobalBandIndex(referenceCell.Tier, referenceCell.Band);
+            var winRate = (double)characterWins / decisive;
+
+            if (!_standardsRegistry.HuntingLadder.TryGetRung(offset, out var rung))
+            {
+                return new SimVerdict(
+                    "huntingLadder",
+                    null,
+                    $"descriptive — offset {offset:+0;-0;0} has no rung; reference win rate {winRate:P1}",
+                    new LadderGrade(referenceCell, mobCell, offset, winRate, null, null));
+            }
+
+            var passed = (rung.Min is not { } min || winRate >= min) && (rung.Max is not { } max || winRate <= max);
+            var window = (rung.Min, rung.Max) switch
+            {
+                ({ } lo, { } hi) => $"{lo:P0}–{hi:P0}",
+                ({ } lo, null) => $"≥ {lo:P0}",
+                (null, { } hi) => $"≤ {hi:P0}",
+                _ => "unbounded",
+            };
+
+            return new SimVerdict(
+                "huntingLadder",
+                passed,
+                $"offset {offset:+0;-0;0}: reference win rate {winRate:P1} vs window {window}",
+                new LadderGrade(referenceCell, mobCell, offset, winRate, rung.Min, rung.Max));
+        }
+
+        /// <summary>The engine family (oracle honesty): character vs character, unchanged names and math.</summary>
+        private IReadOnlyList<SimVerdict> HonestyVerdicts(ResolvedCombatant sideA, ResolvedCombatant sideB, int sideAWins, int sideBWins)
+        {
             if (sideA.Cell is not { } cellA || sideB.Cell is not { } cellB)
             {
                 return new[]

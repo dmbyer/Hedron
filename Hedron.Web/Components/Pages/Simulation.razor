@@ -57,7 +57,7 @@
         <div class="field">
             <label>Kind</label>
             <select value="@_kind" @onchange="e => SetKind(e.Value?.ToString())">
-                @foreach (var kind in Enum.GetValues<ScenarioKind>())
+                @foreach (var kind in ComposableKinds)
                 {
                     <option value="@kind">@kind</option>
                 }
@@ -177,7 +177,7 @@
                             }
                             else if (status.State == SimRunState.Completed && status.Verdicts is not null)
                             {
-                                @string.Join(", ", status.Verdicts.Select(v => $"{(v.Passed switch { true => "PASS", false => "FAIL", null => "SKIP" })} {v.Name}"))
+                                @string.Join(", ", status.Verdicts.Select(v => $"{VerdictResult(v)} {v.Name}"))
                             }
                         </td>
                         <td>
@@ -214,7 +214,16 @@
                 {
                     <tr>
                         <td class="mono">@(report.GeneratedAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? "—")</td>
-                        <td>@(report.Readable ? report.ScenarioName : "—")</td>
+                        <td>
+                            @(report.Readable ? report.ScenarioName : "—")
+                            @if (report.Calibration is { } calibration)
+                            {
+                                <div class="hint-inline">
+                                    @StandardsCalibration.Headline(calibration) &mdash;
+                                    <a href="standards#calibration">adopt on the Standards page</a>
+                                </div>
+                            }
+                        </td>
                         <td class="mono">@report.FileName</td>
                         <td>
                             @if (report.Readable)
@@ -237,6 +246,15 @@
 {
     <fieldset class="report-view">
         <legend>Report: @_openedReport.Scenario.Name (seed @_openedReport.Scenario.Seed)</legend>
+
+        @if (_openedReport.Calibration is { } openedCalibration)
+        {
+            <p>
+                @StandardsCalibration.Headline(openedCalibration).
+                The full table and the Adopt buttons are on the
+                <a href="standards#calibration">Standards page</a> (it shows the latest calibration report).
+            </p>
+        }
 
         @if (_openedReport.Scenario.Kind == ScenarioKind.Combat)
         {
@@ -293,7 +311,7 @@
                 {
                     <tr>
                         <td>@verdict.Name</td>
-                        <td>@(verdict.Passed switch { true => "PASS", false => "FAIL", null => "SKIP" })</td>
+                        <td>@VerdictResult(verdict)</td>
                         <td>@verdict.Reason</td>
                     </tr>
                 }
@@ -387,6 +405,13 @@
             return;
 
         var definition = ScenarioStore.Load(_selectedScenarioPath);
+        if (definition.Kind == ScenarioKind.Calibration)
+        {
+            _formErrors = new[] { "Calibration scenarios are composed and run from the Standards page (Run calibration) or `simulate --calibrate`." };
+            return;
+        }
+
+        _formErrors = Array.Empty<string>();
         ApplyDefinition(definition);
     }
 
@@ -407,9 +432,13 @@
             ApplyCombatant(_sideB, definition.Sides[1].Combatants[0]);
     }
 
+    // The kinds this form can author. A calibration scenario is composed by
+    // ICalibrationScenarioComposer from the Standards page (balance-calibration), never hand-built here.
+    private static readonly ScenarioKind[] ComposableKinds = { ScenarioKind.Combat, ScenarioKind.ProgressionRate };
+
     private void SetKind(string? raw)
     {
-        if (Enum.TryParse<ScenarioKind>(raw, out var kind))
+        if (Enum.TryParse<ScenarioKind>(raw, out var kind) && ComposableKinds.Contains(kind))
             _kind = kind;
     }
 
@@ -537,6 +566,15 @@
     {
         _openedReport = ReportReader.Read(path);
     }
+
+    // A graded verdict with no rung is descriptive (reported, never failed), not skipped.
+    private static string VerdictResult(SimVerdict verdict) => verdict.Passed switch
+    {
+        true => "PASS",
+        false => "FAIL",
+        null when verdict.Grade is not null => "DESCRIPTIVE",
+        null => "SKIP",
+    };
 
     public void Dispose()
     {

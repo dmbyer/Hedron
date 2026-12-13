@@ -115,14 +115,14 @@ namespace Hedron.Tests.Modules.BalanceInspection
 
             // Tier span = weight(1) * TierBaselineStep(10) = 10; BandsPerTier = 1, so each tier
             // is one band wide. Tier 1's floor sits at BandAnchor(1) + BandSpan = anchor + 1.
-            var tier1Range = system.TargetRange(1, 1);
-            Assert.Equal(1, system.Classify(tier1Range.MinPower).Tier);
+            var tier1Range = system.TargetRange(1, 1, PowerScale.Character);
+            Assert.Equal(1, system.Classify(tier1Range.MinPower, PowerScale.Character).Tier);
 
             // With PowerBudgetTunables.Default (BandsPerTier = 3, different weights), the same
             // cell computation would throw (band 1 vs Default's own bounds are fine, but the
             // custom MaxTier of 2 rejects tier queries the Default table would accept differently) —
             // spot-check that the two instances disagree on the same input, proving independent state.
-            Assert.NotEqual(System.TargetRange(0, 1), system.TargetRange(0, 1));
+            Assert.NotEqual(System.TargetRange(0, 1, PowerScale.Character), system.TargetRange(0, 1, PowerScale.Character));
         }
 
         // ── Weight-table sanity ───────────────────────────────────────────────────
@@ -170,7 +170,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
         public void Classify_reference_base_build_is_tier_zero_band_one()
         {
             var referenceEstimate = System.Estimate(new PowerSnapshot(PowerBudgetTunables.Default.ReferenceBaseScores));
-            var band = System.Classify(referenceEstimate);
+            var band = System.Classify(referenceEstimate, PowerScale.Character);
             Assert.Equal(0, band.Tier);
             Assert.Equal(1, band.Band);
         }
@@ -186,14 +186,14 @@ namespace Hedron.Tests.Modules.BalanceInspection
         public void Classify_at_the_tier_N_anchor_returns_tier_N(int tier)
         {
             var anchor = System.BandAnchor(tier);
-            Assert.Equal(tier, System.Classify(anchor).Tier);
+            Assert.Equal(tier, System.Classify(anchor, PowerScale.Character).Tier);
         }
 
         [Fact]
         public void Classify_below_the_lowest_anchor_floors_to_tier_zero_band_one()
         {
             var anchor0 = System.BandAnchor(0);
-            var band = System.Classify(anchor0 - 1000);
+            var band = System.Classify(anchor0 - 1000, PowerScale.Character);
             Assert.Equal(0, band.Tier);
             Assert.Equal(1, band.Band); // computed band is never 0 — that's the authored sentinel only.
         }
@@ -205,7 +205,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
             // anchor(1) but below the pure Tier-1 estimate is "in the overlap" and must classify
             // as tier 1, band 1 (it hasn't reached the tier's own reference power yet).
             var anchor1 = System.BandAnchor(1);
-            var band = System.Classify(anchor1);
+            var band = System.Classify(anchor1, PowerScale.Character);
             Assert.Equal(1, band.Tier);
             Assert.Equal(1, band.Band);
         }
@@ -237,15 +237,15 @@ namespace Hedron.Tests.Modules.BalanceInspection
         public void Classify_partitions_the_tier_span_into_three_bands(int tier)
         {
             var tierFloor = System.BandAnchor(tier) + PowerBudgetTunables.Default.BandSpan; // TierReferencePower(tier)
-            var range1 = System.TargetRange(tier, 1);
-            var range2 = System.TargetRange(tier, 2);
-            var range3 = System.TargetRange(tier, 3);
+            var range1 = System.TargetRange(tier, 1, PowerScale.Character);
+            var range2 = System.TargetRange(tier, 2, PowerScale.Character);
+            var range3 = System.TargetRange(tier, 3, PowerScale.Character);
 
-            Assert.Equal(1, System.Classify(tierFloor).Band);
-            Assert.Equal(1, System.Classify(range1.MaxPower - 1).Band);
-            Assert.Equal(2, System.Classify(range2.MinPower).Band);
-            Assert.Equal(2, System.Classify(range2.MaxPower - 1).Band);
-            Assert.Equal(3, System.Classify(range3.MinPower).Band);
+            Assert.Equal(1, System.Classify(tierFloor, PowerScale.Character).Band);
+            Assert.Equal(1, System.Classify(range1.MaxPower - 1, PowerScale.Character).Band);
+            Assert.Equal(2, System.Classify(range2.MinPower, PowerScale.Character).Band);
+            Assert.Equal(2, System.Classify(range2.MaxPower - 1, PowerScale.Character).Band);
+            Assert.Equal(3, System.Classify(range3.MinPower, PowerScale.Character).Band);
 
             // range3.MaxPower - 1 is deliberately NOT checked here: for tier < MaxTier, the final
             // BandSpan-wide slice of band 3 is the tier-boundary overlap zone (retained hysteresis)
@@ -253,8 +253,8 @@ namespace Hedron.Tests.Modules.BalanceInspection
             // Classify_a_value_in_the_tier_boundary_overlap_returns_the_higher_tier_at_band_one.
             // Check a power safely inside band 3, below where that overlap begins.
             var safelyInsideBand3 = range3.MaxPower - 1 - PowerBudgetTunables.Default.BandSpan;
-            Assert.Equal(tier, System.Classify(safelyInsideBand3).Tier);
-            Assert.Equal(3, System.Classify(safelyInsideBand3).Band);
+            Assert.Equal(tier, System.Classify(safelyInsideBand3, PowerScale.Character).Tier);
+            Assert.Equal(3, System.Classify(safelyInsideBand3, PowerScale.Character).Band);
         }
 
         // ── TargetRange — the inverse query ───────────────────────────────────────
@@ -265,7 +265,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
             for (var tier = 0; tier <= PowerBudgetTunables.Default.MaxTier; tier++)
             {
                 var tierFloor = System.BandAnchor(tier) + PowerBudgetTunables.Default.BandSpan;
-                Assert.Equal(tierFloor, System.TargetRange(tier, 1).MinPower);
+                Assert.Equal(tierFloor, System.TargetRange(tier, 1, PowerScale.Character).MinPower);
             }
         }
 
@@ -274,8 +274,8 @@ namespace Hedron.Tests.Modules.BalanceInspection
         {
             for (var tier = 0; tier < PowerBudgetTunables.Default.MaxTier; tier++)
             {
-                var band3Max = System.TargetRange(tier, 3).MaxPower;
-                var nextBand1Min = System.TargetRange(tier + 1, 1).MinPower;
+                var band3Max = System.TargetRange(tier, 3, PowerScale.Character).MaxPower;
+                var nextBand1Min = System.TargetRange(tier + 1, 1, PowerScale.Character).MinPower;
                 Assert.Equal(nextBand1Min, band3Max);
             }
         }
@@ -285,9 +285,9 @@ namespace Hedron.Tests.Modules.BalanceInspection
         {
             for (var tier = 0; tier <= PowerBudgetTunables.Default.MaxTier; tier++)
             {
-                var r1 = System.TargetRange(tier, 1);
-                var r2 = System.TargetRange(tier, 2);
-                var r3 = System.TargetRange(tier, 3);
+                var r1 = System.TargetRange(tier, 1, PowerScale.Character);
+                var r2 = System.TargetRange(tier, 2, PowerScale.Character);
+                var r3 = System.TargetRange(tier, 3, PowerScale.Character);
 
                 Assert.True(r1.MinPower < r1.MaxPower);
                 Assert.Equal(r1.MaxPower, r2.MinPower);
@@ -304,7 +304,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
             {
                 for (var band = 1; band <= PowerBudgetTunables.Default.BandsPerTier; band++)
                 {
-                    var min = System.TargetRange(tier, band).MinPower;
+                    var min = System.TargetRange(tier, band, PowerScale.Character).MinPower;
                     Assert.True(min > previous, $"(tier {tier}, band {band}) floor {min} must exceed the previous cell's floor {previous}.");
                     previous = min;
                 }
@@ -318,7 +318,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
         [InlineData(0, 4)]
         public void TargetRange_rejects_an_out_of_range_cell(int tier, int band)
         {
-            Assert.Throws<System.ArgumentOutOfRangeException>(() => System.TargetRange(tier, band));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => System.TargetRange(tier, band, PowerScale.Character));
         }
 
         // ── PowerBudgetMath: the pure split (authoring-api-surface WP1) ───────────
@@ -336,8 +336,8 @@ namespace Hedron.Tests.Modules.BalanceInspection
                 for (var band = 1; band <= PowerBudgetTunables.Default.BandsPerTier; band++)
                 {
                     Assert.Equal(
-                        System.TargetRange(tier, band),
-                        PowerBudgetMath.TargetRange(PowerBudgetTunables.Default, tier, band));
+                        System.TargetRange(tier, band, PowerScale.Character),
+                        PowerBudgetMath.TargetRange(PowerBudgetTunables.Default, tier, band, PowerScale.Character));
                 }
             }
         }
@@ -350,7 +350,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
         public void PowerBudgetMath_TargetRange_rejects_an_out_of_range_cell(int tier, int band)
         {
             Assert.Throws<System.ArgumentOutOfRangeException>(
-                () => PowerBudgetMath.TargetRange(PowerBudgetTunables.Default, tier, band));
+                () => PowerBudgetMath.TargetRange(PowerBudgetTunables.Default, tier, band, PowerScale.Character));
         }
 
         [Fact]
@@ -365,21 +365,21 @@ namespace Hedron.Tests.Modules.BalanceInspection
 
             var estimate = System.Estimate(snapshot, tier: 2);
             Assert.Equal(estimate, PowerBudgetMath.Estimate(PowerBudgetTunables.Default, snapshot, tier: 2));
-            Assert.Equal(System.Classify(estimate), PowerBudgetMath.Classify(PowerBudgetTunables.Default, estimate));
+            Assert.Equal(System.Classify(estimate, PowerScale.Character), PowerBudgetMath.Classify(PowerBudgetTunables.Default, estimate, PowerScale.Character));
             Assert.Equal(System.BandAnchor(3), PowerBudgetMath.BandAnchor(PowerBudgetTunables.Default, 3));
         }
 
         [Fact]
         public void PowerBudgetMath_evaluating_other_tunables_does_not_disturb_the_composed_instance()
         {
-            var before = System.TargetRange(1, 2);
+            var before = System.TargetRange(1, 2, PowerScale.Character);
 
             // A deliberately different candidate document — the shape the standards editor previews.
             var candidate = PowerBudgetTunables.Default with { BandSpan = 5, TierBaselineStep = 40 };
-            var candidateRange = PowerBudgetMath.TargetRange(candidate, 1, 2);
+            var candidateRange = PowerBudgetMath.TargetRange(candidate, 1, 2, PowerScale.Character);
 
             Assert.NotEqual(before, candidateRange);
-            Assert.Equal(before, System.TargetRange(1, 2));
+            Assert.Equal(before, System.TargetRange(1, 2, PowerScale.Character));
         }
 
         // ── Contribution ladder (power-contribution-budget, gap slice 5c) ─────────────
@@ -611,6 +611,135 @@ namespace Hedron.Tests.Modules.BalanceInspection
                 6, 10, PowerBudgetTunables.Default.TrackedScores);
 
             Assert.Same(PowerBudgetTunables.DefaultContributionLadder, t.ContributionLadder);
+        }
+            // ── Power scales (balance-calibration WP1, Postconditions 1–4) ───────────
+
+        // The mob scale shifted by 1.1 band steps (44 power at the default 40-power band step).
+        private static PowerBudgetTunables WithMobOffset(double offset) => PowerBudgetTunables.Default with
+        {
+            ScaleOffsets = new Dictionary<PowerScale, double>
+            {
+                [PowerScale.Character] = 0.0,
+                [PowerScale.Mob] = offset,
+            },
+        };
+
+        [Fact]
+        public void Default_scale_offsets_carry_every_scale_and_are_behavior_neutral()
+        {
+            foreach (var scale in global::System.Enum.GetValues<PowerScale>())
+                Assert.True(PowerBudgetTunables.DefaultScaleOffsets.ContainsKey(scale), $"Default offsets lack '{scale}'.");
+            Assert.Equal(0.0, PowerBudgetTunables.DefaultScaleOffsets[PowerScale.Character]);
+            Assert.Equal(0.0, PowerBudgetTunables.DefaultScaleOffsets[PowerScale.Mob]);
+        }
+
+        [Fact]
+        public void Omitting_scale_offsets_in_the_constructor_normalizes_to_the_defaults()
+        {
+            var t = new PowerBudgetTunables(
+                PowerBudgetTunables.Default.Weights, 20, 3, PowerBudgetTunables.Default.ReferenceBaseScores,
+                6, 10, PowerBudgetTunables.Default.TrackedScores);
+
+            Assert.Same(PowerBudgetTunables.DefaultScaleOffsets, t.ScaleOffsets);
+        }
+
+        [Fact]
+        public void Mob_scale_at_offset_zero_matches_the_character_scale_for_every_cell()
+        {
+            var t = PowerBudgetTunables.Default;
+            for (var tier = 0; tier <= t.MaxTier; tier++)
+                for (var band = 1; band <= t.BandsPerTier; band++)
+                    Assert.Equal(System.TargetRange(tier, band, PowerScale.Character), System.TargetRange(tier, band, PowerScale.Mob));
+            for (var power = 0; power <= 3000; power += 7)
+                Assert.Equal(System.Classify(power, PowerScale.Character), System.Classify(power, PowerScale.Mob));
+        }
+
+        [Fact]
+        public void Mob_classification_is_character_classification_of_the_shifted_power()
+        {
+            var t = WithMobOffset(1.1);
+            var shift = t.ScaleShift(PowerScale.Mob);
+            Assert.Equal(44, shift);
+
+            for (var power = 0; power <= 3000; power += 7)
+                Assert.Equal(
+                    PowerBudgetMath.Classify(t, power + shift, PowerScale.Character),
+                    PowerBudgetMath.Classify(t, power, PowerScale.Mob));
+        }
+
+        [Fact]
+        public void Mob_target_range_is_the_character_range_lowered_by_the_shift_for_every_cell()
+        {
+            var t = WithMobOffset(1.1);
+            var shift = t.ScaleShift(PowerScale.Mob);
+            for (var tier = 0; tier <= t.MaxTier; tier++)
+            {
+                for (var band = 1; band <= t.BandsPerTier; band++)
+                {
+                    var character = PowerBudgetMath.TargetRange(t, tier, band, PowerScale.Character);
+                    var mob = PowerBudgetMath.TargetRange(t, tier, band, PowerScale.Mob);
+                    Assert.Equal(new PowerRange(character.MinPower - shift, character.MaxPower - shift), mob);
+                    // Every mob-scale range classifies back into its own cell on the mob scale.
+                    Assert.Equal(new PowerBand(tier, band), PowerBudgetMath.Classify(t, mob.MinPower, PowerScale.Mob));
+                }
+            }
+        }
+
+        [Theory]
+        [InlineData(0.0125, 1)]   // 0.5 power → away from zero → 1
+        [InlineData(0.0375, 2)]   // 1.5 power → 2
+        [InlineData(0.01, 0)]     // 0.4 power → 0
+        public void Scale_shift_rounds_half_away_from_zero(double offset, int expected)
+        {
+            Assert.Equal(expected, WithMobOffset(offset).ScaleShift(PowerScale.Mob));
+        }
+
+        [Fact]
+        public void A_scale_missing_from_the_offsets_throws()
+        {
+            var t = PowerBudgetTunables.Default with
+            {
+                ScaleOffsets = new Dictionary<PowerScale, double> { [PowerScale.Character] = 0.0 },
+            };
+            Assert.Throws<global::System.ArgumentOutOfRangeException>(() => t.ScaleShift(PowerScale.Mob));
+            Assert.Throws<global::System.ArgumentOutOfRangeException>(() => PowerBudgetMath.Classify(t, 400, PowerScale.Mob));
+            Assert.Throws<global::System.ArgumentOutOfRangeException>(() => new PowerBudgetSystem(t).ScaleOffset(PowerScale.Mob));
+        }
+
+        [Fact]
+        public void Facade_matches_the_statics_with_scale()
+        {
+            var t = WithMobOffset(0.75);
+            var system = new PowerBudgetSystem(t);
+            foreach (var scale in global::System.Enum.GetValues<PowerScale>())
+            {
+                Assert.Equal(PowerBudgetMath.TargetRange(t, 1, 2, scale), system.TargetRange(1, 2, scale));
+                Assert.Equal(PowerBudgetMath.Classify(t, 640, scale), system.Classify(640, scale));
+                Assert.Equal(t.ScaleOffsets[scale], system.ScaleOffset(scale));
+            }
+            Assert.Equal(PowerBudgetMath.BandSteps(t, 30), system.BandSteps(30));
+            Assert.Equal(0.75, system.BandSteps(30));
+        }
+
+        [Fact]
+        public void Uniform_tracked_gain_is_weight_independent_in_band_steps()
+        {
+            // +d of every tracked score is worth d × BandsPerTier / TierBaselineStep band steps,
+            // whatever the tracked weights are — the calibration yardstick (OQ13).
+            Assert.Equal(0.9, PowerBudgetTunables.Default.UniformTrackedGainBandSteps(3), precision: 10);
+
+            foreach (var (body, hp) in new[] { (10, 2), (4, 7), (1, 1), (13, 0) })
+            {
+                var weights = new Dictionary<ScoreId, int>(PowerBudgetTunables.Default.Weights)
+                {
+                    [ScoreId.Body] = body,
+                    [ScoreId.HpMax] = hp,
+                };
+                var t = PowerBudgetTunables.Default with { Weights = weights };
+                const int d = 3;
+                var gainPower = body * d + hp * d;
+                Assert.Equal((double)gainPower / t.TierSpan() * t.BandsPerTier, t.UniformTrackedGainBandSteps(d), precision: 10);
+            }
         }
     }
 }

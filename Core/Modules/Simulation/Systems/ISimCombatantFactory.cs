@@ -10,6 +10,11 @@ namespace Hedron.Core.Modules.Simulation.Systems
     /// from disk/registry (<see cref="ISimCombatantFactory.Resolve"/>) so the per-run hot path
     /// does no file/registry I/O, then stamped into a fresh <see cref="SandboxWorld"/> per run
     /// (<see cref="ISimCombatantFactory.Materialize"/>).
+    /// <para>
+    /// <see cref="Source"/> records which <see cref="CombatantSourceKind"/> produced it, so outcome
+    /// grading can tell a mob (mob scale) from a reference or inline build (character scale).
+    /// Optional for hand-built combatants; <see cref="ISimCombatantFactory.Resolve"/> always sets it.
+    /// </para>
     /// </summary>
     public sealed record ResolvedCombatant(
         string Name,
@@ -17,7 +22,8 @@ namespace Hedron.Core.Modules.Simulation.Systems
         IReadOnlyList<string> AbilityKit,
         int Tier,
         string PolicyId,
-        PowerBand? Cell);
+        PowerBand? Cell,
+        CombatantSourceKind Source = CombatantSourceKind.Inline);
 
     /// <summary>
     /// Two-phase combatant resolution: <see cref="Resolve"/> reads the mob-template catalog or the

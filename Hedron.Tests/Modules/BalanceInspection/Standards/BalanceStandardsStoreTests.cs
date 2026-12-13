@@ -1,10 +1,13 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Hedron.Core.Modules.Abilities;
 using Hedron.Core.Modules.Account;
 using Hedron.Core.Modules.BalanceInspection;
 using Hedron.Core.Modules.BalanceInspection.Standards;
+using Hedron.Core.Modules.Stats;
 using Hedron.Core.Systems;
 using Xunit;
 
@@ -234,7 +237,7 @@ namespace Hedron.Tests.Modules.BalanceInspection.Standards
             var loadedCell = Assert.Single(loaded.Cells);
             Assert.Equal(2, loadedCell.Tier);
             Assert.Equal(1, loadedCell.Band);
-            Assert.Equal(7, loadedCell.ReferenceBuild.GearBonuses[Hedron.Core.Modules.Stats.ScoreId.AttackPower]);
+            Assert.Equal(7, loadedCell.ReferenceBuild.GearBonuses![Hedron.Core.Modules.Stats.ScoreId.AttackPower]);
             Assert.Equal("kick", Assert.Single(loadedCell.ReferenceBuild.AbilityKit));
         }
 
@@ -311,6 +314,169 @@ namespace Hedron.Tests.Modules.BalanceInspection.Standards
             Assert.False(result.Success);
             Assert.NotEmpty(result.Errors);
             Assert.False(File.Exists(_path));
+        }
+            // ── Hunting ladder (balance-calibration WP1, Postcondition 7) ─────────────
+
+        [Fact]
+        public void A_missing_hunting_ladder_section_means_the_shipped_defaults()
+        {
+            File.WriteAllText(_path, "bandDriftTolerance: 1\n");
+
+            var (document, warnings) = BuildStore().Load();
+
+            Assert.Same(BalanceStandardsDefaults.HuntingLadder, document.HuntingLadder);
+            Assert.Empty(warnings);
+            Assert.True(document.HuntingLadder.TryGetRung(0, out var inCell));
+            Assert.Equal(new LadderRung(0, 0.85, 0.75, 0.98), inCell);
+        }
+
+        [Fact]
+        public async Task SaveAsync_then_Load_round_trips_a_custom_hunting_ladder()
+        {
+            var ladder = new HuntingLadder(new[]
+            {
+                new LadderRung(-1, null, 0.9, null),
+                new LadderRung(0, 0.8, 0.7, 0.95),
+                new LadderRung(1, null, 0.3, 0.6),
+            });
+            var document = BalanceStandardsDefaults.Document with { HuntingLadder = ladder };
+
+            var result = await BuildStore().SaveAsync(document);
+            var (loaded, _) = BuildStore().Load();
+
+            Assert.True(result.Success, string.Join("; ", result.Errors));
+            Assert.Equal(ladder.Rungs, loaded.HuntingLadder.Rungs);
+        }
+
+        [Theory]
+        [InlineData("- {offset: 0, target: 0.85, min: 0.75, max: 0.98}\n- {offset: 0, min: 0.1}", "duplicate offset")]
+        [InlineData("- {offset: 0, target: 0.85, min: 0.75, max: 1.5}", "max must be within [0, 1]")]
+        [InlineData("- {offset: 0, target: 0.85, min: -0.1, max: 0.98}", "min must be within [0, 1]")]
+        [InlineData("- {offset: 0, target: 0.85, min: 0.9, max: 0.8}", "must not exceed max")]
+        [InlineData("- {offset: 0, target: 0.5, min: 0.75, max: 0.98}", "must lie inside its window")]
+        [InlineData("- {offset: 0, target: 0.85, min: 0.75, max: 0.98}\n- {offset: 1, target: 0.5}", "needs a min, a max, or both")]
+        [InlineData("- {offset: 0, min: 0.75, max: 0.98}", "in-cell rung (offset 0) with a target")]
+        [InlineData("- {offset: 1, target: 0.5, min: 0.35, max: 0.65}", "in-cell rung (offset 0) with a target")]
+        public async Task A_structurally_invalid_hunting_ladder_throws_on_load_and_is_refused_on_save(string rungs, string expected)
+        {
+            File.WriteAllText(_path, "huntingLadder:\n" + rungs + "\n");
+
+            var ex = Assert.Throws<InvalidOperationException>(() => BuildStore().Load());
+            Assert.Contains(expected, ex.Message);
+
+            File.Delete(_path);
+            var ladder = ParseRungs(rungs);
+            var result = await BuildStore().SaveAsync(BalanceStandardsDefaults.Document with { HuntingLadder = ladder });
+            Assert.False(result.Success);
+            Assert.Contains(result.Errors, e => e.Contains(expected));
+            Assert.False(File.Exists(_path));
+        }
+
+        [Fact]
+        public void A_window_that_rises_with_the_offset_warns_and_does_not_throw()
+        {
+            File.WriteAllText(_path,
+                "huntingLadder:\n- {offset: 0, target: 0.85, min: 0.75, max: 0.98}\n- {offset: 1, target: 0.9, min: 0.8, max: 0.99}\n");
+
+            var (_, warnings) = BuildStore().Load();
+
+            var warning = Assert.Single(warnings);
+            Assert.Contains("windows should fall", warning);
+        }
+
+        // Mirrors the inline-flow YAML rung rows above for the SaveAsync half of the theory.
+        private static HuntingLadder ParseRungs(string rungs)
+        {
+            static double? Field(string row, string name)
+            {
+                var marker = name + ": ";
+                var start = row.IndexOf(marker, StringComparison.Ordinal);
+                if (start < 0) return null;
+                start += marker.Length;
+                var end = row.IndexOfAny(new[] { ',', '}' }, start);
+                return double.Parse(row[start..end], System.Globalization.CultureInfo.InvariantCulture);
+            }
+
+            return new HuntingLadder(rungs.Split('\n').Select(row => new LadderRung(
+                (int)Field(row, "offset")!.Value, Field(row, "target"), Field(row, "min"), Field(row, "max"))).ToList());
+        }
+
+        // ── Scale offsets (Postcondition 8) ─────────────────────────────────────
+
+        [Fact]
+        public void Scale_offsets_merge_sparsely_over_the_compiled_default()
+        {
+            File.WriteAllText(_path, "tunables:\n  scaleOffsets:\n    mob: 1.1\n");
+
+            var (document, _) = BuildStore().Load();
+
+            Assert.Equal(1.1, document.Tunables.ScaleOffsets[PowerScale.Mob]);
+            Assert.Equal(0.0, document.Tunables.ScaleOffsets[PowerScale.Character]);
+        }
+
+        [Theory]
+        [InlineData("elite: 1", "unknown power scale 'elite'")]
+        [InlineData("mob: -0.5", "scaleOffsets.mob must be >= 0")]
+        [InlineData("mob: .nan", "scaleOffsets.mob must be a finite number")]
+        [InlineData("mob: .inf", "scaleOffsets.mob must be a finite number")]
+        [InlineData("character: 0.5", "scaleOffsets.character must be 0")]
+        public void An_invalid_scale_offset_throws(string entry, string expected)
+        {
+            File.WriteAllText(_path, "tunables:\n  scaleOffsets:\n    " + entry + "\n");
+
+            var ex = Assert.Throws<InvalidOperationException>(() => BuildStore().Load());
+            Assert.Contains(expected, ex.Message);
+        }
+
+        [Fact]
+        public async Task SaveAsync_then_Load_round_trips_scale_offsets()
+        {
+            var tunables = PowerBudgetTunables.Default with
+            {
+                ScaleOffsets = new Dictionary<PowerScale, double> { [PowerScale.Character] = 0.0, [PowerScale.Mob] = 1.25 },
+            };
+
+            await BuildStore().SaveAsync(BalanceStandardsDefaults.Document with { Tunables = tunables });
+            var (loaded, _) = BuildStore().Load();
+
+            Assert.Equal(1.25, loaded.Tunables.ScaleOffsets[PowerScale.Mob]);
+        }
+
+        // ── gearBonuses presence = override (Postcondition 10) ─────────────────
+
+        [Fact]
+        public void An_absent_gear_map_is_derived_and_an_empty_one_is_an_override()
+        {
+            File.WriteAllText(_path,
+                "cells:\n" +
+                "  - tier: 0\n    band: 2\n    abilityKit: []\n" +
+                "  - tier: 0\n    band: 3\n    gearBonuses: {}\n");
+
+            var (document, _) = BuildStore().Load();
+
+            Assert.Null(document.Cells.Single(c => c.Band == 2).ReferenceBuild.GearBonuses);
+            Assert.Empty(document.Cells.Single(c => c.Band == 3).ReferenceBuild.GearBonuses!);
+        }
+
+        [Fact]
+        public async Task Gear_presence_round_trips_through_save()
+        {
+            var document = BalanceStandardsDefaults.Document with
+            {
+                Cells = new[]
+                {
+                    new BalanceStandard(0, 2, new ReferenceBuildDefinition(null, new[] { "kick" }), null),
+                    new BalanceStandard(0, 3, new ReferenceBuildDefinition(new Dictionary<ScoreId, int>(), Array.Empty<string>()), null),
+                },
+            };
+
+            await BuildStore().SaveAsync(document);
+            var text = File.ReadAllText(_path);
+            var (loaded, _) = BuildStore().Load();
+
+            Assert.Null(loaded.Cells.Single(c => c.Band == 2).ReferenceBuild.GearBonuses);
+            Assert.NotNull(loaded.Cells.Single(c => c.Band == 3).ReferenceBuild.GearBonuses);
+            Assert.Single(System.Text.RegularExpressions.Regex.Matches(text, "gearBonuses"));
         }
     }
 }

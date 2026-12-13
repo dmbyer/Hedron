@@ -194,8 +194,15 @@ namespace Hedron.Tests.Systems.Definitions
             "  trackedScores:\n  - body\n  - hpmax\n" +
             // power-contribution-budget: the deliberate new shape (contribution ladder, compiled default).
             "  contributionLadder:\n    item: 0.5\n" +
+            // balance-calibration: the deliberate new shapes (scale offsets, hunting ladder; compiled defaults).
+            "  scaleOffsets:\n    character: 0\n    mob: 0\n" +
             "bandDriftTolerance: 1\n" +
             "outcomes:\n  equalCellWinRate: 0.5\n  winRateTolerance: 0.1\n  higherBandWinRateFloor: 0.65\n" +
+            "huntingLadder:\n" +
+            "- offset: -1\n  min: 0.95\n" +
+            "- offset: 0\n  target: 0.85\n  min: 0.75\n  max: 0.98\n" +
+            "- offset: 1\n  target: 0.5\n  min: 0.35\n  max: 0.65\n" +
+            "- offset: 2\n  max: 0.2\n" +
             "cells: []\n";
     }
 }

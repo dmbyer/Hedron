@@ -38,7 +38,7 @@ namespace Hedron.Web.Services
         {
             var cell = ResolveCell(
                 template.Tier, template.Band,
-                () => powerBudget.Classify(powerBudget.Estimate(mobProjection.Project(template), template.Tier)));
+                () => powerBudget.Classify(powerBudget.Estimate(mobProjection.Project(template), template.Tier), PowerScale.Mob));
 
             var sideA = new CombatantSpec(
                 CombatantSourceKind.MobTemplate, PolicyId, MobBlueprintId: template.BlueprintId,
@@ -69,7 +69,7 @@ namespace Hedron.Web.Services
 
             var baseline = standards.ReferenceSnapshot(cell.Tier, cell.Band);
             var itemSnapshot = itemProjection.Project(template);
-            var summed = SumScores(baseline.Scores, itemSnapshot.Scores);
+            var summed = ReferenceComposition.Wearing(baseline.Scores, itemSnapshot.Scores);
 
             var sideA = new CombatantSpec(
                 CombatantSourceKind.Inline, PolicyId, Tier: cell.Tier, Band: cell.Band,
@@ -104,14 +104,5 @@ namespace Hedron.Web.Services
 
         private static PowerBand ResolveCell(int authoredTier, int authoredBand, System.Func<PowerBand> computeFallback) =>
             authoredBand >= 1 ? new PowerBand(authoredTier, authoredBand) : computeFallback();
-
-        private static Dictionary<ScoreId, int> SumScores(
-            IReadOnlyDictionary<ScoreId, int> a, IReadOnlyDictionary<ScoreId, int> b)
-        {
-            var result = new Dictionary<ScoreId, int>(a);
-            foreach (var (score, value) in b)
-                result[score] = result.TryGetValue(score, out var existing) ? existing + value : value;
-            return result;
-        }
     }
 }

@@ -23,6 +23,8 @@ namespace Hedron.Core.Modules.Simulation
             services.AddSingleton<ISandboxWorldFactory, SandboxWorldFactory>();
             services.AddSingleton<ISimCombatantFactory, SimCombatantFactory>();
             services.AddSingleton<ISimOutcomeEvaluator, SimOutcomeEvaluator>();
+            services.AddSingleton<ICalibrationItemSource, CalibrationItemSource>();
+            services.AddSingleton<ICalibrationScenarioComposer, CalibrationScenarioComposer>();
             services.AddSingleton<ISimulationRunner, SimulationRunner>();
             services.AddSingleton<ISimReportWriter, SimReportWriter>();
             services.AddSingleton<ISimReportReader, SimReportReader>();

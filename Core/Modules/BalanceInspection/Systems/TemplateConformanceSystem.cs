@@ -158,13 +158,14 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
         private FitOutcome FitMob(string blueprintId, MobTemplate template)
         {
             var powerBefore = _powerBudget.Estimate(_mobProjection.Project(template), template.Tier);
-            var cellBefore = _powerBudget.Classify(powerBefore);
+            var cellBefore = _powerBudget.Classify(powerBefore, PowerScale.Mob);
 
             if (template.Band == 0)
                 return FitOutcome.NotFittable(
                     BalanceAuditKind.Mob, blueprintId, ConformanceNotFittableReason.UnbandedTemplate, powerBefore, cellBefore);
 
-            var targetRange = _powerBudget.TargetRange(template.Tier, template.Band);
+            // Mob scale: a mob is fitted to its authored cell's mob-scale midpoint (the hunting offset).
+            var targetRange = _powerBudget.TargetRange(template.Tier, template.Band, PowerScale.Mob);
             if (OnTarget(cellBefore, template.Tier, template.Band))
                 return FitOutcome.AlreadyInRange(BalanceAuditKind.Mob, blueprintId, powerBefore, cellBefore);
 
@@ -181,7 +182,7 @@ namespace Hedron.Core.Modules.BalanceInspection.Systems
             (int Power, PowerBand Cell) MeasureMobFields(FieldValue[] fields)
             {
                 var power = _powerBudget.Estimate(ProjectMobFields(fields), tier);
-                return (power, _powerBudget.Classify(power));
+                return (power, _powerBudget.Classify(power, PowerScale.Mob));
             }
 
             var tierTerm = _powerBudget.Estimate(EmptySnapshot, template.Tier);

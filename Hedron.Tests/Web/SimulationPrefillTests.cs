@@ -64,7 +64,7 @@ namespace Hedron.Tests.Web
             var mobProjection = new MobPowerProjectionSystem();
             var template = new MobTemplate("mob.test.unbanded") { Name = "wisp", Body = 10, Tier = 0, Band = 0 };
 
-            var expectedCell = powerBudget.Classify(powerBudget.Estimate(mobProjection.Project(template), template.Tier));
+            var expectedCell = powerBudget.Classify(powerBudget.Estimate(mobProjection.Project(template), template.Tier), PowerScale.Mob);
 
             var scenario = SimulationPrefill.ForMob(template, powerBudget, mobProjection);
 
