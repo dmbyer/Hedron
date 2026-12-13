@@ -35,7 +35,7 @@ Balance in Hedron is anchored to one shared vocabulary and one oracle:
   power has drifted from its authored (Tier, Band); the conformance fitter
   (`ITemplateConformanceSystem`) scales it back. Both soft/advisory, never a build gate on authored
   content — the one CI use is the committed dev-world fixture
-  (`DevWorldConformanceTests.Band_drift_audit_is_clean_outside_the_recorded_item_debt`), which keeps the shipped mobs in-cell (the B1 stat items are pinned as recorded debt until gap slice 5e).
+  (`DevWorldConformanceTests.Band_drift_audit_is_clean`), which keeps every shipped mob and item in-cell, with no allow-list.
 
 The loop: **author → observe (oracle) → validate (sim) → correct (conformance) → re-pin (CI)**.
 
@@ -58,17 +58,17 @@ once at boot — see [live-reload deferral](../roadmap/backlog.md)). Compiled fa
 
 | Knob | What it tunes |
 |---|---|
-| `Weights` (per `ScoreId`) | How much each score contributes to estimated power — the oracle's entire formula. **Measured, not guessed**: the compiled defaults are calibrated on DevWorld (gap slice 5d — Body 10, HpMax 2, AttackPower 31, Defense 19; Mind/Spirit/Attunement 0 until spells give them a combat effect). Re-derive with `simulate --calibrate` and adopt on the Standards page; the tracked weights (Body, HpMax) set `BandStep`, which adoption preserves |
+| `Weights` (per `ScoreId`) | How much each score contributes to estimated power — the oracle's entire formula. **Measured, not guessed**: the compiled defaults are calibrated on DevWorld (re-measured at the combat stat scale, gap slice 5e — Body 10, HpMax 2, AttackPower 33, Defense 18; Mind/Spirit/Attunement 0 until spells give them a combat effect). Re-derive with `simulate --calibrate` and adopt on the Standards page; the tracked weights (Body, HpMax) set `BandStep`, which adoption preserves |
 | `BandSpan` | Width of one band's power range (must stay `< TierSpan / BandsPerTier`) |
 | `BandsPerTier` | Sub-bands per tier (3: low/mid/high) |
 | `ReferenceBaseScores` | The reference base build bands are derived from (mirrors `CharacterDefaultsOptions` — load-time drift warning) |
 | `MaxTier` / `TierBaselineStep` / `TrackedScores` | Mirror of `AscensionConstants` for the oracle's tier math (load-time drift warning) |
 | Reference builds per (Tier, Band) | Gear-equivalent stat bonuses + ability-kit field per cell — the sim's canonical combatants. **Derived** from the tunables (`ReferenceLadder`: the tier's base build plus `band − 1` band steps split by `ReferenceStepMix`) unless a cell **overrides** it; an override is frozen against future weight adoptions, so calibration lists overridden cells |
-| `ScaleOffsets` (`tunables.scaleOffsets`, per `PowerScale`) | How many band steps below the character scale each whole's scale sits. `character` is always 0; `mob` is the **hunting offset** (1.6, calibrated) — a mob authored at (t, b) is prey the (t, b) reference beats ≈ 85% of the time. The audit, readouts, fitter and `consider` labels all read it; adopt it from `simulate --calibrate` |
+| `ScaleOffsets` (`tunables.scaleOffsets`, per `PowerScale`) | How many band steps below the character scale each whole's scale sits. `character` is always 0; `mob` is the **hunting offset** (1.7, calibrated) — a mob authored at (t, b) is prey the (t, b) reference beats ≈ 85% of the time. The audit, readouts, fitter and `consider` labels all read it; adopt it from `simulate --calibrate` |
 | Hunting ladder (`huntingLadder`, per band offset) | The **outcome** a character-vs-mob fight should have, by the mob's band offset from the character's cell: in-cell target 0.85 (window 0.75–0.98), +1 0.5 (0.35–0.65), +2 ≤ 0.2, −1 ≥ 0.95. Grades every reference-vs-mob scenario; the `consider` labels mean these rungs |
 | Outcome tolerances | The **oracle honesty check** for character-vs-character runs (equal-cell win-rate window, higher-band win-rate floor) — an engine fact, distinct from the hunting ladder |
 | `BandDriftTolerance` | How many bands off authored (Tier, Band) content may project before the audit flags it |
-| `ContributionLadder` (`tunables.contributionLadder`, per contribution kind — today `item`) | The share of one band step a kind's **whole budget** is worth per band level — for items, a full gear set: `0.5` means gear carries half of each band's growth (gap slice 5d, decision 22). Sets the whole-budget rung (`w · BandStep()`, 20 power at the defaults); one part classifies on that rung × its share. Must be `> 0`; sparse (an omitted kind inherits its default) |
+| `ContributionLadder` (`tunables.contributionLadder`, per contribution kind — today `item`) | The share of one band step a kind's **whole budget** is worth per band level — for items, a full gear set: `0.5` means gear carries half of each band's growth (gap slice 5d, decision 22). Sets the whole-budget rung (`w · BandStep()`, 400 power at the defaults); one part classifies on that rung × its share. Must be `> 0`; sparse (an omitted kind inherits its default) |
 | `GearSlotUnits` (`gearSlotUnits`, per `WornSlot`) | The gear budget's slot weighting (decision 24): an item's share of a full set is its slots' units over the total. Defaults: main hand 2, chest 1.5, off hand 1, head/legs/feet/hands/arms/waist 0.5, neck/fingers/wrists 0.1 (8 in all). Every slot `> 0`; sparse (an omitted slot inherits its default); an unknown slot is an error |
 
 ### System-math constants — Category 3 (compiled, co-located)
@@ -80,7 +80,7 @@ once at boot — see [live-reload deferral](../roadmap/backlog.md)). Compiled fa
 | `Core/Modules/Progression/ProgressionConstants.cs` → `Rules` | Per `XpSource` row: `BaseAwardMin`/`Max`, `BaseChance`, `ChanceDecayPerImprovement`, `SourceScale`, `StaticTracks`, `AdvancementEligibility` | The **advancement table** (prog-6) — one row per wired XP source, read through `IAdvancementRuleRegistry`. `BaseChance` and `ChanceDecayPerImprovement` are the per-action rate-slowing curve (the per-step XP cost is flat; the *cumulative* threshold grows). The `AbilityUse`/`DamageTaken` rows also flag `AppliesAntiGrindPowerRatio`, applied when the trigger names an opponent. Compiled rather than YAML precisely *because* these are golden-pinned; promotion needs the pinning contract reworked first |
 | `Core/Modules/Abilities/AbilityRegistry.cs` | Per-ability `XpScale`, `XpAttributeTrack` | Granular progression knobs on the compiled ability rows (prog-6). `XpAttributeTrack` is opt-in: an ability that names none grants **rank only** and adds no attribute power. Inspect via `defs ability <id>`; a YAML/editor pipeline is [backlogged](../roadmap/backlog.md) |
 | `Core/Modules/Ascension/AscensionConstants.cs` | `MaxTier`, `TierBaselineStep`, `TrackedScores`, `UnlocksForTier` | The *real gameplay* tier power (the standards document mirrors it for the oracle; keep in sync — drift warns at load). Since combat-effective-scores the baseline reaches combat (effective `Body` → attack/defense, effective `HpMax` → starting/respawn HP); its *magnitude* is untuned (see Known gaps) |
-| `Core/Modules/Combat/Systems/CombatSystem.cs` | Hit threshold (`10 + Defense`), damage roll shape, minimum damage | Inline in the round-resolution math; promotion candidate if combat depth lands |
+| `Core/Modules/Combat/CombatConstants.cs` | `HitDieSides` (400), `HitThresholdBase` (181), `DamageRollMin` (20), `AbilityStrikeMinDamage` (20) | The stat-unit literals of the round math at the combat stat scale (gap slice 5e): a d400 hit die against `181 + Defense` reproduces the pre-scale d20 hit chance exactly at even Body. Named so the Phase 6 hit/miss redesign replaces constants; `CombatScaleEquivalenceTests` pins the equivalence |
 | `Core/Modules/Regeneration/Systems/RegenerationSystem.cs` | `RegenAmount`, `IdleIntervalTicks`, resting multiplier | Deliberately isolated for cheap later promotion ([backlog](../roadmap/backlog.md)) |
 | Effect `PowerScaling` specs | Per-effect potency / stack-rank `Power` at apply time | A *different* "Power" from the oracle's — see the distinction in [`power-model.md`](power-model.md#distinct-from-effect-power) |
 
@@ -107,9 +107,9 @@ power and cell fit shows in the editor readout as it is edited.
 |---|---|
 | `power` / `powerband` (admin commands) | An entity's/definition's estimated power + Tier×Band; the band anchor table. For a mob, a `vs you` relation line (ratio, band steps, label) — the in-game check of the relative-power rung boundaries. For an item, its contribution in power and band steps plus its item-ladder cell at its slot share; `powerband` rows carry each cell's full-set `item set:` contribution range |
 | `consider` (player command) | The relative-power label as a player sees it — descriptive only, no numbers |
-| Blazor `ItemEditor` / `MobEditor` readout | Live projected power + cell fit (band-mismatch flag) while authoring; the `ItemEditor` shows the item's contribution (`+16 power (+0.40 band)`), its item cell and the authored cell's "build toward" range |
+| Blazor `ItemEditor` / `MobEditor` readout | Live projected power + cell fit (band-mismatch flag) while authoring; the `ItemEditor` shows the item's contribution (`+66 power (+0.08 band)`), its item cell and the authored cell's "build toward" range |
 | Blazor **Integrity** page — band-drift audit | Every item/mob past `BandDriftTolerance`, plus content counts per (Tier, Band); per-row and bulk conformance preview/apply |
-| Blazor **Standards** page | The standards document + live derived target-range preview, the item ladder fraction with its derived full-set rung ("one full item set step = 20 power (0.50 band)"), the gear slot units with a main-hand preview line, and each cell's item-set range |
+| Blazor **Standards** page | The standards document + live derived target-range preview, the item ladder fraction with its derived full-set rung ("one full item set step = 400 power (0.50 band)"), the gear slot units with a main-hand preview line, and each cell's item-set range |
 | Blazor **Simulation** page / `simulate` CLI run-mode | Batch scenario runs (combat outcome, progression rate) graded against the standards; JSON report artifacts |
 | `progress` (player command) | Per-track XP/improvements — the progression curve as experienced |
 | `Hedron.Tests/Simulation/` CI invariants | Pinned golden outcomes (win rates, kills-to-improvement) that catch balance regressions on every PR |
@@ -142,7 +142,7 @@ model or tunes against it. The rules, each enforced at the normal per-slice gate
 
 - **Ascension tier step is untuned** *(mechanism fixed by combat-effective-scores)* — the baseline
   now reaches combat, and one tier up wins ~99–100% of reference-build fights (one-band-higher CI
-  pin 199/1, passing the 65% floor; equal tier-2 fights end in ~15 ticks instead of ~44). The step's
+  pin 197/3, passing the 65% floor; equal tier-2 fights end in ~15 ticks instead of ~44). The step's
   magnitude, and the oracle's projection asymmetry (it projects the baseline onto `Body`/`HpMax` but
   not onto the `AttackPower`/`Defense` that effective `Body` now raises — also why a sandbox tier-1
   combatant reads stronger than a live tier-1 mob), are Phase 6 tier tuning. Tier-0 content is
@@ -158,8 +158,8 @@ model or tunes against it. The rules, each enforced at the normal per-slice gate
   (it can only lower their awards) that the kill-only sweep likewise cannot validate. The rule
   table now gives the generalization a vocabulary to point at; see the backlog entry.
 - ***Trivial* is unreachable in Tier 0 at the 0.25 floor** *(relative-power-consider, resolved
-  decision 11)* — a B1 mob (midpoint 406 power) reads *trivial* only once the player reaches about
-  406 / 0.25 ≈ 1624 power, above even the T6 reference (1106). So in Phase 5 anti-grind scales an
+  decision 11)* — a B1 mob (mob-scale (0,1) midpoint 9240 power) reads *trivial* only once the player reaches
+  about 9240 / 0.25 ≈ 36960 power, above even the T6 reference (24600). So in Phase 5 anti-grind scales an
   outgrown kill down but never zeroes it, and `consider` never shows *trivial* in Tier 0. Retune the
   floor at balance closure (R24–R25), alongside slice 5b (combat reads effective scores).
 - **Progression-rate expectation tolerances unpromoted** — the sim's progression-rate verdict is

@@ -31,7 +31,7 @@ Four primary attributes on every living entity:
 | **Spirit** | No derived score yet — placeholder for future mechanics |
 | **Attunement** | Governs Astra pool (recorded in `IStatRegistry`; derivation is a progression concern) |
 
-Default starting value: **10** for all attributes (configurable via `CharacterDefaults:AttributeDefault`). `Level` is also carried on `AttributesComponent` but is vestigial — retained until the Ascension tier (S8) supersedes it.
+Default starting value: **200** for all attributes (configurable via `CharacterDefaults:AttributeDefault`). `Level` is also carried on `AttributesComponent` but is vestigial — retained until the Ascension tier (S8) supersedes it.
 
 ## Resource pools
 
@@ -39,10 +39,10 @@ Four pools, each with a current and max value:
 
 | Pool | Default max | Governance |
 |---|---|---|
-| **HP** | 100 | none (advances on its own track) |
-| **Mana** | 50 | Mind (recorded; not yet derived) |
-| **Stamina** | 50 | Body (recorded; not yet derived) |
-| **Astra** | 10 | Attunement (recorded; not yet derived) |
+| **HP** | 2000 | none (advances on its own track) |
+| **Mana** | 1000 | Mind (recorded; not yet derived) |
+| **Stamina** | 1000 | Body (recorded; not yet derived) |
+| **Astra** | 200 | Attunement (recorded; not yet derived) |
 
 Pool maxima are base values set directly by character creation, mob templates, and admin commands. Deriving maxima from governing attributes is a progression/effect concern (S6). Starting defaults are configurable via the `CharacterDefaults:` `appsettings.json` section.
 

@@ -28,6 +28,7 @@ Most slice coverage is Tier 1 + one Tier 3 flow. Reach for Tier 2 only where a h
 
 - `new EntityService()` — the world, in-memory. No DI, no database.
 - `EntityBuilder` — fluent fixtures: `new EntityBuilder(ecs).AsPlayer().WithPools(hp:100).InRoom(roomId).Build()` returns the `uint` id.
+- **The harness is split by scale (gap slice 5e).** `EntityBuilder` defaults (attributes 10, HP 100, Mana/Stamina 50, Astra 10) and `TestTunables.Frozen` (`BandStep` 40, `TierBaselineStep` 10, the old reference) stay at the **pre-5e** scale on purpose: mechanism tests assert a formula, not the shipped numbers, so they don't move when the scale does. The shipped combat code runs at ×20 (d400 hit die, damage floor 20), so write inputs for the formula you're testing. A test that means "a fresh character" or "the shipped balance" (dev-world tiers, shipped-number goldens) builds from `new CharacterDefaultsOptions()` / `PowerBudgetTunables.Default` instead of hard-coding numbers.
 - `RecordingEventBus : IEventBus` — captures published events in order; for Tier 2/3 it can also dispatch to subscribed handlers.
 - `FakeRandom : IRandom` — scripted rolls for deterministic chance assertions (`FakeRandom(params int[])` scripts `Next`; `EnqueueDouble` scripts `NextDouble`; `FakeRandom(seed)` falls back to a seeded `Random`).
 - `CountingRandom : IRandom` — records the exact **sequence** of draws (`Draws`: method + bounds per call). Use it when *how many* draws a system makes is itself part of the contract — see Determinism below.
@@ -45,8 +46,9 @@ Most slice coverage is Tier 1 + one Tier 3 flow. Reach for Tier 2 only where a h
 ```csharp
 var ecs = new EntityService();
 var attacker = new EntityBuilder(ecs).AsPlayer().WithBody(20).Build();
-var defender = new EntityBuilder(ecs).AsMob().WithPools(hp: 5).Build();
-var sys = new CombatSystem(ecs, statSystem, attrSystem, aspectSystem, new FakeRandom(rolls: [20, 4]));
+var defender = new EntityBuilder(ecs).AsMob().WithPools(hp: 30).Build();
+// d400 hit die (face 400 always hits); Body 20 → AttackPower 10, so damage draws from [20, 30].
+var sys = new CombatSystem(ecs, statSystem, attrSystem, aspectSystem, new FakeRandom(rolls: [400, 30]));
 
 var result = sys.ExecuteRound(attacker, defender);
 

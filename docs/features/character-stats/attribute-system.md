@@ -14,8 +14,8 @@
 
 Both components live under `Core/ECS/Components/` (cross-cutting — so `Combat` and other modules can read them without a domain module dependency):
 
-- `AttributesComponent` — `Level` (vestigial; superseded by Ascension tier S8), `Mind`, `Body`, `Spirit`, `Attunement` (int; all default 10). `[Persistent]`.
-- `PoolsComponent` — `MaxHp`/`CurrentHp`, `MaxMana`/`CurrentMana`, `MaxStamina`/`CurrentStamina`, `MaxAstra`/`CurrentAstra` (int; HP defaults 100/100, Mana/Stamina 50/50, Astra 10/10). `[Persistent]`.
+- `AttributesComponent` — `Level` (vestigial; superseded by Ascension tier S8), `Mind`, `Body`, `Spirit`, `Attunement` (int; all default 200 — the combat stat scale, gap slice 5e). `[Persistent]`.
+- `PoolsComponent` — `MaxHp`/`CurrentHp`, `MaxMana`/`CurrentMana`, `MaxStamina`/`CurrentStamina`, `MaxAstra`/`CurrentAstra` (int; HP defaults 2000/2000, Mana/Stamina 1000/1000, Astra 200/200). `[Persistent]`.
 
 ### The pool-cap seam (keyed by `ResourceType`)
 
@@ -30,7 +30,7 @@ The rule lives in the system, not at call sites, and is one rule for all four po
 
 ### Default safety
 
-All getters return safe defaults when the entity lacks the relevant component (Level 1, attributes 10, HP/Mana/Stamina/Astra defaults). This covers the pre-hydration edge case where a character loads before `CharacterHydrationHandler` attaches missing components.
+All getters return safe defaults when the entity lacks the relevant component (Level 1, attributes 200, HP/Mana/Stamina/Astra defaults). This covers the pre-hydration edge case where a character loads before `CharacterHydrationHandler` attaches missing components.
 
 ### Pool governance
 
