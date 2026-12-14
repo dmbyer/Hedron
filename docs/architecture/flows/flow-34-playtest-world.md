@@ -1,6 +1,6 @@
 # Flow 34 — Playtest world journey (compose · boot · bot entry · step · observe)
 
-> [Back to flows index](README.md). **Trigger:** a caller creates a world through `PlaytestWorldFactory.CreateAsync` (PT-1: tests only; PT-2 adds the `playtest` CLI run mode). Source: [`../../implementation-plans/playtest-world-substrate.md`](../../implementation-plans/playtest-world-substrate.md) · program: [`../../implementation-plans/playtest-automation-program.md`](../../implementation-plans/playtest-automation-program.md).
+> [Back to flows index](README.md). **Trigger:** a caller creates a world through `PlaytestWorldFactory.CreateAsync` (PT-1: tests only; PT-2 adds the `playtest` CLI run mode). Source: [`../../features/playtest/playtest.md`](../../features/playtest/playtest.md) (history: [`../../roadmap/completed/playtest-world-substrate.md`](../../roadmap/completed/playtest-world-substrate.md)) · program: [`../../implementation-plans/playtest-automation-program.md`](../../implementation-plans/playtest-automation-program.md).
 
 ## Summary
 

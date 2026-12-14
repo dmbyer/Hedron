@@ -269,7 +269,7 @@ Both run against seeded, replayable worlds and report against designer-stated ex
 
 | # | Slice | Contents | Requirements | Depends on |
 |---|---|---|---|---|
-| PT-1 | [`playtest-world-substrate`](playtest-world-substrate.md) | Subscription + session-entry extractions; per-world composition; tick driver; `BotSession` + agent formatter + bot-critical message conversion; R27 policy amendment; tests drive a world by command lines, with no bots yet | R2–R6, R27–R28 | — (can start alongside Phase 5 slice 1; boots through `world.yaml` once that lands, or config until then) |
+| PT-1 | [`playtest-world-substrate`](../roadmap/completed/playtest-world-substrate.md) ✅ shipped 2026-12-13 | Subscription + session-entry extractions; per-world composition; tick driver; `BotSession` + agent formatter + bot-critical message conversion; R27 policy amendment; tests drive a world by command lines, with no bots yet | R2–R6, R27–R28 | — (can start alongside Phase 5 slice 1; boots through `world.yaml` once that lands, or config until then) |
 | PT-2 | [`playtest-run-mode`](playtest-run-mode.md) | Recorder; grader + `playtestExpectations` family; scenario YAML + store; `playtest` CLI; report writer; acceptance-walker policy; a smoke golden on the hub skeleton | R1, R7 (walker), R10–R14, R25 | PT-1; Phase 5 slice 1 |
 | PT-3 | `scripted-bots` | Explorer, grinder, shopper, die-and-recover, newcomer; stuck detection; N bots per world; multi-seed sweep runner; per-run findings files | R7–R9, R15, R21 | PT-2 |
 | — | Acceptance golden (= Phase 5 slice 9) | A1–A8 graded on dev-world | R14 + Phase 5 R26–R29 | PT-2; PT-3 (A8 needs R8 stuck detection); Phase 5 drops B1–B3 |
@@ -282,9 +282,9 @@ Interleaving with Phase 5 (original intent): PT-1 runs in parallel with Phase 5 
 
 The interleave did not happen: Phase 5 slices 1–5, 5b–5e and drops B1–B2 shipped while PT-1 and PT-2 stayed planned. **Decided:** the bot track now runs **before B3**, sequentially, so B3 is the first drop the bots check. Each step is sized for one working session; tick it off here as it lands.
 
-1. ✅ **Refresh PT-1's plan against code** (2026-12-13): see its [refresh log](playtest-world-substrate.md#refresh-log-2026-12-13).
-2. ✅ **Settle PT-1's open questions and re-run its spec review** (2026-12-13): 2(a) yes, 3 excluded, 4 label sites only; review approved with nits, all applied ([refresh log](playtest-world-substrate.md#refresh-log-2026-12-13)).
-3. ⬜ **Implement PT-1** (`implement-plan`): WP1 → WP2 → WP3, code-mode review, merge; `sync-roadmap` disintegrates the plan.
+1. ✅ **Refresh PT-1's plan against code** (2026-12-13): see its [refresh log](../roadmap/completed/playtest-world-substrate.md).
+2. ✅ **Settle PT-1's open questions and re-run its spec review** (2026-12-13): 2(a) yes, 3 excluded, 4 label sites only; review approved with nits, all applied ([refresh log](../roadmap/completed/playtest-world-substrate.md)).
+3. ✅ **Implement PT-1** (2026-12-13): WP1 → WP2 → WP3 shipped, code-mode review approved with nits (applied), plan disintegrated into [`features/playtest/`](../features/playtest/playtest.md) and [`completed/playtest-world-substrate.md`](../roadmap/completed/playtest-world-substrate.md). Merge pending.
 4. ⬜ **Refresh PT-2's plan** the same way, plus two known changes: WP1 becomes the **consume** branch (slice 4 shipped the shared YAML definition store), and the smoke golden **widens** past A1 now that the hub, General Store, Band 1 Field and Band 2 Woods exist (likely A2–A5; A6–A7 need B3). Fold in anything PT-1's implementation changed. Re-run the spec review.
 5. ⬜ **Implement PT-2**, merge.
 6. ⬜ **Plan PT-3** (`scripted-bots`): `/refine` → `/advise` if needed → `/new-plan` → spec review. This may overlap step 5. Its precondition: the combat-audience fix (a PT-1 WP3 backlog deliverable) lands before its multi-bot sweeps.

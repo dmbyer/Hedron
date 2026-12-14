@@ -1,0 +1,47 @@
+# Playtest
+
+> Automated playtesting: many isolated, headless, seeded engine worlds in one process, played by bots through the real player command path and observed as structured JSON. **Status:** partial — the substrate (PT-1) is live and driven by tests; the `playtest` run mode, recorder and grader (PT-2), scripted bots (PT-3) and LLM personas (PT-4) are planned in the [playtest automation program](../../implementation-plans/playtest-automation-program.md).
+
+## What it is
+
+A maintainer (and, later, the `playtest` CLI and agents) can spin up a **playtest world**: the real engine booted from a scratch copy of a content directory, with no telnet listener and no wall clock. Bots join it exactly as a player would — a fresh account and character, entering through the same session-entry path as telnet — and act only by sending command lines. Each bot sees what a telnet player sees, but as one JSON object per output message, so a scripted walker can branch on facts ("slain", "declined", the price) rather than scrape prose.
+
+The world advances in discrete **steps**: each step delivers each bot's next command, advances game time by one heartbeat interval and fires the tick. The same seed, content and script always produce the same observations, so a run is a reproducible experiment, not a flaky session.
+
+Agents may launch playtest runs and the sweeps they need, and report; every tuning, content or code change a finding implies is decided by a human ([Agent autonomy](../../design/balance.md#agent-autonomy)).
+
+## How it works
+
+- **Composition.** `PlaytestWorldFactory` copies the content, opens a per-world in-memory SQLite database and asks `IPlaytestEngineComposer` (implemented in `Server/Playtest/`) to build a full DI container through the **same** `CompositionRoot.Register` + `SubscribeGameplayHandlers` + world bootstraps as the live host — with a seeded `IRandom` and a `SteppedClock` swapped in. There is no second, drifting copy of the composition (INV-19).
+- **Entry.** Bots and the privileged setup actor enter through `SessionEntry` (shared with telnet) on a `BotSession` (transport `playtest`); name rules come from `IAccountSystem`.
+- **Stepping.** `PlaytestTickDriver` is the world's single writer and the second `HeartbeatTickEvent` publisher; the world API rejects concurrent entry (INV-31).
+- **Perception.** `AgentOutputFormatter` renders messages for the `playtest` transport. Bot-critical lines are typed `NarrationMessage` subclasses whose telnet rendering is byte-identical to the prose they replaced ([output](../output/output.md#surfaces)).
+- **Identifiability (R28).** Every world log line carries a `PlaytestWorld={Label} Seed={Seed}` scope; harness sessions are transport-tagged and live in their own session manager.
+
+Design detail and rationale: [`playtest-world.md`](playtest-world.md).
+
+## Systems
+
+| System | Role |
+|---|---|
+| [`playtest-world.md`](playtest-world.md) | The world, its factory and composition seam, the tick driver, `BotSession`, determinism and isolation rules |
+| [`../output/output.md`](../output/output.md) | The agent formatter and the typed-narration ratchet the bots perceive through |
+| [`../accounts/account-system.md`](../accounts/account-system.md) | `SessionEntry` and the name/password rules bots share with telnet |
+
+## Surfaces
+
+- World API and catalog row: [`PlaytestWorld / PlaytestWorldFactory / PlaytestTickDriver`](../../reference/systems.md#playtestworld--playtestworldfactory--playtesttickdriver-playtest-module); clock: [`SteppedClock`](../../reference/systems.md) (under `IClock`).
+- Commands: none of its own — bots use every player command; setup uses admin verbs (`setwallet`, `teleport`, `dig`, …) through a privileged setup session.
+- Events: publishes `HeartbeatTickEvent` (driver); entry publishes the ordinary `AccountCreatedEvent`, `CharacterCreatedEvent`, `PlayerConnectedEvent`, `PlayerDisconnectedEvent`.
+- Components: none new.
+
+## Flows
+
+- [Flow 34 — Playtest world journey](../../architecture/flows/flow-34-playtest-world.md) — compose · boot · bot entry · step · observe · dispose.
+- [Flow 16 — Heartbeat tick](../../architecture/flows/flow-16-heartbeat-tick.md) (the driver as second publisher) · [Flow 6 — Output](../../architecture/flows/flow-06-output-rendering.md) (the `playtest` leg) · [Flow 7 / Flow 2](../../architecture/flows/README.md) (session entry).
+
+## Related
+
+- [`../simulation/simulation.md`](../simulation/simulation.md) — the sibling harness: isolated fights in a hand-built sandbox, versus whole sessions in a fully composed world.
+- [`../../architecture/07-testing.md`](../../architecture/07-testing.md) — the playtest-world test tier.
+- [`../../roadmap/completed/playtest-world-substrate.md`](../../roadmap/completed/playtest-world-substrate.md) — PT-1 history and decisions.

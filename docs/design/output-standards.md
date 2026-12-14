@@ -84,7 +84,7 @@ The shopkeeper doesn't have that. Type 'list' to see what's for sale.
 
 Rules: no room side effects; no internals (principle 3); lexicon phrasing for any recurring meaning,
 sourced from the [message catalog](#message-catalog--configurable-phrasing).
-Planned type: `CommandRefusalMessage` ([PT-1](../implementation-plans/playtest-world-substrate.md)).
+Typed as `CommandRefusalMessage` (`Verb`, `RefusalKind`) on the commands PT-1 converted ([output](../features/output/output.md#surfaces)).
 
 ### A2 — Argument prompt
 
@@ -435,6 +435,6 @@ Resolved by the designer on 2026-12-12; each is now a rule above. Kept here as t
 - [`../features/output/output.md`](../features/output/output.md) — the output feature (how messages reach the player).
 - [`../features/output/output-framework.md`](../features/output/output-framework.md) — typed messages, formatter, palette.
 - [`../features/help/help-topics.md`](../features/help/help-topics.md) — the engine-default / world-override precedent the message catalog follows.
-- [`../implementation-plans/playtest-world-substrate.md`](../implementation-plans/playtest-world-substrate.md) — PT-1's typed narration messages, `Perspective`, `CommandRefusalMessage`.
+- [`../features/output/output.md`](../features/output/output.md#surfaces) — the typed narration messages (`NarrationMessage`, `NarrationPerspective`, `CommandRefusalMessage`) and the structuring ratchet; PT-1 history in [`../roadmap/completed/playtest-world-substrate.md`](../roadmap/completed/playtest-world-substrate.md).
 - [`client-tier.md`](client-tier.md) — why output is defined as facts, not terminal strings.
 - [`../architecture/07-testing.md`](../architecture/07-testing.md) — output is tested by type, audience and order, not prose.
