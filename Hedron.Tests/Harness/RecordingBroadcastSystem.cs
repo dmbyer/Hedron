@@ -19,12 +19,16 @@ namespace Hedron.Tests.Harness
         /// <summary>Every <see cref="SendToRoomAsync"/> call, in order.</summary>
         public List<(uint RoomEntityId, IOutputMessage Message)> ToRoom { get; } = new();
 
+        /// <summary>Every room send with its audience filter (<c>null</c> = the whole room), in order.</summary>
+        public List<(uint RoomEntityId, IOutputMessage Message, Func<uint, bool>? Audience)> RoomAudiences { get; } = new();
+
         /// <summary>Every <see cref="SendToAllAsync"/> call, in order.</summary>
         public List<IOutputMessage> ToAll { get; } = new();
 
         public Task SendToRoomAsync(uint roomEntityId, IOutputMessage message, Func<uint, bool>? audienceFilter = null)
         {
             ToRoom.Add((roomEntityId, message));
+            RoomAudiences.Add((roomEntityId, message, audienceFilter));
             return Task.CompletedTask;
         }
 

@@ -55,14 +55,14 @@ namespace Hedron.Core.Modules.Shopping.Handlers
             // Narrate to the buyer.
             await _broadcast.SendToRoomAsync(
                 @event.RoomEntityId,
-                new PlainMessage($"You buy {itemName} for {priceStr}.", OutputSeverity.System, OutputCategory.System),
+                new ShopTransactionMessage(ShopTransactionKind.Bought, NarrationPerspective.Self, playerName, itemName, @event.PricePaid, @event.Currency, $"You buy {itemName} for {priceStr}."),
                 entityId => entityId == @event.PlayerEntityId)
                 .ConfigureAwait(false);
 
             // Narrate to bystanders.
             await _broadcast.SendToRoomAsync(
                 @event.RoomEntityId,
-                new PlainMessage($"{playerName} buys {itemName}.", OutputSeverity.System, OutputCategory.System),
+                new ShopTransactionMessage(ShopTransactionKind.Bought, NarrationPerspective.Others, playerName, itemName, null, null, $"{playerName} buys {itemName}."),
                 entityId => entityId != @event.PlayerEntityId)
                 .ConfigureAwait(false);
         }
@@ -76,14 +76,14 @@ namespace Hedron.Core.Modules.Shopping.Handlers
             // Narrate to the seller.
             await _broadcast.SendToRoomAsync(
                 @event.RoomEntityId,
-                new PlainMessage($"You sell {itemName} for {priceStr}.", OutputSeverity.System, OutputCategory.System),
+                new ShopTransactionMessage(ShopTransactionKind.Sold, NarrationPerspective.Self, playerName, itemName, @event.PriceReceived, @event.Currency, $"You sell {itemName} for {priceStr}."),
                 entityId => entityId == @event.PlayerEntityId)
                 .ConfigureAwait(false);
 
             // Narrate to bystanders.
             await _broadcast.SendToRoomAsync(
                 @event.RoomEntityId,
-                new PlainMessage($"{playerName} sells {itemName}.", OutputSeverity.System, OutputCategory.System),
+                new ShopTransactionMessage(ShopTransactionKind.Sold, NarrationPerspective.Others, playerName, itemName, null, null, $"{playerName} sells {itemName}."),
                 entityId => entityId != @event.PlayerEntityId)
                 .ConfigureAwait(false);
         }

@@ -149,6 +149,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Location:** `Core/Modules/Combat/Commands/FleeCommand.cs`  
 **Description:** Exits combat immediately. Always succeeds — no fail roll in Phase 3. Checks `IEntityStateService.IsInState(InCombat)`; if not in combat writes "You are not in combat." and returns. Reads `CombatStateComponent.OpponentEntityId`, calls `ICombatSystem.EndCombat` + `IEntityStateService.ExitState(InCombat)` on both participants, then publishes `CombatEndedEvent(PlayerFled)`. Output via `CombatHandler`.  
 **Usage:** `flee`  
+**Typed output:** refusal is a `CommandRefusalMessage` (`NotInCombat`).  
 **Schema:** no arguments  
 **Dependencies:** `ICombatSystem`, `IEntityStateService`, `EntityService`, `IEventBus`  
 **Events:** `CombatEndedEvent`
@@ -162,6 +163,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Location:** `Core/Modules/Items/Commands/GetCommand.cs`  
 **Description:** Picks up a named item from the ground in the current room and adds it to the player's inventory. Argument is resolved via `ItemInRoomResolver` (prefix-matched against room item names and keywords). On no match after resolver: "You don't see that here." (handles race condition where item was taken between resolve and pickup). `IItemSystem.MoveToInventory` mutates ECS state (removes `LocationComponent` from item, appends to `InventoryComponent`); both item and player entities are saved immediately. Broadcasts pickup messages to the room via `ItemInteractionHandler`.  
 **Usage:** `get <item>`  
+**Typed output:** refusals are `CommandRefusalMessage` (`NoLocation`, `MissingArgument`, `TargetNotFound`).  
 **Schema:** `Token string "item"` (required, `ItemInRoomResolver`)  
 **Dependencies:** `IItemSystem`, `EntityService`, `IEventBus`, `IPersistenceSystem`, `ItemInRoomResolver`  
 **Events:** `ItemPickedUpEvent`
@@ -201,6 +203,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Location:** `Core/Modules/Combat/Commands/KillCommand.cs`  
 **Description:** Initiates melee combat with a mob in the current room. Guards: if already `InCombat` writes "You are already fighting!" and returns. Resolves target via `ICombatSystem.TryFindTargetInRoom` (prefix-match against `MobDataComponent.Name` and `Keywords`); on no match writes "You don't see that here." Calls `IEntityStateService.TryEnterState(InCombat)` on both player and mob; on blocked player transition writes the fail reason. Calls `ICombatSystem.StartCombat` to attach `CombatStateComponent` on both. Publishes `CombatStartedEvent`; output via `CombatHandler`.  
 **Usage:** `kill <target>`  
+**Typed output:** refusals are `CommandRefusalMessage` (`MissingArgument`, `AlreadyInCombat`, `TargetNotFound`, `TargetProtected`, `StateBlocked`).  
 **Schema:** `RestOfLine string "target"` (required)  
 **Dependencies:** `ICombatSystem`, `IEntityStateService`, `EntityService`, `IEventBus`, `ILogger<KillCommand>`  
 **Events:** `CombatStartedEvent`
@@ -214,6 +217,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Location:** `Core/Modules/Progression/Commands/ConsiderCommand.cs`  
 **Description:** Sizes up a mob in the current room and prints **one** descriptive line saying how dangerous it is relative to the invoker — never a number, ratio, tier or band. Targets mirror `kill`: `ICombatSystem.TryFindTargetInRoom` (mobs only, prefix match on name then keywords, no ordinals). No argument → "Consider whom?"; `self`/`me`, or a token matching an item in inventory or the room (`IItemSystem`) → "You can only size up creatures."; any other miss, including another player's name → "You don't see that here."; a mob failing `ICombatSystem.CanBeAttacked` (untargetable, e.g. a hub shopkeeper) → "\<Name\> is not something you can fight." with no label. Otherwise `IRelativePowerSystem.Relate(invoker, mob)` labels the reading — *trivial* from the effective-power ratio (the anti-grind floor), every other label from the **rung distance** (band steps target − invoker plus the mob scale's offset; easy < 1 ≤ even < 2 ≤ dangerous < 3 ≤ deadly, so the label means a hunting-ladder outcome) — and the command prints that label's fixed phrase (trivial "…would be no challenge at all." · easy "…should be easy prey." · even "…looks like an even fight." · dangerous "…looks dangerous." · deadly "…would almost certainly kill you."); an unreadable reading prints "You can't tell how dangerous \<Name\> is.". `<Name>` is `MobDataComponent.Name` with its first character upper-cased. Read-only and free: no state change, round, resource or cooldown; usable in combat. Output is `PlainMessage`.  
 **Usage:** `consider <target>`  
+**Typed output:** the label line is a `ConsiderNarrationMessage` (`TargetName`, `Label`; `null` when unreadable); its refusals are still `PlainMessage`.  
 **Schema:** `RestOfLine string "target"` (optional, so it can answer "Consider whom?")  
 **Dependencies:** `IRelativePowerSystem`, `ICombatSystem`, `IItemSystem`, `EntityService`, `IEventBus`  
 **Events:** `MobConsideredEvent(PlayerEntityId, MobBlueprintId, DangerLabel)` — published **only on a successful label**; never on a refusal, not-found, untargetable target or unreadable reading  
@@ -280,6 +284,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Location:** `Core/Modules/Shopping/Commands/ListCommand.cs`  
 **Description:** Browses a shopkeeper's wares — base stock and the buy-back shelf together — showing each item's name and compute-on-read buy price (via `CurrencyFormatter`); acquired (buy-back) rows are flagged. The shopkeeper may be named (resolved by the shared `MobInRoomResolver`) or defaults to the one shop in the room. No state mutation. (Distinct from the admin `listents` entity inspector.)  
 **Usage:** `list [shopkeeper]`  
+**Typed output:** a `ShopListingMessage` (one `ShopListingLine` per row); refusals are `CommandRefusalMessage` (`NoLocation`, `NoShopkeeper`).  
 **Schema:** `Token string "shopkeeper"` (optional, `MobInRoomResolver`)  
 **Dependencies:** `IShopSystem`, `EntityService`, `ICurrencyRegistry`, `MobInRoomResolver`  
 **Events:** none
@@ -293,6 +298,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Location:** `Core/Modules/Shopping/Commands/BuyCommand.cs`  
 **Description:** Buys a named item from the shopkeeper in the current room — works for both base stock and buy-back-shelf items (same verb). Resolves the implicit shopkeeper and the item (`IItemSystem.TryFindItemInInventory` against the shop), calls `IShopSystem.TryResolveBuy` (price + affordability), and on success does `IWalletSystem.Transfer(player → till)` + `IItemSystem.MoveBetweenInventories(shop → player)` and publishes `ItemBoughtEvent`. Insufficient funds → refusal, no mutation. All pricing/affordability rules live in `IShopSystem` (INV-8).  
 **Usage:** `buy <item>`  
+**Typed output:** refusals are `CommandRefusalMessage` (`NoLocation`, `MissingArgument`, `NoShopkeeper`, `NotStocked`, `Declined`).  
 **Schema:** `Token string "item"` (required)  
 **Dependencies:** `IShopSystem`, `IItemSystem`, `IWalletSystem`, `EntityService`, `IEventBus`  
 **Events:** `ItemBoughtEvent`
@@ -306,6 +312,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Location:** `Core/Modules/Shopping/Commands/SellCommand.cs`  
 **Description:** Sells a named item from the player's inventory to the shopkeeper in the room. Calls `IShopSystem.TryResolveSell` (price = `Value × SellRatio`; rejects `Value == 0`; checks the till can afford; returns the clock-derived `ExpiresAt`), then `IWalletSystem.Transfer(till → player)` + `IItemSystem.MoveBetweenInventories(player → shop)`, stamps `ShopStockComponent { Acquired, ExpiresAt }`, and publishes `ItemSoldEvent`. Dry till or valueless item → refusal, no mutation.  
 **Usage:** `sell <item>`  
+**Typed output:** refusals are `CommandRefusalMessage` (`NoLocation`, `MissingArgument`, `NoShopkeeper`, `NotCarrying`, `Declined`).  
 **Schema:** `Token string "item"` (required)  
 **Dependencies:** `IShopSystem`, `IItemSystem`, `IWalletSystem`, `EntityService`, `IEventBus`  
 **Events:** `ItemSoldEvent`
@@ -412,6 +419,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Location:** `Core/Modules/Items/Commands/WearCommand.cs`  
 **Description:** Puts on a wearable or wieldable item from the player's inventory. Argument is resolved via `ItemInInventoryResolver`. Validates the item has `ItemDataComponent.WornSlots` populated; if not, writes "You can't wear that." `IEquipmentSystem.EquipItem` handles the full slot lifecycle: implicitly removes any item occupying the target slot(s) (silently, no event), then moves the new item from `InventoryComponent` into `EquipmentComponent.Slots`. Player entity is saved immediately. Broadcasts wear messages via `EquipmentInteractionHandler`.  
 **Usage:** `wear <item>`  
+**Typed output:** refusals are `CommandRefusalMessage` (`MissingArgument`, `NotCarrying`, `NotWearable`).  
 **Schema:** `Token string "item"` (required, `ItemInInventoryResolver`)  
 **Dependencies:** `IItemSystem`, `IEquipmentSystem`, `IEventBus`, `IPersistenceSystem`, `ItemInInventoryResolver`  
 **Events:** `ItemEquippedEvent`

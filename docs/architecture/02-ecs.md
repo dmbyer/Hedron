@@ -2,7 +2,7 @@
 
 This is the **canonical** ECS reference.
 
-> Code examples use the **idealized API** (`EntityService`, `TemplateRegistry`, `Entity` wrapper). The implementation sits behind `EntityService`/`ComponentRepository`/`EcsManager`; see [../roadmap/plan.md](../roadmap/plan.md) for the current rebuild phase.
+> Code examples use the **idealized API** (`EntityService`, `TemplateRegistry`, `Entity` wrapper). The implementation sits behind `EntityService`/`ComponentRepository` (one per container, injected — there is no process-global accessor); see [../roadmap/plan.md](../roadmap/plan.md) for the current rebuild phase.
 
 ---
 

@@ -87,6 +87,6 @@ Use the `add-component` skill — see `.claude/skills/add-component/SKILL.md`. S
 
 Invariants to preserve:
 - Components are pure data. No methods that perform work.
-- Do not call back into `EntityService` / `EcsManager.World` from a component.
+- Do not call back into `EntityService` from a component.
 - Components may be struct or class. Prefer class (current codebase convention) unless profiling calls for struct.
 - If a stat can be modified by gear or effects, the component stores the **base** value only; systems compute effective values on read by summing base + effects.

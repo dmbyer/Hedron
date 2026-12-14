@@ -21,7 +21,7 @@ namespace Hedron.Core.Modules.Ascension
         public const int TierBaselineStep = 200;
 
         /// <summary>The scores the tier baseline applies to (mirrors <c>ProgressionConstants.CombatTracks</c>).</summary>
-        public static readonly ScoreId[] TrackedScores = { ScoreId.Body, ScoreId.HpMax };
+        public static readonly IReadOnlyList<ScoreId> TrackedScores = new[] { ScoreId.Body, ScoreId.HpMax };
 
         /// <summary>
         /// Unlock ids configured for each tier, recorded onto <c>AscensionComponent.GrantedUnlocks</c>

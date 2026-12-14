@@ -4,7 +4,7 @@
 
 ## What it is / does
 
-`AccountSystem` is a **domain-tier pure system** that owns the account and character lifecycle. It allocates entities, attaches the right components, and maintains lazy in-memory indices for uniqueness checks. It returns results and never publishes events or calls persistence directly (INV-5) — the `LoginFlow` Initiator is responsible for saving entities and publishing events after `AccountSystem` calls complete.
+`AccountSystem` is a **domain-tier pure system** that owns the account and character lifecycle. It allocates entities, attaches the right components, and maintains lazy in-memory indices for uniqueness checks. It returns results and never publishes events or calls persistence directly (INV-5) — the Initiators (`LoginFlow` for the wizard, `SessionEntry` for the creation tail and world entry) save entities and publish events after `AccountSystem` calls complete. It also owns the **validation rules** every creation path applies (`ValidateUsername`, `ValidatePassword`, `ValidateCharacterName`), so the telnet wizard and playtest bots can never diverge on what a valid name is.
 
 ## How it works
 
@@ -23,7 +23,7 @@ Separation keeps each entity's component set clean and avoids coupling the login
 
 ### Registration path
 
-`CreateAccountAsync(username, password)` validates the username (3–20 chars, alphanumeric + underscore, case-insensitive), hashes the password via `IPasswordHasher`, creates an entity, attaches `AccountComponent` + `PersistentEntity`, and returns the `AccountEntityId`. The caller (`LoginFlow`) saves the entity and publishes `AccountCreatedEvent`.
+`CreateAccountAsync(username, password)` validates the username (3–20 chars, alphanumeric + underscore, case-insensitive), hashes the password via `IPasswordHasher`, creates an entity, attaches `AccountComponent` + `PersistentEntity`, and returns the `AccountEntityId`. The caller (`SessionEntry.CreateCharacterAsync`, reached from `LoginFlow`) saves the entity and publishes `AccountCreatedEvent`. The shape rules are `ValidateUsername` (3–20 letters, digits or underscores) and `ValidatePassword` (≥6 chars), each returning the player-facing error text or `null`.
 
 ### Authentication path
 
@@ -31,7 +31,7 @@ Separation keeps each entity's component set clean and avoids coupling the login
 
 ### Character creation
 
-`CreateCharacterAsync(accountEntityId, characterName)` validates the name (2–16 letters, globally unique), creates the character entity, attaches `CharacterComponent { AccountEntityId, CharacterName, CreatedAtUtc }`, `LocationComponent { RoomEntityId, RoomBlueprintId }` from one read of the resolved `WorldConfiguration.StartingRoom` snapshot, `AttributesComponent { Level=1, Mind=10, Body=10, Spirit=10, Attunement=10 }`, `PoolsComponent { MaxHp=100, CurrentHp=100, MaxMana=50, CurrentMana=50, MaxStamina=50, CurrentStamina=50, MaxAstra=10, CurrentAstra=10 }`, `RespawnComponent { RoomBlueprintId }` (seeded from the same snapshot), `AbilitiesComponent`, `AspectAffinitiesComponent`, and `PersistentEntity`; appends the character id to `AccountComponent.CharacterEntityIds`. Returns `CharacterEntityId`. `LoginFlow` saves character-first, then account (crash-safety ordering: an orphaned character file is recoverable; a dangling account pointer to a missing character is not).
+`CreateCharacterAsync(accountEntityId, characterName)` creates the character entity (the caller has applied `ValidateCharacterName`: 2–16 letters, globally unique, case-insensitive), attaches `CharacterComponent { AccountEntityId, CharacterName, CreatedAtUtc }`, `LocationComponent { RoomEntityId, RoomBlueprintId }` from one read of the resolved `WorldConfiguration.StartingRoom` snapshot, `AttributesComponent { Level=1, Mind=10, Body=10, Spirit=10, Attunement=10 }`, `PoolsComponent { MaxHp=100, CurrentHp=100, MaxMana=50, CurrentMana=50, MaxStamina=50, CurrentStamina=50, MaxAstra=10, CurrentAstra=10 }`, `RespawnComponent { RoomBlueprintId }` (seeded from the same snapshot), `AbilitiesComponent`, `AspectAffinitiesComponent`, and `PersistentEntity`; appends the character id to `AccountComponent.CharacterEntityIds`. Returns `CharacterEntityId`. `SessionEntry.CreateCharacterAsync` saves character-first, then account (crash-safety ordering: an orphaned character file is recoverable; a dangling account pointer to a missing character is not).
 
 ### Logout recording
 

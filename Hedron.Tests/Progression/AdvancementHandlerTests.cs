@@ -88,7 +88,7 @@ namespace Hedron.Tests.Progression
             await world.Handler.HandleAsync(new MobDiedEvent(victim, "mob.test", killer));
 
             var awarded = world.Bus.Published.OfType<ExperienceAwardedEvent>().ToList();
-            Assert.Equal(ProgressionConstants.CombatTracks.Length, awarded.Count);
+            Assert.Equal(ProgressionConstants.CombatTracks.Count, awarded.Count);
             Assert.All(awarded, e =>
             {
                 Assert.Equal(killer, e.EntityId);
@@ -299,7 +299,7 @@ namespace Hedron.Tests.Progression
                 new CombatRoundResult(attacker, defender, DamageDealt: 7, AttackerHit: true, CombatRoundOutcome.Hit)));
 
             var awarded = world.Bus.Published.OfType<ExperienceAwardedEvent>().ToList();
-            Assert.Equal(ProgressionConstants.CombatTracks.Length, awarded.Count);
+            Assert.Equal(ProgressionConstants.CombatTracks.Count, awarded.Count);
             Assert.All(awarded, e =>
             {
                 Assert.Equal(defender, e.EntityId);

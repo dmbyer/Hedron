@@ -79,9 +79,9 @@ public sealed class DrinkCommand : ICommand
    - Public command: `RequiredPrivileges = Array.Empty<IAuthorizationRequirement>()`
    - Admin command: `RequiredPrivileges = new IAuthorizationRequirement[] { new AdminRequirement() }`
    - **Never** call `IAdminAuthorizer.IsPrivileged` inside the command body — the dispatcher handles it.
-6. **Output:** always write via `context.Output.WriteAsync(IOutputMessage)`. Use `PlainMessage(text, severity, category)` for text — three arguments are required. Severity: `Error` (red) only for parse-level errors the dispatcher reports (unknown/ambiguous verb, bad syntax, not authorized); `Confirmation` (uncolored) for in-game refusals and successful actions alike; `System` (cyan) for system notices. Category: `System` for command responses; `Chat` for social messages (triggers immediate flush); `Help` for help content. **Wording** — voice, refusal phrasing (the lexicon), what bystanders see, and line order — follows [`docs/design/output-standards.md`](../../../docs/design/output-standards.md); match the plan's **Player-facing output** transcript when one exists. A refusal or prompt with a lexicon meaning uses that one shared phrasing (and the message catalog once it exists), never a fresh literal.
+6. **Output:** always write via `context.Output.WriteAsync(IOutputMessage)`. Use `PlainMessage(text, severity, category)` for text — three arguments are required — **unless a bot or structured client must branch on the line**: then write a typed `NarrationMessage` subclass instead — a `CommandRefusalMessage(verb, RefusalKind, text, severity)` for a refusal, or the feature's narration message for an outcome (the output structuring ratchet, [`output.md`](../../../docs/features/output/output.md#surfaces)). Telnet renders it exactly as the equivalent `PlainMessage`, so the wording rules below are unchanged. Every public property of a typed message is player-visible or `[property: JsonIgnore]` — never an `*EntityId` — because the agent formatter serializes them all (guarded by `AgentOutputCoverageTests`; INV-32). Severity: `Error` (red) only for parse-level errors the dispatcher reports (unknown/ambiguous verb, bad syntax, not authorized); `Confirmation` (uncolored) for in-game refusals and successful actions alike; `System` (cyan) for system notices. Category: `System` for command responses; `Chat` for social messages (triggers immediate flush); `Help` for help content. **Wording** — voice, refusal phrasing (the lexicon), what bystanders see, and line order — follows [`docs/design/output-standards.md`](../../../docs/design/output-standards.md); match the plan's **Player-facing output** transcript when one exists. A refusal or prompt with a lexicon meaning uses that one shared phrasing (and the message catalog once it exists), never a fresh literal.
 7. **Register** in the feature module: `services.AddSingleton<ICommand, DrinkCommand>();`
-8. **Subscribe** the handler that consumes the event the command publishes (if any) in `Server/Program.cs`.
+8. **Subscribe** the handler that consumes the event the command publishes (if any) in `CompositionRoot.SubscribeGameplayHandlers` (`Server/CompositionRoot.Subscriptions.cs`).
 9. **Docs:** add a row to `docs/reference/commands.md`.
 10. **Help-topic collisions:** a verb whose name or alias equals a help topic's id or alias shadows that topic (`help <token>` shows the verb). The topic family warns at load time, and the engine-topic test (`EngineHelpTopicsTests`, zero diagnostics against the real verb set) fails if a new verb collides with an engine topic in `content/help/` — rename one of them.
 
@@ -115,7 +115,7 @@ await _roomContentWriter.WriteAsync(result.Template, ct); // writes data/content
 
 There are **three** permitted `SaveEntityAsync` call categories (INV-22); every other state change relies on the periodic flush.
 
-**1. Account/character construction commands (`LoginFlow`, `AccountSystem.CreateCharacterAsync`).**
+**1. Account/character construction (`SessionEntry.CreateCharacterAsync`, reached from the telnet `LoginFlow` and from playtest bots; `AccountSystem.CreateCharacterAsync` allocates).**
 These create entities that must survive restart. They add `PersistentEntity` to the entity, then call `SaveEntityAsync` **once** to make the ID durable before the flow returns.
 
 ```csharp
@@ -197,7 +197,7 @@ See [INV-21](../../../docs/architecture/checklist.md) for the full invariant.
 
 ## What NOT to do
 
-- **No `session.SendLineAsync` calls.** Use `context.Output.WriteAsync(new PlainMessage(text, severity, category))`.
+- **No `session.SendLineAsync` calls.** Use `context.Output.WriteAsync(new PlainMessage(text, severity, category))` — or a typed `CommandRefusalMessage` / `NarrationMessage` subclass where a client must branch (step 6).
 - **No gameplay rules in the command.** Rules live in the domain system.
 - **No game-rule orchestration inside a command.** If the sequence involves conditional branching based on game state — "if skill check succeeds, publish X, else publish Y" — that logic belongs in a handler/system, not the command. *Exception (INV-8):* a command may publish multiple events when every event is an unconditional, direct consequence of the command's action with no game-rule branch between them. Test: "Would extracting this into a handler reveal game logic, or would the handler just mechanically re-publish?" If the latter, keep it in the command.
 - **No `IAdminAuthorizer.IsPrivileged` calls.** Declare `RequiredPrivileges`; the dispatcher checks it.

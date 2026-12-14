@@ -4,12 +4,10 @@ using System.IO;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using Hedron.Core.Events;
-using Hedron.Core.Modules.Account.Events;
+using Hedron.Core.Modules.Session;
 using Hedron.Core.Modules.Account.Systems;
 using Hedron.Core.Output;
 using Hedron.Core.Sessions;
-using Hedron.Core.Systems;
 using Microsoft.Extensions.Configuration;
 
 namespace Hedron.Server.Sessions
@@ -28,8 +26,7 @@ namespace Hedron.Server.Sessions
         private readonly StreamReader _reader;
         private readonly IAccountSystem _accountSystem;
         private readonly IOutputWriterFactory _outputWriterFactory;
-        private readonly IEventBus _eventBus;
-        private readonly IPersistenceSystem _persistence;
+        private readonly ISessionEntry _sessionEntry;
         private readonly int _maxCharacters;
 
         private const int MaxLoginAttempts = 3;
@@ -39,16 +36,14 @@ namespace Hedron.Server.Sessions
             StreamReader reader,
             IAccountSystem accountSystem,
             IOutputWriterFactory outputWriterFactory,
-            IEventBus eventBus,
-            IPersistenceSystem persistence,
+            ISessionEntry sessionEntry,
             IConfiguration configuration)
         {
             _session = session;
             _reader = reader;
             _accountSystem = accountSystem;
             _outputWriterFactory = outputWriterFactory;
-            _eventBus = eventBus;
-            _persistence = persistence;
+            _sessionEntry = sessionEntry;
             _maxCharacters = configuration.GetValue<int>("Account:MaxCharactersPerAccount", 5);
         }
 
@@ -202,7 +197,7 @@ namespace Hedron.Server.Sessions
                 if (name is null) return null;
                 name = name.Trim();
 
-                var error = ValidateCharacterName(name);
+                var error = _accountSystem.ValidateCharacterName(name);
                 if (error is not null)
                 {
                     await output.WriteAsync(new PlainMessage(error, OutputSeverity.Error, OutputCategory.Notification))
@@ -210,20 +205,7 @@ namespace Hedron.Server.Sessions
                     continue;
                 }
 
-                var charId = await _accountSystem.CreateCharacterAsync(accountId, name, ct)
-                    .ConfigureAwait(false);
-
-                // Character written before account: if the server crashes between the two writes,
-                // an orphaned character file is recoverable; a dangling account pointer to a
-                // missing character file is more harmful.
-                await _persistence.SaveEntityAsync(charId, ct).ConfigureAwait(false);
-                await _persistence.SaveEntityAsync(accountId, ct).ConfigureAwait(false);
-
-                if (newAccountUsername is not null)
-                    await _eventBus.PublishAsync(new AccountCreatedEvent(accountId, newAccountUsername))
-                        .ConfigureAwait(false);
-
-                await _eventBus.PublishAsync(new CharacterCreatedEvent(charId, accountId, name))
+                var charId = await _sessionEntry.CreateCharacterAsync(accountId, name, newAccountUsername, ct)
                     .ConfigureAwait(false);
 
                 return new LoginResult(charId, accountId, name);
@@ -244,7 +226,7 @@ namespace Hedron.Server.Sessions
                 if (username is null) return null;
                 username = username.Trim();
 
-                var error = ValidateUsername(username);
+                var error = _accountSystem.ValidateUsername(username);
                 if (error is not null)
                 {
                     await output.WriteAsync(new PlainMessage(error, OutputSeverity.Error, OutputCategory.Notification))
@@ -274,10 +256,11 @@ namespace Hedron.Server.Sessions
                 var password = await ReadLineAsync(ct).ConfigureAwait(false);
                 if (password is null) return null;
 
-                if (password.Length < 6)
+                var passwordError = _accountSystem.ValidatePassword(password);
+                if (passwordError is not null)
                 {
                     await output.WriteAsync(new PlainMessage(
-                        "Password must be at least 6 characters.", OutputSeverity.Error, OutputCategory.Notification))
+                        passwordError, OutputSeverity.Error, OutputCategory.Notification))
                         .ConfigureAwait(false);
                     continue;
                 }
@@ -304,30 +287,6 @@ namespace Hedron.Server.Sessions
             try { return await _reader.ReadLineAsync(ct).ConfigureAwait(false); }
             catch (OperationCanceledException) { return null; }
             catch (IOException) { return null; }
-        }
-
-        // ── Validation ─────────────────────────────────────────────────────────────────
-
-        private string? ValidateCharacterName(string name)
-        {
-            if (name.Length < 2 || name.Length > 16)
-                return "Character name must be between 2 and 16 characters.";
-            foreach (var c in name)
-                if (!char.IsLetter(c))
-                    return "Character name may only contain letters.";
-            if (_accountSystem.CharacterNameExists(name))
-                return "That character name is already taken.";
-            return null;
-        }
-
-        private static string? ValidateUsername(string username)
-        {
-            if (username.Length < 3 || username.Length > 20)
-                return "Username must be between 3 and 20 characters.";
-            foreach (var c in username)
-                if (!char.IsLetterOrDigit(c) && c != '_')
-                    return "Username may only contain letters, digits, and underscores.";
-            return null;
         }
 
         private static string BuildRoster(IReadOnlyList<CharacterSummary> characters)

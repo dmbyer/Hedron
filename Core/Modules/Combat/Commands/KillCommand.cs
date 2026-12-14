@@ -58,14 +58,14 @@ namespace Hedron.Core.Modules.Combat.Commands
         {
             if (!context.Args.TryGet<string>("target", out var target) || string.IsNullOrWhiteSpace(target))
             {
-                await context.Output.WriteAsync(new PlainMessage("Kill what?", OutputSeverity.System, OutputCategory.System))
+                await context.Output.WriteAsync(new CommandRefusalMessage(Name, RefusalKind.MissingArgument, "Kill what?", OutputSeverity.System))
                     .ConfigureAwait(false);
                 return;
             }
 
             if (_entityStateService.IsInState(context.InvokerEntityId, EntityStateFlags.InCombat))
             {
-                await context.Output.WriteAsync(new PlainMessage("You are already fighting!", OutputSeverity.System, OutputCategory.System))
+                await context.Output.WriteAsync(new CommandRefusalMessage(Name, RefusalKind.AlreadyInCombat, "You are already fighting!", OutputSeverity.System))
                     .ConfigureAwait(false);
                 return;
             }
@@ -75,7 +75,7 @@ namespace Hedron.Core.Modules.Combat.Commands
 
             if (!_combatSystem.TryFindTargetInRoom(location.RoomEntityId, target, out var mobEntityId))
             {
-                await context.Output.WriteAsync(new PlainMessage("You don't see that here.", OutputSeverity.System, OutputCategory.System))
+                await context.Output.WriteAsync(new CommandRefusalMessage(Name, RefusalKind.TargetNotFound, "You don't see that here.", OutputSeverity.System))
                     .ConfigureAwait(false);
                 return;
             }
@@ -85,15 +85,15 @@ namespace Hedron.Core.Modules.Combat.Commands
             {
                 if (!_entityService.TryGet<ECS.Components.MobDataComponent>(mobEntityId, out var mobData))
                     mobData = new ECS.Components.MobDataComponent { Name = "That" };
-                await context.Output.WriteAsync(new PlainMessage(
+                await context.Output.WriteAsync(new CommandRefusalMessage(Name, RefusalKind.TargetProtected,
                     $"{mobData.Name} is protected and cannot be attacked.",
-                    OutputSeverity.System, OutputCategory.System)).ConfigureAwait(false);
+                    OutputSeverity.System)).ConfigureAwait(false);
                 return;
             }
 
             if (!_entityStateService.TryEnterState(context.InvokerEntityId, EntityStateFlags.InCombat, out var failReason))
             {
-                await context.Output.WriteAsync(new PlainMessage(failReason!, OutputSeverity.System, OutputCategory.System))
+                await context.Output.WriteAsync(new CommandRefusalMessage(Name, RefusalKind.StateBlocked, failReason!, OutputSeverity.System))
                     .ConfigureAwait(false);
                 return;
             }

@@ -5,12 +5,10 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Hedron.Core.Commands;
-using Hedron.Core.Events;
+using Hedron.Core.Modules.Session;
 using Hedron.Core.Modules.Account.Systems;
-using Hedron.Core.Modules.Session.Events;
 using Hedron.Core.Output;
 using Hedron.Core.Sessions;
-using Hedron.Core.Systems;
 using Microsoft.Extensions.Configuration;
 
 namespace Hedron.Server.Sessions
@@ -22,11 +20,9 @@ namespace Hedron.Server.Sessions
         private readonly StreamWriter _writer;
         private readonly SemaphoreSlim _writeLock = new(1, 1);
         private readonly ICommandDispatcher _dispatcher;
-        private readonly IEventBus _eventBus;
-        private readonly ISessionManager _sessionManager;
+        private readonly ISessionEntry _sessionEntry;
         private readonly IAccountSystem _accountSystem;
         private readonly IOutputWriterFactory _outputWriterFactory;
-        private readonly IPersistenceSystem _persistence;
         private readonly IConfiguration _configuration;
 
         private string _characterName = string.Empty;
@@ -44,11 +40,9 @@ namespace Hedron.Server.Sessions
         public TelnetSession(
             TcpClient client,
             ICommandDispatcher dispatcher,
-            IEventBus eventBus,
-            ISessionManager sessionManager,
+            ISessionEntry sessionEntry,
             IAccountSystem accountSystem,
             IOutputWriterFactory outputWriterFactory,
-            IPersistenceSystem persistence,
             IConfiguration configuration,
             bool defaultColor)
         {
@@ -57,11 +51,9 @@ namespace Hedron.Server.Sessions
             _reader = new StreamReader(stream, Encoding.UTF8);
             _writer = new StreamWriter(stream, Encoding.UTF8) { AutoFlush = true };
             _dispatcher = dispatcher;
-            _eventBus = eventBus;
-            _sessionManager = sessionManager;
+            _sessionEntry = sessionEntry;
             _accountSystem = accountSystem;
             _outputWriterFactory = outputWriterFactory;
-            _persistence = persistence;
             _configuration = configuration;
             SupportsColor = defaultColor;
         }
@@ -84,7 +76,7 @@ namespace Hedron.Server.Sessions
             try
             {
                 var loginFlow = new LoginFlow(
-                    this, _reader, _accountSystem, _outputWriterFactory, _eventBus, _persistence, _configuration);
+                    this, _reader, _accountSystem, _outputWriterFactory, _sessionEntry, _configuration);
 
                 var loginResult = await loginFlow.RunAsync(cancellationToken).ConfigureAwait(false);
                 if (loginResult is null) return;
@@ -92,12 +84,8 @@ namespace Hedron.Server.Sessions
                 _characterName = loginResult.CharacterName;
                 PlayerEntityId = loginResult.CharacterEntityId;
 
-                _sessionManager.Register(this);
-
-                await _eventBus.PublishAsync(new PlayerConnectedEvent(
-                    PlayerEntityId, loginResult.CharacterName, loginResult.AccountEntityId))
+                await _sessionEntry.EnterWorldAsync(this, loginResult.AccountEntityId, loginResult.CharacterName)
                     .ConfigureAwait(false);
-                await _outputWriterFactory.Create(this).FlushAsync().ConfigureAwait(false);
 
                 while (!cancellationToken.IsCancellationRequested)
                 {
@@ -115,15 +103,8 @@ namespace Hedron.Server.Sessions
             }
         }
 
-        private async Task HandleDisconnectAsync()
-        {
-            if (PlayerEntityId != 0)
-            {
-                await _eventBus.PublishAsync(new PlayerDisconnectedEvent(PlayerEntityId, _characterName))
-                    .ConfigureAwait(false);
-                _sessionManager.Unregister(PlayerEntityId);
-            }
-        }
+        private Task HandleDisconnectAsync()
+            => _sessionEntry.LeaveWorldAsync(this, _characterName);
 
         public async ValueTask DisposeAsync()
         {

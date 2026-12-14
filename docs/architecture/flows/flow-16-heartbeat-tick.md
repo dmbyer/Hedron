@@ -1,6 +1,6 @@
 # Flow 16 — Heartbeat tick
 
-> [Back to flows index](README.md). **Trigger:** `PeriodicTimer.WaitForNextTickAsync` in `HeartbeatBackgroundService` (`Heartbeat:IntervalMs`, default 2000 ms).
+> [Back to flows index](README.md). **Trigger:** `PeriodicTimer.WaitForNextTickAsync` in `HeartbeatBackgroundService` (`Heartbeat:IntervalMs`, default 2000 ms). A playtest world has a second publisher, `PlaytestTickDriver`, once per `StepAsync` ([Flow 34](flow-34-playtest-world.md)).
 
 ## Summary
 
@@ -22,7 +22,7 @@ sequenceDiagram
 
 ## Steps
 
-1. **Tick.** `HeartbeatBackgroundService` increments `_tickId`, captures `DateTimeOffset.UtcNow`, computes `Elapsed`, and publishes `HeartbeatTickEvent`. Uncaught handler exceptions are caught and logged; the loop continues.
+1. **Tick.** `HeartbeatBackgroundService` increments `_tickId`, captures `DateTimeOffset.UtcNow`, computes `Elapsed`, and publishes `HeartbeatTickEvent`. Uncaught handler exceptions are caught and logged; the loop continues. In a playtest world `PlaytestTickDriver` publishes instead, after dispatching the step's queued bot lines: it advances the world's `SteppedClock` by the interval, so `Elapsed` is exactly the interval and `Timestamp` is stepped game time, and applies the same catch-and-log (counted as `TickFaults`). Handler order is unchanged.
 2. **Effect tick.** `EffectTickHandler` (p=20) advances `Timed`/`Periodic` effects and publishes `EffectExpiredEvent` per expiry. See [Flow 21](flow-21-effect-tick.md).
 3. **Combat tick.** `CombatTickHandler` (p=20) runs combat round processing. See [Flow 17](flow-17-kill-mob-combat-initiation.md).
 4. **Cooldowns.** `AbilityCooldownTickHandler` (p=20) decrements per-ability cooldown timers via `IAbilitySystem.AdvanceCooldowns`.
@@ -36,6 +36,7 @@ sequenceDiagram
 ## Where to look
 
 - [`Server/HeartbeatBackgroundService.cs`](../../../Server/HeartbeatBackgroundService.cs) — tick loop
+- [`Core/Modules/Playtest/PlaytestTickDriver.cs`](../../../Core/Modules/Playtest/PlaytestTickDriver.cs) — the stepped second publisher
 - [`Core/Modules/Time/Events/HeartbeatTickEvent.cs`](../../../Core/Modules/Time/Events/HeartbeatTickEvent.cs) — event payload
 - [`Core/Handlers/OutputFlushTickHandler.cs`](../../../Core/Handlers/OutputFlushTickHandler.cs) — tick-end flush
 - [`Core/Output/ISessionBufferRegistry.cs`](../../../Core/Output/ISessionBufferRegistry.cs) — session buffer registry

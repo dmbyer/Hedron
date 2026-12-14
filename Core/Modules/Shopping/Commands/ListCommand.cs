@@ -75,7 +75,7 @@ namespace Hedron.Core.Modules.Shopping.Commands
             if (!_entityService.TryGet<LocationComponent>(context.InvokerEntityId, out var location))
             {
                 await context.Output.WriteAsync(
-                    new PlainMessage("You have no location.", OutputSeverity.Error, OutputCategory.System))
+                    new CommandRefusalMessage(Name, RefusalKind.NoLocation, "You have no location.", OutputSeverity.Error))
                     .ConfigureAwait(false);
                 return;
             }
@@ -84,7 +84,7 @@ namespace Hedron.Core.Modules.Shopping.Commands
             if (shopEntityId == 0)
             {
                 await context.Output.WriteAsync(
-                    new PlainMessage("There is no shopkeeper here.", OutputSeverity.System, OutputCategory.System))
+                    new CommandRefusalMessage(Name, RefusalKind.NoShopkeeper, "There is no shopkeeper here.", OutputSeverity.System))
                     .ConfigureAwait(false);
                 return;
             }
@@ -94,22 +94,24 @@ namespace Hedron.Core.Modules.Shopping.Commands
             if (listing.Rows.Count == 0)
             {
                 await context.Output.WriteAsync(
-                    new PlainMessage("The shop has nothing for sale.", OutputSeverity.System, OutputCategory.System))
+                    new ShopListingMessage(Array.Empty<ShopListingLine>(), "The shop has nothing for sale."))
                     .ConfigureAwait(false);
                 return;
             }
 
             var sb = new StringBuilder();
+            var lines = new List<ShopListingLine>(listing.Rows.Count);
             sb.AppendLine("Items for sale:");
             foreach (var row in listing.Rows)
             {
                 var price = CurrencyFormatter.FormatAmount(row.BuyPrice, row.Currency, _currencyRegistry);
                 var flag = row.IsAcquired ? " (buy-back)" : string.Empty;
                 sb.AppendLine($"  {row.Name} — {price}{flag}");
+                lines.Add(new ShopListingLine(row.Name, row.BuyPrice, row.Currency, row.IsAcquired));
             }
 
             await context.Output.WriteAsync(
-                new PlainMessage(sb.ToString().TrimEnd(), OutputSeverity.System, OutputCategory.System))
+                new ShopListingMessage(lines, sb.ToString().TrimEnd()))
                 .ConfigureAwait(false);
         }
 

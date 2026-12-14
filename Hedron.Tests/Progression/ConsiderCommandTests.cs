@@ -40,8 +40,8 @@ namespace Hedron.Tests.Progression
     /// label (Post 1), no digit in any output (Post 2), the label recomputed after gear changes
     /// (Post 3, SR4), the refusal / not-found / untargetable / unreadable lines (Post 6), and the
     /// read-only, event-on-success-only contract (Post 7, resolved decision 8). Output is
-    /// <see cref="PlainMessage"/> — no <c>NarrationMessage</c> base exists yet (resolved decision 9),
-    /// so the <c>ConsiderNarrationMessage</c> row of the test plan does not apply.
+    /// <see cref="ConsiderNarrationMessage"/> on the two label sites (the phrase line and the "can't tell" line,
+    /// <c>Label</c> = <c>null</c>); the four argument/target refusals stay <see cref="PlainMessage"/> (PT-1 T34).
     /// </summary>
     public sealed class ConsiderCommandTests
     {
@@ -86,10 +86,19 @@ namespace Hedron.Tests.Progression
                 var before = Output.All.Count;
                 await Command.ExecuteAsync(new CommandContext(
                     new StubSession(player), player, MakeArgs(target), Output.WriterFor(player), Services: null!));
-                return Output.All.Skip(before)
-                    .Select(r => Assert.IsType<PlainMessage>(r.Message).Text)
+                LastMessages = Output.All.Skip(before).Select(r => r.Message).ToList();
+                return LastMessages
+                    .Select(m => m switch
+                    {
+                        PlainMessage p => p.Text,
+                        NarrationMessage n => n.Text,
+                        _ => throw new Xunit.Sdk.XunitException($"Unexpected message type {m.GetType().Name}"),
+                    })
                     .ToList();
             }
+
+            /// <summary>The messages the last <see cref="Consider"/> call wrote.</summary>
+            public IReadOnlyList<IOutputMessage> LastMessages { get; private set; } = Array.Empty<IOutputMessage>();
         }
 
         private static ParsedArguments MakeArgs(string? target)
@@ -137,6 +146,9 @@ namespace Hedron.Tests.Progression
             var line = Assert.Single(lines);
             Assert.Equal(ConsiderCommand.Phrase(expected, "Wolf"), line);
             Assert.DoesNotMatch(new Regex(@"\d"), line);
+            var narration = Assert.IsType<ConsiderNarrationMessage>(Assert.Single(world.LastMessages));
+            Assert.Equal(expected, narration.Label);
+            Assert.Equal("Wolf", narration.TargetName);
 
             var evt = Assert.IsType<MobConsideredEvent>(Assert.Single(world.Bus.Published));
             Assert.Equal(player, evt.PlayerEntityId);
@@ -205,6 +217,7 @@ namespace Hedron.Tests.Progression
             var lines = await world.Consider(player, "shop");
 
             Assert.Equal("Shopkeeper is not something you can fight.", Assert.Single(lines));
+            Assert.IsType<PlainMessage>(Assert.Single(world.LastMessages)); // refusals stay PlainMessage (on-touch)
             Assert.Empty(world.Bus.Published);
         }
 
@@ -261,6 +274,7 @@ namespace Hedron.Tests.Progression
             var player = world.Player();
 
             Assert.Equal("Consider whom?", Assert.Single(await world.Consider(player, target)));
+            Assert.IsType<PlainMessage>(Assert.Single(world.LastMessages));
             Assert.Empty(world.Bus.Published);
         }
 
@@ -275,6 +289,9 @@ namespace Hedron.Tests.Progression
             var line = Assert.Single(await world.Consider(player, "wisp"));
 
             Assert.Equal("You can't tell how dangerous Wisp is.", line);
+            var narration = Assert.IsType<ConsiderNarrationMessage>(Assert.Single(world.LastMessages));
+            Assert.Null(narration.Label);
+            Assert.Equal("Wisp", narration.TargetName);
             Assert.Empty(world.Bus.Published);
         }
 

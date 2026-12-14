@@ -22,6 +22,11 @@ namespace Hedron.Core.Systems
         bool TryGet(string blueprintId, [NotNullWhen(true)] out IEntityTemplate? template);
         Entity Spawn(string blueprintId);
         Entity Spawn(string blueprintId, IDictionary<string, object>? overrides);
+        /// <summary>
+        /// Every registered blueprint id, in ordinal case-insensitive order whatever the registration
+        /// order. The ordering is part of the contract: boot spawn order (and so entity ids and
+        /// target-resolution order) must be identical across processes for seeded replays.
+        /// </summary>
         IReadOnlyCollection<string> AllBlueprintIds();
         void Clear();
     }

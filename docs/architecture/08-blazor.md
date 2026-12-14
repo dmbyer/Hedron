@@ -33,7 +33,7 @@ This document explains the web/UI tier: where it sits in the layer model, the ru
 
 **The seam is the split hosted-service registration.** `Register` does DI only; hosted services are composed **per-host**, never inside `Register`. A host-role *flag* inside `Register` was deliberately rejected — it grows a conditional arm per host, and more hosts/surfaces are planned (see [the three-suite end-state](#the-three-suite-end-state-forward-design)). This is what lets one process scale from "authoring-only" to "full engine + web" without reshaping the shared composition. `Hedron.Web` references the `Server` project for `CompositionRoot` and the bootstrap types; `Server` stays a plain headless Exe with no web dependency.
 
-`Hedron.Web` composes **no** event subscriptions in v1 (all `bus.Subscribe(...)` wiring lives in `Server/Program.cs`): authoring is off the bus and the host hydrates no players. The one live-world touch — "Apply to live" — goes through the existing reload Initiator, which owns its own publish.
+`Hedron.Web` composes **no** event subscriptions in v1 (all `bus.Subscribe(...)` wiring lives in `CompositionRoot.SubscribeGameplayHandlers`, which only gameplay compositions — the telnet host and playtest worlds — call): authoring is off the bus and the host hydrates no players. The one live-world touch — "Apply to live" — goes through the existing reload Initiator, which owns its own publish.
 
 ---
 

@@ -78,7 +78,7 @@ namespace Hedron.Core.Modules.Shopping.Commands
             if (!_entityService.TryGet<LocationComponent>(context.InvokerEntityId, out var location))
             {
                 await context.Output.WriteAsync(
-                    new PlainMessage("You have no location.", OutputSeverity.Error, OutputCategory.System))
+                    new CommandRefusalMessage(Name, RefusalKind.NoLocation, "You have no location.", OutputSeverity.Error))
                     .ConfigureAwait(false);
                 return;
             }
@@ -88,7 +88,7 @@ namespace Hedron.Core.Modules.Shopping.Commands
             if (!context.Args.TryGet<string>("item", out var itemToken) || string.IsNullOrWhiteSpace(itemToken))
             {
                 await context.Output.WriteAsync(
-                    new PlainMessage("Buy what?", OutputSeverity.System, OutputCategory.System))
+                    new CommandRefusalMessage(Name, RefusalKind.MissingArgument, "Buy what?", OutputSeverity.System))
                     .ConfigureAwait(false);
                 return;
             }
@@ -98,7 +98,7 @@ namespace Hedron.Core.Modules.Shopping.Commands
             if (shopEntityId == 0)
             {
                 await context.Output.WriteAsync(
-                    new PlainMessage("There is no shopkeeper here.", OutputSeverity.System, OutputCategory.System))
+                    new CommandRefusalMessage(Name, RefusalKind.NoShopkeeper, "There is no shopkeeper here.", OutputSeverity.System))
                     .ConfigureAwait(false);
                 return;
             }
@@ -107,7 +107,7 @@ namespace Hedron.Core.Modules.Shopping.Commands
             if (!_itemSystem.TryFindItemInInventory(shopEntityId, itemToken!, out var itemEntityId))
             {
                 await context.Output.WriteAsync(
-                    new PlainMessage("The shopkeeper does not have that.", OutputSeverity.System, OutputCategory.System))
+                    new CommandRefusalMessage(Name, RefusalKind.NotStocked, "The shopkeeper does not have that.", OutputSeverity.System))
                     .ConfigureAwait(false);
                 return;
             }
@@ -117,7 +117,7 @@ namespace Hedron.Core.Modules.Shopping.Commands
             if (!result.Success)
             {
                 await context.Output.WriteAsync(
-                    new PlainMessage(result.FailureReason ?? "You cannot buy that.", OutputSeverity.System, OutputCategory.System))
+                    new CommandRefusalMessage(Name, RefusalKind.Declined, result.FailureReason ?? "You cannot buy that.", OutputSeverity.System))
                     .ConfigureAwait(false);
                 return;
             }

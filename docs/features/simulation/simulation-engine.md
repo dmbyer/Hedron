@@ -12,8 +12,8 @@
 
 **Domain-tier, tooling-tier** (like `IContentGenerationSystem`) — `Core/Modules/Simulation/`. The
 engine's one job: given a validated `ScenarioDefinition`, run every iteration to completion in an
-**isolated sandbox world it builds and discards per run** (never the host's live world — INV-12's
-"one live world" is about the game world; sandbox worlds are deliberately not it), and reduce the
+**isolated sandbox world it builds and discards per run** (never the host's live world — INV-12
+allows many isolated worlds per process, sharing no mutable state), and reduce the
 outcomes into a statistical report with expected-vs-actual verdicts. It publishes nothing (INV-5);
 the `simulate` run-mode (`Server/SimulateRunMode.cs`) is the no-chain Initiator that calls it
 (INV-10).
@@ -69,8 +69,8 @@ is per-instance composable (resolved decision: no per-run scoped DI container; c
 cheap — a 10k-run local timing came in under 4 seconds total, dominated by process startup, not
 world construction). It shares only immutable, `EntityService`-free singletons across every world it
 creates: `IAbilityRegistry`, `IEffectRegistry`, `IPowerBudgetSystem`, `IOptions<DeathOptions>`. It
-never calls `EcsManager.SetWorld` and never resolves the host's `EntityService` — guard-tested by a
-Tier-5 reflection + source scan (`ArchitectureGuardTests.Simulation_module_does_not_reference_EventBus_or_EcsManager`).
+uses no process-global world (there is none) and never resolves the host's `EntityService` — guard-tested by a
+Tier-5 reflection guard (`ArchitectureGuardTests.Simulation_module_does_not_reference_EventBus`), with `No_mutable_static_state_in_engine_assemblies` keeping any process-global accessor out.
 
 ### Combatant materialization — real seams, not a parallel math path
 

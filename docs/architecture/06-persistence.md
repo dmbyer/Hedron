@@ -82,10 +82,11 @@ No handler or command ever calls a delete method. `DestroyEntity` is the single 
 
 ### Caller-initiated save (construction, admin boundary, session end)
 
-Use at entity construction: **account/character creation** (`LoginFlow`). These are rare, deliberate boundary crossings where immediate durability is required (a crash between write and flush would lose the newly created account).
+Use at entity construction: **account/character creation** (`SessionEntry.CreateCharacterAsync`, the transport-neutral creation tail the telnet `LoginFlow` and playtest bots share). These are rare, deliberate boundary crossings where immediate durability is required (a crash between write and flush would lose the newly created account).
 
 ```csharp
-// in LoginFlow, after CreateAccountAsync
+// in SessionEntry.CreateCharacterAsync — character first, then account (crash-safety)
+await _persistence.SaveEntityAsync(characterEntityId, ct);
 await _persistence.SaveEntityAsync(accountEntityId, ct);
 ```
 

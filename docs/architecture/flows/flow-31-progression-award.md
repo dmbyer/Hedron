@@ -84,7 +84,7 @@ sequenceDiagram
 
 7. **The handler publishes** one `ExperienceAwardedEvent(entityId, track, amount, source)` per positive-amount row and one `TrackImprovedEvent(entityId, track, newImprovementCount)` per crossing.
 
-8. **`ProgressionNarrationHandler` (priority 80)** receives each, checks the relevant `PreferenceId` via `IPreferenceSystem`, and — when enabled — writes one line to the earner via `IBroadcastSystem.SendToEntityAsync`. Turning the preference off silences the line without touching the accrual.
+8. **`ProgressionNarrationHandler` (priority 80)** receives each, checks the relevant `PreferenceId` via `IPreferenceSystem`, and — when enabled — writes one line to the earner via `IBroadcastSystem.SendToEntityAsync` — a `ProgressionNarrationMessage` (`XpAwarded` or `Improved`, `Track`, `IsAbility`, `NewImprovementCount`). Turning the preference off silences the line without touching the accrual.
 
 9. **Nothing is stored beyond `ProgressionComponent`'s counters.** The next time anything calls `IStatSystem.Get(entity, score)`, `EffectSystem.GetModifiers` sums the DI-collected `IEffectContributor`s, including `ProgressionEffectContributor`, which returns `PowerPerImprovement × improvementCount(score)` pulled fresh — the INV-24 contribute-on-read fold. **Ability tracks are excluded from that fold**, so ability rank contributes zero power (pinned by an architecture-guard test).
 

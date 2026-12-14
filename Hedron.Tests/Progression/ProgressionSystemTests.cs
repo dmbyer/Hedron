@@ -145,7 +145,7 @@ namespace Hedron.Tests.Progression
 
             var result = system.AwardCombatExperience(killer, victim, opponentPowerRatio: 0.2);
 
-            Assert.Equal(ProgressionConstants.CombatTracks.Length, result.Tracks.Count);
+            Assert.Equal(ProgressionConstants.CombatTracks.Count, result.Tracks.Count);
             Assert.All(result.Tracks, row =>
             {
                 Assert.Equal(0, row.AmountAwarded);
@@ -280,7 +280,7 @@ namespace Hedron.Tests.Progression
             var result = system.AwardUseExperience(entity, XpSource.DamageTaken, new UseAwardContext(
                 Magnitude: 10, OpponentPowerRatio: 0.2));
 
-            Assert.Equal(ProgressionConstants.CombatTracks.Length, result.Tracks.Count);
+            Assert.Equal(ProgressionConstants.CombatTracks.Count, result.Tracks.Count);
             Assert.All(result.Tracks, row => Assert.Equal(0, row.AmountAwarded));
             Assert.Empty(rng.Draws);
         }

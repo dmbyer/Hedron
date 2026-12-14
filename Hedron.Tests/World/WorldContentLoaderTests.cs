@@ -80,6 +80,50 @@ namespace Hedron.Tests.World
             return (loader, ecs, registry);
         }
 
+        // ── PT-1 T31: content files are read in ordinal path order ────────────────
+
+        /// <summary>Records each deserialized body, then rejects it (so nothing registers).</summary>
+        private sealed class RecordingSerializer : IContentSerializer
+        {
+            public System.Collections.Generic.List<string> Bodies { get; } = new();
+            public string FormatExtension => ".yaml";
+            public IEntityTemplate Deserialize(string kind, string fileBody)
+            {
+                Bodies.Add(fileBody);
+                throw new ContentShapeException("recorded");
+            }
+        }
+
+        [Fact]
+        public async Task Loads_files_in_ordinal_order()
+        {
+            var root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hedron-loader-order-" + System.Guid.NewGuid().ToString("N"));
+            var rooms = System.IO.Path.Combine(root, "rooms");
+            System.IO.Directory.CreateDirectory(rooms);
+            try
+            {
+                // Created in non-ordinal order; ordinal order is "C" < "a" < "b" (case-sensitive).
+                foreach (var name in new[] { "b", "a", "C" })
+                    await System.IO.File.WriteAllTextAsync(System.IO.Path.Combine(rooms, name + ".yaml"), name);
+
+                var ecs = new EntityService();
+                var serializer = new RecordingSerializer();
+                var options = Options.Create(new WorldOptions { ContentDirectory = root });
+                var loader = new WorldContentLoader(
+                    ecs, new TemplateRegistry(ecs), serializer, new StubRoomContentWriter(),
+                    new WorldManifestStore(options), new WorldConfiguration(), options,
+                    NullLogger<WorldContentLoader>.Instance);
+
+                await Assert.ThrowsAsync<ContentLoadException>(() => loader.LoadAndSpawnAsync());
+
+                Assert.Equal(new[] { "C", "a", "b" }, serializer.Bodies);
+            }
+            finally
+            {
+                System.IO.Directory.Delete(root, recursive: true);
+            }
+        }
+
         // ── Helper: find the entity whose BlueprintComponent matches the given id ──
 
         private static uint? FindEntityByBlueprint(EntityService ecs, string blueprintId)

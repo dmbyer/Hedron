@@ -37,14 +37,14 @@ namespace Hedron.Core.Modules.Death.Handlers
             // Write to the downed player personally.
             await _broadcast.SendToRoomAsync(
                 @event.RoomEntityId,
-                new PlainMessage("You collapse, bleeding out. You cannot act — find healing fast.", OutputSeverity.System, OutputCategory.System),
+                new DeathNarrationMessage(DeathNarrationKind.Incapacitated, NarrationPerspective.Self, name, null, null, null, "You collapse, bleeding out. You cannot act — find healing fast."),
                 entityId => entityId == @event.PlayerEntityId)
                 .ConfigureAwait(false);
 
             // Broadcast to everyone else in the room.
             await _broadcast.SendToRoomAsync(
                 @event.RoomEntityId,
-                new PlainMessage($"{name} collapses, mortally wounded!", OutputSeverity.System, OutputCategory.System),
+                new DeathNarrationMessage(DeathNarrationKind.Incapacitated, NarrationPerspective.Others, name, null, null, null, $"{name} collapses, mortally wounded!"),
                 entityId => entityId != @event.PlayerEntityId)
                 .ConfigureAwait(false);
         }
@@ -62,9 +62,9 @@ namespace Hedron.Core.Modules.Death.Handlers
             // Personal message to the downed player.
             await _broadcast.SendToRoomAsync(
                 roomEntityId,
-                new PlainMessage(
-                    $"You are bleeding out ({@event.CurrentHp}/{@event.HpFloor}). Without healing you will die.",
-                    OutputSeverity.System, OutputCategory.System),
+                new DeathNarrationMessage(
+                    DeathNarrationKind.Bleeding, NarrationPerspective.Self, GetPlayerName(@event.PlayerEntityId), @event.CurrentHp, @event.HpFloor, null,
+                    $"You are bleeding out ({@event.CurrentHp}/{@event.HpFloor}). Without healing you will die."),
                 entityId => entityId == @event.PlayerEntityId)
                 .ConfigureAwait(false);
 
@@ -72,7 +72,7 @@ namespace Hedron.Core.Modules.Death.Handlers
             var name = GetPlayerName(@event.PlayerEntityId);
             await _broadcast.SendToRoomAsync(
                 roomEntityId,
-                new PlainMessage($"{name} is bleeding out and near death.", OutputSeverity.System, OutputCategory.System),
+                new DeathNarrationMessage(DeathNarrationKind.Bleeding, NarrationPerspective.Others, name, null, null, null, $"{name} is bleeding out and near death."),
                 entityId => entityId != @event.PlayerEntityId)
                 .ConfigureAwait(false);
         }
@@ -84,7 +84,7 @@ namespace Hedron.Core.Modules.Death.Handlers
             // Broadcast death to the room where the player fell.
             await _broadcast.SendToRoomAsync(
                 @event.DeathRoomEntityId,
-                new PlainMessage($"{name} has died.", OutputSeverity.System, OutputCategory.System))
+                new DeathNarrationMessage(DeathNarrationKind.Died, NarrationPerspective.Room, name, null, null, null, $"{name} has died."))
                 .ConfigureAwait(false);
         }
 
@@ -95,7 +95,7 @@ namespace Hedron.Core.Modules.Death.Handlers
             // Tell the respawning player personally.
             await _broadcast.SendToRoomAsync(
                 @event.RespawnRoomEntityId,
-                new PlainMessage($"You awaken, weak but alive, at {roomName}.", OutputSeverity.System, OutputCategory.System),
+                new DeathNarrationMessage(DeathNarrationKind.Respawned, NarrationPerspective.Self, GetPlayerName(@event.PlayerEntityId), null, null, roomName, $"You awaken, weak but alive, at {roomName}."),
                 entityId => entityId == @event.PlayerEntityId)
                 .ConfigureAwait(false);
 
@@ -103,7 +103,7 @@ namespace Hedron.Core.Modules.Death.Handlers
             var name = GetPlayerName(@event.PlayerEntityId);
             await _broadcast.SendToRoomAsync(
                 @event.RespawnRoomEntityId,
-                new PlainMessage($"{name} awakens at {roomName}.", OutputSeverity.System, OutputCategory.System),
+                new DeathNarrationMessage(DeathNarrationKind.Respawned, NarrationPerspective.Others, name, null, null, roomName, $"{name} awakens at {roomName}."),
                 entityId => entityId != @event.PlayerEntityId)
                 .ConfigureAwait(false);
         }

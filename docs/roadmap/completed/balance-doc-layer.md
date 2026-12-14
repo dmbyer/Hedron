@@ -28,6 +28,7 @@
   Simulation page and the `simulate` CLI, both shipped in `prog-4`) — not a step an agent takes
   autonomously in the dev loop. The one dev-loop case (validating a deliberate balance change)
   is a recipe inside `balance-tuning` instead of a standalone skill.
+  *Superseded 2026-10 by playtest program R27 — see [`design/balance.md#agent-autonomy`](../../design/balance.md#agent-autonomy).*
 - **Catalog lives at `design/balance.md`, not `reference/`.** It spans several features
   (progression, ascension, combat, economy, simulation) and carries a forward-looking maintenance
   contract — the `design/` cross-cutting-model bucket, exactly where the backlog item and the

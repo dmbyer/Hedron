@@ -131,15 +131,15 @@ namespace Hedron.Core.Modules.Attributes.Systems
             _ => throw new ArgumentOutOfRangeException(nameof(pool), pool, null),
         };
 
-        // Defaults mirror PoolsComponent's initializers for entities with no component. Shared across
-        // the live world and parallel sim workers: read-only — never pass it to WriteCurrent/WriteMax.
-        private static readonly PoolsComponent Defaults = new();
+        // Defaults mirror PoolsComponent's initializers for entities with no component. Per instance
+        // (so per container, never process-shared): read-only — never pass it to WriteCurrent/WriteMax.
+        private readonly PoolsComponent _defaults = new();
 
         private int GetBaseMax(uint entityId, ResourceType pool)
-            => ReadMax(_entityService.TryGet<PoolsComponent>(entityId, out var p) ? p : Defaults, pool);
+            => ReadMax(_entityService.TryGet<PoolsComponent>(entityId, out var p) ? p : _defaults, pool);
 
         private int GetStoredCurrent(uint entityId, ResourceType pool)
-            => ReadCurrent(_entityService.TryGet<PoolsComponent>(entityId, out var p) ? p : Defaults, pool);
+            => ReadCurrent(_entityService.TryGet<PoolsComponent>(entityId, out var p) ? p : _defaults, pool);
 
         private static int ReadMax(PoolsComponent p, ResourceType pool) => pool switch
         {

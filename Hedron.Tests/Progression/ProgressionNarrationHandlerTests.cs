@@ -15,8 +15,8 @@ namespace Hedron.Tests.Progression
     /// <summary>
     /// Tier 2 — handler tests for <see cref="ProgressionNarrationHandler"/>.
     ///
-    /// Asserts <b>that</b> a line was written and to whom, never its prose — narration wording is
-    /// presentation and deliberately not pinned (see the slice's Test plan).
+    /// Asserts <b>that</b> a line was written and to whom. Prose is pinned only by the PT-1 T27
+    /// characterization below (the typed message and its pre-conversion text).
     /// </summary>
     public sealed class ProgressionNarrationHandlerTests
     {
@@ -121,6 +121,34 @@ namespace Hedron.Tests.Progression
                 world.Player, ProgressionTrack.Of(ScoreId.Body), 12, XpSource.CombatKill));
 
             Assert.DoesNotContain(world.Broadcast.ToEntity, sent => sent.EntityId == bystander);
+        }
+
+        // ── PT-1 T27: typed narration + text characterization ──────────────────
+        // The one deliberate exception to "no prose": the expected strings are the pre-conversion
+        // texts, pinning telnet parity end to end (T26 pins rendering).
+
+        public static TheoryData<bool, string, int?, ProgressionNarrationMessage> TypedLines() => new()
+        {
+            { false, "score", null, new(ProgressionNarrationKind.XpAwarded, "Body", false, null, "You feel your Body grow stronger.") },
+            { false, "ability", null, new(ProgressionNarrationKind.XpAwarded, "kick", true, null, "You feel more practiced with kick.") },
+            { true, "score", 3, new(ProgressionNarrationKind.Improved, "Body", false, 3, "Your Body improves! (3)") },
+            { true, "ability", 2, new(ProgressionNarrationKind.Improved, "kick", true, 2, "Your mastery of kick improves! (rank 2)") },
+        };
+
+        [Theory]
+        [MemberData(nameof(TypedLines))]
+        public async Task Each_line_is_a_typed_progression_narration_with_the_original_text(
+            bool improvement, string track, int? count, ProgressionNarrationMessage expected)
+        {
+            var world = new TestWorld();
+            var t = track == "ability" ? ProgressionTrack.Ability("kick") : ProgressionTrack.Of(ScoreId.Body);
+
+            if (improvement)
+                await world.Handler.HandleAsync(new TrackImprovedEvent(world.Player, t, count!.Value));
+            else
+                await world.Handler.HandleAsync(new ExperienceAwardedEvent(world.Player, t, 12, XpSource.CombatKill));
+
+            Assert.Equal(expected, Assert.Single(world.Broadcast.ToEntity).Message);
         }
     }
 }

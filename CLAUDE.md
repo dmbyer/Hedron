@@ -58,7 +58,7 @@ Read these in order the first time:
 2. **4-layer discipline** — handlers orchestrate → domain systems decide → core systems compute → components hold data; never call upward (INV-1, INV-2).
 3. **Component queries, not `is`/`as`** — `entityService.HasComponent<T>(id)`, never `entity is Player` (INV-4).
 4. **Systems return results; Initiators and Handlers publish events** — domain & core systems never touch the event bus; commands and the heartbeat are Initiators and may publish (INV-5, INV-8–10).
-5. **One world model** — every live entity is in `EntityService`; authored content spawns via `TemplateRegistry`, bespoke entities are built by the owning feature (INV-12).
+5. **One world model per composition** — every live entity is in its world's `EntityService`; authored content spawns via `TemplateRegistry`, bespoke entities are built by the owning feature; many isolated worlds may share a process, so no global world accessor or mutable static (INV-12).
 6. **Entity identity is a `uint`, wrapped as `Entity(uint Id)`** at call sites (INV-13).
 7. **Persistence is a two-level opt-in** — `PersistentEntity` opts an entity in; `[Persistent]` on a component type controls snapshot inclusion for already-opted-in entities (INV-14).
 8. **Content-tooling discipline** — a slice adding gameplay state ships the tooling to author and inspect it, declared in its implementation plan's **Content tooling impact** section (INV-18).
@@ -66,6 +66,7 @@ Read these in order the first time:
 10. **Blueprint/instance separation** — a blueprint template is the durable spawn definition; a blueprint instance is the live entity it seeds. `BlueprintComponent` stays on the instance as an origin record (never cleared on pickup); spawn-slot vacancy is tracked by `SpawnSystem` from domain events. Admin mutations update both template and entity (INV-21).
 11. **Verification discipline** — a slice that adds/changes a system, persistence shape, validation, or Main Flow ships tests for it (the implementation plan's **Test plan** section), per the rubric in [`docs/architecture/07-testing.md`](docs/architecture/07-testing.md); chance/time-dependent system logic resolves through an injected seam (`IRandom`, heartbeat timestamp), never `Random.Shared`/`DateTime.Now` (INV-25, INV-26). "Ship green" = build **and** `dotnet test` green.
 12. **Declared concurrency posture** — cross-thread state is guarded or confined; a slice adding a background initiator, web-host call path, or shared singleton state names which in its plan, and no new thread mutates live world components outside the established session/heartbeat paths (INV-31).
+13. **Agent perception = player perception** — every public property of an output message is player-visible or `[JsonIgnore]` (never an `*EntityId`); a fact a bot must branch on is a `NarrationMessage` subclass that renders on telnet exactly as its `PlainMessage` text (INV-32).
 
 When adding a new feature:
 - New component → `Core/ECS/Components/<Feature>Component.cs` or `Core/Modules/<Feature>/Components/`

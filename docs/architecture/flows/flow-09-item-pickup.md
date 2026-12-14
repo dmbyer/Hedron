@@ -39,7 +39,7 @@ sequenceDiagram
 5. Publishes `ItemPickedUpEvent`.
 6. `ItemContextHandler` (priority 20) adds `PersistentEntity` to the item — it enters the flush pool and survives restarts.
 7. `SpawnSystem` (priority 20) vacates the item's **rule slot** `(room, rule id, ordinal)` if the item was a rule-spawned world item, with `RespawnAt = now + rule delay`; a later heartbeat spawns a fresh found item into the room (R12). A player-owned or detached item is not tracked, so its pickup schedules nothing.
-8. `ItemInteractionHandler` (priority 80) broadcasts pickup messages to the room.
+8. `ItemInteractionHandler` (priority 80) broadcasts pickup messages to the room (`ItemNarrationMessage`, `PickedUp`, `Others` then `Self`). `get`'s refusals are `CommandRefusalMessage` (`NoLocation`, `MissingArgument`, `TargetNotFound`).
 
 ---
 
@@ -74,7 +74,7 @@ sequenceDiagram
 3. `IItemSystem.DropToRoom` — removes item id from `InventoryComponent`, attaches `LocationComponent { RoomEntityId }`.
 4. Publishes `ItemDroppedEvent`. Saves player entity only — item is *not* saved (drop-and-vanish policy).
 5. `ItemContextHandler` (priority 20) removes `PersistentEntity` — item leaves flush pool and vanishes on restart.
-6. `ItemInteractionHandler` (priority 80) broadcasts drop messages.
+6. `ItemInteractionHandler` (priority 80) broadcasts drop messages (`ItemNarrationMessage`, `Dropped`).
 
 > **Also drives shop trade.** `ItemContextHandler` additionally subscribes to `ItemBoughtEvent` / `ItemSoldEvent` (slice 12c) and applies the same persistence-pool transition for buying/selling: buy → add `PersistentEntity` (**keep** `BlueprintComponent` per INV-21) + clear `ShopStockComponent`; sell → remove `PersistentEntity`. See the [Shopping journey (flow-30)](flow-30-shopping.md). Reusing this one handler (rather than overloading pickup/drop, whose payload carries a *room*, not a shop) keeps the pool-transition logic in a single home (INV-19).
 

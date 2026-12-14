@@ -63,6 +63,31 @@ namespace Hedron.Core.Modules.Account.Systems
         public bool CharacterNameExists(string characterName)
             => GetCharacterNameIndex().Contains(characterName.ToLowerInvariant());
 
+        public string? ValidateUsername(string username)
+        {
+            if (username.Length < 3 || username.Length > 20)
+                return "Username must be between 3 and 20 characters.";
+            foreach (var c in username)
+                if (!char.IsLetterOrDigit(c) && c != '_')
+                    return "Username may only contain letters, digits, and underscores.";
+            return null;
+        }
+
+        public string? ValidatePassword(string password)
+            => password.Length < 6 ? "Password must be at least 6 characters." : null;
+
+        public string? ValidateCharacterName(string characterName)
+        {
+            if (characterName.Length < 2 || characterName.Length > 16)
+                return "Character name must be between 2 and 16 characters.";
+            foreach (var c in characterName)
+                if (!char.IsLetter(c))
+                    return "Character name may only contain letters.";
+            if (CharacterNameExists(characterName))
+                return "That character name is already taken.";
+            return null;
+        }
+
         public Task<uint> CreateAccountAsync(string username, string password, CancellationToken ct = default)
         {
             var normalizedUsername = username.ToLowerInvariant();
