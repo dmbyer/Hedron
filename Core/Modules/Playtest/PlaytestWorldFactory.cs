@@ -75,7 +75,17 @@ namespace Hedron.Core.Modules.Playtest
                     ct).ConfigureAwait(false);
 
                 logger.LogInformation("PlaytestWorld: booted from {Source} into {Scratch}.", options.ContentSourceDirectory, scratchRoot);
-                return new PlaytestWorld(options, engine, keeper, scratchRoot, clock, interval, logger);
+                try
+                {
+                    return new PlaytestWorld(options, engine, keeper, scratchRoot, clock, interval, logger);
+                }
+                catch
+                {
+                    // The engine is booted (hosted services started): stop it before the outer
+                    // cleanup releases the keeper connection and the scratch copy.
+                    await engine.DisposeAsync().ConfigureAwait(false);
+                    throw;
+                }
             }
             catch
             {

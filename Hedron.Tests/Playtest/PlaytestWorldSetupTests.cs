@@ -61,5 +61,18 @@ namespace Hedron.Tests.Playtest
             Assert.Empty(ecs.GetEntitiesWith<AccountComponent>());
             Assert.Empty(ecs.GetEntitiesWith<CharacterComponent>());
         }
+
+        [Fact]
+        public async Task An_invalid_setup_name_is_refused_before_the_setup_character_exists()
+        {
+            using var fixture = new PlaytestFixtureContent();
+            var composer = new CapturingEngineComposer();
+            var options = PlaytestHarness.Options(fixture.Directory) with { SetupCharacterName = "x1" };
+            await using var world = await PlaytestHarness.CreateAsync(options, composer);
+
+            await Assert.ThrowsAsync<ArgumentException>(() => world.RunSetupAsync(new[] { "look" }));
+
+            Assert.Empty(composer.Get<EntityService>().GetEntitiesWith<CharacterComponent>());
+        }
     }
 }

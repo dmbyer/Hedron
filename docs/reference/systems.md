@@ -84,10 +84,10 @@ Implemented (Phase 2, rewritten in Phase 3 slice 4).
 
 ### Output Infrastructure (IOutputFormatter, IOutputFormatterRegistry, IOutputWriterFactory)
 **Purpose:** Formatter pipeline that converts typed `IOutputMessage` shapes to transport-encoded strings before writing to sessions.
-**Location:** [`Core/Output/`](../../Core/Output/) — `IOutputFormatter.cs`, `IOutputFormatterRegistry.cs`, `IOutputWriter.cs`, `IOutputWriterFactory.cs`, `TelnetOutputFormatter.cs`, `OutputFormatterRegistry.cs`
+**Location:** [`Core/Output/`](../../Core/Output/) — `IOutputFormatter.cs`, `IOutputFormatterRegistry.cs`, `IOutputWriter.cs`, `IOutputWriterFactory.cs`, `TelnetOutputFormatter.cs`, `AgentOutputFormatter.cs`, `OutputFormatterRegistry.cs`, `NarrationMessage.cs`, `CommandRefusalMessage.cs`
 **Dependencies:** `ISession` (for `TransportKey` and `SupportsColor`).
 
-`IOutputFormatter` has one implementation per transport (`TransportKey` string). `IOutputFormatterRegistry` resolves the right formatter by `session.TransportKey`, falling back to the first registered if no exact match. `IOutputWriter` is the single-session output seam; `IOutputWriterFactory` creates one per request. `TelnetOutputFormatter` (`TransportKey = "telnet"`) applies the four-role ANSI palette (system/error/room-name/direction) and parses `<role>text</role>` inline markers. Strips all color when `session.SupportsColor == false`. See [`../features/output/output-framework.md`](../features/output/output-framework.md) for the full design including the palette table, inline marker syntax, and transport extension points.
+`IOutputFormatter` has one implementation per transport (`TransportKey` string). `IOutputFormatterRegistry` resolves the right formatter by `session.TransportKey`, falling back to the first registered if no exact match. `IOutputWriter` is the single-session output seam; `IOutputWriterFactory` creates one per request. `TelnetOutputFormatter` (`TransportKey = "telnet"`) applies the four-role ANSI palette (system/error/room-name/direction) and parses `<role>text</role>` inline markers. Strips all color when `session.SupportsColor == false`; a `NarrationMessage` subclass renders exactly as the equivalent `PlainMessage`. `AgentOutputFormatter` (`TransportKey = "playtest"`, registered second so telnet stays the fallback) renders one compact JSON object per message for playtest bots ([Flow 34](../architecture/flows/flow-34-playtest-world.md); rules in [`output.md`](../features/output/output.md#surfaces)). See [`../features/output/output-framework.md`](../features/output/output-framework.md) for the full design including the palette table, inline marker syntax, and transport extension points.
 
 Implemented (Phase 3 slice 4).
 
@@ -183,7 +183,7 @@ public interface IArchetypeRegistry
     IEnumerable<Type> MissingRequired(uint entityId, EntityArchetype archetype);
 }
 ```
-Detection order (most-specific → least-specific): `Mob` → `Player` → `Room` → `Area` → `StaticItem`. `Detect` returns `EntityArchetype.Custom` when no standard archetype matches. `MissingRequired` is consumed by `WorldContentLoader.MigrateEntityComponentsAsync` at startup/reload to repair entities missing required components — adding missing components without ever removing extras (data-safety guarantee). Registered as a singleton in `Server/Program.cs`. Implemented (Phase 3 slice 9).
+Detection order (most-specific → least-specific): `Mob` → `Player` → `Room` → `Area` → `StaticItem`. `Detect` returns `EntityArchetype.Custom` when no standard archetype matches. `MissingRequired` is consumed by `WorldContentLoader.MigrateEntityComponentsAsync` at startup/reload to repair entities missing required components — adding missing components without ever removing extras (data-safety guarantee). Registered as a singleton in `CompositionRoot.Register` (`Server/CompositionRoot.cs`). Implemented (Phase 3 slice 9).
 
 ### PasswordHasher
 **Purpose:** PBKDF2-SHA256 password hashing and verification with no external NuGet dependency.

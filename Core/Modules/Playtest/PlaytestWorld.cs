@@ -168,7 +168,14 @@ namespace Hedron.Core.Modules.Playtest
             using var scope = BeginScope();
 
             if (_setup == null)
+            {
+                // The setup name is caller-supplied (PlaytestWorldOptions), so it passes the same
+                // name rule as every creation path before the character exists.
+                var error = _accounts.ValidateCharacterName(_setupName);
+                if (error != null)
+                    throw new ArgumentException(error, nameof(PlaytestWorldOptions.SetupCharacterName));
                 _setup = await CreateAndEnterAsync(0, _setupName).ConfigureAwait(false);
+            }
             else
             {
                 _setup.Session.Bind(_setup.CharacterId);
