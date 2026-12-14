@@ -5,7 +5,7 @@ namespace Hedron.Core.Output
 {
     /// <summary>Full room description: name, body text, exit map, visible occupants, and items on the ground.</summary>
     public sealed record RoomDescriptionMessage(
-        uint RoomEntityId,
+        [property: System.Text.Json.Serialization.JsonIgnore] uint RoomEntityId,
         string Name,
         string Description,
         IReadOnlyDictionary<Direction, string> Exits,

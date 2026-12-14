@@ -1101,6 +1101,9 @@ namespace Hedron.Tests.Architecture
                 typeof(Hedron.Core.Modules.World.Systems.IWorldContentLoader),
                 // PT-1 T10a: the transport-neutral session entry path.
                 typeof(Hedron.Core.Modules.Session.ISessionEntry),
+                // PT-1 T10b: the formatter registry over both formatters (telnet, then agent).
+                typeof(Hedron.Core.Output.IOutputFormatterRegistry),
+                typeof(IEnumerable<Hedron.Core.Output.IOutputFormatter>),
             })
             {
                 var ex = Record.Exception(() => provider.GetRequiredService(serviceType));

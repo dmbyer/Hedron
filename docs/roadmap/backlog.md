@@ -96,6 +96,14 @@ Acknowledged debt from Phase 3 slice 4 ([`../implementation-plans/output-framewo
 
 `spawnrule` is the engine's first verb whose argument *arity and types* depend on a sub-action (`add <blueprintId> [count] [delaySeconds] [id]` / `set <ruleId> <field> <value>` / `remove <ruleId>`). The parser has no sub-action schema support, so it declares an optional `SpawnRuleAction` enum token plus four optional string tokens and hand-rolls per-action arity/type checks. Slice 1's `startroom [here]` is a candidate second (a single literal sub-action). **Trigger:** at the **third** verb of this shape, promote sub-action schemas (per-action argument lists, usage lines, help) into the command framework (`CommandArgumentSchema` / `CommandArgumentParser`) and migrate the hand-rolled verbs onto it.
 
+### 🔵 Account-level automation marker for live-server bots (deferred from the playtest program)
+
+Harness worlds are isolated and transport-tagged (`BotSession`, transport `playtest`; every world log line carries a `PlaytestWorld={Label} Seed={Seed}` scope), so nothing today can mistake a bot for a player. When bots ever run against a live server — after the world-state threading decision ([above](#-world-state-threading-model-ecs-component-storage)) — accounts carry an automation marker so anti-automation detection (horizon) can tell them apart. Recorded by PT-1 (playtest-world-substrate WP2, Open question 2(a)).
+
+### 🔵 Seed builder-verb ad-hoc id minting through `IRandom` (before PT-4)
+
+Builder verbs (`dig`, `mkitem`, `mkmob`, `mkarea`) mint ad-hoc blueprint ids from `Guid.NewGuid()` (`AdhocBlueprintId`, `Room/Area/Item/MobBuilderSystem`), so a world that runs them is not replayable by seed. PT-1's setup verbs mint none and its determinism tests use no builder verb, but PT-4's defect overlays run builder verbs in graded, replayable worlds: route the minting through the `IRandom` seam (INV-26) **before PT-4**. Recorded by PT-1 (playtest-world-substrate WP2).
+
 ### 🔵 Seed shop tills on non-boot spawn (acknowledged debt from spawn-authoring)
 
 `ShopkeeperSpawnHandler` seeds the till only on `WorldContentReadyEvent`, so a shopkeeper spawned by `SpawnSystem` outside it starts with an empty till (base stock self-heals via `ShopRestockTickHandler`/`PlanRestock`). That covers a heartbeat respawn of a killed, targetable shopkeeper, and `SyncRoom` via `spawnrule add` or a count increase on a shop mob's rule. Heartbeat path unreachable while shopkeepers are `untargetable` (Phase 5 hub, R3); admin path reachable, and `reload` restores the till. Needs a spawn-completion seam: `SpawnSystem` returns spawned ids but may not publish (INV-5), so either an Initiator-side notification (`spawnrule`/`mk*` can call `IShopSystem.SeedTill` on returned ids) or a heartbeat-side seeding path. Surfaced by spawn-authoring (Phase 5 slice 2).

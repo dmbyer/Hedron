@@ -51,6 +51,8 @@ sequenceDiagram
 4. **Formatter.** `TelnetOutputFormatter.Format` pattern-matches the message shape and applies the four-role ANSI palette (`<system>` / `<error>` / `<room-name>` / `<direction>`) as inline markers. Strips all markers when `session.SupportsColor == false`. See the [palette table](../../features/output/output-framework.md#ansi-palette-four-semantic-roles).
 5. The rendered string reaches `session.SendLineAsync` which writes UTF-8 bytes to the TCP stream.
 
+**Playtest transport leg.** A `BotSession` (`TransportKey = "playtest"`) resolves `AgentOutputFormatter` in step 3: each message becomes one compact JSON object (`type` discriminator + the message's public properties; `PlainMessage` → `{type:"plain", category, severity, text}`), and the prompt renders as a `prompt` object. In step 5 `BotSession.SendLineAsync` drops the bare separator line the buffer writes before the prompt and stamps every other line `(Tick, Seq)` as an observation ([Flow 34](flow-34-playtest-world.md)). The registry's fallback stays telnet (the first registered formatter).
+
 **Flush boundaries.** Command-end (`CommandDispatcher` `finally`); Chat/Notification immediate; `OutputFlushTickHandler` (priority 85 on `HeartbeatTickEvent`).
 
 **Broadcast fan-out.** `SendToRoomAsync` enumerates `LocationComponent` entities in the room, applies the optional predicate, and runs steps 2–5 for each surviving recipient independently — each gets their own formatter resolution and independent buffer.

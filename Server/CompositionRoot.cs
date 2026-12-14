@@ -116,6 +116,8 @@ public static partial class CompositionRoot
         services.AddSingleton<ICommandArgumentParser, CommandArgumentParser>();
         // Output formatters — register concrete formatters before the registry.
         services.AddSingleton<IOutputFormatter, TelnetOutputFormatter>();
+        // Agent formatter for the playtest transport — registered second, so the fallback stays telnet.
+        services.AddSingleton<IOutputFormatter, AgentOutputFormatter>();
         services.AddSingleton<IOutputFormatterRegistry, OutputFormatterRegistry>();
         services.AddSingleton<IOutputWriterFactory, OutputWriterFactory>();
         services.AddSingleton<ISessionBufferRegistry, SessionBufferRegistry>();
