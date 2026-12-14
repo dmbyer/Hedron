@@ -916,6 +916,7 @@ namespace Hedron.Tests.Architecture
                 Path.Combine(coreDir!, "Modules", "BalanceInspection", "Standards", "BalanceStandardsStore.cs"),
                 Path.Combine(coreDir!, "Modules", "Simulation", "Systems", "SimScenarioStore.cs"),
                 Path.Combine(coreDir!, "Modules", "World", "Systems", "WorldManifestStore.cs"),
+                Path.Combine(coreDir!, "Modules", "Playtest", "Systems", "PlaytestScenarioStore.cs"),
             };
             var helpDir = Path.Combine(coreDir!, "Modules", "Help");
             if (Directory.Exists(helpDir))

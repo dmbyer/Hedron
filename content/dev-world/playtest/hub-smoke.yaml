@@ -1,0 +1,48 @@
+# The dev-world acceptance smoke: the designed onboarding loop (A1), one band-1 kill (A2), and
+# found loot sold at the general store (A5). Run it with
+#   dotnet run --project Server -- playtest --scenario content/dev-world/playtest/hub-smoke.yaml
+# Paths in this file resolve against this file's directory.
+schemaVersion: 1
+name: dev-world-hub-smoke
+world: ..                         # this world (content/dev-world)
+# standards: ../balance/standards.yaml   # optional; default: the world's own balance/standards.yaml
+seed: 1
+maxTicks: 200                     # step budget (one heartbeat each); hitting it marks the run budgetExhausted
+criteria: [A1, A2, A5]            # the rest report "not in scenario scope"
+setup: []
+bots:
+  - name: Bota
+    policy: acceptanceWalker
+    plan:
+      - phase: onboard            # Square -> Field Entrance through the hub
+        steps:
+          - { do: look }
+          - { do: score }
+          - { do: inventory }
+          - { do: help }
+          - { do: north, expect: { movedTo: room.hub.north } }
+          - { do: north, expect: { movedTo: room.hub.training_yard } }
+          - { do: east,  expect: { movedTo: room.hub.outfitting_lane } }
+          - { do: east,  expect: { movedTo: room.hub.general_store } }
+          - { do: south, expect: { movedTo: room.hub.market_lane } }
+          - { do: south, expect: { movedTo: room.hub.gate } }
+          - { do: east,  expect: { movedTo: room.b1.entrance } }
+      - phase: walk
+        steps:
+          - { do: north, expect: { movedTo: room.b1.northwest } }
+      - phase: hunt               # consider, then one band-1 kill
+        tier: 0
+        band: 1
+        target: mob.b1.rat
+        kills: 1
+        maxTicks: 120
+      - phase: collect            # the old bone in the same room
+        item: item.b1.old_bone
+      - phase: walk
+        steps:
+          - { do: south, expect: { movedTo: room.b1.entrance } }
+          - { do: west,  expect: { movedTo: room.hub.gate } }
+          - { do: north, expect: { movedTo: room.hub.market_lane } }
+          - { do: north, expect: { movedTo: room.hub.general_store } }
+      - phase: sell
+        item: item.b1.old_bone
