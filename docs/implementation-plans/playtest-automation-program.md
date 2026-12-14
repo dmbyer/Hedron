@@ -283,7 +283,7 @@ Interleaving with Phase 5 (original intent): PT-1 runs in parallel with Phase 5 
 The interleave did not happen: Phase 5 slices 1–5, 5b–5e and drops B1–B2 shipped while PT-1 and PT-2 stayed planned. **Decided:** the bot track now runs **before B3**, sequentially, so B3 is the first drop the bots check. Each step is sized for one working session; tick it off here as it lands.
 
 1. ✅ **Refresh PT-1's plan against code** (2026-12-13): see its [refresh log](playtest-world-substrate.md#refresh-log-2026-12-13).
-2. ⬜ **Settle PT-1's open question 2(a)** (account-level automation marker backlog entry: yes/no); confirm the defaults for questions 3–4. Then **re-run the spec-mode `architecture-reviewer`** on the refreshed plan.
+2. ✅ **Settle PT-1's open questions and re-run its spec review** (2026-12-13): 2(a) yes, 3 excluded, 4 label sites only; review approved with nits, all applied ([refresh log](playtest-world-substrate.md#refresh-log-2026-12-13)).
 3. ⬜ **Implement PT-1** (`implement-plan`): WP1 → WP2 → WP3, code-mode review, merge; `sync-roadmap` disintegrates the plan.
 4. ⬜ **Refresh PT-2's plan** the same way, plus two known changes: WP1 becomes the **consume** branch (slice 4 shipped the shared YAML definition store), and the smoke golden **widens** past A1 now that the hub, General Store, Band 1 Field and Band 2 Woods exist (likely A2–A5; A6–A7 need B3). Fold in anything PT-1's implementation changed. Re-run the spec review.
 5. ⬜ **Implement PT-2**, merge.
@@ -309,7 +309,7 @@ The interleave did not happen: Phase 5 slices 1–5, 5b–5e and drops B1–B2 s
 - the YAML-store "whoever is third extracts" rule;
 - the account automation marker deferred.
 
-**Proposed backlog entry** *(added on your confirmation)*: "🔵 Account-level automation marker for live-server bots (deferred from the playtest program): harness worlds are isolated and transport-tagged; when bots ever run against a live server, after the world-state threading decision, accounts carry an automation marker so anti-automation detection (horizon) can tell them apart."
+**Backlog entry** *(confirmed 2026-12-13; lands as a PT-1 WP2 deliverable)*: "🔵 Account-level automation marker for live-server bots (deferred from the playtest program): harness worlds are isolated and transport-tagged; when bots ever run against a live server, after the world-state threading decision, accounts carry an automation marker so anti-automation detection (horizon) can tell them apart."
 
 ---
 
