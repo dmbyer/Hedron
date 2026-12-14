@@ -34,13 +34,13 @@ namespace Hedron.Core.Modules.Items.Handlers
 
             await _broadcast.SendToRoomAsync(
                 @event.RoomEntityId,
-                new PlainMessage($"{playerName} picks up {itemName}.", OutputSeverity.System, OutputCategory.System),
+                new ItemNarrationMessage(ItemNarrationKind.PickedUp, NarrationPerspective.Others, playerName, itemName, $"{playerName} picks up {itemName}."),
                 entityId => entityId != @event.PlayerEntityId)
                 .ConfigureAwait(false);
 
             await _broadcast.SendToRoomAsync(
                 @event.RoomEntityId,
-                new PlainMessage($"You pick up {itemName}.", OutputSeverity.System, OutputCategory.System),
+                new ItemNarrationMessage(ItemNarrationKind.PickedUp, NarrationPerspective.Self, playerName, itemName, $"You pick up {itemName}."),
                 entityId => entityId == @event.PlayerEntityId)
                 .ConfigureAwait(false);
         }
@@ -52,13 +52,13 @@ namespace Hedron.Core.Modules.Items.Handlers
 
             await _broadcast.SendToRoomAsync(
                 @event.RoomEntityId,
-                new PlainMessage($"{playerName} drops {itemName}.", OutputSeverity.System, OutputCategory.System),
+                new ItemNarrationMessage(ItemNarrationKind.Dropped, NarrationPerspective.Others, playerName, itemName, $"{playerName} drops {itemName}."),
                 entityId => entityId != @event.PlayerEntityId)
                 .ConfigureAwait(false);
 
             await _broadcast.SendToRoomAsync(
                 @event.RoomEntityId,
-                new PlainMessage($"You drop {itemName}.", OutputSeverity.System, OutputCategory.System),
+                new ItemNarrationMessage(ItemNarrationKind.Dropped, NarrationPerspective.Self, playerName, itemName, $"You drop {itemName}."),
                 entityId => entityId == @event.PlayerEntityId)
                 .ConfigureAwait(false);
         }

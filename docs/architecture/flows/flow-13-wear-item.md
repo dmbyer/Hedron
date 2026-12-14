@@ -38,7 +38,7 @@ sequenceDiagram
 3. `IEquipmentSystem.GetWornSlots(itemEntityId)` reads `ItemDataComponent.WornSlots`. Empty → "You can't wear that."
 4. `IEquipmentSystem.EquipItem(playerEntityId, itemEntityId)`: for each declared slot that is occupied, calls `RemoveFromSlot` (silently returns displaced item to inventory, no event); removes new item from `InventoryComponent`; places item id in each `EquipmentComponent.Slots` entry. Command never iterates slots (INV-8).
 5. Publishes `ItemEquippedEvent(playerEntityId, itemEntityId, slots)`.
-6. `EquipmentInteractionHandler` (priority 80): broadcasts `"<PlayerName> wears <ItemName>."` to the room; writes `"You wear <ItemName>."` to the player.
+6. `EquipmentInteractionHandler` (priority 80): broadcasts `"<PlayerName> wears <ItemName>."` to the room; writes `"You wear <ItemName>."` to the player — both `ItemNarrationMessage` (`Worn`). `wear`'s refusals are `CommandRefusalMessage` (`MissingArgument`, `NotCarrying`, `NotWearable`).
 7. `WearCommand` calls `IPersistenceSystem.SaveEntityAsync(playerEntityId)`.
 
 ---
@@ -76,7 +76,7 @@ sequenceDiagram
 3. `IEquipmentSystem.GetWornSlots(itemEntityId)` captures the slot list for the event payload.
 4. `IEquipmentSystem.RemoveItem(playerEntityId, itemEntityId)`: clears all `EquipmentComponent.Slots` entries mapping to this item; appends item id to `InventoryComponent.ItemEntityIds`.
 5. Publishes `ItemUnequippedEvent(playerEntityId, itemEntityId, slots)`.
-6. `EquipmentInteractionHandler` (priority 80): broadcasts `"<PlayerName> removes <ItemName>."` to the room; writes `"You remove <ItemName>."` to the player.
+6. `EquipmentInteractionHandler` (priority 80): broadcasts `"<PlayerName> removes <ItemName>."` to the room; writes `"You remove <ItemName>."` to the player — both `ItemNarrationMessage` (`Removed`).
 7. `RemoveCommand` calls `IPersistenceSystem.SaveEntityAsync(playerEntityId)`.
 
 ---

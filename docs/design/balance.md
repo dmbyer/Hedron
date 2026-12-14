@@ -112,6 +112,7 @@ power and cell fit shows in the editor readout as it is edited.
 | Blazor **Standards** page | The standards document + live derived target-range preview, the item ladder fraction with its derived full-set rung ("one full item set step = 400 power (0.50 band)"), the gear slot units with a main-hand preview line, and each cell's item-set range |
 | Blazor **Simulation** page / `simulate` CLI run-mode | Batch scenario runs (combat outcome, progression rate) graded against the standards; JSON report artifacts |
 | `progress` (player command) | Per-track XP/improvements — the progression curve as experienced |
+| `PlaytestWorld` (playtest harness, PT-1) | An isolated, seeded, stepped world that bots drive through the real command pipeline, observing typed JSON narration ([Flow 34](../architecture/flows/flow-34-playtest-world.md)); agents may launch runs and report — see [Agent autonomy](#agent-autonomy) |
 | `Hedron.Tests/Simulation/` CI invariants | Pinned golden outcomes (win rates, kills-to-improvement) that catch balance regressions on every PR |
 
 ## Keeping balance current (the maintenance contract)
@@ -137,6 +138,18 @@ model or tunes against it. The rules, each enforced at the normal per-slice gate
 5. **This catalog stays current.** A slice that adds a tunable knob, a new observability
    surface, or a new standards family adds its row here in the same PR (the balance instance of
    the INV-20 discipline).
+
+### Agent autonomy
+
+**Agents may launch playtest runs and the sweeps they need, and report; every tuning, content or
+code change a finding implies is decided by a human.** An agent can create a
+`PlaytestWorld`, drive bots, run `simulate` sweeps and write up what it saw, but it never
+applies the balance, content or code change a finding suggests without a human decision.
+This amends the 2026-07-17 "agents never run sweeps" ruling
+([`completed/balance-doc-layer.md`](../roadmap/completed/balance-doc-layer.md)) per playtest
+program R27 (2026-10). The validation recipe in
+[`balance-tuning`](../../.claude/skills/balance-tuning/SKILL.md) stays the path for a
+deliberate, human-decided change.
 
 ## Known gaps (tracked in [`backlog.md`](../roadmap/backlog.md))
 

@@ -40,14 +40,14 @@ Ask:
 ### ItemInteractionHandler
 **Events:** `ItemPickedUpEvent`, `ItemDroppedEvent`
 **Priority:** 80 (`HandlerPriority.Notification`)
-**Responsibilities:** Pure output fan-out — no domain logic, no persistence calls. For pickup: broadcasts `"<PlayerName> picks up <ItemName>."` to all players in the room excluding the picker; writes `"You pick up <ItemName>."` to the picker only (via `SendToRoomAsync` with a filter). For drop: same pattern with drop flavour text. Player name read from `PlayerComponent.DisplayName`; item name from `ItemDataComponent.Name`. Falls back to `"Someone"` / `"something"` if either component is missing.
+**Responsibilities:** Emits `ItemNarrationMessage` (`PickedUp`/`Dropped`, `Others` then `Self`; see [output](../features/output/output.md)). Pure output fan-out — no domain logic, no persistence calls. For pickup: broadcasts `"<PlayerName> picks up <ItemName>."` to all players in the room excluding the picker; writes `"You pick up <ItemName>."` to the picker only (via `SendToRoomAsync` with a filter). For drop: same pattern with drop flavour text. Player name read from `PlayerComponent.DisplayName`; item name from `ItemDataComponent.Name`. Falls back to `"Someone"` / `"something"` if either component is missing.
 **Location:** `Core/Modules/Items/Handlers/ItemInteractionHandler.cs`
 **Uses:** `EntityService`, `IBroadcastSystem`
 
 ### EquipmentInteractionHandler
 **Events:** `ItemEquippedEvent`, `ItemUnequippedEvent`
 **Priority:** 80 (`HandlerPriority.Notification`)
-**Responsibilities:** Pure output fan-out — no domain logic, no persistence calls. For equip: broadcasts `"<PlayerName> wears <ItemName>."` to all players in the room excluding the wearer; writes `"You wear <ItemName>."` to the wearer only. For remove: same pattern with remove flavour text. Player name read from `PlayerComponent.DisplayName`; item name from `ItemDataComponent.Name`. Falls back to `"Someone"` / `"something"` if either component is missing. Silently no-ops if the player has no `LocationComponent`.
+**Responsibilities:** Emits `ItemNarrationMessage` (`Worn`/`Removed`, `Others` then `Self`). Pure output fan-out — no domain logic, no persistence calls. For equip: broadcasts `"<PlayerName> wears <ItemName>."` to all players in the room excluding the wearer; writes `"You wear <ItemName>."` to the wearer only. For remove: same pattern with remove flavour text. Player name read from `PlayerComponent.DisplayName`; item name from `ItemDataComponent.Name`. Falls back to `"Someone"` / `"something"` if either component is missing. Silently no-ops if the player has no `LocationComponent`.
 **Location:** `Core/Modules/Items/Handlers/EquipmentInteractionHandler.cs`
 **Uses:** `EntityService`, `IBroadcastSystem`
 
@@ -61,7 +61,7 @@ Ask:
 ### CombatHandler
 **Events:** `CombatStartedEvent`, `CombatRoundEvent`, `CombatEndedEvent`
 **Priority:** 20 (`HandlerPriority.Domain`)
-**Responsibilities:** Pure output fan-out for all combat events. Does not call systems or mutate state. On `CombatStartedEvent`: writes "You attack \<mob\>!" to attacker; broadcasts "\<PlayerName\> attacks \<mob\>!" to other room occupants. On `CombatRoundEvent`: broadcasts hit/miss/damage narrative (first/third-person) to room. On `CombatEndedEvent(MobDied)`: broadcasts "You have slain \<mob\>!" / "\<player\> has slain \<mob\>!" using `DefenderName` from payload (captured before destruction). On `CombatEndedEvent(PlayerFled)`: writes "You flee from combat!" to player; broadcasts "\<PlayerName\> flees from combat!" to room. On `CombatEndedEvent(PlayerIncapacitated)`: writes "You have been beaten unconscious!" to player; broadcasts to room. Priority 20 ensures output runs before `CombatMobDeathHandler` (priority 80) destroys the entity.
+**Responsibilities:** Emits `CombatNarrationMessage` (`Engaged`/`Missed`/`Hit`/`Slain`/`Fled`/`Incapacitated` with a `NarrationPerspective`; `Hit` carries `Damage`). Pure output fan-out for all combat events. Does not call systems or mutate state. On `CombatStartedEvent`: writes "You attack \<mob\>!" to attacker; broadcasts "\<PlayerName\> attacks \<mob\>!" to other room occupants. On `CombatRoundEvent`: broadcasts hit/miss/damage narrative (first/third-person) to room. On `CombatEndedEvent(MobDied)`: broadcasts "You have slain \<mob\>!" / "\<player\> has slain \<mob\>!" using `DefenderName` from payload (captured before destruction). On `CombatEndedEvent(PlayerFled)`: writes "You flee from combat!" to player; broadcasts "\<PlayerName\> flees from combat!" to room. On `CombatEndedEvent(PlayerIncapacitated)`: writes "You have been beaten unconscious!" to player; broadcasts to room. Priority 20 ensures output runs before `CombatMobDeathHandler` (priority 80) destroys the entity.
 **Location:** `Core/Modules/Combat/Handlers/CombatHandler.cs`
 **Uses:** `EntityService`, `IBroadcastSystem`
 
@@ -138,7 +138,7 @@ Ask:
 ### DeathNarrationHandler
 **Events:** `PlayerIncapacitatedEvent`, `PlayerBleedingEvent`, `PlayerDiedEvent`, `PlayerRespawnedEvent`
 **Priority:** 80 (`HandlerPriority.Notification`)
-**Responsibilities:** Pure output fan-out — no domain logic, no persistence. On `PlayerIncapacitatedEvent`: writes "You collapse, bleeding out..." to the player; broadcasts "X collapses!" to the room. On `PlayerBleedingEvent`: writes HP-level bleed status to the player only (severity-coded: critical when HP ≤ floor+5, warning otherwise). On `PlayerDiedEvent`: writes "You have died." to the player; broadcasts death message to the room. On `PlayerRespawnedEvent`: writes respawn room description to the player via `IBroadcastSystem.SendRoomDescriptionAsync`.
+**Responsibilities:** Emits `DeathNarrationMessage` (`Incapacitated`/`Bleeding`/`Died`/`Respawned`; the player's bleed line carries `CurrentHp`/`HpFloor`, respawn carries `RoomName`). Pure output fan-out — no domain logic, no persistence. On `PlayerIncapacitatedEvent`: writes "You collapse, bleeding out..." to the player; broadcasts "X collapses!" to the room. On `PlayerBleedingEvent`: writes HP-level bleed status to the player only (severity-coded: critical when HP ≤ floor+5, warning otherwise). On `PlayerDiedEvent`: writes "You have died." to the player; broadcasts death message to the room. On `PlayerRespawnedEvent`: writes respawn room description to the player via `IBroadcastSystem.SendRoomDescriptionAsync`.
 **Location:** `Core/Modules/Death/Handlers/DeathNarrationHandler.cs`
 **Uses:** `EntityService`, `IBroadcastSystem`
 
@@ -159,7 +159,7 @@ Ask:
 ### CurrencyAwardNarrationHandler
 **Events:** `CurrencyAwardedEvent`
 **Priority:** 80 (`HandlerPriority.Notification`)
-**Responsibilities:** Pure presentation — writes a "You receive …" line to the recipient entity, formatted up the denomination ladder via `CurrencyFormatter`/`ICurrencyRegistry` (shared with `TelnetOutputFormatter`). Resolves the recipient's room via `LocationComponent` and uses `IBroadcastSystem.SendToRoomAsync` with a filter for the recipient entity id. Silently no-ops if the recipient has no `LocationComponent`.
+**Responsibilities:** Pure presentation — writes a "You receive …" line (`CurrencyAwardedMessage { Amount, Currency }`) to the recipient entity, formatted up the denomination ladder via `CurrencyFormatter`/`ICurrencyRegistry` (shared with `TelnetOutputFormatter`). Resolves the recipient's room via `LocationComponent` and uses `IBroadcastSystem.SendToRoomAsync` with a filter for the recipient entity id. Silently no-ops if the recipient has no `LocationComponent`.
 **Location:** `Core/Modules/Economy/Handlers/CurrencyAwardNarrationHandler.cs`
 **Uses:** `EntityService`, `IBroadcastSystem`, `ICurrencyRegistry`
 
@@ -180,7 +180,7 @@ Ask:
 ### ShopInteractionHandler
 **Events:** `ItemBoughtEvent`, `ItemSoldEvent`
 **Priority:** 80 (`HandlerPriority.Notification`)
-**Responsibilities:** Pure presentation fan-out for trade — writes the "You buy/sell … for …" line (price via `CurrencyFormatter`/`ICurrencyRegistry`) to the actor and broadcasts to the room. Also clears `ShopStockComponent` on buy (domain-state cleanup co-located with narration). The persistence-pool transition itself is owned by `ItemContextHandler`, not here.
+**Responsibilities:** Pure presentation fan-out for trade — writes the "You buy/sell … for …" line as `ShopTransactionMessage` (`Price`/`Currency` on the actor's line only) (price via `CurrencyFormatter`/`ICurrencyRegistry`) to the actor and broadcasts to the room. Also clears `ShopStockComponent` on buy (domain-state cleanup co-located with narration). The persistence-pool transition itself is owned by `ItemContextHandler`, not here.
 **Location:** `Core/Modules/Shopping/Handlers/ShopInteractionHandler.cs`
 **Uses:** `EntityService`, `IBroadcastSystem`, `ICurrencyRegistry`
 
@@ -208,7 +208,7 @@ Ask:
 ### ProgressionNarrationHandler
 **Events:** `ExperienceAwardedEvent`, `TrackImprovedEvent`
 **Priority:** 80 (`HandlerPriority.Notification`)
-**Responsibilities:** Writes one line to the earning player per award and per improvement, each gated on its own `PreferenceId` via `IPreferenceSystem` (`ProgressionXpMessages` / `ProgressionImprovementMessages`). Ability tracks and score tracks get different wording. Pure output — no state mutation, no domain call beyond the preference read (INV-8). Uses `IBroadcastSystem.SendToEntityAsync` (the direct-to-entity write introduced with this handler) rather than the room-broadcast-with-predicate workaround, so the line arrives even when the earner carries no location.
+**Responsibilities:** Writes one `ProgressionNarrationMessage` (`XpAwarded`/`Improved`, `Track`, `IsAbility`) to the earning player per award and per improvement, each gated on its own `PreferenceId` via `IPreferenceSystem` (`ProgressionXpMessages` / `ProgressionImprovementMessages`). Ability tracks and score tracks get different wording. Pure output — no state mutation, no domain call beyond the preference read (INV-8). Uses `IBroadcastSystem.SendToEntityAsync` (the direct-to-entity write introduced with this handler) rather than the room-broadcast-with-predicate workaround, so the line arrives even when the earner carries no location.
 **Location:** `Core/Modules/Progression/Handlers/ProgressionNarrationHandler.cs`
 **Uses:** `IPreferenceSystem`, `IBroadcastSystem`
 

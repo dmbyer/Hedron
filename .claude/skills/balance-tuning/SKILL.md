@@ -11,9 +11,10 @@ model when a new mechanic must feed it — without the model drifting.
 
 > **Status.** Ships with slice `prog-5` of the Progression & Balance program (as-built history:
 > [`docs/roadmap/completed/balance-doc-layer.md`](../../../docs/roadmap/completed/balance-doc-layer.md)).
-> A separate `run-simulation` skill was deliberately **not** built: running sweeps is a
-> designer/admin surface (Blazor Simulation page, `simulate` CLI), not an agent dev-loop step —
-> the validation recipe below covers the cases where a dev-loop change *does* need a sweep.
+> A separate `run-simulation` skill was deliberately **not** built. Agents **may** launch
+> playtest runs and the sweeps they need, and report; every tuning, content or code change a
+> finding implies is decided by a human ([Agent autonomy](../../../docs/design/balance.md#agent-autonomy),
+> amending the 2026-07-17 ruling). The validation recipe below is the path for that change.
 
 **Authoritative:** [`docs/design/balance.md`](../../../docs/design/balance.md) (the knob catalog —
 where every number lives) · [`docs/design/power-model.md`](../../../docs/design/power-model.md)

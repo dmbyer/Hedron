@@ -37,13 +37,13 @@ namespace Hedron.Core.Modules.Items.Handlers
 
             await _broadcast.SendToRoomAsync(
                 location.RoomEntityId,
-                new PlainMessage($"{playerName} wears {itemName}.", OutputSeverity.System, OutputCategory.System),
+                new ItemNarrationMessage(ItemNarrationKind.Worn, NarrationPerspective.Others, playerName, itemName, $"{playerName} wears {itemName}."),
                 entityId => entityId != @event.PlayerEntityId)
                 .ConfigureAwait(false);
 
             await _broadcast.SendToRoomAsync(
                 location.RoomEntityId,
-                new PlainMessage($"You wear {itemName}.", OutputSeverity.System, OutputCategory.System),
+                new ItemNarrationMessage(ItemNarrationKind.Worn, NarrationPerspective.Self, playerName, itemName, $"You wear {itemName}."),
                 entityId => entityId == @event.PlayerEntityId)
                 .ConfigureAwait(false);
         }
@@ -58,13 +58,13 @@ namespace Hedron.Core.Modules.Items.Handlers
 
             await _broadcast.SendToRoomAsync(
                 location.RoomEntityId,
-                new PlainMessage($"{playerName} removes {itemName}.", OutputSeverity.System, OutputCategory.System),
+                new ItemNarrationMessage(ItemNarrationKind.Removed, NarrationPerspective.Others, playerName, itemName, $"{playerName} removes {itemName}."),
                 entityId => entityId != @event.PlayerEntityId)
                 .ConfigureAwait(false);
 
             await _broadcast.SendToRoomAsync(
                 location.RoomEntityId,
-                new PlainMessage($"You remove {itemName}.", OutputSeverity.System, OutputCategory.System),
+                new ItemNarrationMessage(ItemNarrationKind.Removed, NarrationPerspective.Self, playerName, itemName, $"You remove {itemName}."),
                 entityId => entityId == @event.PlayerEntityId)
                 .ConfigureAwait(false);
         }

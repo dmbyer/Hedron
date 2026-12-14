@@ -50,7 +50,8 @@ namespace Hedron.Core.Modules.Progression.Handlers
                 ? $"You feel more practiced with {@event.Track.AbilityId}."
                 : $"You feel your {@event.Track.Score} grow stronger.";
 
-            return SendAsync(@event.EntityId, text);
+            return SendAsync(@event.EntityId, new ProgressionNarrationMessage(
+                ProgressionNarrationKind.XpAwarded, TrackName(@event.Track), @event.Track.IsAbility, null, text));
         }
 
         public Task HandleAsync(TrackImprovedEvent @event)
@@ -62,12 +63,14 @@ namespace Hedron.Core.Modules.Progression.Handlers
                 ? $"Your mastery of {@event.Track.AbilityId} improves! (rank {@event.NewImprovementCount})"
                 : $"Your {@event.Track.Score} improves! ({@event.NewImprovementCount})";
 
-            return SendAsync(@event.EntityId, text);
+            return SendAsync(@event.EntityId, new ProgressionNarrationMessage(
+                ProgressionNarrationKind.Improved, TrackName(@event.Track), @event.Track.IsAbility, @event.NewImprovementCount, text));
         }
 
-        private Task SendAsync(uint entityId, string text)
-            => _broadcast.SendToEntityAsync(
-                entityId,
-                new PlainMessage(text, OutputSeverity.System, OutputCategory.System));
+        private Task SendAsync(uint entityId, ProgressionNarrationMessage message)
+            => _broadcast.SendToEntityAsync(entityId, message);
+
+        private static string TrackName(ProgressionTrack track)
+            => track.IsAbility ? track.AbilityId! : track.Score!.Value.ToString();
     }
 }

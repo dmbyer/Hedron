@@ -83,6 +83,8 @@ See [`Core/Output/IPromptSource.cs`](../../../Core/Output/IPromptSource.cs).
 | `RoomDescriptionMessage(RoomEntityId, Name, Description, Exits, OccupantNames)` | Info | `look`, movement arrival, on-connect |
 | `MovementMessage(Kind, Direction, ActorName)` | Info | `MoveCommand` failure path |
 | `PromptMessage(StateLabel, Pools)` | System | Appended by `SessionOutputBuffer.FlushAsync()` when `IPromptSource` returns non-null |
+| `NarrationMessage(Text, Severity, Category)` (abstract) | configurable | Base of the typed narration family — see [output.md](output.md#surfaces) for the subclasses and the ratchet rule |
+| `CommandRefusalMessage(Verb, Kind, Text, Severity, Category = System)` | System | Typed refusals of `kill`, `flee`, `buy`, `sell`, `list`, `wear`, `get` |
 
 **Planned — not yet built (ship with their gameplay slices):**
 - `PlayerInformationMessage` — character stats display
@@ -121,6 +123,7 @@ Nesting and hex colors are not supported. Escaping a literal `<` is not defined 
 ### Per-shape rendering
 
 - **`PlainMessage`** — severity `Error` wraps in `<error>...</error>`; severity `System` wraps in `<system>...</system>`; Chat/Confirmation renders plain.
+- **`NarrationMessage`** (every subclass) — rendered exactly as `PlainMessage(Text, Severity, Category)`; the typed facts are ignored by telnet.
 - **`RoomDescriptionMessage`** — room name in `<room-name>`, each exit key in `<direction>`. Description and occupants are plain.
 - **`MovementMessage(Blocked)`** — "You cannot go that way." in `<system>`.
 - **`HelpIndexMessage`** — section headers in `<system>`, verb names in `<room-name>` (padded before colorizing to preserve column alignment).

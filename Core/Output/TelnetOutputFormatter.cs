@@ -46,6 +46,8 @@ namespace Hedron.Core.Output
             return message switch
             {
                 PlainMessage m            => FormatPlain(m, color),
+                // Every narration subclass renders exactly as the PlainMessage it replaced (parity by construction).
+                NarrationMessage m        => FormatPlain(new PlainMessage(m.Text, m.Severity, m.Category), color),
                 RoomDescriptionMessage m  => FormatRoom(m, color),
                 MovementMessage m         => FormatMovement(m, color),
                 HelpIndexMessage m        => FormatHelpIndex(m, color),

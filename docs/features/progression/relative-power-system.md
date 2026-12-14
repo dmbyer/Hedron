@@ -54,7 +54,7 @@ The entity overload resolves the target's effective power and scale (`Mob` when 
 
 | Consumer | Uses | Doc |
 |---|---|---|
-| `consider <mob>` (player) | `Relate` → one fixed phrase per label; publishes `MobConsideredEvent` on a successful label only | [flow-17](../../architecture/flows/flow-17-kill-mob-combat-initiation.md) · [commands.md](../../reference/commands.md#consider--con) |
+| `consider <mob>` (player) | `Relate` → one fixed phrase per label, written as `ConsiderNarrationMessage` (the label is a structured fact, `null` when unreadable; the phrase is `Text`); publishes `MobConsideredEvent` on a successful label only | [flow-17](../../architecture/flows/flow-17-kill-mob-combat-initiation.md) · [commands.md](../../reference/commands.md#consider--con) |
 | `power [target]` (admin) | `GetEffectivePower` for live targets; `Relate(invoker, mob)` for the `vs you` relation line | [power-budget-system.md](power-budget-system.md#consumers-one-function-each-inv-19) |
 | `AdvancementHandler` (live anti-grind gather) | `Relate(earner, opponent).Ratio`: kill → victim; offensive ability use → target; damage taken → attacker | [flow-31](../../architecture/flows/flow-31-progression-award.md) |
 | `ProgressionScenarioExecutor` (sandbox) | `SandboxWorld.RelativePower.Relate(subject, victim).Ratio`, once per kill | [flow-33](../../architecture/flows/flow-33-simulation-run.md) |

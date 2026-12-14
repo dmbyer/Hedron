@@ -36,13 +36,13 @@ namespace Hedron.Core.Modules.Combat.Handlers
 
             await _broadcast.SendToRoomAsync(
                 @event.RoomEntityId,
-                new PlainMessage($"You attack {defenderName}!", OutputSeverity.System, OutputCategory.System),
+                new CombatNarrationMessage(CombatNarrationKind.Engaged, NarrationPerspective.Self, attackerName, defenderName, null, $"You attack {defenderName}!"),
                 entityId => entityId == @event.AttackerEntityId)
                 .ConfigureAwait(false);
 
             await _broadcast.SendToRoomAsync(
                 @event.RoomEntityId,
-                new PlainMessage($"{attackerName} attacks {defenderName}!", OutputSeverity.System, OutputCategory.System),
+                new CombatNarrationMessage(CombatNarrationKind.Engaged, NarrationPerspective.Others, attackerName, defenderName, null, $"{attackerName} attacks {defenderName}!"),
                 entityId => entityId != @event.AttackerEntityId)
                 .ConfigureAwait(false);
         }
@@ -60,7 +60,7 @@ namespace Hedron.Core.Modules.Combat.Handlers
 
                 await _broadcast.SendToRoomAsync(
                     @event.RoomEntityId,
-                    new PlainMessage(missText, OutputSeverity.System, OutputCategory.System))
+                    new CombatNarrationMessage(CombatNarrationKind.Missed, NarrationPerspective.Room, GetMobOrPlayerName(@event.AttackerEntityId), GetMobOrPlayerName(@event.DefenderEntityId), null, missText))
                     .ConfigureAwait(false);
             }
             else
@@ -73,7 +73,7 @@ namespace Hedron.Core.Modules.Combat.Handlers
                 {
                     await _broadcast.SendToRoomAsync(
                         @event.RoomEntityId,
-                        new PlainMessage($"You hit {defenderName} for {result.DamageDealt} damage.", OutputSeverity.System, OutputCategory.System),
+                        new CombatNarrationMessage(CombatNarrationKind.Hit, NarrationPerspective.Self, attackerName, defenderName, result.DamageDealt, $"You hit {defenderName} for {result.DamageDealt} damage."),
                         entityId => entityId == @event.AttackerEntityId)
                         .ConfigureAwait(false);
                 }
@@ -85,7 +85,7 @@ namespace Hedron.Core.Modules.Combat.Handlers
 
                 await _broadcast.SendToRoomAsync(
                     @event.RoomEntityId,
-                    new PlainMessage(observerText, OutputSeverity.System, OutputCategory.System),
+                    new CombatNarrationMessage(CombatNarrationKind.Hit, NarrationPerspective.Others, attackerName, defenderName, result.DamageDealt, observerText),
                     entityId => entityId != @event.AttackerEntityId)
                     .ConfigureAwait(false);
             }
@@ -100,12 +100,12 @@ namespace Hedron.Core.Modules.Combat.Handlers
                     var slainName = @event.DefenderName ?? "the creature";
                     await _broadcast.SendToRoomAsync(
                         @event.RoomEntityId,
-                        new PlainMessage($"You have slain {slainName}!", OutputSeverity.System, OutputCategory.System),
+                        new CombatNarrationMessage(CombatNarrationKind.Slain, NarrationPerspective.Self, GetPlayerName(@event.AttackerEntityId), slainName, null, $"You have slain {slainName}!"),
                         entityId => entityId == @event.AttackerEntityId)
                         .ConfigureAwait(false);
                     await _broadcast.SendToRoomAsync(
                         @event.RoomEntityId,
-                        new PlainMessage($"{GetPlayerName(@event.AttackerEntityId)} has slain {slainName}!", OutputSeverity.System, OutputCategory.System),
+                        new CombatNarrationMessage(CombatNarrationKind.Slain, NarrationPerspective.Others, GetPlayerName(@event.AttackerEntityId), slainName, null, $"{GetPlayerName(@event.AttackerEntityId)} has slain {slainName}!"),
                         entityId => entityId != @event.AttackerEntityId)
                         .ConfigureAwait(false);
                     break;
@@ -114,12 +114,12 @@ namespace Hedron.Core.Modules.Combat.Handlers
                     var playerName = GetPlayerName(@event.AttackerEntityId);
                     await _broadcast.SendToRoomAsync(
                         @event.RoomEntityId,
-                        new PlainMessage("You flee from combat!", OutputSeverity.System, OutputCategory.System),
+                        new CombatNarrationMessage(CombatNarrationKind.Fled, NarrationPerspective.Self, playerName, null, null, "You flee from combat!"),
                         entityId => entityId == @event.AttackerEntityId)
                         .ConfigureAwait(false);
                     await _broadcast.SendToRoomAsync(
                         @event.RoomEntityId,
-                        new PlainMessage($"{playerName} flees from combat!", OutputSeverity.System, OutputCategory.System),
+                        new CombatNarrationMessage(CombatNarrationKind.Fled, NarrationPerspective.Others, playerName, null, null, $"{playerName} flees from combat!"),
                         entityId => entityId != @event.AttackerEntityId)
                         .ConfigureAwait(false);
                     break;
@@ -127,12 +127,12 @@ namespace Hedron.Core.Modules.Combat.Handlers
                 case CombatEndOutcome.PlayerIncapacitated:
                     await _broadcast.SendToRoomAsync(
                         @event.RoomEntityId,
-                        new PlainMessage("You have been beaten unconscious!", OutputSeverity.System, OutputCategory.System),
+                        new CombatNarrationMessage(CombatNarrationKind.Incapacitated, NarrationPerspective.Self, GetMobOrPlayerName(@event.AttackerEntityId), GetPlayerName(@event.DefenderEntityId), null, "You have been beaten unconscious!"),
                         entityId => entityId == @event.DefenderEntityId)
                         .ConfigureAwait(false);
                     await _broadcast.SendToRoomAsync(
                         @event.RoomEntityId,
-                        new PlainMessage($"{GetPlayerName(@event.DefenderEntityId)} has been beaten unconscious!", OutputSeverity.System, OutputCategory.System),
+                        new CombatNarrationMessage(CombatNarrationKind.Incapacitated, NarrationPerspective.Others, GetMobOrPlayerName(@event.AttackerEntityId), GetPlayerName(@event.DefenderEntityId), null, $"{GetPlayerName(@event.DefenderEntityId)} has been beaten unconscious!"),
                         entityId => entityId != @event.DefenderEntityId)
                         .ConfigureAwait(false);
                     break;

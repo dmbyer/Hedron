@@ -48,7 +48,7 @@ namespace Hedron.Core.Modules.Economy.Handlers
 
             await _broadcast.SendToRoomAsync(
                 loc!.RoomEntityId,
-                new PlainMessage(message, OutputSeverity.System, OutputCategory.System),
+                new CurrencyAwardedMessage(@event.Amount, @event.Currency, message),
                 entityId => entityId == @event.RecipientEntityId)
                 .ConfigureAwait(false);
         }

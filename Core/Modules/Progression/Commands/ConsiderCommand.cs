@@ -112,11 +112,13 @@ namespace Hedron.Core.Modules.Progression.Commands
             var reading = _relativePower.Relate(invoker, mobId);
             if (reading.Label is not { } label)
             {
-                await Write(context, $"You can't tell how dangerous {name} is.").ConfigureAwait(false);
+                await context.Output.WriteAsync(new ConsiderNarrationMessage(
+                    name, null, $"You can't tell how dangerous {name} is.")).ConfigureAwait(false);
                 return;
             }
 
-            await Write(context, Phrase(label, name)).ConfigureAwait(false);
+            await context.Output.WriteAsync(new ConsiderNarrationMessage(name, label, Phrase(label, name)))
+                .ConfigureAwait(false);
 
             var blueprintId = _entityService.TryGet<BlueprintComponent>(mobId, out var bp)
                 ? bp.BlueprintId
