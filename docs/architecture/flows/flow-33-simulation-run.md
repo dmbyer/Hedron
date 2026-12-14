@@ -199,7 +199,7 @@ sequenceDiagram
 
 - INV-2: the engine's inputs are computed values (`ResolvedCombatant.Scores`, an `IBalanceStandardsRegistry.ReferenceSnapshot`) — the sim never reaches into `PowerBudgetSystem`'s snapshot-only contract from a domain angle.
 - INV-5 / INV-10: `ISimulationRunner`, `CombatScenarioExecutor`, `ProgressionScenarioExecutor` (sim-4), and every Simulation-module system return results only; `SimulateRunMode` is a no-chain Initiator. Guard-tested: no `Core/Modules/Simulation/` type references `IEventBus`.
-- INV-12 (named nuance): a sandbox world is explicitly **not** the "one live world" — it uses no process-global world (the sandbox `EntityService` is per run) and never resolves the host's `EntityService`. Guard-tested by reflection.
+- INV-12: a sandbox world is one of the many isolated worlds a process may host — it uses no process-global world (the sandbox `EntityService` is per run) and never resolves the host's `EntityService`. Guard-tested by reflection.
 - INV-19: verdict math and the standards-registry read live in the engine, so the CLI (today), the sim-3 editor, and the promoted CI invariants can never drift onto different expected-outcome math.
 - INV-22 (by absence): no `SaveEntityAsync` call site anywhere in the Simulation module — sandbox entities are discarded with their `EntityService` at the end of each run.
 - INV-26 (calibration): every calibration matchup reuses the scenario seed across its runs (common random numbers) — still one `SeededRandom` per run, so a (scenario, seed) pair reproduces identically.

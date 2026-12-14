@@ -100,7 +100,7 @@ public static partial class CompositionRoot
         // relative to the Hedron root) — see DataPaths.
         services.AddDataPaths(configuration, AppContext.BaseDirectory);
         // ECS world — one per container; there is no process-global world accessor, because
-        // many worlds (playtest worlds, sim sandboxes) may share a process (INV-12 nuance).
+        // many worlds (playtest worlds, sim sandboxes) may share a process (INV-12).
         var world = new EntityService();
         services.AddSingleton(world);
         services.AddSingleton<IArchetypeRegistry, ArchetypeRegistry>();

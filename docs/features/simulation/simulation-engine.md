@@ -12,8 +12,8 @@
 
 **Domain-tier, tooling-tier** (like `IContentGenerationSystem`) — `Core/Modules/Simulation/`. The
 engine's one job: given a validated `ScenarioDefinition`, run every iteration to completion in an
-**isolated sandbox world it builds and discards per run** (never the host's live world — INV-12's
-"one live world" is about the game world; sandbox worlds are deliberately not it), and reduce the
+**isolated sandbox world it builds and discards per run** (never the host's live world — INV-12
+allows many isolated worlds per process, sharing no mutable state), and reduce the
 outcomes into a statistical report with expected-vs-actual verdicts. It publishes nothing (INV-5);
 the `simulate` run-mode (`Server/SimulateRunMode.cs`) is the no-chain Initiator that calls it
 (INV-10).
