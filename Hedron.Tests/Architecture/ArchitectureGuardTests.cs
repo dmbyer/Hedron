@@ -933,6 +933,41 @@ namespace Hedron.Tests.Architecture
                 string.Join("\n", violations));
         }
 
+        /// <summary>
+        /// PT-2 G5 (INV-32, Post. 6): a bot policy branches on typed observation fields, never on the rendered
+        /// <c>text</c> property, so a wording change cannot change a bot's behavior.
+        /// </summary>
+        [Fact]
+        public void Policies_never_read_observation_text()
+        {
+            var coreDir = FindCoreSourceDirectory();
+            Assert.True(coreDir != null, "PT-2 G5 pre-check: could not locate the Core/ source directory.");
+            var policiesDir = Path.Combine(coreDir!, "Modules", "Playtest", "Policies");
+            var files = Directory.Exists(policiesDir)
+                ? Directory.EnumerateFiles(policiesDir, "*.cs", SearchOption.AllDirectories).ToList()
+                : new List<string>();
+            Assert.True(files.Count > 0, "PT-2 G5 pre-check: scanned zero files under Core/Modules/Playtest/Policies/.");
+
+            var violations = new List<string>();
+            foreach (var file in files)
+            {
+                var lines = File.ReadAllLines(file);
+                for (var i = 0; i < lines.Length; i++)
+                {
+                    var line = lines[i].TrimStart();
+                    if (line.StartsWith("//", StringComparison.Ordinal))
+                        continue;
+                    if (line.Contains("\"text\"", StringComparison.OrdinalIgnoreCase))
+                        violations.Add($"{Path.GetRelativePath(coreDir!, file)}:{i + 1}");
+                }
+            }
+
+            Assert.True(
+                violations.Count == 0,
+                "PT-2 Postcondition 6 violated — bot policies read typed observation fields, never the rendered 'text'. Violations:\n" +
+                string.Join("\n", violations));
+        }
+
         // ── help-topics: YAML definition families build on the shared store ──
 
         /// <summary>
@@ -1181,6 +1216,14 @@ namespace Hedron.Tests.Architecture
                 // PT-1 T10b: the formatter registry over both formatters (telnet, then agent).
                 typeof(Hedron.Core.Output.IOutputFormatterRegistry),
                 typeof(IEnumerable<Hedron.Core.Output.IOutputFormatter>),
+                // PT-2 G4: the playtest run mode's services.
+                typeof(Hedron.Core.Modules.Playtest.Systems.IPlaytestScenarioStore),
+                typeof(Hedron.Core.Modules.Playtest.Systems.IPlaytestMetricsSystem),
+                typeof(Hedron.Core.Modules.Playtest.Systems.IPlaytestGrader),
+                typeof(Hedron.Core.Modules.Playtest.Systems.IPlaytestReportWriter),
+                typeof(IEnumerable<Hedron.Core.Modules.Playtest.Policies.IBotPolicy>),
+                typeof(Hedron.Core.Modules.Playtest.PlaytestRunner),
+                typeof(Hedron.Core.Modules.Playtest.IPlaytestEngineComposer),
             })
             {
                 var ex = Record.Exception(() => provider.GetRequiredService(serviceType));

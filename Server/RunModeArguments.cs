@@ -43,7 +43,8 @@ public sealed class RunModeArguments
             var arg = args[i];
             if (valueFlags.Contains(arg))
             {
-                if (i + 1 >= args.Length)
+                // A following flag is not a value: "--scenario --list" is a missing scenario path.
+                if (i + 1 >= args.Length || args[i + 1].StartsWith("--", StringComparison.Ordinal))
                     return Failed(verb, $"{verb}: {arg} needs a value.");
                 values[arg] = args[++i];
             }

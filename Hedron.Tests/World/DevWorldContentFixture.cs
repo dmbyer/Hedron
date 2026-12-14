@@ -124,7 +124,7 @@ namespace Hedron.Tests.World
             return dir?.FullName ?? throw new InvalidOperationException("Hedron.sln not found above the test output.");
         }
 
-        private static void CopyDirectory(string source, string destination)
+        internal static void CopyDirectory(string source, string destination)
         {
             Directory.CreateDirectory(destination);
             foreach (var file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))

@@ -744,6 +744,9 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
             public List<LadderRungDto>? HuntingLadder { get; set; }
             public Dictionary<string, double>? GearSlotUnits { get; set; }
             public List<CellDto>? Cells { get; set; }
+
+            // Omitted when empty so a document without playtest expectations saves byte-identical to before.
+            [YamlMember(DefaultValuesHandling = DefaultValuesHandling.OmitNull)]
             public PlaytestExpectationsDto? PlaytestExpectations { get; set; }
         }
 
