@@ -313,7 +313,7 @@ Core/Modules/Combat/
 
 Cross-cutting components (Identity, Transform, Pools, Attributes) stay under `Core/ECS/Components/`.
 
-**Registration.** There is no `IModule` interface. Each module exposes a single `AddXModule(IServiceCollection)` extension method (e.g. `Core/Modules/Combat/CombatModule.cs`) that registers that feature's systems, handlers, and event subscriptions. `Server/Program.cs` composes the host by calling each feature's extension. Handlers are registered via DI and subscribed to the event bus through the same extension.
+**Registration.** There is no `IModule` interface. Each module exposes a single `AddXModule(IServiceCollection)` extension method (e.g. `Core/Modules/Combat/CombatModule.cs`) that registers that feature's systems and handlers. `CompositionRoot.Register` composes the shared DI by calling each feature's extension. Event subscriptions are **not** made in the extension: every gameplay handler is subscribed in one place, `CompositionRoot.SubscribeGameplayHandlers` (`Server/CompositionRoot.Subscriptions.cs`), which every gameplay composition calls once — the telnet host and each playtest world. A guard fails if a registered handler is left unsubscribed.
 
 ---
 

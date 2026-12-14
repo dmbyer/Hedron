@@ -13,21 +13,22 @@ From a player's seat: the first time you connect you register a username and cre
 The feature composes three cooperating pieces:
 
 - **`IAccountSystem`** — domain system owning all account and character lifecycle operations: registration, authentication, character creation, character list, and logout recording. It allocates entities, attaches components, and returns results; all event publication is the caller's responsibility (INV-5). The full design is the [account-system design doc](account-system.md).
-- **`LoginFlow`** — a session-layer Initiator (`Server/Sessions/LoginFlow.cs`). It drives the multi-step interactive wizard between TCP accept and the main I/O loop: banner, registration or authentication, then character selection or creation. Transport-coupled (reads raw lines, never echoes passwords); all domain mutations are delegated to `IAccountSystem`. It publishes `AccountCreatedEvent` and `CharacterCreatedEvent` after both entities are saved and returns a `LoginResult`. The full orchestration is the [login-flow design doc](login-flow.md).
-- **`ISession` / `ISessionManager`** (`Core/Sessions/`) — the core-tier session contract. `ISession` carries `PlayerEntityId` (0 until bound), `TransportKey`, and `SupportsColor`. `ISessionManager` tracks all live sessions and is the seam `BroadcastSystem` and domain systems use to address connected players. Session lifecycle: registered after `LoginFlow` returns, unregistered on disconnect. See [session lifecycle](#session-lifecycle) below.
+- **`LoginFlow`** — a session-layer Initiator (`Server/Sessions/LoginFlow.cs`). It drives the multi-step interactive wizard between TCP accept and the main I/O loop: banner, registration or authentication, then character selection or creation. Transport-coupled (reads raw lines, never echoes passwords); all domain mutations are delegated to `IAccountSystem`. Its creation tail is `SessionEntry.CreateCharacterAsync`, which saves both entities and publishes `AccountCreatedEvent` and `CharacterCreatedEvent`; it returns a `LoginResult`. The full orchestration is the [login-flow design doc](login-flow.md).
+- **`ISessionEntry` / `SessionEntry`** (`Core/Modules/Session/`) — the transport-neutral Initiator for "a character is created / enters / leaves the world": construction saves + creation events, register-then-publish entry, publish-then-unregister exit. Telnet and playtest bots (`BotSession`) share it.
+- **`ISession` / `ISessionManager`** (`Core/Sessions/`) — the core-tier session contract. `ISession` carries `PlayerEntityId` (0 until bound), `TransportKey`, and `SupportsColor`. `ISessionManager` tracks all live sessions and is the seam `BroadcastSystem` and domain systems use to address connected players. Session lifecycle: registered by `SessionEntry.EnterWorldAsync` after `LoginFlow` returns, unregistered by `SessionEntry.LeaveWorldAsync` on disconnect. See [session lifecycle](#session-lifecycle) below.
 
-The key invariant: `ISession.PlayerEntityId == 0` until `LoginFlow` completes and `SessionManager.Register` is called. `CommandDispatcher` gates on `PlayerEntityId != 0` as defense-in-depth so commands cannot be dispatched before login completes.
+The key invariant: `ISession.PlayerEntityId == 0` until `LoginFlow` completes and `SessionEntry.EnterWorldAsync` registers the session. `CommandDispatcher` gates on `PlayerEntityId != 0` as defense-in-depth so commands cannot be dispatched before login completes.
 
 ## Session lifecycle
 
 1. TCP connect → `TelnetSession` spawns, `PlayerEntityId = 0`.
 2. `LoginFlow.RunAsync` blocks until authentication + character selection or creation completes.
-3. `TelnetSession` sets `PlayerEntityId = characterEntityId`, attaches transient `PlayerComponent`, calls `SessionManager.Register`, publishes `PlayerConnectedEvent`.
-4. `PlayerSessionHandler` (priority Domain) broadcasts arrival and sends the room description.
+3. `TelnetSession` sets `PlayerEntityId = characterEntityId`, then `SessionEntry.EnterWorldAsync` registers the session and publishes `PlayerConnectedEvent`.
+4. `PlayerSessionHandler` (priority Domain) attaches transient `PlayerComponent`, broadcasts arrival and sends the room description.
 5. Main I/O loop runs.
-6. Disconnect → `HandleDisconnectAsync` unregisters, calls `IAccountSystem.RecordLogout` (updates `LastLoginUtc`), force-saves the character entity, detaches `PlayerComponent`, broadcasts departure. Character entity persists.
+6. Disconnect → `SessionEntry.LeaveWorldAsync` publishes `PlayerDisconnectedEvent` then unregisters; `PlayerSessionHandler` calls `IAccountSystem.RecordLogout` (updates `LastLoginUtc`), force-saves the character entity, detaches `PlayerComponent`, broadcasts departure. Character entity persists.
 
-A `null` return from `LoginFlow.RunAsync` (exceeded attempts, disconnect mid-login) causes `TelnetSession` to exit without entering the I/O loop. `HandleDisconnectAsync` skips publishing because `PlayerEntityId == 0`.
+A `null` return from `LoginFlow.RunAsync` (exceeded attempts, disconnect mid-login) causes `TelnetSession` to exit without entering the I/O loop. `LeaveWorldAsync` is a no-op because `PlayerEntityId == 0`.
 
 ## Systems
 

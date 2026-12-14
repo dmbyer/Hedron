@@ -39,7 +39,7 @@ Split hosted-service registration is the seam that lets one engine DI serve mult
 - `AddGameplayHostedServices` — telnet host: TelnetServer + HeartbeatBackgroundService + PersistenceFlushTimer + bootstraps.
 - `AddContentBootstrapHostedServices` — web host: content-load bootstrap + registry-validation bootstrap only.
 
-`Hedron.Web/Program.cs` calls `Register` + `AddContentBootstrapHostedServices` + Blazor services. `Server/Program.cs` calls `Register` + `AddGameplayHostedServices`. Both are sealed at composition time; `Register` never grows a host-role flag.
+`Hedron.Web/Program.cs` calls `Register` + `AddContentBootstrapHostedServices` + Blazor services. `Server/Program.cs` calls `Register` + `AddGameplayHostedServices`, then `SubscribeGameplayHandlers`. Both are sealed at composition time; `Register` never grows a host-role flag.
 
 ## Interface
 

@@ -144,7 +144,7 @@ public interface ITemplateRegistry
     bool TryGet(string blueprintId, out IEntityTemplate? template);
     Entity Spawn(string blueprintId);
     Entity Spawn(string blueprintId, IDictionary<string, object>? overrides);
-    IReadOnlyCollection<string> AllBlueprintIds();
+    IReadOnlyCollection<string> AllBlueprintIds(); // ordinal case-insensitive order (contract: seeded replays)
     void Clear();
 }
 ```
@@ -218,7 +218,7 @@ public interface IClock
 `SystemClock` wraps `DateTime.UtcNow`; registered as a DI singleton in `Server/CompositionRoot.cs`. `SpawnSystem` and `AccountSystem` are the primary consumers (respawn scheduling, account/character timestamps). Implemented (testing-harness-and-backfill WP-3).
 
 ### ISession / ISessionManager
-**Purpose:** Core-tier session contract. `ISession` is the live-connection abstraction consumed by commands, the dispatcher, the output pipeline, and broadcast — it carries `PlayerEntityId` (0 until bound after login), `TransportKey` (formatter selection), and `SupportsColor`. `ISessionManager` is the registry that tracks all live sessions; `BroadcastSystem` and domain systems use it to address connected players by entity id. Session lifecycle: registered by `TelnetSession` after `LoginFlow` returns, unregistered on disconnect.
+**Purpose:** Core-tier session contract. `ISession` is the live-connection abstraction consumed by commands, the dispatcher, the output pipeline, and broadcast — it carries `PlayerEntityId` (0 until bound after login), `TransportKey` (formatter selection), and `SupportsColor`. `ISessionManager` is the registry that tracks all live sessions; `BroadcastSystem` and domain systems use it to address connected players by entity id. Session lifecycle: registered by `SessionEntry.EnterWorldAsync` (before `PlayerConnectedEvent`), unregistered by `SessionEntry.LeaveWorldAsync` (after `PlayerDisconnectedEvent`) — telnet and playtest bots alike.
 **Location:** [`Core/Sessions/ISession.cs`](../../Core/Sessions/ISession.cs) · [`Core/Sessions/ISessionManager.cs`](../../Core/Sessions/ISessionManager.cs)
 **Dependencies:** none (core tier; no domain or game-concept references).
 Production implementation: `TelnetSession` (implements `ISession`) · `SessionManager` (`Server/Sessions/SessionManager.cs`) registered as a singleton.
@@ -442,7 +442,7 @@ Registered as a singleton in `AuthoringModule.AddAuthoringModule`. Implemented (
 **Purpose:** Domain system owning all account and character lifecycle operations: registration, authentication, character creation, character list, and logout recording.
 **Location:** `Core/Modules/Account/Systems/AccountSystem.cs`
 **Dependencies:** `EntityService`, `IPasswordHasher`, `WorldConfiguration`, `IOptions<CharacterDefaultsOptions>`, `IAbilitySystem`, `IAttributeSystem`, `IClock`, `ILogger<AccountSystem>`.
-**Interface:** [`IAccountSystem.cs`](../../Core/Modules/Account/Systems/IAccountSystem.cs) — `UsernameExists` / `CharacterNameExists` / `CreateAccountAsync` / `AuthenticateAsync` / `CreateCharacterAsync` (learns the starting abilities, then fills every pool to its effective cap via `IAttributeSystem.RestoreAllToFraction(…, 1.0)` so a passive max bonus starts full) / `GetCharacterList` / `RecordLogout`. Pure: returns results; never touches the event bus or persistence (INV-5). `IClock` used for `CreatedAtUtc`/`LastLoginUtc` timestamps (INV-26 seam; see [`../roadmap/backlog.md`](../roadmap/backlog.md) for the testing-harness WP-3 entry). See [`../features/accounts/account-system.md`](../features/accounts/account-system.md) for the full design, entity model, and in-memory index strategy. Implemented (Phase 3 slices 5, persistence-two-level-model, 8a, 9-d, testing-harness).
+**Interface:** [`IAccountSystem.cs`](../../Core/Modules/Account/Systems/IAccountSystem.cs) — `UsernameExists` / `CharacterNameExists` / `ValidateUsername` / `ValidatePassword` / `ValidateCharacterName` (the shape rules every creation path applies — telnet wizard and playtest bots — each returning the player-facing error text or `null`) / `CreateAccountAsync` / `AuthenticateAsync` / `CreateCharacterAsync` (learns the starting abilities, then fills every pool to its effective cap via `IAttributeSystem.RestoreAllToFraction(…, 1.0)` so a passive max bonus starts full) / `GetCharacterList` / `RecordLogout`. Pure: returns results; never touches the event bus or persistence (INV-5). `IClock` used for `CreatedAtUtc`/`LastLoginUtc` timestamps (INV-26 seam). The construction-time saves and creation events are made by the caller, `SessionEntry.CreateCharacterAsync` (INV-22 category 1). See [`../features/accounts/account-system.md`](../features/accounts/account-system.md) for the full design, entity model, and in-memory index strategy. Implemented (Phase 3 slices 5, persistence-two-level-model, 8a, 9-d, testing-harness).
 
 ### RoomBuilderSystem
 **Purpose:** Runtime room authoring — creates room entities, wires bidirectional exits, and mutates room properties (`Name`, `Description`). All methods return pure results or mutate in-place; event publication is the caller's responsibility, keeping this system reusable by a future in-game editor without a live player session.
@@ -642,13 +642,21 @@ Logic on each `GetPrompt(playerEntityId)` call:
 3. For each pool pair `{HpCurrent/HpMax, ManaCurrent/ManaMax, StaminaCurrent/StaminaMax, AstraCurrent/AstraMax}`: calls `IStatSystem.Get(entityId, scoreId)` for current and max; skips the pool if `max == 0`.
 4. Returns `new PromptMessage(stateLabel, pools)`.
 
-Registered as `services.AddSingleton<IPromptSource, PromptComposerSystem>()` in `Server/Program.cs` (replaces the WP-A `NullPromptSource` stub). Implemented (Phase 3, prompt-and-output-batching WP-B).
+Registered as `services.AddSingleton<IPromptSource, PromptComposerSystem>()` in `Server/CompositionRoot.Register` (replaces the WP-A `NullPromptSource` stub). Implemented (Phase 3, prompt-and-output-batching WP-B).
 
 ---
 
 ## Background Services / Initiators
 
 Initiators drive the tick loop or startup; they are not "systems" in the domain-logic sense but are catalogued here because they publish events that domain handlers subscribe to.
+
+### SessionEntry
+**Purpose:** Transport-neutral Initiator for "a character is created / enters / leaves the world". `CreateCharacterAsync(accountId, name, newAccountUsername)` calls `IAccountSystem.CreateCharacterAsync`, saves character then account (INV-22 category 1, crash-safety order), then publishes `AccountCreatedEvent` (registration only) and `CharacterCreatedEvent`. `EnterWorldAsync(session, accountId, name)` registers the bound session **before** publishing `PlayerConnectedEvent`, then flushes. `LeaveWorldAsync(session, name)` publishes `PlayerDisconnectedEvent`, then unregisters (no-op when unbound). The telnet `LoginFlow`/`TelnetSession` and playtest bots (`BotSession`) all use it, so a bot runs the exact creation → arrival code a telnet player does.
+**Location:** [`Core/Modules/Session/SessionEntry.cs`](../../Core/Modules/Session/SessionEntry.cs) · interface `ISessionEntry`
+**Dependencies:** `IAccountSystem`, `IPersistenceSystem`, `IEventBus`, `ISessionManager`, `IOutputWriterFactory`. Registered in `CompositionRoot.Register` beside `PlayerSessionHandler`. Implemented (PT-1 WP1).
+
+### EventBus — subscription inspection
+`EventBus.GetSubscriptions()` (concrete type only; `IEventBus` unchanged) returns an `(EventType, HandlerType, Priority)` snapshot under the lock, in dispatch order per event type. A read-only seam for composition guards: every gameplay subscription is made by `CompositionRoot.SubscribeGameplayHandlers`, and guards compare containers through this method. Implemented (PT-1 WP1).
 
 ### RegistryValidationBootstrap
 **Purpose:** Startup Initiator (hosted service) that runs a fail-fast referential-integrity sweep after registries are populated and world content is ready. The validation rules now live in `IContentValidator`; this bootstrap owns only the host policy — read `CharacterDefaults:StartingAbilities`, call `IContentValidator.ValidateRegistry`, and on any failure log a full report and throw, aborting boot (INV-10, fail-fast). Publishes nothing — closed mechanical sweep (INV-10).
@@ -657,7 +665,7 @@ Initiators drive the tick loop or startup; they are not "systems" in the domain-
 **Startup ordering:** Registered after `WorldContentBootstrap` (registries are populated at DI-construction time, but the ordering guarantees world content spawning is complete before the sweep). Implemented (Phase 3 slice 11-d; validation logic factored to `IContentValidator` in content-tooling WP-1).
 
 ### HeartbeatBackgroundService (TimeModule)
-**Purpose:** Shared game clock. Fires a `PeriodicTimer` at `Heartbeat:IntervalMs` (default 2000 ms) and publishes `HeartbeatTickEvent { TickId, Timestamp, Elapsed }` on each tick. No game logic — downstream handlers (combat, mob AI, effect expiry) subscribe independently. The `TimeModule` (`Core/Modules/Time/TimeModule.cs`) is the Core-side anchor; the hosted-service registration lives in `Server/Program.cs`.
+**Purpose:** Shared game clock. Fires a `PeriodicTimer` at `Heartbeat:IntervalMs` (default 2000 ms) and publishes `HeartbeatTickEvent { TickId, Timestamp, Elapsed }` on each tick. No game logic — downstream handlers (combat, mob AI, effect expiry) subscribe independently. The `TimeModule` (`Core/Modules/Time/TimeModule.cs`) is the Core-side anchor; the hosted-service registration lives in `CompositionRoot.AddGameplayHostedServices`. A playtest world never registers it; its `PlaytestTickDriver` is the second `HeartbeatTickEvent` publisher.
 **Location:** `Server/HeartbeatBackgroundService.cs` (service) · `Core/Modules/Time/Events/HeartbeatTickEvent.cs` (event) · `Core/Modules/Time/TimeModule.cs` (DI module)
 **Dependencies:** `IEventBus`, `IConfiguration`, `ILogger<HeartbeatBackgroundService>`.
 **Configuration:** `Heartbeat:IntervalMs` (Category 1 operational key, default 2000). `TickId` starts at 1; `TickId = 0` is an unambiguous "no tick has fired" sentinel.
@@ -953,7 +961,7 @@ Registered as a singleton `IEffectContributor` in `AscensionModule.AddAscensionM
 Registered as a singleton in `SimulationModule.AddSimulationModule`. Implemented (simulation-engine-core slice sim-2; save/list extended sim-3; `progression:` section extended sim-4; `calibration:` kind balance-calibration).
 
 ### ISandboxWorldFactory / SandboxWorldFactory (Simulation module)
-**Purpose:** Hand-builds one isolated `SandboxWorld` per run — a fresh `EntityService` plus the full combat/stats/effects/aspects/abilities/entity-state/regeneration/progression/ascension/relative-power system graph, mirroring `Hedron.Tests`' harness composition (resolved decision: no per-run scoped DI container). Never touches the host's live world — never calls `EcsManager.SetWorld`, never resolves the host `EntityService` (INV-12 nuance, guard-tested). Shares only immutable, `EntityService`-free singletons across every world it creates (`IAbilityRegistry`, `IEffectRegistry`, `IPowerBudgetSystem`, `IOptions<DeathOptions>`). `ProgressionSystem` is constructed **without** the oracle (it is stat- and power-free); the oracle feeds the world's own `RelativePowerSystem(ecs, stats, powerBudget)`, exposed as `SandboxWorld.RelativePower` — the same read the live host composes, so the sandbox gathers the anti-grind ratio exactly as `AdvancementHandler` does (SR11, parity-tested).
+**Purpose:** Hand-builds one isolated `SandboxWorld` per run — a fresh `EntityService` plus the full combat/stats/effects/aspects/abilities/entity-state/regeneration/progression/ascension/relative-power system graph, mirroring `Hedron.Tests`' harness composition (resolved decision: no per-run scoped DI container). Never touches the host's live world — uses no process-global world (there is none), never resolves the host `EntityService` (INV-12 nuance, guard-tested). Shares only immutable, `EntityService`-free singletons across every world it creates (`IAbilityRegistry`, `IEffectRegistry`, `IPowerBudgetSystem`, `IOptions<DeathOptions>`). `ProgressionSystem` is constructed **without** the oracle (it is stat- and power-free); the oracle feeds the world's own `RelativePowerSystem(ecs, stats, powerBudget)`, exposed as `SandboxWorld.RelativePower` — the same read the live host composes, so the sandbox gathers the anti-grind ratio exactly as `AdvancementHandler` does (SR11, parity-tested).
 **Location:** `Core/Modules/Simulation/Systems/ISandboxWorldFactory.cs` · `SandboxWorldFactory.cs` · `SandboxWorld.cs`
 **Dependencies:** `IAbilityRegistry`, `IEffectRegistry`, `IPowerBudgetSystem`, `IOptions<DeathOptions>`.
 Registered as a singleton in `SimulationModule.AddSimulationModule`. Implemented (simulation-engine-core slice sim-2).

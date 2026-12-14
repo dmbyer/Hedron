@@ -69,8 +69,8 @@ is per-instance composable (resolved decision: no per-run scoped DI container; c
 cheap — a 10k-run local timing came in under 4 seconds total, dominated by process startup, not
 world construction). It shares only immutable, `EntityService`-free singletons across every world it
 creates: `IAbilityRegistry`, `IEffectRegistry`, `IPowerBudgetSystem`, `IOptions<DeathOptions>`. It
-never calls `EcsManager.SetWorld` and never resolves the host's `EntityService` — guard-tested by a
-Tier-5 reflection + source scan (`ArchitectureGuardTests.Simulation_module_does_not_reference_EventBus_or_EcsManager`).
+uses no process-global world (there is none) and never resolves the host's `EntityService` — guard-tested by a
+Tier-5 reflection guard (`ArchitectureGuardTests.Simulation_module_does_not_reference_EventBus`), with `No_mutable_static_state_in_engine_assemblies` keeping any process-global accessor out.
 
 ### Combatant materialization — real seams, not a parallel math path
 

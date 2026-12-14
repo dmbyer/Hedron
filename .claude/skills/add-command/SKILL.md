@@ -81,7 +81,7 @@ public sealed class DrinkCommand : ICommand
    - **Never** call `IAdminAuthorizer.IsPrivileged` inside the command body — the dispatcher handles it.
 6. **Output:** always write via `context.Output.WriteAsync(IOutputMessage)`. Use `PlainMessage(text, severity, category)` for text — three arguments are required. Severity: `Error` (red) only for parse-level errors the dispatcher reports (unknown/ambiguous verb, bad syntax, not authorized); `Confirmation` (uncolored) for in-game refusals and successful actions alike; `System` (cyan) for system notices. Category: `System` for command responses; `Chat` for social messages (triggers immediate flush); `Help` for help content. **Wording** — voice, refusal phrasing (the lexicon), what bystanders see, and line order — follows [`docs/design/output-standards.md`](../../../docs/design/output-standards.md); match the plan's **Player-facing output** transcript when one exists. A refusal or prompt with a lexicon meaning uses that one shared phrasing (and the message catalog once it exists), never a fresh literal.
 7. **Register** in the feature module: `services.AddSingleton<ICommand, DrinkCommand>();`
-8. **Subscribe** the handler that consumes the event the command publishes (if any) in `Server/Program.cs`.
+8. **Subscribe** the handler that consumes the event the command publishes (if any) in `CompositionRoot.SubscribeGameplayHandlers` (`Server/CompositionRoot.Subscriptions.cs`).
 9. **Docs:** add a row to `docs/reference/commands.md`.
 10. **Help-topic collisions:** a verb whose name or alias equals a help topic's id or alias shadows that topic (`help <token>` shows the verb). The topic family warns at load time, and the engine-topic test (`EngineHelpTopicsTests`, zero diagnostics against the real verb set) fails if a new verb collides with an engine topic in `content/help/` — rename one of them.
 
@@ -115,7 +115,7 @@ await _roomContentWriter.WriteAsync(result.Template, ct); // writes data/content
 
 There are **three** permitted `SaveEntityAsync` call categories (INV-22); every other state change relies on the periodic flush.
 
-**1. Account/character construction commands (`LoginFlow`, `AccountSystem.CreateCharacterAsync`).**
+**1. Account/character construction (`SessionEntry.CreateCharacterAsync`, reached from the telnet `LoginFlow` and from playtest bots; `AccountSystem.CreateCharacterAsync` allocates).**
 These create entities that must survive restart. They add `PersistentEntity` to the entity, then call `SaveEntityAsync` **once** to make the ID durable before the flow returns.
 
 ```csharp

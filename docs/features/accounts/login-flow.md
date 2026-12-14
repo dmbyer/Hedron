@@ -6,13 +6,13 @@
 
 `LoginFlow` is a **session-layer Initiator** (`Server/Sessions/LoginFlow.cs`). It is transport-coupled — it reads raw lines and never echoes passwords — so it lives in `Server/Sessions/`, not `Core/`. The transport-agnostic domain logic (create account, authenticate, character roster, entity allocation) lives in `IAccountSystem`. If a SignalR session replaces telnet, only `LoginFlow` is rewritten; `IAccountSystem` is unchanged.
 
-`LoginFlow` is the only accounts-feature entity that publishes events. All domain mutations go through `IAccountSystem`; the flow's responsibility is sequencing the wizard, managing retries, and publishing `AccountCreatedEvent` + `CharacterCreatedEvent` after both entities are durably saved.
+`LoginFlow` keeps only the transport-bound wizard: banner, prompts, attempt limits, roster rendering and password confirmation. Validation rules live on `IAccountSystem`; the creation tail (save character, save account, publish `AccountCreatedEvent` + `CharacterCreatedEvent`) and world entry live on the transport-neutral `SessionEntry` (`Core/Modules/Session/`), which playtest bots also use, so a bot exercises exactly the creation → arrival code a telnet player does.
 
 ## How it works
 
 ### Construction
 
-`LoginFlow` is constructed by `TelnetSession` with the raw `StreamReader` (so it can read lines before the session is registered) and `IOutputWriterFactory` (so prompts are rendered through the formatter pipeline). It receives `IAccountSystem`, `IPersistenceSystem`, and `IEventBus`.
+`LoginFlow` is constructed by `TelnetSession` with the raw `StreamReader` (so it can read lines before the session is registered) and `IOutputWriterFactory` (so prompts are rendered through the formatter pipeline). It receives `IAccountSystem` and `ISessionEntry`; it holds no event bus or persistence reference.
 
 ### Banner
 
@@ -20,7 +20,7 @@ Writes `"Welcome to Hedron.\nDo you have an existing account? (yes/no)"` via `IO
 
 ### Registration path
 
-Prompts for username; validates 3–20 chars, alphanumeric + underscore; calls `UsernameExists` and rejects if taken. Prompts for password (≥6 chars, not echoed) with confirmation. Calls `IAccountSystem.CreateAccountAsync` → returns `AccountEntityId`. `AccountCreatedEvent` is **deferred** until after both entities are saved (step below). Falls through to character creation.
+Prompts for username; validates via `IAccountSystem.ValidateUsername` (3–20 chars, alphanumeric + underscore); calls `UsernameExists` and rejects if taken. Prompts for password (`ValidatePassword`: ≥6 chars, not echoed) with confirmation. Calls `IAccountSystem.CreateAccountAsync` → returns `AccountEntityId`. `AccountCreatedEvent` is **deferred** until after both entities are saved (step below). Falls through to character creation.
 
 ### Authentication path
 
@@ -32,7 +32,7 @@ Calls `GetCharacterList(accountId)`. If empty → falls through to character cre
 
 ### Character creation
 
-Prompts for a name; validates 2–16 letters only, globally unique via `CharacterNameExists`. Calls `IAccountSystem.CreateCharacterAsync` → allocates the character entity with all required components (see [account-system.md](account-system.md) for the full component list). Then:
+Prompts for a name; validates via `IAccountSystem.ValidateCharacterName` (2–16 letters only, globally unique). Calls `ISessionEntry.CreateCharacterAsync(accountId, name, newAccountUsername)` — the transport-neutral creation tail, which `IAccountSystem.CreateCharacterAsync` allocates the character entity for (see [account-system.md](account-system.md) for the full component list), then:
 
 1. `IPersistenceSystem.SaveEntityAsync(characterEntityId)` — character saved first.
 2. `IPersistenceSystem.SaveEntityAsync(accountEntityId)` — account saved second.
@@ -45,14 +45,15 @@ Crash-safety ordering: an orphaned character file is recoverable; a dangling acc
 
 ### Back in `TelnetSession`
 
-On non-null `LoginResult`: sets `PlayerEntityId = characterEntityId`, attaches transient `PlayerComponent`, calls `SessionManager.Register`, publishes `PlayerConnectedEvent { PlayerEntityId, Name, AccountEntityId }`. `PlayerSessionHandler` broadcasts arrival and sends the room description. The main I/O loop starts.
+On non-null `LoginResult`: sets `PlayerEntityId = characterEntityId`, then `SessionEntry.EnterWorldAsync` registers the session and publishes `PlayerConnectedEvent { PlayerEntityId, Name, AccountEntityId }`. `PlayerSessionHandler` attaches transient `PlayerComponent`, broadcasts arrival and sends the room description. The main I/O loop starts.
 
-On `null` return (aborted login): `HandleDisconnectAsync` is still called but skips publishing because `PlayerEntityId == 0`.
+On `null` return (aborted login): `SessionEntry.LeaveWorldAsync` is still called but is a no-op because `PlayerEntityId == 0`.
 
 ## Interface
 
 - [`LoginFlow.cs`](../../../Server/Sessions/LoginFlow.cs) — the full state machine; not an interface (transport-coupled; not injected).
-- [`TelnetSession.cs`](../../../Server/Sessions/TelnetSession.cs) — the caller; sets `PlayerEntityId` and registers after `LoginFlow` returns.
+- [`TelnetSession.cs`](../../../Server/Sessions/TelnetSession.cs) — the caller; sets `PlayerEntityId` and calls `SessionEntry.EnterWorldAsync` after `LoginFlow` returns.
+- [`SessionEntry.cs`](../../../Core/Modules/Session/SessionEntry.cs) — the transport-neutral creation tail and world entry/exit.
 
 ## Related
 

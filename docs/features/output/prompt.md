@@ -32,7 +32,7 @@ Pools with `max == 0` are omitted. Unbound sessions (`playerEntityId == 0`) rece
 The seam self-documents in code — describe behaviour here, not signatures:
 
 - [`IPromptSource.cs`](../../../Core/Output/IPromptSource.cs) — `GetPrompt(uint playerEntityId) → PromptMessage?`. Core-owned port; no domain reference.
-- [`PromptComposerSystem.cs`](../../../Core/Modules/Prompt/Systems/PromptComposerSystem.cs) — domain implementation; reads `IEntityStateService` + `IStatSystem`. Registered as `IPromptSource` singleton in `Server/Program.cs`.
+- [`PromptComposerSystem.cs`](../../../Core/Modules/Prompt/Systems/PromptComposerSystem.cs) — domain implementation; reads `IEntityStateService` + `IStatSystem`. Registered as `IPromptSource` singleton in `Server/CompositionRoot.Register`.
 
 ## Message shape
 

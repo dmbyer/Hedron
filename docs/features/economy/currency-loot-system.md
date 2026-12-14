@@ -28,7 +28,7 @@ The headline runtime path is the [Death & respawn journey](../../architecture/fl
 
 The deposit rides the periodic persistence flush (the killer carries `PersistentEntity`) — no boundary save in the loot path (INV-22).
 
-**Subscription site.** Both handlers are DI-registered via `AddEconomyModule` and **subscribed in the central `Server/Program.cs` event-handler wiring** — `bus.Subscribe<MobDiedEvent>(currencyLootHandler)` (20) and `bus.Subscribe<CurrencyAwardedEvent>(currencyAwardNarrationHandler)` (80). `CurrencyLootHandler` is a **second** `MobDiedEvent` subscriber alongside `SpawnSystem`; the two are **independent reads** of the live mob (loot spec vs. slot vacancy) with no inter-handler ordering constraint.
+**Subscription site.** Both handlers are DI-registered via `AddEconomyModule` and **subscribed in the central event-handler wiring, `CompositionRoot.SubscribeGameplayHandlers`** — `bus.Subscribe<MobDiedEvent>(currencyLootHandler)` (20) and `bus.Subscribe<CurrencyAwardedEvent>(currencyAwardNarrationHandler)` (80). `CurrencyLootHandler` is a **second** `MobDiedEvent` subscriber alongside `SpawnSystem`; the two are **independent reads** of the live mob (loot spec vs. slot vacancy) with no inter-handler ordering constraint.
 
 ## Forward generalization
 

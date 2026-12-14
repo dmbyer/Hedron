@@ -20,7 +20,7 @@
 
 ### Startup ordering
 
-`HeartbeatBackgroundService` is registered **last** in `Server/Program.cs` (after `TelnetServer`) so the first tick cannot land before the world is fully seeded and the listener is open. See [Server startup (flow-01)](../../architecture/flows/flow-01-server-startup.md).
+`HeartbeatBackgroundService` is registered **last** in `CompositionRoot.AddGameplayHostedServices` (after `TelnetServer`) so the first tick cannot land before the world is fully seeded and the listener is open. See [Server startup (flow-01)](../../architecture/flows/flow-01-server-startup.md).
 
 ### `IHeartbeatService` interface
 
