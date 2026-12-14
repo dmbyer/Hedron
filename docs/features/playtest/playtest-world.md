@@ -7,7 +7,7 @@
 - **Isolate.** Every world owns its DI container, content (a scratch copy under `<temp>/hedron-playtest/<id>/content`), database (`file:hedron_playtest_<id>?mode=memory&cache=shared`, held open by a keeper connection) and session manager. Nothing writes the source content directory or the base configuration's database.
 - **Reproduce.** Chance comes from `SeededRandom(seed)`; time from one `SteppedClock` that the driver advances by `Heartbeat:IntervalMs` per step. Template and content-file enumeration is ordinal, and every `BotSession.SessionId` is derived from its index (setup = 0, bots = 1…N), so flush order never depends on hashing or random GUIDs.
 - **Confine.** `PlaytestWorld` is a single logical writer: every public member enters an `Interlocked` re-entrancy guard, so overlapping `StepAsync`, or `Enqueue`/`Drain` during a step, throws `InvalidOperationException` (INV-31). Separate worlds may run in parallel.
-- **Perceive as a player (R4).** The world API exposes no entity, provider or system. Bots observe only `Observation(Tick, Seq, Json)`; `GetStatus` returns harness metadata (tick, game time, queue depth, in-world).
+- **Perceive as a player (R4).** Bots and policies see only observations: `Observation(Tick, Seq, Json)`; `GetStatus` returns harness metadata (tick, game time, queue depth, in-world). The world exposes no entity, provider or system — except the **runner-only measurement surfaces** `Record`, `Probe` and `Info` (PT-2), which carry entity ids for harness correlation only and are never handed to a bot or policy. Tests read world state through `CapturingEngineComposer`, never through a new accessor.
 
 ## The world API
 
@@ -19,6 +19,7 @@
 | `RunSetupAsync(lines)` | The setup actor (default `Setup`, appended to the world's `Admin:PrivilegedNames`; its name is validated too) enters, dispatches each admin line, leaves, and returns its transcript. Bots see its arrival and departure — real and deterministic. |
 | `Enqueue(bot, line)` / `StepAsync(steps)` / `Drain(bot)` | FIFO input; stepped advance; drain-and-clear of stamped observations. |
 | `Tick`, `TickFaults`, `Label`, `Seed`, `ScratchDirectory` | Harness metadata. |
+| `Record`, `Probe(blueprintId)`, `Info` | **Runner-only** (PT-2): the recorder's `PlaytestFact` snapshot; a definition read (`DefinitionProbe`: kind, name, keyword, tier/band, a room's spawned entity id); the start room, tick interval, seed and the booted world's `PlaytestExpectations`. |
 | `DisposeAsync` | Bots leave (session-end save into the in-memory DB) → engine stops its bootstraps in reverse and disposes the provider → keeper closes → scratch deleted unless `KeepScratch`. |
 
 A step (`PlaytestTickDriver.StepAsync`): dispatch up to `CommandsPerBotPerStep` (default 1) lines per bot in creation order (the dispatcher's `finally` flushes each) → `SteppedClock.Advance(interval)` → publish `HeartbeatTickEvent(tick + 1, now, interval)` inside a catch-and-log that counts `TickFaults` (as the live heartbeat does) → `OutputFlushTickHandler` (85) flushes tick output in the same step. Spawn timers, effect/cooldown/restock accumulators and regeneration therefore run exactly as live, in stepped time.
@@ -46,7 +47,6 @@ Many worlds in one process must share nothing mutable. `EcsManager` (a last-writ
 
 ## Known limits
 
-- **Cross-process determinism** is designed for (ordinal enumeration, derived session ids) but cannot be observed inside one test process.
 - Builder verbs mint ad-hoc blueprint ids from `Guid.NewGuid()`, so a world that runs them is not seed-replayable — must route through `IRandom` before PT-4 ([backlog](../../roadmap/backlog.md)).
 - Combat round narration reaches bystanders in the second person; walkers key misses/hits on `actorName`/`targetName`, never `perspective`, until the backlog fix lands (before PT-3).
-- No DI module or CLI yet: `AddPlaytestModule` and the `playtest` run mode arrive with PT-2.
+- Cross-process determinism is observed by the process-level test `PlaytestCliDeterminismTests` (two `Server` processes, byte-identical reports; PT-2).

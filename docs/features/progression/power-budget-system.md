@@ -211,6 +211,17 @@ the mirrored fields' *values* untouched (still locked to the real gameplay const
 for the amended extensibility rule and the [balance-standards-registry](../../roadmap/completed/balance-standards-registry.md)
 history for the promotion itself.
 
+**The document also carries the playtest expectations (PT-2).** A `playtestExpectations` section —
+`global` metric thresholds and per-(tier, band) `bands` rows, each a `{ min?, max? }` window over a
+`PlaytestMetricId` — is what the playtest grader judges a run's player-experience metrics against.
+The oracle never reads it; `IBalanceStandardsRegistry.PlaytestExpectations` exposes it
+(`PlaytestExpectations.Empty` when absent — no compiled defaults, an unstated metric grades nothing).
+The store validates it structurally (a bound stated, finite, `min ≤ max`, known metric in the right
+section, band rows in range and unique) and omits an empty section on save, so a document without it
+round-trips unchanged. The Standards page edits it in its own section, mapped through
+`Hedron.Web/Services/StandardsForm` so a cell edit never drops it. See
+[playtest run](../playtest/playtest-run.md#standards-source) for which file a run grades against.
+
 ### Consumers, one function each (INV-19)
 
 1. **`power [target]` / `powerband [tier]`** (`Core/Modules/BalanceInspection/Commands/`,

@@ -149,7 +149,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Location:** `Core/Modules/Combat/Commands/FleeCommand.cs`  
 **Description:** Exits combat immediately. Always succeeds — no fail roll in Phase 3. Checks `IEntityStateService.IsInState(InCombat)`; if not in combat writes "You are not in combat." and returns. Reads `CombatStateComponent.OpponentEntityId`, calls `ICombatSystem.EndCombat` + `IEntityStateService.ExitState(InCombat)` on both participants, then publishes `CombatEndedEvent(PlayerFled)`. Output via `CombatHandler`.  
 **Usage:** `flee`  
-**Typed output:** refusal is a `CommandRefusalMessage` (`NotInCombat`).  
+**Typed output:** refusal is a `CommandRefusalMessage` (`NotInCombat`), written through `RefuseAsync`, so the dispatch reports `CommandOutcome.Rejected`.  
 **Schema:** no arguments  
 **Dependencies:** `ICombatSystem`, `IEntityStateService`, `EntityService`, `IEventBus`  
 **Events:** `CombatEndedEvent`
@@ -163,7 +163,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Location:** `Core/Modules/Items/Commands/GetCommand.cs`  
 **Description:** Picks up a named item from the ground in the current room and adds it to the player's inventory. Argument is resolved via `ItemInRoomResolver` (prefix-matched against room item names and keywords). On no match after resolver: "You don't see that here." (handles race condition where item was taken between resolve and pickup). `IItemSystem.MoveToInventory` mutates ECS state (removes `LocationComponent` from item, appends to `InventoryComponent`); both item and player entities are saved immediately. Broadcasts pickup messages to the room via `ItemInteractionHandler`.  
 **Usage:** `get <item>`  
-**Typed output:** refusals are `CommandRefusalMessage` (`NoLocation`, `MissingArgument`, `TargetNotFound`).  
+**Typed output:** refusals are `CommandRefusalMessage` (`NoLocation`, `MissingArgument`, `TargetNotFound`), written through `RefuseAsync`, so the dispatch reports `CommandOutcome.Rejected`.  
 **Schema:** `Token string "item"` (required, `ItemInRoomResolver`)  
 **Dependencies:** `IItemSystem`, `EntityService`, `IEventBus`, `IPersistenceSystem`, `ItemInRoomResolver`  
 **Events:** `ItemPickedUpEvent`
@@ -203,7 +203,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Location:** `Core/Modules/Combat/Commands/KillCommand.cs`  
 **Description:** Initiates melee combat with a mob in the current room. Guards: if already `InCombat` writes "You are already fighting!" and returns. Resolves target via `ICombatSystem.TryFindTargetInRoom` (prefix-match against `MobDataComponent.Name` and `Keywords`); on no match writes "You don't see that here." Calls `IEntityStateService.TryEnterState(InCombat)` on both player and mob; on blocked player transition writes the fail reason. Calls `ICombatSystem.StartCombat` to attach `CombatStateComponent` on both. Publishes `CombatStartedEvent`; output via `CombatHandler`.  
 **Usage:** `kill <target>`  
-**Typed output:** refusals are `CommandRefusalMessage` (`MissingArgument`, `AlreadyInCombat`, `TargetNotFound`, `TargetProtected`, `StateBlocked`).  
+**Typed output:** refusals are `CommandRefusalMessage` (`MissingArgument`, `AlreadyInCombat`, `TargetNotFound`, `TargetProtected`, `StateBlocked`), written through `RefuseAsync`, so the dispatch reports `CommandOutcome.Rejected`.  
 **Schema:** `RestOfLine string "target"` (required)  
 **Dependencies:** `ICombatSystem`, `IEntityStateService`, `EntityService`, `IEventBus`, `ILogger<KillCommand>`  
 **Events:** `CombatStartedEvent`
@@ -284,7 +284,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Location:** `Core/Modules/Shopping/Commands/ListCommand.cs`  
 **Description:** Browses a shopkeeper's wares — base stock and the buy-back shelf together — showing each item's name and compute-on-read buy price (via `CurrencyFormatter`); acquired (buy-back) rows are flagged. The shopkeeper may be named (resolved by the shared `MobInRoomResolver`) or defaults to the one shop in the room. No state mutation. (Distinct from the admin `listents` entity inspector.)  
 **Usage:** `list [shopkeeper]`  
-**Typed output:** a `ShopListingMessage` (one `ShopListingLine` per row); refusals are `CommandRefusalMessage` (`NoLocation`, `NoShopkeeper`).  
+**Typed output:** a `ShopListingMessage` (one `ShopListingLine` per row); refusals are `CommandRefusalMessage` (`NoLocation`, `NoShopkeeper`), written through `RefuseAsync`, so the dispatch reports `CommandOutcome.Rejected`.  
 **Schema:** `Token string "shopkeeper"` (optional, `MobInRoomResolver`)  
 **Dependencies:** `IShopSystem`, `EntityService`, `ICurrencyRegistry`, `MobInRoomResolver`  
 **Events:** none
@@ -298,7 +298,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Location:** `Core/Modules/Shopping/Commands/BuyCommand.cs`  
 **Description:** Buys a named item from the shopkeeper in the current room — works for both base stock and buy-back-shelf items (same verb). Resolves the implicit shopkeeper and the item (`IItemSystem.TryFindItemInInventory` against the shop), calls `IShopSystem.TryResolveBuy` (price + affordability), and on success does `IWalletSystem.Transfer(player → till)` + `IItemSystem.MoveBetweenInventories(shop → player)` and publishes `ItemBoughtEvent`. Insufficient funds → refusal, no mutation. All pricing/affordability rules live in `IShopSystem` (INV-8).  
 **Usage:** `buy <item>`  
-**Typed output:** refusals are `CommandRefusalMessage` (`NoLocation`, `MissingArgument`, `NoShopkeeper`, `NotStocked`, `Declined`).  
+**Typed output:** refusals are `CommandRefusalMessage` (`NoLocation`, `MissingArgument`, `NoShopkeeper`, `NotStocked`, `Declined`), written through `RefuseAsync`, so the dispatch reports `CommandOutcome.Rejected`.  
 **Schema:** `Token string "item"` (required)  
 **Dependencies:** `IShopSystem`, `IItemSystem`, `IWalletSystem`, `EntityService`, `IEventBus`  
 **Events:** `ItemBoughtEvent`
@@ -312,7 +312,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Location:** `Core/Modules/Shopping/Commands/SellCommand.cs`  
 **Description:** Sells a named item from the player's inventory to the shopkeeper in the room. Calls `IShopSystem.TryResolveSell` (price = `Value × SellRatio`; rejects `Value == 0`; checks the till can afford; returns the clock-derived `ExpiresAt`), then `IWalletSystem.Transfer(till → player)` + `IItemSystem.MoveBetweenInventories(player → shop)`, stamps `ShopStockComponent { Acquired, ExpiresAt }`, and publishes `ItemSoldEvent`. Dry till or valueless item → refusal, no mutation.  
 **Usage:** `sell <item>`  
-**Typed output:** refusals are `CommandRefusalMessage` (`NoLocation`, `MissingArgument`, `NoShopkeeper`, `NotCarrying`, `Declined`).  
+**Typed output:** refusals are `CommandRefusalMessage` (`NoLocation`, `MissingArgument`, `NoShopkeeper`, `NotCarrying`, `Declined`), written through `RefuseAsync`, so the dispatch reports `CommandOutcome.Rejected`.  
 **Schema:** `Token string "item"` (required)  
 **Dependencies:** `IShopSystem`, `IItemSystem`, `IWalletSystem`, `EntityService`, `IEventBus`  
 **Events:** `ItemSoldEvent`
@@ -419,7 +419,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Location:** `Core/Modules/Items/Commands/WearCommand.cs`  
 **Description:** Puts on a wearable or wieldable item from the player's inventory. Argument is resolved via `ItemInInventoryResolver`. Validates the item has `ItemDataComponent.WornSlots` populated; if not, writes "You can't wear that." `IEquipmentSystem.EquipItem` handles the full slot lifecycle: implicitly removes any item occupying the target slot(s) (silently, no event), then moves the new item from `InventoryComponent` into `EquipmentComponent.Slots`. Player entity is saved immediately. Broadcasts wear messages via `EquipmentInteractionHandler`.  
 **Usage:** `wear <item>`  
-**Typed output:** refusals are `CommandRefusalMessage` (`MissingArgument`, `NotCarrying`, `NotWearable`).  
+**Typed output:** refusals are `CommandRefusalMessage` (`MissingArgument`, `NotCarrying`, `NotWearable`), written through `RefuseAsync`, so the dispatch reports `CommandOutcome.Rejected`.  
 **Schema:** `Token string "item"` (required, `ItemInInventoryResolver`)  
 **Dependencies:** `IItemSystem`, `IEquipmentSystem`, `IEventBus`, `IPersistenceSystem`, `ItemInInventoryResolver`  
 **Events:** `ItemEquippedEvent`

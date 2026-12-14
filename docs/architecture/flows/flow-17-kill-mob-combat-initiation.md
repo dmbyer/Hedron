@@ -4,7 +4,7 @@
 
 ## Summary
 
-Before a fight, `ConsiderCommand` (`consider`, alias `con`) lets the player judge it: the same room lookup and `CanBeAttacked` gate `kill` uses, then one `IRelativePowerSystem.Relate` read, one descriptive label line, and — on a successful label only — a `MobConsideredEvent` observation (no subscriber yet). It changes no state and starts nothing. `KillCommand` validates state, prefix-matches the target mob in the room via `ICombatSystem`, transitions both entities to `InCombat` via `IEntityStateService`, attaches `CombatStateComponent`, and publishes `CombatStartedEvent`. Each heartbeat tick, `CombatTickHandler` (priority 20) snapshots all `CombatStateComponent` entities, deduplicates into unique pairs (lower entity id strikes first), and calls `ICombatSystem.ExecuteRound` per pair — the lower id strikes first, then the other counterattacks unless that strike ended the fight; either strike can end it. Results route to `CombatRoundEvent` for output; terminal outcomes (mob death, player incapacitation) publish `CombatEndedEvent` and branch to the [death & respawn journey](flow-20-mob-death-respawn.md). `flee` calls `ICombatSystem.EndCombat` + `IEntityStateService.ExitState` on both participants and publishes `CombatEndedEvent(PlayerFled)`.
+Before a fight, `ConsiderCommand` (`consider`, alias `con`) lets the player judge it: the same room lookup and `CanBeAttacked` gate `kill` uses, then one `IRelativePowerSystem.Relate` read, one descriptive label line, and — on a successful label only — a `MobConsideredEvent` observation (no live subscriber; in playtest worlds only, `PlaytestRecorder` records it). It changes no state and starts nothing. `KillCommand` validates state, prefix-matches the target mob in the room via `ICombatSystem`, transitions both entities to `InCombat` via `IEntityStateService`, attaches `CombatStateComponent`, and publishes `CombatStartedEvent`. Each heartbeat tick, `CombatTickHandler` (priority 20) snapshots all `CombatStateComponent` entities, deduplicates into unique pairs (lower entity id strikes first), and calls `ICombatSystem.ExecuteRound` per pair — the lower id strikes first, then the other counterattacks unless that strike ended the fight; either strike can end it. Results route to `CombatRoundEvent` for output; terminal outcomes (mob death, player incapacitation) publish `CombatEndedEvent` and branch to the [death & respawn journey](flow-20-mob-death-respawn.md). `flee` calls `ICombatSystem.EndCombat` + `IEntityStateService.ExitState` on both participants and publishes `CombatEndedEvent(PlayerFled)`.
 
 ```mermaid
 sequenceDiagram
@@ -27,7 +27,7 @@ sequenceDiagram
     Con->>RP: Relate(player, mob) → RelativePowerReading
     alt Readable
         Con-->>Player: ConsiderNarrationMessage (label + phrase; no numbers, tier or band)
-        Con->>Bus: PublishAsync(MobConsideredEvent) [no subscriber]
+        Con->>Bus: PublishAsync(MobConsideredEvent) [no live subscriber; PlaytestRecorder in playtest worlds only]
     else Unreadable
         Con-->>Player: "You can't tell how dangerous X is." [no event]
     end

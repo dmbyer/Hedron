@@ -83,6 +83,24 @@ Exactly one mode per run:
 
 Prints a summary (win rates/time-to-kill/verdicts, or the calibration table) and writes a JSON report artifact per run under `Simulation:ReportDirectory` (default `data/sim/reports/`). Exits `0` on a clean run (FAIL verdicts are advisory), `1` on an engine failure, `2` on a usage or scenario-validation error.
 
+### Playtest (headless)
+
+Let bots play a world through the real command pipeline — an isolated, seeded, stepped engine world per run, never the live world — and grade the player experience:
+
+```bash
+DOTNET_ENVIRONMENT=DevWorld dotnet run --project Server -- playtest --scenario content/dev-world/playtest/hub-smoke.yaml [--seed N]
+dotnet run --project Server -- playtest --validate --scenario <path> [--content <world-dir>]
+dotnet run --project Server -- playtest --list [--dir <directory>]
+```
+
+- `--scenario <path>` — a scenario YAML (bots, their walker plan, the acceptance criteria in scope); paths inside it are relative to the scenario file. `--content` overrides the world it names; the default world is `content/dev-world`.
+- `--validate` — load, boot and check that every id the scenario names exists, without running.
+- `--list` — the scenarios in a directory (default `Playtest:ScenarioDirectory`, `data/playtest/scenarios/`).
+
+Prints a summary and writes a JSON report plus a markdown summary under `Playtest:ReportDirectory` (default `data/playtest/reports/`). Exits `0` when the run completes or exhausts its budget (FAIL verdicts are advisory), `1` on an engine failure, `2` on a usage error, an invalid scenario or standards file, or missing content.
+
+**Standards source:** a run is graded against the scenario's `standards:` file, else the world's own `<world>/balance/standards.yaml` — never your configured `Balance:StandardsPath`. For an operator world that keeps its standards elsewhere, name it in the scenario (`standards: ../balance/standards.yaml`). Details: [playtest run](docs/features/playtest/playtest-run.md).
+
 ## Configuration
 
 Each host reads its own `appsettings.json` — [`Server/appsettings.json`](Server/appsettings.json) (the telnet host and the `generate`/`simulate` run modes) and [`Hedron.Web/appsettings.json`](Hedron.Web/appsettings.json). Settings are grouped by section:
@@ -94,6 +112,7 @@ Each host reads its own `appsettings.json` — [`Server/appsettings.json`](Serve
 | `Paths` | `DataDirectory` — where all data lives (see below) |
 | `World` | Starting room blueprint (the fallback behind a world's `world.yaml`); optional content-directory override |
 | `Persistence` | Flush interval; optional database-path override |
+| `Playtest` | Optional `ScenarioDirectory` / `ReportDirectory` overrides; `DefaultWorld` (default `content/dev-world`, relative to the Hedron root) |
 | `Help` | Optional `EngineTopicDirectory` override for the engine help topics (default `content/help`, relative to the Hedron root — not under the data directory) |
 | `Heartbeat` | Game-loop tick interval |
 | `Admin` | Privileged account names |
@@ -101,12 +120,12 @@ Each host reads its own `appsettings.json` — [`Server/appsettings.json`](Serve
 
 The concrete keys and defaults live in the `appsettings.json` files and are not duplicated here.
 
-**Where data lives — one setting.** Everything Hedron reads and writes at runtime (world content, the player database, balance standards, simulation reports) lives under `Paths:DataDirectory`, default `data`. A relative path resolves against the Hedron root: your checkout when run from source, the install folder when published. It never depends on the working directory or launcher.
+**Where data lives — one setting.** Everything Hedron reads and writes at runtime (world content, the player database, balance standards, simulation and playtest reports) lives under `Paths:DataDirectory`, default `data`. A relative path resolves against the Hedron root: your checkout when run from source, the install folder when published. It never depends on the working directory or launcher.
 
 | Situation | Set |
 |---|---|
 | Local development | nothing — data lives in the checkout's gitignored `data/` |
-| The dev-world baseline | `DOTNET_ENVIRONMENT=DevWorld` (committed profile: [`content/dev-world/`](content/dev-world/) + `data/dev-world.db`, with its sim scenarios and balance standards pinned inside `content/dev-world/`) |
+| The dev-world baseline | `DOTNET_ENVIRONMENT=DevWorld` (committed profile: [`content/dev-world/`](content/dev-world/) + `data/dev-world.db`, with its sim and playtest scenarios and balance standards pinned inside `content/dev-world/`) |
 | Your own world elsewhere on this machine | `HEDRON_Paths__DataDirectory=C:\hedron-world` (holds `content\`, `hedron.db`, …) |
 | A deployment / container | `HEDRON_Paths__DataDirectory=/var/hedron`, mounted as one volume |
 

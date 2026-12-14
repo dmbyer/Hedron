@@ -173,7 +173,7 @@ Ask:
 ### CommandLoggingHandler
 **Events:** `CommandExecutedEvent` (Phase 3 slice 3)
 **Priority:** 80 (`HandlerPriority.Notification`)
-**Responsibilities:** writes one structured-log line per command dispatch via `ILogger<CommandLoggingHandler>`. Fires for every outcome (Success, ParseFailed, Unauthorized, Threw). Deliberately separate from `AdminAuditHandler` — command logging is low-fidelity and log-level-controllable; admin audit carries richer slice-2 event payloads.
+**Responsibilities:** writes one structured-log line per command dispatch via `ILogger<CommandLoggingHandler>`. Fires for every outcome (Success, ParseFailed, Unauthorized, Threw, Refused, Rejected). Deliberately separate from `AdminAuditHandler` — command logging is low-fidelity and log-level-controllable; admin audit carries richer slice-2 event payloads.
 **Location:** `Core/Handlers/CommandLoggingHandler.cs`
 **Uses:** `ILogger<CommandLoggingHandler>`
 
@@ -218,6 +218,13 @@ Ask:
 **Responsibilities:** Broadcasts "You ascend to Tier N." to the ascended player and "X ascends to Tier N!" to the rest of the room, via `IBroadcastSystem` room fan-out. Pure output — no state mutation, no system calls beyond `IBroadcastSystem` (INV-8).
 **Location:** `Core/Modules/Ascension/Handlers/AscensionNarrationHandler.cs`
 **Uses:** `EntityService`, `IBroadcastSystem`
+
+### PlaytestRecorder
+**Events:** 16 gameplay events (`CommandExecutedEvent`, `PlayerMovedEvent`, `MobDiedEvent`, `ExperienceAwardedEvent`, `TrackImprovedEvent`, `CurrencyAwardedEvent`, `ItemPickedUpEvent`, `ItemEquippedEvent`, `ItemBoughtEvent`, `ItemSoldEvent`, `CombatStartedEvent`, `CombatEndedEvent`, `PlayerIncapacitatedEvent`, `PlayerDiedEvent`, `PlayerRespawnedEvent`, `MobConsideredEvent` — the authoritative list is `PlaytestRecorder.ObservedEventTypes`)
+**Priority:** `HandlerPriority.Ai` (runs after every gameplay handler on the same event)
+**Responsibilities:** **playtest worlds only.** Appends one `PlaytestFact` per event whose subject is a registered bot to the world's `PlaytestRecordBuffer`, stamped with the step tick from `IPlaytestTickSource` (never the event's wall clock or id; guard G2). Pure observation — no state mutation, no output. Registered through `PlaytestWorldFactory`'s overrides and subscribed by `CompositionRoot.SubscribePlaytestObservers`; never in the live host.
+**Location:** `Core/Modules/Playtest/Handlers/PlaytestRecorder.cs`
+**Uses:** `IPlaytestTickSource`, `IPlaytestBotRegistry`, `ITemplateRegistry`, `PlaytestRecordBuffer`
 
 > **`AdminAuditHandler` (Admin module) is extended for ascend.** Beyond its existing subscription list, it also subscribes to `PlayerAscendedByAdminEvent` (slice prog-2), writing one structured audit-log row per admin `ascend` — the same fan-in pattern as `PlayerRespawnSetByAdminEvent`/`WalletSetByAdminEvent`.
 

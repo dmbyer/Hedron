@@ -70,6 +70,7 @@ once at boot — see [live-reload deferral](../roadmap/backlog.md)). Compiled fa
 | `BandDriftTolerance` | How many bands off authored (Tier, Band) content may project before the audit flags it |
 | `ContributionLadder` (`tunables.contributionLadder`, per contribution kind — today `item`) | The share of one band step a kind's **whole budget** is worth per band level — for items, a full gear set: `0.5` means gear carries half of each band's growth (gap slice 5d, decision 22). Sets the whole-budget rung (`w · BandStep()`, 400 power at the defaults); one part classifies on that rung × its share. Must be `> 0`; sparse (an omitted kind inherits its default) |
 | `GearSlotUnits` (`gearSlotUnits`, per `WornSlot`) | The gear budget's slot weighting (decision 24): an item's share of a full set is its slots' units over the total. Defaults: main hand 2, chest 1.5, off hand 1, head/legs/feet/hands/arms/waist 0.5, neck/fingers/wrists 0.1 (8 in all). Every slot `> 0`; sparse (an omitted slot inherits its default); an unknown slot is an error |
+| Playtest expectations (`playtestExpectations`: `global` metric thresholds, per-(tier, band) `bands` rows) | The **player-experience** outcomes a playtest run is graded against — e.g. `failedCommandRate: { max: 0.25 }`, a band's `lossRate` window. Thresholds only, no compiled defaults: an unstated metric grades nothing. Read from the run's one standards file — the scenario's `standards:`, else `<world>/balance/standards.yaml` ([playtest run](../features/playtest/playtest-run.md#standards-source)) |
 
 ### System-math constants — Category 3 (compiled, co-located)
 
@@ -112,6 +113,7 @@ power and cell fit shows in the editor readout as it is edited.
 | Blazor **Standards** page | The standards document + live derived target-range preview, the item ladder fraction with its derived full-set rung ("one full item set step = 400 power (0.50 band)"), the gear slot units with a main-hand preview line, and each cell's item-set range |
 | Blazor **Simulation** page / `simulate` CLI run-mode | Batch scenario runs (combat outcome, progression rate) graded against the standards; JSON report artifacts |
 | `progress` (player command) | Per-track XP/improvements — the progression curve as experienced |
+| `playtest` CLI run-mode | Bots walk a scenario through the real command pipeline; a JSON + markdown report of player-experience metrics, A-criteria achievements and verdicts against `playtestExpectations` ([playtest run](../features/playtest/playtest-run.md)) |
 | `PlaytestWorld` (playtest harness, PT-1) | An isolated, seeded, stepped world that bots drive through the real command pipeline, observing typed JSON narration ([Flow 34](../architecture/flows/flow-34-playtest-world.md)); agents may launch runs and report — see [Agent autonomy](#agent-autonomy) |
 | `Hedron.Tests/Simulation/` CI invariants | Pinned golden outcomes (win rates, kills-to-improvement) that catch balance regressions on every PR |
 
@@ -134,7 +136,8 @@ model or tunes against it. The rules, each enforced at the normal per-slice gate
    the same commit. Recipes: [`balance-tuning`](../../.claude/skills/balance-tuning/SKILL.md).
 4. **New expected outcomes become standards, not constants.** When a designer can state an
    expectation ("a one-band-higher build should win ≥65%"), it belongs in the standards document
-   (tolerances), where the sim grades it — not hardcoded in a test.
+   (tolerances), where the sim grades it — not hardcoded in a test. Playtest outcomes are
+   graded from the document's `playtestExpectations` the same way.
 5. **This catalog stays current.** A slice that adds a tunable knob, a new observability
    surface, or a new standards family adds its row here in the same PR (the balance instance of
    the INV-20 discipline).

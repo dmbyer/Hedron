@@ -44,7 +44,14 @@ sequenceDiagram
                 else parsed
                     CD->>Cmd: ExecuteAsync(CommandContext)
                     Cmd->>Buf: WriteAsync(IOutputMessage) [enqueue]
-                    CD->>Bus: CommandExecutedEvent(Success)
+                    alt command threw
+                        CD->>Buf: generic error [enqueue]
+                        CD->>Bus: CommandExecutedEvent(Threw)
+                    else refused via RefuseAsync (sink marked)
+                        CD->>Bus: CommandExecutedEvent(Rejected)
+                    else ran
+                        CD->>Bus: CommandExecutedEvent(Success)
+                    end
                 end
             end
         end
@@ -61,8 +68,8 @@ sequenceDiagram
 4. **Incapacitation gate.** `IEntityStateService.IsInState(Incapacitated)`. Blocked + `!UsableWhileIncapacitated` → rejection, `CommandExecutedEvent(Refused)`, return.
 5. **Privilege gate.** `IAuthorizationChecker.IsSatisfied` per `RequiredPrivileges` entry. Any failure → rejection, `CommandExecutedEvent(Unauthorized)`, return.
 6. **Argument parse.** `ICommandArgumentParser.Parse(schema, rawTail, resolverContext)`. Failure → reason + `"Type 'help <verb>'"`, `CommandExecutedEvent(ParseFailed)`, return.
-7. **Execute.** `command.ExecuteAsync(CommandContext)`. Output enqueues in the session buffer. Uncaught exceptions are caught, logged with stack trace, a generic `PlainMessage` is enqueued, and `CommandExecutedEvent(Threw)` is published.
-8. **Publish.** `CommandExecutedEvent(Success, canonicalVerb)` after `ExecuteAsync` returns.
+7. **Execute.** `command.ExecuteAsync(CommandContext)`. Output enqueues in the session buffer. A command refusing the request writes its typed `CommandRefusalMessage` through `CommandContext.RefuseAsync`, which also marks the dispatch's own `CommandOutcomeSink`. Uncaught exceptions are caught, logged with stack trace, a generic `PlainMessage` is enqueued, and `CommandExecutedEvent(Threw)` is published.
+8. **Publish.** `CommandExecutedEvent(outcome, canonicalVerb)` after `ExecuteAsync` returns: `Success`, or `Rejected` when the sink was marked.
 9. **Flush (`finally`).** `output.FlushAsync()` drains the buffer, formats and sends each message via `session.SendLineAsync`, then appends one `PromptMessage` from `IPromptSource`.
 
 **Cross-references.**
