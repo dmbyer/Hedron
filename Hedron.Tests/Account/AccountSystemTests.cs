@@ -639,5 +639,53 @@ namespace Hedron.Tests.Account
             Assert.Equal(expected, attributes.GetCurrentHp(character));
             Assert.Equal(expected, ecs.Get<PoolsComponent>(character).CurrentHp);
         }
+
+        // ═════════════════════════════════════════════════════════════════════════
+        // Validators (PT-1 T6) — moved from LoginFlow; texts unchanged
+        // ═════════════════════════════════════════════════════════════════════════
+
+        [Theory]
+        [InlineData("abc", null)]
+        [InlineData("a_b_9", null)]
+        [InlineData("abcdefghijklmnopqrst", null)]
+        [InlineData("ab", "Username must be between 3 and 20 characters.")]
+        [InlineData("abcdefghijklmnopqrstu", "Username must be between 3 and 20 characters.")]
+        [InlineData("ab-c", "Username may only contain letters, digits, and underscores.")]
+        public void ValidateUsername_applies_the_shape_rule(string username, string? expected)
+        {
+            var (system, _, _) = Build();
+            Assert.Equal(expected, system.ValidateUsername(username));
+        }
+
+        [Theory]
+        [InlineData("123456", null)]
+        [InlineData("12345", "Password must be at least 6 characters.")]
+        public void ValidatePassword_requires_six_characters(string password, string? expected)
+        {
+            var (system, _, _) = Build();
+            Assert.Equal(expected, system.ValidatePassword(password));
+        }
+
+        [Theory]
+        [InlineData("Bo", null)]
+        [InlineData("Abcdefghijklmnop", null)]
+        [InlineData("B", "Character name must be between 2 and 16 characters.")]
+        [InlineData("Abcdefghijklmnopq", "Character name must be between 2 and 16 characters.")]
+        [InlineData("B0t", "Character name may only contain letters.")]
+        public void ValidateCharacterName_applies_the_shape_rule(string name, string? expected)
+        {
+            var (system, _, _) = Build();
+            Assert.Equal(expected, system.ValidateCharacterName(name));
+        }
+
+        [Fact]
+        public async Task ValidateCharacterName_rejects_a_taken_name_case_insensitively()
+        {
+            var (system, _, _) = Build();
+            var account = await system.CreateAccountAsync("alice", "p@ssw0rd");
+            await system.CreateCharacterAsync(account, "Thorn");
+
+            Assert.Equal("That character name is already taken.", system.ValidateCharacterName("THORN"));
+        }
     }
 }

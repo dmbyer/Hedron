@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.Diagnostics.CodeAnalysis;
 using Hedron.Core.ECS;
 using Hedron.Core.ECS.Components;
@@ -51,7 +52,7 @@ namespace Hedron.Core.Systems
         }
 
         public IReadOnlyCollection<string> AllBlueprintIds()
-            => _templates.Keys.ToArray();
+            => _templates.Keys.OrderBy(id => id, StringComparer.OrdinalIgnoreCase).ToArray();
 
         public void Clear() => _templates.Clear();
     }

@@ -48,6 +48,28 @@ namespace Hedron.Core.Events
             }
         }
 
+        /// <summary>
+        /// Read-only inspection: a snapshot of every subscription as
+        /// <c>(event type, handler type, priority)</c>, grouped by event type and listed in
+        /// dispatch (priority) order within each type. Taken under the lock. Lives on the
+        /// concrete type only — <see cref="IEventBus"/> is unchanged — and exists so composition
+        /// guards can compare two containers' wiring.
+        /// </summary>
+        public IReadOnlyList<(Type EventType, Type HandlerType, int Priority)> GetSubscriptions()
+        {
+            lock (_lock)
+            {
+                var result = new List<(Type, Type, int)>();
+                foreach (var (eventType, list) in _handlers.OrderBy(p => p.Key.FullName, StringComparer.Ordinal))
+                {
+                    var priority = typeof(IEventHandler<>).MakeGenericType(eventType).GetProperty(nameof(IEventHandler<IEvent>.Priority))!;
+                    foreach (var handler in list)
+                        result.Add((eventType, handler.GetType(), (int)priority.GetValue(handler)!));
+                }
+                return result;
+            }
+        }
+
         public async Task PublishAsync<TEvent>(TEvent @event) where TEvent : IEvent
         {
             if (@event is null) throw new ArgumentNullException(nameof(@event));

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Hedron.Core.Modules.Stats;
 
 namespace Hedron.Core.Modules.Progression
@@ -71,7 +72,7 @@ namespace Hedron.Core.Modules.Progression
         /// per-track over exactly this list; the <see cref="XpSource.CombatKill"/> rule row is built
         /// from it so the two can never drift.
         /// </summary>
-        public static readonly ScoreId[] CombatTracks = { ScoreId.Body, ScoreId.HpMax };
+        public static readonly IReadOnlyList<ScoreId> CombatTracks = new[] { ScoreId.Body, ScoreId.HpMax };
 
         /// <summary>
         /// <b>The advancement table (D2).</b> One row per wired <see cref="XpSource"/>; the single
@@ -102,7 +103,7 @@ namespace Hedron.Core.Modules.Progression
 
         private static AdvancementRule[] BuildRules()
         {
-            var combatTracks = Array.ConvertAll(CombatTracks, ProgressionTrack.Of);
+            var combatTracks = CombatTracks.Select(ProgressionTrack.Of).ToArray();
 
             return new[]
             {

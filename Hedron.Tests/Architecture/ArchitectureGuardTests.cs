@@ -823,14 +823,13 @@ namespace Hedron.Tests.Architecture
         // ── sim-2: simulation engine touches neither the event bus nor the live world ──
 
         /// <summary>
-        /// Sim-2 Postcondition 1/4: the simulation engine publishes nothing and never resolves the
-        /// host's live world. No type in <c>Core/Modules/Simulation/</c> may reference
-        /// <see cref="IEventBus"/> (constructor parameter or field) or reference
-        /// <c>Hedron.Core.ECS.EcsManager</c> anywhere in its source (a static class, so a source
-        /// scan — reflection can't enumerate arbitrary static-member reads).
+        /// Sim-2 Postcondition 1/4: the simulation engine publishes nothing. No type in
+        /// <c>Core/Modules/Simulation/</c> may reference <see cref="IEventBus"/> (constructor parameter
+        /// or field). There is no process-global world accessor to guard against (PT-1 deleted
+        /// <c>EcsManager</c>); <c>No_mutable_static_state_in_engine_assemblies</c> covers any successor.
         /// </summary>
         [Fact]
-        public void Simulation_module_does_not_reference_EventBus_or_EcsManager()
+        public void Simulation_module_does_not_reference_EventBus()
         {
             var violations = new List<string>();
 
@@ -853,25 +852,10 @@ namespace Hedron.Tests.Architecture
                 }
             }
 
-            var coreDir = FindCoreSourceDirectory();
-            Assert.True(coreDir != null, "sim-2 pre-check: could not locate the Core/ source directory.");
-
-            var simulationDir = Path.Combine(coreDir!, "Modules", "Simulation");
-            Assert.True(Directory.Exists(simulationDir), "sim-2 pre-check: Core/Modules/Simulation/ not found.");
-
-            foreach (var file in Directory.EnumerateFiles(simulationDir, "*.cs", SearchOption.AllDirectories))
-            {
-                foreach (var line in File.ReadAllLines(file))
-                {
-                    if (line.Contains("EcsManager", StringComparison.Ordinal))
-                        violations.Add($"{Path.GetRelativePath(coreDir!, file)}: references EcsManager");
-                }
-            }
-
             Assert.True(
                 violations.Count == 0,
-                "Sim-2 Postcondition 1/4 violated — the simulation engine must not reference IEventBus " +
-                "or EcsManager. Violations:\n" + string.Join("\n", violations));
+                "Sim-2 Postcondition 1/4 violated — the simulation engine must not reference IEventBus. " +
+                "Violations:\n" + string.Join("\n", violations));
         }
 
         // ── help-topics: YAML definition families build on the shared store ──
@@ -913,6 +897,117 @@ namespace Hedron.Tests.Architecture
                 violations.Count == 0,
                 "help-topics Postcondition 1 violated — YAML definition families must use " +
                 "Core/Systems/Definitions/. Violations:\n" + string.Join("\n", violations));
+        }
+
+        // ── PT-1 T4: no mutable static state in engine assemblies ──────────────
+
+        /// <summary>
+        /// Reviewed allowlist of <c>static readonly</c> fields whose type is not known-immutable,
+        /// keyed <c>DeclaringType.Member</c> (an auto-property's backing field by its property name).
+        /// Each entry is never written after initialization. Adding one needs a one-line rationale;
+        /// a mutable class instance (e.g. a component) is never allowlisted — make it an instance field.
+        /// </summary>
+        private static readonly Dictionary<string, string> StaticStateAllowlist = new()
+        {
+            // Never-written tables (private, or exposed read-only).
+            ["EntityStateService._rules"] = "state-transition table, built once",
+            ["EntityStateService._autoExits"] = "auto-exit table, built once",
+            ["PowerScaling._formulas"] = "scaling-formula table, built once",
+            ["PreferenceRegistry.All"] = "IReadOnlyList of the fixed preference set",
+            ["PreferenceRegistry.ById"] = "lookup over the fixed preference set, never written",
+            ["ProgressionConstants.Rules"] = "IReadOnlyList advancement-rule table",
+            ["ProgressionConstants.CombatTracks"] = "IReadOnlyList<ScoreId>",
+            ["AscensionConstants.TrackedScores"] = "IReadOnlyList<ScoreId>",
+            ["AscensionConstants.UnlocksForTier"] = "IReadOnlyDictionary, built once",
+            ["TemplateConformanceSystem.MobKnobs"] = "private array, never written",
+            ["RelativePowerSystem.AllScores"] = "private array of enum values, never written",
+            ["AttributeSystem.AllPools"] = "private array of enum values, never written",
+            ["ConfigCommand.OnTokens"] = "private token array, never written",
+            ["ConfigCommand.OffTokens"] = "private token array, never written",
+            ["AreaLayoutSystem.DirectionOrder"] = "private array of enum values, never written",
+            ["ContentReferenceIndex.DeclaredEdges"] = "private edge-declaration table, never written",
+            ["ContentValidator.ReservedWindowsNames"] = "private name set, never written",
+            ["BalanceStandardsDefaults.ReferenceStepMix"] = "IReadOnlyDictionary compiled default",
+            ["BalanceStandardsDefaults.GearSlotUnits"] = "IReadOnlyDictionary compiled default",
+            ["PowerBudgetTunables.DefaultScaleOffsets"] = "IReadOnlyDictionary compiled default",
+            ["PowerBudgetTunables.DefaultContributionLadder"] = "IReadOnlyDictionary compiled default",
+            // Read-only static records / values.
+            ["AspectComposition.Empty"] = "empty value; dictionary exposed only as IReadOnlyDictionary",
+            ["TemplateConformanceSystem.EmptySnapshot"] = "empty PowerSnapshot record",
+            ["BalanceStandardsDefaults.Document"] = "positional record over IReadOnlyList, replaced wholesale",
+            ["BalanceStandardsDefaults.Outcomes"] = "positional record, replaced wholesale",
+            ["BalanceStandardsDefaults.HuntingLadder"] = "record over IReadOnlyList<LadderRung>",
+            ["BalanceStandardsRegistry.DerivedReferenceBuild"] = "immutable record",
+            ["PowerBudgetTunables.Default"] = "immutable record",
+            ["ParsedArguments.Empty"] = "immutable empty value",
+            ["CommandArgumentSchema.Empty"] = "immutable empty value",
+            ["ProgressionSystem.NoRows"] = "empty array exposed as IReadOnlyList",
+            ["WorldManifest.Empty"] = "immutable record",
+            ["ResolvedStartingRoom.Unresolved"] = "immutable record",
+            ["HelpCommand.Admin"] = "stateless AdminRequirement record",
+            // Get-only static auto-properties holding immutable values.
+            ["ValidationReport.Ok"] = "immutable result value",
+            ["EffectApplyResult.Immune"] = "immutable result value",
+            ["EffectApplyResult.StackingBlocked"] = "immutable result value",
+            ["SimAction.Melee"] = "immutable value",
+            ["SpawnSyncResult.None"] = "immutable record",
+            ["RelativePowerReading.Unreadable"] = "readonly record struct",
+            ["RoomDerived.Empty"] = "immutable empty derivation",
+            ["HelpTopicSet.Empty"] = "rows set only in the constructor, exposed read-only",
+            ["YamlCodecOptions.Default"] = "immutable record",
+        };
+
+        private static readonly HashSet<Type> KnownImmutableStaticTypes = new()
+        {
+            typeof(string), typeof(TimeSpan), typeof(DateTime), typeof(Guid), typeof(decimal),
+            typeof(System.Text.RegularExpressions.Regex), typeof(System.Text.Json.JsonSerializerOptions),
+        };
+
+        /// <summary>
+        /// PT-1 Postcondition 3 / T4. Many worlds (playtest worlds, sim sandboxes) share one process,
+        /// so engine assemblies may hold no mutable static state: (a) no non-<c>const</c>,
+        /// non-<c>readonly</c> static field; (b) every <c>static readonly</c> field whose type is not
+        /// known-immutable is on <see cref="StaticStateAllowlist"/>. Compiler-generated closure caches
+        /// and <c>&lt;PrivateImplementationDetails&gt;</c> blobs are excluded; auto-property backing
+        /// fields are checked (a settable static auto-property is mutable state).
+        /// </summary>
+        [Fact]
+        public void No_mutable_static_state_in_engine_assemblies()
+        {
+            var violations = new List<string>();
+            var assemblies = new[] { CoreAssembly, typeof(CompositionRoot).Assembly };
+
+            foreach (var type in assemblies.SelectMany(a => a.GetTypes()))
+            {
+                if (type.Name.Contains("<PrivateImplementationDetails>", StringComparison.Ordinal)) continue;
+                if (type.IsNested && type.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute))) continue;
+
+                foreach (var field in type.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                {
+                    if (field.IsLiteral) continue;
+
+                    var member = field.Name.StartsWith('<') && field.Name.EndsWith(">k__BackingField", StringComparison.Ordinal)
+                        ? field.Name[1..field.Name.IndexOf('>')]
+                        : field.Name;
+                    var key = $"{type.Name}.{member}";
+
+                    if (!field.IsInitOnly)
+                    {
+                        violations.Add($"{type.FullName}.{field.Name}: mutable static field");
+                        continue;
+                    }
+
+                    var ft = field.FieldType;
+                    if (ft.IsPrimitive || ft.IsEnum || KnownImmutableStaticTypes.Contains(ft)) continue;
+                    if (!StaticStateAllowlist.ContainsKey(key))
+                        violations.Add($"{key} ({ft.Name}): static readonly of a non-immutable type, not on the allowlist");
+                }
+            }
+
+            Assert.True(violations.Count == 0,
+                "PT-1 Postcondition 3 violated — engine assemblies must hold no mutable static state " +
+                "(many worlds share a process). Make it an instance field, or allowlist a never-written " +
+                "table with a rationale:\n" + string.Join("\n", violations));
         }
 
         // ── DI smoke test ─────────────────────────────────────────────────────
@@ -1004,6 +1099,8 @@ namespace Hedron.Tests.Architecture
                 typeof(Hedron.Core.Commands.IVerbRegistry),
                 typeof(IEnumerable<Hedron.Core.Systems.Definitions.IContentReloadParticipant>),
                 typeof(Hedron.Core.Modules.World.Systems.IWorldContentLoader),
+                // PT-1 T10a: the transport-neutral session entry path.
+                typeof(Hedron.Core.Modules.Session.ISessionEntry),
             })
             {
                 var ex = Record.Exception(() => provider.GetRequiredService(serviceType));

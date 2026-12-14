@@ -13,6 +13,21 @@ namespace Hedron.Core.Modules.Account.Systems
         bool UsernameExists(string username);
         bool CharacterNameExists(string characterName);
 
+        /// <summary>
+        /// The username shape rule: 3–20 letters, digits or underscores. Returns the player-facing
+        /// error text, or <c>null</c> when valid. Does not check uniqueness (<see cref="UsernameExists"/>).
+        /// </summary>
+        string? ValidateUsername(string username);
+
+        /// <summary>The password rule: at least 6 characters. Returns the error text, or <c>null</c>.</summary>
+        string? ValidatePassword(string password);
+
+        /// <summary>
+        /// The character-name rule: 2–16 letters, and not already taken. Returns the player-facing
+        /// error text, or <c>null</c> when valid. Applied by every creation path (telnet wizard, bots).
+        /// </summary>
+        string? ValidateCharacterName(string characterName);
+
         /// <summary>Creates an account entity and returns its id.</summary>
         Task<uint> CreateAccountAsync(string username, string password, CancellationToken ct = default);
 

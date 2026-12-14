@@ -226,7 +226,11 @@ namespace Hedron.Core.Modules.World.Systems
             if (!Directory.Exists(directory))
                 return;
 
-            var files = Directory.GetFiles(directory, "*" + _serializer.FormatExtension);
+            // Ordinal path order: Directory.GetFiles order is filesystem-dependent, and registration
+            // order must be identical across machines and processes (seeded replays).
+            var files = Directory.GetFiles(directory, "*" + _serializer.FormatExtension)
+                .OrderBy(f => f, StringComparer.Ordinal)
+                .ToArray();
             foreach (var file in files)
             {
                 ct.ThrowIfCancellationRequested();

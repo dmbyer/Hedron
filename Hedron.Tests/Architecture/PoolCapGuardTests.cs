@@ -51,34 +51,20 @@ namespace Hedron.Tests.Architecture
         }
 
         /// <summary>
-        /// Source scan of the host composition: <see cref="PoolReconcileTickHandler"/> is resolved and
-        /// subscribed to <c>HeartbeatTickEvent</c>. A forgotten line would compile, resolve from DI, and
-        /// silently never clamp — so CI checks the wiring itself.
+        /// <see cref="PoolReconcileTickHandler"/> is subscribed to <c>HeartbeatTickEvent</c> by the shared
+        /// composition (<c>CompositionRoot.SubscribeGameplayHandlers</c>). A forgotten line would compile,
+        /// resolve from DI, and silently never clamp — so CI checks the live bus wiring itself.
         /// </summary>
         [Fact]
         public void PoolReconcileTickHandler_is_subscribed_to_the_heartbeat()
         {
-            var serverDir = FindServerSourceDirectory();
-            Assert.True(serverDir != null, "Server/ source directory not found.");
+            var (_, provider) = Hedron.Tests.Harness.TestComposition.Build(subscribe: true);
+            using var _ = provider;
 
-            var source = string.Join("\n", Directory.EnumerateFiles(serverDir!, "*.cs", SearchOption.TopDirectoryOnly)
-                .Select(File.ReadAllText));
-
-            var variable = Regex.Match(source, @"var\s+(\w+)\s*=\s*host\.Services\.GetRequiredService<PoolReconcileTickHandler>\(\)");
-            Assert.True(variable.Success, $"{nameof(PoolReconcileTickHandler)} is never resolved in Server/.");
-            Assert.Matches(new Regex($@"Subscribe<HeartbeatTickEvent>\(\s*{variable.Groups[1].Value}\s*\)"), source);
-        }
-
-        private static string? FindServerSourceDirectory()
-        {
-            var dir = new DirectoryInfo(Path.GetDirectoryName(typeof(PoolCapGuardTests).Assembly.Location)!);
-            for (var i = 0; i < 8 && dir != null; i++, dir = dir.Parent)
-            {
-                var candidate = Path.Combine(dir.FullName, "Server");
-                if (Directory.Exists(candidate) && File.Exists(Path.Combine(candidate, "Server.csproj")))
-                    return candidate;
-            }
-            return null;
+            var bus = (Hedron.Core.Events.EventBus)provider.GetService(typeof(Hedron.Core.Events.IEventBus))!;
+            Assert.Contains(bus.GetSubscriptions(), s =>
+                s.EventType == typeof(Hedron.Core.Modules.Time.Events.HeartbeatTickEvent) &&
+                s.HandlerType == typeof(PoolReconcileTickHandler));
         }
     }
 }

@@ -41,6 +41,41 @@ namespace Hedron.Tests.Composition
             Assert.Equal(6, implementationTypeNames.Count);
         }
 
+        /// <summary>
+        /// PT-1 T9: the world bootstraps have one definition and one order — persistence, then
+        /// content, then registry validation — shared by the telnet host and every playtest world.
+        /// </summary>
+        [Fact]
+        public void AddWorldBootstrapHostedServices_RegistersTheThreeBootstrapsInOrder()
+        {
+            var services = new ServiceCollection();
+
+            services.AddWorldBootstrapHostedServices();
+
+            var names = services
+                .Where(d => d.ServiceType == typeof(IHostedService))
+                .Select(d => d.ImplementationType?.Name)
+                .ToList();
+
+            Assert.Equal(new[] { "PersistenceBootstrap", "WorldContentBootstrap", "RegistryValidationBootstrap" }, names);
+        }
+
+        [Fact]
+        public void AddGameplayHostedServices_StartsWithTheWorldBootstraps()
+        {
+            var services = new ServiceCollection();
+
+            services.AddGameplayHostedServices();
+
+            var names = services
+                .Where(d => d.ServiceType == typeof(IHostedService))
+                .Select(d => d.ImplementationType?.Name)
+                .Take(3)
+                .ToList();
+
+            Assert.Equal(new[] { "PersistenceBootstrap", "WorldContentBootstrap", "RegistryValidationBootstrap" }, names);
+        }
+
         [Fact]
         public void AddContentBootstrapHostedServices_RegistersBootstrapsOnly()
         {

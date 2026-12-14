@@ -36,6 +36,7 @@ using Hedron.Core.Modules.Movement.Handlers;
 using Hedron.Core.Modules.Movement.Systems;
 using Hedron.Core.Modules.Persistence;
 using Hedron.Core.Modules.Preferences;
+using Hedron.Core.Modules.Session;
 using Hedron.Core.Modules.Session.Events;
 using Hedron.Core.Modules.Session.Handlers;
 using Hedron.Core.Modules.Combat;
@@ -73,7 +74,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Hedron.Server;
 
-public static class CompositionRoot
+public static partial class CompositionRoot
 {
     public static IServiceCollection Register(this IServiceCollection services, IConfiguration configuration)
     {
@@ -98,9 +99,9 @@ public static class CompositionRoot
         // One rule for every data location (Paths:DataDirectory + per-location overrides,
         // relative to the Hedron root) — see DataPaths.
         services.AddDataPaths(configuration, AppContext.BaseDirectory);
-        // ECS world
+        // ECS world — one per container; there is no process-global world accessor, because
+        // many worlds (playtest worlds, sim sandboxes) may share a process (INV-12 nuance).
         var world = new EntityService();
-        EcsManager.SetWorld(world);
         services.AddSingleton(world);
         services.AddSingleton<IArchetypeRegistry, ArchetypeRegistry>();
 
@@ -132,6 +133,8 @@ public static class CompositionRoot
 
         // Handlers
         services.AddSingleton<PlayerSessionHandler>();
+        // Transport-neutral session entry (create / enter / leave) — telnet and playtest bots.
+        services.AddSingleton<ISessionEntry, SessionEntry>();
         services.AddSingleton<PlayerMovedHandler>();
         services.AddSingleton<PlayerSaidHandler>();
         services.AddSingleton<CommandLoggingHandler>();
@@ -189,12 +192,26 @@ public static class CompositionRoot
     /// </summary>
     public static IServiceCollection AddGameplayHostedServices(this IServiceCollection services)
     {
-        services.AddHostedService<PersistenceBootstrap>();
-        services.AddHostedService<WorldContentBootstrap>();
-        services.AddHostedService<RegistryValidationBootstrap>();
+        services.AddWorldBootstrapHostedServices();
         services.AddHostedService<PersistenceFlushTimer>();
         services.AddHostedService<TelnetServer>();
         services.AddHostedService<HeartbeatBackgroundService>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// The three startup bootstraps that bring a gameplay world up, in their one boot order:
+    /// <see cref="PersistenceBootstrap"/> → <see cref="WorldContentBootstrap"/> →
+    /// <see cref="RegistryValidationBootstrap"/>. Composed by <see cref="AddGameplayHostedServices"/>
+    /// for the telnet host and by the playtest engine composer for each playtest world, so boot
+    /// order has a single definition.
+    /// </summary>
+    public static IServiceCollection AddWorldBootstrapHostedServices(this IServiceCollection services)
+    {
+        services.AddHostedService<PersistenceBootstrap>();
+        services.AddHostedService<WorldContentBootstrap>();
+        services.AddHostedService<RegistryValidationBootstrap>();
 
         return services;
     }
