@@ -150,8 +150,17 @@ namespace Hedron.Server
                 return 1;
             }
 
-            var paths = await provider.GetRequiredService<IPlaytestReportWriter>()
-                .WriteAsync(report, (clock ?? (() => DateTimeOffset.UtcNow))());
+            PlaytestReportPaths paths;
+            try
+            {
+                paths = await provider.GetRequiredService<IPlaytestReportWriter>()
+                    .WriteAsync(report, (clock ?? (() => DateTimeOffset.UtcNow))());
+            }
+            catch (Exception ex)
+            {
+                error.WriteLine($"playtest: writing the report failed: {ex.Message}");
+                return 1;
+            }
             output.Write(provider.GetRequiredService<PlaytestReportBuilder>().Summarize(report));
             output.WriteLine();
             output.WriteLine($"Report: {paths.JsonPath}");

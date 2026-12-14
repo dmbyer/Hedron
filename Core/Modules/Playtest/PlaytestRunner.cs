@@ -149,9 +149,23 @@ namespace Hedron.Core.Modules.Playtest
                 throw new PlaytestScenarioContentException(misses.Distinct().ToList());
             return resolved;
 
+            // The plan's own ids are probed here too, so a caller's incomplete referencedIds can never
+            // let a missing target, item or room through unflagged (Post. 3).
             void Want(string? id, DefinitionKind kind)
             {
-                if (id is not null && resolved.TryGetValue(id, out var probe) && probe.Kind != kind)
+                if (id is null)
+                    return;
+                if (!resolved.TryGetValue(id, out var probe))
+                {
+                    probe = world.Probe(id);
+                    if (!probe.Exists)
+                    {
+                        misses.Add($"'{id}' is not defined in this world.");
+                        return;
+                    }
+                    resolved[id] = probe;
+                }
+                if (probe.Kind != kind)
                     misses.Add($"'{id}' is a {probe.Kind.ToString().ToLowerInvariant()}, not a {kind.ToString().ToLowerInvariant()}.");
             }
         }

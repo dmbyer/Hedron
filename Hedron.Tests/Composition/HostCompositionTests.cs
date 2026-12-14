@@ -86,7 +86,7 @@ namespace Hedron.Tests.Composition
 
             var services = PlaytestRunMode.ConfigureServices(new ServiceCollection(), config);
 
-            Assert.Empty(services.Where(d => d.ServiceType == typeof(IHostedService)));
+            Assert.DoesNotContain(services, d => d.ServiceType == typeof(IHostedService));
         }
 
         [Fact]

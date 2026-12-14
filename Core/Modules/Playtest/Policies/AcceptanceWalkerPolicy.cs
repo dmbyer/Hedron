@@ -101,7 +101,7 @@ namespace Hedron.Core.Modules.Playtest.Policies
                                 break;
                             case "slain":
                                 _state.Engaged = false;
-                                if (o.Names("actorName", _me))
+                                if (o.Names("actorName", _me) && IsTarget(o, phase.Target))
                                     _state.Kills++;
                                 break;
                             case "fled":
@@ -144,6 +144,8 @@ namespace Hedron.Core.Modules.Playtest.Policies
                     _state.Considered = true;
                     return new BotDecision.Command($"consider {keyword}");
                 }
+                // Down clears only when the phase ends on respawn: a bot that stabilises without dying
+                // waits out the phase budget (acceptable for PT-2; no recovery narration exists yet).
                 if (_state.Engaged || _state.Down)
                     return BotDecision.WaitStep;
                 if (_state.WaitOne)
@@ -206,6 +208,13 @@ namespace Hedron.Core.Modules.Playtest.Policies
             // wait: nothing for `ticks` steps.
             private BotDecision? WaitPhase(WalkerPhase phase) =>
                 _state.Decisions <= phase.Ticks ? BotDecision.WaitStep : null;
+
+            /// <summary>A slain line counts toward the phase only when its target is the phase's mob (by probed name).</summary>
+            private bool IsTarget(ObservationView o, string? blueprintId) =>
+                blueprintId is null
+                || !_resolved.TryGetValue(blueprintId, out var probe)
+                || string.IsNullOrWhiteSpace(probe.Name)
+                || o.Names("targetName", probe.Name);
 
             /// <summary>The probed template's first keyword; the blueprint id's last segment if it has none.</summary>
             private string Keyword(string? blueprintId)

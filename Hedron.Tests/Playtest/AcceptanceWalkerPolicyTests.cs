@@ -99,6 +99,17 @@ namespace Hedron.Tests.Playtest
         }
 
         [Fact]
+        public void Hunt_counts_only_kills_of_its_target()
+        {
+            var run = Start(Phase(WalkerPhaseKind.Hunt, target: "mob.fx.rat", kills: 1));
+            Next(run);
+            Next(run);
+
+            Assert.Equal("kill rat", Line(Next(run, Combat("slain", Me, "a wasp"))));
+            Assert.IsType<BotDecision.Done>(Next(run, Combat("slain", Me, "A rat")));
+        }
+
+        [Fact]
         public void Hunt_waits_one_step_after_targetNotFound_then_kills_again()
         {
             var run = Start(Phase(WalkerPhaseKind.Hunt, target: "mob.fx.rat"));

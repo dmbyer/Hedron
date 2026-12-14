@@ -267,6 +267,7 @@ namespace Hedron.Core.Modules.Playtest.Systems
 
         private static Achievement A6(BotFacts b)
         {
+            Achievement? firstFailure = null;
             foreach (var died in b.Of(FactKind.Died))
             {
                 if (b.PhaseAt(died.Tick) is not { Kind: WalkerPhaseKind.SeekDeath, Band: 3 })
@@ -274,15 +275,17 @@ namespace Hedron.Core.Modules.Playtest.Systems
                 // Respawn is published inside the death's handling, by a handler that runs before the
                 // recorder, so it is recorded first in the same tick: compare ticks, not append order.
                 var respawned = b.Facts.FirstOrDefault(f => f.Kind == FactKind.Respawned && f.Tick >= died.Tick);
+                // Any qualifying death that satisfies A6 achieves it; the first failure is reported otherwise.
                 if (respawned is null)
-                    return Achievement.No("died in band 3 but never respawned");
-                if (respawned.ToRoom != b.Info.StartingRoomEntityId)
-                    return Achievement.No("respawned outside the starting room");
-                return b.Facts.Any(f => f.Kind == FactKind.Engaged && f.Seq > respawned.Seq)
-                    ? Achievement.Yes($"tick {respawned.Tick}: respawned at the start and fought again")
-                    : Achievement.No("no engagement after respawn");
+                    firstFailure ??= Achievement.No("died in band 3 but never respawned");
+                else if (respawned.ToRoom != b.Info.StartingRoomEntityId)
+                    firstFailure ??= Achievement.No("respawned outside the starting room");
+                else if (b.Facts.Any(f => f.Kind == FactKind.Engaged && f.Seq > respawned.Seq))
+                    return Achievement.Yes($"tick {respawned.Tick}: respawned at the start and fought again");
+                else
+                    firstFailure ??= Achievement.No("no engagement after respawn");
             }
-            return Achievement.No("no death during a band-3 seekDeath phase");
+            return firstFailure ?? Achievement.No("no death during a band-3 seekDeath phase");
         }
 
         /// <summary>A7 compares bands 1–3 of tier 0 (the Phase 5 Field ladder).</summary>

@@ -179,6 +179,19 @@ namespace Hedron.Tests.Playtest
         }
 
         [Fact]
+        public async Task A_plan_id_missing_from_the_callers_referenced_ids_is_still_flagged()
+        {
+            var scenario = Load(FullPlan.Replace("target: mob.fx.brute", "target: mob.does.not.exist"));
+
+            var ex = await Assert.ThrowsAsync<PlaytestScenarioContentException>(() => Runner().RunAsync(
+                scenario,
+                Array.Empty<string>(),
+                new PlaytestRunOptions(_fixture.Directory, BaseConfiguration: PlaytestHarness.BaseConfiguration())));
+
+            Assert.Contains(ex.Misses, m => m.Contains("mob.does.not.exist"));
+        }
+
+        [Fact]
         public async Task Probing_happens_before_any_bot_enters()
         {
             var composer = new CapturingEngineComposer();
