@@ -122,11 +122,14 @@ namespace Hedron.Tests.Playtest
 
             var command = composer.Services!.GetServicesOf<ICommand>().Single(c => c.Name == row.Verb);
             var output = new RecordingOutput();
+            var sink = new CommandOutcomeSink();
             await command.ExecuteAsync(new CommandContext(
-                player.Session!, id, Args(row.Verb, row.Arg), output.WriterFor(id), composer.Services!));
+                player.Session!, id, Args(row.Verb, row.Arg), output.WriterFor(id), composer.Services!, OutcomeSink: sink));
 
             var refusal = Assert.IsType<CommandRefusalMessage>(Assert.Single(output.All).Message);
             Assert.Equal(new CommandRefusalMessage(row.Verb, row.Kind, row.Text, row.Severity), refusal);
+            // PT-2 (Post. 6): every typed refusal goes through RefuseAsync, so the dispatch reports Rejected.
+            Assert.True(sink.Rejected, $"{row.Verb}: the refusal did not mark the outcome sink.");
         }
 
         private static ParsedArguments Args(string verb, string? value)

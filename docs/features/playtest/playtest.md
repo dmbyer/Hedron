@@ -1,6 +1,6 @@
 # Playtest
 
-> Automated playtesting: many isolated, headless, seeded engine worlds in one process, played by bots through the real player command path and observed as structured JSON. **Status:** partial — the substrate (PT-1) is live and driven by tests; the `playtest` run mode, recorder and grader (PT-2), scripted bots (PT-3) and LLM personas (PT-4) are planned in the [playtest automation program](../../implementation-plans/playtest-automation-program.md).
+> Automated playtesting: many isolated, headless, seeded engine worlds in one process, played by bots through the real player command path and observed as structured JSON. **Status:** partial — the substrate (PT-1) and the `playtest` run mode with its recorder, acceptance walker, metrics and grader (PT-2) are live; scripted bot sweeps (PT-3) and LLM personas (PT-4) are planned in the [playtest automation program](../../implementation-plans/playtest-automation-program.md).
 
 ## What it is
 
@@ -18,26 +18,31 @@ Agents may launch playtest runs and the sweeps they need, and report; every tuni
 - **Perception.** `AgentOutputFormatter` renders messages for the `playtest` transport. Bot-critical lines are typed `NarrationMessage` subclasses whose telnet rendering is byte-identical to the prose they replaced ([output](../output/output.md#surfaces)).
 - **Identifiability (R28).** Every world log line carries a `PlaytestWorld={Label} Seed={Seed}` scope; harness sessions are transport-tagged and live in their own session manager.
 
-Design detail and rationale: [`playtest-world.md`](playtest-world.md).
+- **Runs (PT-2).** The `playtest` CLI loads a scenario YAML, boots a world, lets the `acceptanceWalker` policy walk the declared plan, records event facts about bots (`PlaytestRecorder`, playtest worlds only), computes player-experience metrics and the A1–A8 acceptance criteria, grades them against the world's `playtestExpectations`, and writes a JSON + markdown report ([`playtest-run.md`](playtest-run.md)).
+
+Design detail and rationale: [`playtest-world.md`](playtest-world.md) · [`playtest-run.md`](playtest-run.md).
 
 ## Systems
 
 | System | Role |
 |---|---|
 | [`playtest-world.md`](playtest-world.md) | The world, its factory and composition seam, the tick driver, `BotSession`, determinism and isolation rules |
+| [`playtest-run.md`](playtest-run.md) | The `playtest` CLI, scenario schema, acceptance walker, recorder facts, metrics, A-criteria, grading and the report |
 | [`../output/output.md`](../output/output.md) | The agent formatter and the typed-narration ratchet the bots perceive through |
 | [`../accounts/account-system.md`](../accounts/account-system.md) | `SessionEntry` and the name/password rules bots share with telnet |
 
 ## Surfaces
 
 - World API and catalog row: [`PlaytestWorld / PlaytestWorldFactory / PlaytestTickDriver`](../../reference/systems.md#playtestworld--playtestworldfactory--playtesttickdriver-playtest-module); clock: [`SteppedClock`](../../reference/systems.md) (under `IClock`).
+- Run mode: `dotnet run --project Server -- playtest --scenario <path>` (`--validate`, `--list`); runner, store, metrics, grader, report and policy rows in [systems](../../reference/systems.md#playtestrunner-playtest-module).
 - Commands: none of its own — bots use every player command; setup uses admin verbs (`setwallet`, `teleport`, `dig`, …) through a privileged setup session.
-- Events: publishes `HeartbeatTickEvent` (driver); entry publishes the ordinary `AccountCreatedEvent`, `CharacterCreatedEvent`, `PlayerConnectedEvent`, `PlayerDisconnectedEvent`.
+- Events: publishes `HeartbeatTickEvent` (driver); entry publishes the ordinary `AccountCreatedEvent`, `CharacterCreatedEvent`, `PlayerConnectedEvent`, `PlayerDisconnectedEvent`. Observes 16 gameplay events through [`PlaytestRecorder`](../../reference/handlers.md#playtestrecorder) (playtest worlds only).
+- Data: scenarios (`content/dev-world/playtest/`, operator `data/playtest/scenarios/`), reports (`data/playtest/reports/`), and the standards document's `playtestExpectations` section.
 - Components: none new.
 
 ## Flows
 
-- [Flow 34 — Playtest world journey](../../architecture/flows/flow-34-playtest-world.md) — compose · boot · bot entry · step · observe · dispose.
+- [Flow 34 — Playtest run journey](../../architecture/flows/flow-34-playtest-world.md) — compose · boot · probe · setup · loop · record · grade · report.
 - [Flow 16 — Heartbeat tick](../../architecture/flows/flow-16-heartbeat-tick.md) (the driver as second publisher) · [Flow 6 — Output](../../architecture/flows/flow-06-output-rendering.md) (the `playtest` leg) · [Flow 7 / Flow 2](../../architecture/flows/README.md) (session entry).
 
 ## Related

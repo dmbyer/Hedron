@@ -146,6 +146,11 @@ The oracle's numbers are **measured**, not guessed. To re-derive them after a me
   `simulate --all` prints the per-cell summary); a reference vs a reference keeps the **honesty
   check** (equal-cell / one-band-higher tolerances). Progression-rate scenarios report
   kills-to-improvement (descriptive until a tolerance is authored — see backlog).
+- **Playtest expectations:** an edit to `playtestExpectations` (or a change the new-player path
+  feels) re-runs the relevant playtest scenario —
+  `dotnet run --project Server -- playtest --scenario <path>` — and reads its verdicts; the dev-world
+  hub smoke (`content/dev-world/playtest/hub-smoke.yaml`) is the Tier 7 golden. Agents may launch
+  and report; a human decides any change (R27, unchanged).
 - `simulate --calibrate [--anchor T,B]` measures each score's implied weight, the hunting offset,
   in-cell item steps and the gear set against a weight-independent yardstick — advisory; adopt per row on the
   Standards page (WP3), then re-pin goldens in the same commit.

@@ -300,7 +300,10 @@ sequenceDiagram
 2. Designer edits tunables (weights, band span, reference base scores, tracked scores, the
    contribution ladder's per-kind fraction — today the item fraction — and the gear slot units), per-cell
    reference builds (gear bonuses, ability kit) and their "authored" flag, global/per-cell outcome
-   tolerances, and the band-drift tolerance — all in an in-memory form.
+   tolerances, the band-drift tolerance, and the **playtest expectations** (global and per-(tier,
+   band) metric thresholds, PT-2) — all in an in-memory form. The page maps the document to and
+   from that form through `Hedron.Web/Services/StandardsForm` (`LoadForm`/`BuildDocument`), so a
+   save carries every section, the expectations included.
 3. The page previews each cell's derived whole-block `TargetRange` (character scale) and its full
    item-set contribution range (`ContributionRange(Item, …, share: 1)`), plus the derived "one full
    item set step" rung and a main-hand line at the candidate slot units (`GearBudget.Share`), live through the

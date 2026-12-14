@@ -80,5 +80,42 @@ namespace Hedron.Tests.Modules.BalanceInspection.Standards
             Assert.Equal(overrideOutcomes, registry.OutcomesFor(0, 1));
             Assert.Equal(globalOutcomes, registry.OutcomesFor(0, 2));
         }
-    }
+    
+        // ── Playtest expectations (PT-2 Post. 4, U5) ──────────────────────────────
+
+        [Fact]
+        public void Registry_serves_the_documents_playtest_expectations_and_Empty_by_default()
+        {
+            Assert.Same(PlaytestExpectations.Empty, new BalanceStandardsRegistry(BalanceStandardsDefaults.Document).PlaytestExpectations);
+
+            var expectations = new PlaytestExpectations(
+                new System.Collections.Generic.Dictionary<PlaytestMetricId, MetricThreshold> { [PlaytestMetricId.LossRate] = new(null, 1) },
+                System.Array.Empty<BandPlaytestExpectations>());
+            var registry = new BalanceStandardsRegistry(BalanceStandardsDefaults.Document with { PlaytestExpectations = expectations });
+
+            Assert.Same(expectations, registry.PlaytestExpectations);
+        }
+
+        [Fact]
+        public void ThresholdFor_never_falls_back_between_global_and_band_scopes()
+        {
+            var global = new MetricThreshold(null, 0.5);
+            var band = new MetricThreshold(0.3, null);
+            var expectations = new PlaytestExpectations(
+                new System.Collections.Generic.Dictionary<PlaytestMetricId, MetricThreshold> { [PlaytestMetricId.DeathsPerHour] = global },
+                new[]
+                {
+                    new BandPlaytestExpectations(0, 3, new System.Collections.Generic.Dictionary<PlaytestMetricId, MetricThreshold>
+                    {
+                        [PlaytestMetricId.LossRate] = band,
+                    }),
+                });
+
+            Assert.Same(global, expectations.ThresholdFor(PlaytestMetricId.DeathsPerHour, null));
+            Assert.Null(expectations.ThresholdFor(PlaytestMetricId.DeathsPerHour, new PowerBand(0, 3)));
+            Assert.Same(band, expectations.ThresholdFor(PlaytestMetricId.LossRate, new PowerBand(0, 3)));
+            Assert.Null(expectations.ThresholdFor(PlaytestMetricId.LossRate, null));
+            Assert.Null(expectations.ThresholdFor(PlaytestMetricId.LossRate, new PowerBand(0, 1)));
+        }
+}
 }

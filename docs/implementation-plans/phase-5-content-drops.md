@@ -131,7 +131,7 @@
 
 - **All dependencies have shipped:** slices 1 (manifest, hub skeleton, `DevWorld` profile), 2 (rule-keyed spawns with count), 3 (area designation and the out-of-designation check), 4 (help topics, engine layer in `content/help/`), 5 (`consider`, effective-power anti-grind) and 5b (combat on effective scores). See [`done.md`](../roadmap/done.md).
 - **Current dev-world:** three hub rooms (`room.hub.square/north/south`) in `area.hub` (`pvp: false`). `DevWorldFixtureTests` already guards the manifest start, grid coordinates, strong connectivity and the non-PvP hub.
-- **The playtest program hasn't shipped.** PT-1 and PT-2 are `planned` ([PT-2](playtest-run-mode.md)), and the `playtestExpectations` family ships with PT-2. Hence D24 and the "bots out of scope" call.
+- **The playtest program hasn't shipped.** PT-1 and PT-2 were `planned` when this was written (both have since shipped: [PT-2](../roadmap/completed/playtest-run-mode.md)), and the `playtestExpectations` family ships with PT-2. Hence D24 and the "bots out of scope" call.
 - **Shops** ([shop-system](../features/economy/shop-system.md)): prices are computed from `Value` on read. A shop has one implicit shopkeeper per room. Restock is top-up. Shopkeepers are `untargetable` per [mob protection](../features/mobs/mobs.md).
 - **Known balance gaps the drops will hit, but not fix** ([balance.md](../design/balance.md#known-gaps-tracked-in-backlogmd)):
   - *trivial* can't be reached in Tier 0 at the 0.25 floor;

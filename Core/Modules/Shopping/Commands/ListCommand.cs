@@ -74,7 +74,7 @@ namespace Hedron.Core.Modules.Shopping.Commands
         {
             if (!_entityService.TryGet<LocationComponent>(context.InvokerEntityId, out var location))
             {
-                await context.Output.WriteAsync(
+                await context.RefuseAsync(
                     new CommandRefusalMessage(Name, RefusalKind.NoLocation, "You have no location.", OutputSeverity.Error))
                     .ConfigureAwait(false);
                 return;
@@ -83,7 +83,7 @@ namespace Hedron.Core.Modules.Shopping.Commands
             var shopEntityId = ResolveShopkeeper(context, location!.RoomEntityId);
             if (shopEntityId == 0)
             {
-                await context.Output.WriteAsync(
+                await context.RefuseAsync(
                     new CommandRefusalMessage(Name, RefusalKind.NoShopkeeper, "There is no shopkeeper here.", OutputSeverity.System))
                     .ConfigureAwait(false);
                 return;

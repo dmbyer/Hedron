@@ -1,4 +1,6 @@
 using System.Linq;
+using Hedron.Tests.Harness;
+using Microsoft.Extensions.Configuration;
 using Hedron.Server;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -74,6 +76,17 @@ namespace Hedron.Tests.Composition
                 .ToList();
 
             Assert.Equal(new[] { "PersistenceBootstrap", "WorldContentBootstrap", "RegistryValidationBootstrap" }, names);
+        }
+
+        /// <summary>PT-2 G8: the playtest run mode boots its own worlds; it composes no hosted service at all.</summary>
+        [Fact]
+        public void PlaytestRunMode_composes_no_hosted_service()
+        {
+            var config = new ConfigurationBuilder().AddInMemoryCollection(TestComposition.BaseSettings).Build();
+
+            var services = PlaytestRunMode.ConfigureServices(new ServiceCollection(), config);
+
+            Assert.DoesNotContain(services, d => d.ServiceType == typeof(IHostedService));
         }
 
         [Fact]

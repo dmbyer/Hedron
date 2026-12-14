@@ -50,7 +50,7 @@ namespace Hedron.Core.Modules.Combat.Commands
         {
             if (!_entityStateService.IsInState(context.InvokerEntityId, EntityStateFlags.InCombat))
             {
-                await context.Output.WriteAsync(new CommandRefusalMessage(Name, RefusalKind.NotInCombat, "You are not in combat.", OutputSeverity.System))
+                await context.RefuseAsync(new CommandRefusalMessage(Name, RefusalKind.NotInCombat, "You are not in combat.", OutputSeverity.System))
                     .ConfigureAwait(false);
                 return;
             }

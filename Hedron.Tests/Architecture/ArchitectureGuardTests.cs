@@ -858,6 +858,116 @@ namespace Hedron.Tests.Architecture
                 "Violations:\n" + string.Join("\n", violations));
         }
 
+        // ── PT-2 G1: typed refusals report Rejected ─────────────────────────────
+
+        /// <summary>
+        /// PT-2 Postcondition 6 (G1): a <c>CommandRefusalMessage</c> is written only through
+        /// <c>CommandContext.RefuseAsync</c>, so every typed refusal marks the dispatch
+        /// <c>Rejected</c>. Known gap (accepted in the plan): a refusal built into a local and
+        /// written via <c>Output.WriteAsync(r)</c> passes this text scan.
+        /// </summary>
+        [Fact]
+        public void CommandRefusalMessage_is_only_written_via_RefuseAsync()
+        {
+            var coreDir = FindCoreSourceDirectory();
+            Assert.True(coreDir != null, "PT-2 G1 pre-check: could not locate the Core/ source directory.");
+
+            var files = Directory.EnumerateFiles(coreDir!, "*.cs", SearchOption.AllDirectories)
+                .Where(f => !IsUnderBuildOutput(coreDir!, f))
+                .ToList();
+            Assert.True(files.Count > 0, "PT-2 G1 pre-check: scanned zero files under Core/.");
+
+            var writePattern = new System.Text.RegularExpressions.Regex(@"WriteAsync\(\s*new\s+CommandRefusalMessage\(");
+            var refuseCalls = 0;
+            var violations = new List<string>();
+            foreach (var file in files)
+            {
+                var text = File.ReadAllText(file);
+                refuseCalls += System.Text.RegularExpressions.Regex.Matches(text, @"\.RefuseAsync\(").Count;
+                if (Path.GetFileName(file) == "CommandContext.cs")
+                    continue;
+                if (writePattern.IsMatch(text))
+                    violations.Add(Path.GetRelativePath(coreDir!, file));
+            }
+
+            Assert.True(refuseCalls > 0, "PT-2 G1 pre-check: found no RefuseAsync call under Core/ — the scan is not seeing the commands.");
+            Assert.True(
+                violations.Count == 0,
+                "PT-2 Postcondition 6 violated — write a CommandRefusalMessage with context.RefuseAsync(...), " +
+                "never Output.WriteAsync(new CommandRefusalMessage(...)), so the dispatch reports Rejected. Violations:\n" +
+                string.Join("\n", violations));
+        }
+
+        /// <summary>
+        /// PT-2 G2 (Post. 5, 10): the Playtest module never reads an event's wall clock or id. Facts are
+        /// stamped with the step tick so two runs of one seed produce byte-identical reports.
+        /// </summary>
+        [Fact]
+        public void Playtest_module_never_reads_event_wall_clock_or_ids()
+        {
+            var coreDir = FindCoreSourceDirectory();
+            Assert.True(coreDir != null, "PT-2 G2 pre-check: could not locate the Core/ source directory.");
+            var playtestDir = Path.Combine(coreDir!, "Modules", "Playtest");
+            var files = Directory.Exists(playtestDir)
+                ? Directory.EnumerateFiles(playtestDir, "*.cs", SearchOption.AllDirectories).ToList()
+                : new List<string>();
+            Assert.True(files.Count > 0, "PT-2 G2 pre-check: scanned zero files under Core/Modules/Playtest/.");
+
+            var violations = new List<string>();
+            foreach (var file in files)
+            {
+                var lines = File.ReadAllLines(file);
+                for (var i = 0; i < lines.Length; i++)
+                {
+                    var line = lines[i].TrimStart();
+                    if (line.StartsWith("//", StringComparison.Ordinal))
+                        continue;
+                    if (line.Contains(".OccurredAt", StringComparison.Ordinal) || line.Contains(".EventId", StringComparison.Ordinal))
+                        violations.Add($"{Path.GetRelativePath(coreDir!, file)}:{i + 1}");
+                }
+            }
+
+            Assert.True(
+                violations.Count == 0,
+                "PT-2 Postcondition 5 violated — the Playtest module stamps facts with the step tick, never an event's OccurredAt/EventId. Violations:\n" +
+                string.Join("\n", violations));
+        }
+
+        /// <summary>
+        /// PT-2 G5 (INV-32, Post. 6): a bot policy branches on typed observation fields, never on the rendered
+        /// <c>text</c> property, so a wording change cannot change a bot's behavior.
+        /// </summary>
+        [Fact]
+        public void Policies_never_read_observation_text()
+        {
+            var coreDir = FindCoreSourceDirectory();
+            Assert.True(coreDir != null, "PT-2 G5 pre-check: could not locate the Core/ source directory.");
+            var policiesDir = Path.Combine(coreDir!, "Modules", "Playtest", "Policies");
+            var files = Directory.Exists(policiesDir)
+                ? Directory.EnumerateFiles(policiesDir, "*.cs", SearchOption.AllDirectories).ToList()
+                : new List<string>();
+            Assert.True(files.Count > 0, "PT-2 G5 pre-check: scanned zero files under Core/Modules/Playtest/Policies/.");
+
+            var violations = new List<string>();
+            foreach (var file in files)
+            {
+                var lines = File.ReadAllLines(file);
+                for (var i = 0; i < lines.Length; i++)
+                {
+                    var line = lines[i].TrimStart();
+                    if (line.StartsWith("//", StringComparison.Ordinal))
+                        continue;
+                    if (line.Contains("\"text\"", StringComparison.OrdinalIgnoreCase))
+                        violations.Add($"{Path.GetRelativePath(coreDir!, file)}:{i + 1}");
+                }
+            }
+
+            Assert.True(
+                violations.Count == 0,
+                "PT-2 Postcondition 6 violated — bot policies read typed observation fields, never the rendered 'text'. Violations:\n" +
+                string.Join("\n", violations));
+        }
+
         // ── help-topics: YAML definition families build on the shared store ──
 
         /// <summary>
@@ -876,6 +986,7 @@ namespace Hedron.Tests.Architecture
                 Path.Combine(coreDir!, "Modules", "BalanceInspection", "Standards", "BalanceStandardsStore.cs"),
                 Path.Combine(coreDir!, "Modules", "Simulation", "Systems", "SimScenarioStore.cs"),
                 Path.Combine(coreDir!, "Modules", "World", "Systems", "WorldManifestStore.cs"),
+                Path.Combine(coreDir!, "Modules", "Playtest", "Systems", "PlaytestScenarioStore.cs"),
             };
             var helpDir = Path.Combine(coreDir!, "Modules", "Help");
             if (Directory.Exists(helpDir))
@@ -955,6 +1066,7 @@ namespace Hedron.Tests.Architecture
             ["RoomDerived.Empty"] = "immutable empty derivation",
             ["HelpTopicSet.Empty"] = "rows set only in the constructor, exposed read-only",
             ["YamlCodecOptions.Default"] = "immutable record",
+            ["PlaytestExpectations.Empty"] = "record over ReadOnlyDictionary.Empty and an empty array (PT-2)",
         };
 
         private static readonly HashSet<Type> KnownImmutableStaticTypes = new()
@@ -1104,6 +1216,14 @@ namespace Hedron.Tests.Architecture
                 // PT-1 T10b: the formatter registry over both formatters (telnet, then agent).
                 typeof(Hedron.Core.Output.IOutputFormatterRegistry),
                 typeof(IEnumerable<Hedron.Core.Output.IOutputFormatter>),
+                // PT-2 G4: the playtest run mode's services.
+                typeof(Hedron.Core.Modules.Playtest.Systems.IPlaytestScenarioStore),
+                typeof(Hedron.Core.Modules.Playtest.Systems.IPlaytestMetricsSystem),
+                typeof(Hedron.Core.Modules.Playtest.Systems.IPlaytestGrader),
+                typeof(Hedron.Core.Modules.Playtest.Systems.IPlaytestReportWriter),
+                typeof(IEnumerable<Hedron.Core.Modules.Playtest.Policies.IBotPolicy>),
+                typeof(Hedron.Core.Modules.Playtest.PlaytestRunner),
+                typeof(Hedron.Core.Modules.Playtest.IPlaytestEngineComposer),
             })
             {
                 var ex = Record.Exception(() => provider.GetRequiredService(serviceType));

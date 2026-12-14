@@ -79,5 +79,5 @@ All plan rows T1–T34 present; `dotnet test` green at **2433/2433**, build 0 wa
 - T13 asserts respawn on the fixture's found-item rule (pickup → vacancy → respawn after the delay in stepped time), as noted in the plan.
 - Code review (approve with nits) added: setup-name validation, engine disposal on construction failure, catalog/link fixes. Diagram-level mentions of the second tick publisher / `playtest` leg live in Flow 34 rather than flows 16/06 mermaid.
 - **Backlog parked:** account-level automation marker; builder-verb id minting through `IRandom` (before PT-4); **combat round-narration audience fix (before PT-3)**; output structuring ratchet. Pre-existing `WearCommand`/`RemoveCommand` `SaveEntityAsync` debt untouched.
-- **Unlocks:** PT-2 (`playtest-run-mode` — recorder, grader, scenarios, CLI, `AddPlaytestModule`).
+- **Unlocks:** PT-2 ([`playtest-run-mode`](playtest-run-mode.md) — recorder, grader, scenarios, CLI, `AddPlaytestModule`).
 - **Checklist amended after review (user decision, 2026-12-13):** INV-12 restated as "one world model per composition; no process-global world" (many isolated worlds per process, no mutable static); new **INV-32** (agent perception = player perception; `NarrationMessage` telnet parity and the ratchet).

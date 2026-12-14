@@ -31,55 +31,46 @@ namespace Hedron.Server
         {
             output ??= Console.Out;
 
-            string? scenarioPath = null;
-            int? seedOverride = null;
-            var calibrate = false;
-            var all = false;
-            PowerBand? anchor = null;
-            int? iterations = null;
-
-            for (var i = 1; i < args.Length; i++)
+            var parsed = RunModeArguments.Parse(
+                args,
+                valueFlags: new[] { "--scenario", "--seed", "--anchor", "--iterations" },
+                switches: new[] { "--calibrate", "--all" });
+            if (parsed.Error is { } usage)
             {
-                switch (args[i])
+                Console.Error.WriteLine(usage);
+                PrintUsage();
+                return 2;
+            }
+
+            var scenarioPath = parsed.Value("--scenario");
+            var calibrate = parsed.Has("--calibrate");
+            var all = parsed.Has("--all");
+            if (!parsed.TryGetInt("--seed", out var seedOverride, out var seedError))
+            {
+                Console.Error.WriteLine(seedError);
+                return 2;
+            }
+
+            PowerBand? anchor = null;
+            if (parsed.Value("--anchor") is { } rawAnchor)
+            {
+                if (!TryParseCell(rawAnchor, out var cell))
                 {
-                    case "--scenario" when i + 1 < args.Length:
-                        scenarioPath = args[++i];
-                        break;
-                    case "--seed" when i + 1 < args.Length:
-                        if (!int.TryParse(args[++i], out var seed))
-                        {
-                            Console.Error.WriteLine($"simulate: --seed must be an integer, got '{args[i]}'.");
-                            return 2;
-                        }
-                        seedOverride = seed;
-                        break;
-                    case "--calibrate":
-                        calibrate = true;
-                        break;
-                    case "--all":
-                        all = true;
-                        break;
-                    case "--anchor" when i + 1 < args.Length:
-                        if (!TryParseCell(args[++i], out var cell))
-                        {
-                            Console.Error.WriteLine($"simulate: --anchor must be 'T,B' (e.g. 0,1), got '{args[i]}'.");
-                            return 2;
-                        }
-                        anchor = cell;
-                        break;
-                    case "--iterations" when i + 1 < args.Length:
-                        if (!int.TryParse(args[++i], out var n) || n <= 0)
-                        {
-                            Console.Error.WriteLine($"simulate: --iterations must be a positive integer, got '{args[i]}'.");
-                            return 2;
-                        }
-                        iterations = n;
-                        break;
-                    default:
-                        Console.Error.WriteLine($"simulate: unrecognized argument '{args[i]}'.");
-                        PrintUsage();
-                        return 2;
+                    Console.Error.WriteLine($"simulate: --anchor must be 'T,B' (e.g. 0,1), got '{rawAnchor}'.");
+                    return 2;
                 }
+                anchor = cell;
+            }
+
+            int? iterations = null;
+            if (parsed.Value("--iterations") is { } rawIterations)
+            {
+                if (!int.TryParse(rawIterations, out var n) || n <= 0)
+                {
+                    Console.Error.WriteLine($"simulate: --iterations must be a positive integer, got '{rawIterations}'.");
+                    return 2;
+                }
+                iterations = n;
             }
 
             var modes = (scenarioPath is not null ? 1 : 0) + (calibrate ? 1 : 0) + (all ? 1 : 0);

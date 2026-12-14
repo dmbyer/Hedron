@@ -4,6 +4,7 @@ using System.IO;
 using Hedron.Core.Modules.BalanceInspection;
 using Hedron.Core.Modules.Help;
 using Hedron.Core.Modules.Persistence;
+using Hedron.Core.Modules.Playtest;
 using Hedron.Core.Modules.Simulation;
 using Hedron.Core.Modules.World;
 using Hedron.Server;
@@ -48,6 +49,7 @@ namespace Hedron.Tests.Composition
             services.Configure<BalanceOptions>(config.GetSection("Balance"));
             services.Configure<SimulationOptions>(config.GetSection("Simulation"));
             services.Configure<HelpOptions>(config.GetSection("Help"));
+            services.Configure<PlaytestOptions>(config.GetSection("Playtest"));
             services.AddDataPaths(config, appBase ?? _appBase);
             return services.BuildServiceProvider();
         }
@@ -127,6 +129,27 @@ namespace Hedron.Tests.Composition
             Assert.Equal(":memory:", Get<PersistenceOptions>(sp).DatabasePath);
             Assert.Equal(absolute, Get<WorldOptions>(sp).ContentDirectory);
             Assert.Equal("file:x?mode=memory", DataPaths.Resolve(_checkout, "file:x?mode=memory"));
+        }
+
+        // ── PT-2 U14: playtest locations ────────────
+
+        [Fact]
+        public void Playtest_locations_follow_the_data_directory()
+        {
+            var elsewhere = Path.Combine(Path.GetTempPath(), "hedron-world-elsewhere");
+            var moved = Get<PlaytestOptions>(Compose(new() { ["Paths:DataDirectory"] = elsewhere }));
+
+            Assert.Equal(Path.Combine(elsewhere, "playtest", "scenarios"), moved.ScenarioDirectory);
+            Assert.Equal(Path.Combine(elsewhere, "playtest", "reports"), moved.ReportDirectory);
+            // The default world is the committed dev-world under the root; it never moves with the data directory.
+            Assert.Equal(Path.GetFullPath(Path.Combine(_checkout, PlaytestOptions.DefaultWorldPath)), moved.DefaultWorld);
+
+            var overridden = Get<PlaytestOptions>(Compose(new()
+            {
+                ["Paths:DataDirectory"] = elsewhere,
+                ["Playtest:ScenarioDirectory"] = "content/dev-world/playtest",
+            }));
+            Assert.Equal(Path.GetFullPath(Path.Combine(_checkout, "content/dev-world/playtest")), overridden.ScenarioDirectory);
         }
 
         // ── help-topics T10: the engine help layer is install-relative ────────────

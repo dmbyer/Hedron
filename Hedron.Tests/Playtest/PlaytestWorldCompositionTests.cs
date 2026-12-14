@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Hedron.Core.Events;
 using Hedron.Core.Modules.Persistence;
+using Hedron.Core.Modules.Playtest.Handlers;
 using Hedron.Core.Modules.Time.Events;
 using Hedron.Tests.Harness;
 using Microsoft.Data.Sqlite;
@@ -13,11 +14,11 @@ using Xunit;
 
 namespace Hedron.Tests.Playtest
 {
-    /// <summary>T18 — a playtest world subscribes exactly what the live composition does.</summary>
+    /// <summary>T18 / G3 — a playtest world subscribes exactly the live composition plus the playtest observers.</summary>
     public sealed class PlaytestWorldSubscriptionTests
     {
         [Fact]
-        public async Task Playtest_world_subscriptions_equal_live_composition()
+        public async Task Playtest_world_subscriptions_equal_live_plus_observers()
         {
             using var fixture = new PlaytestFixtureContent();
             var composer = new CapturingEngineComposer();
@@ -26,8 +27,18 @@ namespace Hedron.Tests.Playtest
             var (_, live) = TestComposition.Build(subscribe: true);
             using (live)
             {
-                var expected = ((EventBus)live.GetRequiredService<IEventBus>()).GetSubscriptions();
-                var actual = ((EventBus)composer.Get<IEventBus>()).GetSubscriptions();
+                var liveSet = ((EventBus)live.GetRequiredService<IEventBus>()).GetSubscriptions();
+                Assert.DoesNotContain(liveSet, s => s.HandlerType.Namespace?.StartsWith("Hedron.Core.Modules.Playtest", StringComparison.Ordinal) == true);
+
+                // G3 (PT-2): the world adds exactly the recorder, at Ai priority, for its 16 events.
+                var observers = PlaytestRecorder.ObservedEventTypes
+                    .Select(t => (EventType: t, HandlerType: typeof(PlaytestRecorder), Priority: HandlerPriority.Ai));
+                Assert.Equal(16, observers.Count());
+
+                static string Key((Type EventType, Type HandlerType, int Priority) s) =>
+                    $"{s.EventType.FullName}|{s.HandlerType.FullName}|{s.Priority}";
+                var expected = liveSet.Concat(observers).Select(Key).OrderBy(k => k, StringComparer.Ordinal);
+                var actual = ((EventBus)composer.Get<IEventBus>()).GetSubscriptions().Select(Key).OrderBy(k => k, StringComparer.Ordinal);
                 Assert.Equal(expected, actual);
             }
         }

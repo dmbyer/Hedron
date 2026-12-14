@@ -1,0 +1,169 @@
+# Playtest run
+
+> The `playtest` run mode: load a scenario, boot a [playtest world](playtest-world.md), let bots walk a declared plan through the real command pipeline, record what happened as event facts, and write a graded report. **Status:** live (PT-2). Stuck detection, N-bot sweeps and findings files are PT-3; MCP is PT-4; the scenario editor is PT-5.
+
+## Responsibilities
+
+- **Run a scenario headlessly** from the CLI, deterministically: the same scenario, seed and content give a byte-identical report body, in one process or across two (F2, P1).
+- **Measure from events, not prose.** A playtest-only recorder turns gameplay events about bots into `PlaytestFact`s stamped with the step tick; metrics and achievements are computed from those facts and the walker's declared phases.
+- **Grade against stated expectations only.** Thresholds come from the run's one standards file; an unstated metric is reported, never graded.
+- **Keep bots players (R4).** A policy sees only its bot's observations and the probed definitions its plan names; the runner alone reads the world's measurement surfaces.
+
+## CLI
+
+```
+playtest --scenario <path> [--seed N] [--content <dir>] [--keep-scratch]
+playtest --validate --scenario <path> [--content <dir>]
+playtest --list [--dir <directory>]
+```
+
+| Exit | Meaning |
+|---|---|
+| `0` | The run completed or exhausted its budget, whatever the verdicts; `--validate` passed; `--list` printed |
+| `1` | Engine failure (boot, run or report write) |
+| `2` | Usage error; invalid scenario; missing world directory or named standards file; invalid standards file; content the scenario names is missing or the wrong kind |
+
+- CLI paths (`--scenario`, `--content`, `--dir`) are cwd-relative. Paths **inside** a scenario resolve against the scenario file's directory, so `content/dev-world/playtest/hub-smoke.yaml` (with `world: ..`) runs from any cwd.
+- World source: `--content` > the scenario's `world:` > `Playtest:DefaultWorld` (`content/dev-world`, install-relative).
+- `--validate` loads, checks the standards file, boots and probes, without running or writing a report.
+- The run mode composes `Register` with **no hosted service** (`PlaytestRunMode.ConfigureServices`, guard G8); each world boots its own engine. Arguments go through the shared `RunModeArguments` parser (also used by `generate` and `simulate`).
+- Reports go to `Playtest:ReportDirectory` (`data/playtest/reports/`): `yyyyMMddTHHmmssZ-<name>-<seed>.json` plus `.summary.md`, written atomically; the console prints the summary.
+
+```bash
+DOTNET_ENVIRONMENT=DevWorld dotnet run --project Server -- playtest --scenario content/dev-world/playtest/hub-smoke.yaml
+```
+
+## Scenario schema
+
+```yaml
+schemaVersion: 1
+name: dev-world-hub-smoke
+world: ..                     # optional; relative to this file; default Playtest:DefaultWorld
+standards: ../balance/standards.yaml   # optional; relative to this file — see Standards source
+seed: 1
+maxTicks: 200                 # run budget in steps; hitting it marks the run budgetExhausted
+criteria: [A1, A2, A5]        # graded criteria; the rest report "not in scenario scope"
+setup: []                     # admin verb lines a privileged setup actor runs before bots enter
+bots:
+  - name: Bota                # 2–16 letters, unique (case-insensitive)
+    policy: acceptanceWalker
+    plan:
+      - phase: onboard
+        steps:
+          - { do: look }
+          - { do: north, expect: { movedTo: room.hub.north } }
+      - phase: hunt
+        tier: 0
+        band: 1
+        target: mob.b1.rat
+        kills: 1              # default 1
+        maxTicks: 120         # phase budget; default 200 for hunt/seekDeath, 20 otherwise
+```
+
+| Phase | Fields |
+|---|---|
+| `onboard` | `steps` (A1's phase) |
+| `walk` | `steps` (travel; not A1-graded) |
+| `hunt` | `target` (mob id), `kills`, `tier`/`band` (the band this phase measures) |
+| `seekDeath` | `target`, `tier`/`band`; fights until death and respawn |
+| `collect` | `item` — pick up a found item here |
+| `sell` | `item` — at a shop in this room |
+| `buy` | `item`, `wear` — `list` → `buy` → `wear` |
+| `wait` | `ticks` |
+
+A step is `{ do: <command line>, expect: <form> }`. `expect` forms: omitted (`succeeded`: outcome `Success`), `moved` (any move by the bot that step), `{ movedTo: <room id> }` (the move landed there).
+
+Loading is fail-fast and aggregated: one `InvalidOperationException` lists every structural error (schema version, name, budgets, bot names, unknown policy/criterion/phase/expect form, missing `do`, `target` or `item`). Before any bot enters, the runner probes **every** id the plan names; a missing id or one of the wrong kind (a mob named as an item) fails the run with all misses listed (exit `2`).
+
+### Where scenarios live
+
+- **Committed world scenarios** live beside their world: `content/dev-world/playtest/*.yaml`. The content loader reads only the kind subdirectories, so `playtest/` never loads as templates.
+- **Operator scenarios** live under `Playtest:ScenarioDirectory` (`data/playtest/scenarios/`, gitignored) or anywhere else; `--scenario` takes any path.
+
+## Standards source
+
+**One standards file plays and grades a run:** the scenario's `standards:` when it names one, otherwise the world's own `<world>/balance/standards.yaml` (absent → compiled defaults, which state no expectations). The world boots on that file (the factory copies it into the scratch tree) and the grader reads the booted world's `IBalanceStandardsRegistry.PlaytestExpectations`. The configured `Balance:StandardsPath` is **never** consulted for a playtest run.
+
+So a scenario run against an operator world grades against `<world>/balance/standards.yaml`, not the operator's configured standards path. When the world keeps its standards elsewhere, name it: `standards: ../balance/standards.yaml` (relative to the scenario file). The run mode validates the file before boot; an invalid one exits `2` naming the file and every error.
+
+The expectations live in the document's `playtestExpectations` section — thresholds only, never defaults:
+
+```yaml
+playtestExpectations:
+  global:
+    gameTimeToFirstKill: { max: 600 }   # seconds of game time
+    failedCommandRate:   { max: 0.05 }
+  bands:
+    - tier: 0
+      band: 3
+      lossRate: { min: 0.3 }
+```
+
+Authored on the Standards page (its playtest-expectations section) or by hand; see [power budget system](../progression/power-budget-system.md) for validation.
+
+## Run loop
+
+`PlaytestRunner` ([Flow 34](../../architecture/flows/flow-34-playtest-world.md)): boot → probe → `setup` → add bots in file order → loop, one command per bot per step (`CommandsPerBotPerStep = 1`, so `(bot, tick)` identifies a command):
+
+1. for each bot in creation order: drain observations → `IBotPolicyRun.Next` → enqueue a command (recording its `expect`), wait, or finish;
+2. `StepAsync()`: dispatch → effect events and `CommandExecutedEvent` → recorder facts → heartbeat tick → tick-driven events → recorder → output flush.
+
+The run ends `completed` when every bot is done, or `budgetExhausted` after `maxTicks` steps. Then metrics → grade → report; the world is disposed.
+
+## Acceptance walker
+
+`acceptanceWalker` executes the declared plan: the content knowledge lives in YAML beside the world, the C# owns only generic reactions to typed observations. It keys combat on `actorName`/`targetName` (never `perspective` or the rendered `text`, guard G5); "keyword" is the probed template's first keyword (else the id's last segment), and "the mob" is matched by its probed name. A phase that exhausts its `maxTicks` ends not achieved and the walker moves on; the next phase starts in the same step.
+
+| Phase | Emits | Ends when |
+|---|---|---|
+| `onboard`, `walk` | each step's `do` with its `expect` | the last step is emitted (unmet expectations are graded from facts) |
+| `hunt` | `consider <kw>` once, then `kill <kw>`; waits while engaged or down; waits one step after `targetNotFound` | `kills` slain lines with the bot as actor and the mob as target; or a respawn (no route back) |
+| `seekDeath` | as `hunt` | a `deathNarration respawned` |
+| `collect` | `get <kw>`, retrying | `itemNarration pickedUp` |
+| `sell` | `sell <kw>` once | `shopTransaction sold`, or a refusal |
+| `buy` | `list` → `buy <kw>` → (`wear`) `wear <kw>` | bought (and worn when `wear`), or a refusal |
+| `wait` | nothing | `ticks` steps have passed |
+
+Known limit: a bot that is incapacitated but recovers without dying waits out the phase budget.
+
+## Metrics
+
+Per bot, from facts and phase spans. Times are game seconds (steps × heartbeat interval); "per hour" divides by game hours. A metric with no data is `null`, never 0.
+
+- **Global:** `gameTimeToFirstKill`, `gameTimeToFirstImprovement`, `killsToFirstImprovement`, `killsPerImprovement`, `xpPerHour`, `deathsPerHour`, `recoveryTime` (respawn → next engagement), `coinEarned` (awards + sales), `coinSpent`, `coinToFirstUpgrade`, `roomsReached`, `failedCommandRate` (non-`Success` outcomes — including `Rejected` refusals — plus unmet step expectations, over commands issued), `stuckEvents` (unavailable until PT-3).
+- **Per (tier, band)**, attributed from the walker's phase spans: `fights`, `kills`, `losses`, `lossRate`, `deaths`, `deathsPerHour`; plus `considerLabels` (descriptive, never graded). A kill whose template band differs from the phase's band is a warning.
+
+## Acceptance criteria
+
+| Criterion | Achieved iff | Linked metrics |
+|---|---|---|
+| A1 | the bot started in the starting room; every onboard step met its `expect`; no onboard command failed | `failedCommandRate` |
+| A2 | a band-1 kill in a band-1 hunt phase, with combat-kill XP and coin in the same step | `gameTimeToFirstKill` |
+| A3 | ≥ 1 improvement | `gameTimeToFirstImprovement`, `killsToFirstImprovement`, `killsPerImprovement` |
+| A4 | a purchase paid from earned coin, then that item equipped | `coinToFirstUpgrade` |
+| A5 | a found item picked up and later sold | `coinEarned` |
+| A6 | a death in a band-3 seekDeath phase, a respawn in the starting room, then a new engagement | `recoveryTime` |
+| A7 | bands 1–3 of tier 0 each have a fight and a consider label; loss rate and the highest label are non-decreasing B1 → B3 with B3 > B1 | per-band `lossRate`, `deathsPerHour` |
+| A8 | unavailable until PT-3 (stuck detection) | `stuckEvents` |
+
+Same-step facts are compared by tick, not append order: XP, coin and a death's respawn are published by handlers that run before the recorder (`HandlerPriority.Ai`) on the same event, so they are recorded first.
+
+**Grading.** Every criterion gets a verdict per bot: out of scope or unavailable → `null`; in scope → achieved **and** every stated threshold on its linked metrics. Each metric with a stated threshold gets its own verdict (band metrics are named like `lossRate[T0B1]`), the reason quoting the value and bound; a `null` value against a threshold fails. No threshold → no verdict.
+
+## Report
+
+`PlaytestReport` (`schemaVersion: 1`, `automated: true`): scenario echo, status, ticks run, game time, tick faults, and per bot its metrics, band metrics, achievements, phase spans, action log `(tick, verb, args, outcome)` and warnings; then the verdicts. The body has no wall-clock field, no entity id and no display name, so byte-identity never rests on entity-id stability.
+
+## Known limits
+
+- One built-in policy (`acceptanceWalker`); no rest rule, so long hunts (A3/A4) need PT-3's grinder or slice 9's plan.
+- A respawn point other than the starting room fails A6 (the dev world respawns at the hub start).
+- Scenarios are hand-edited YAML; the editor is PT-5.
+
+## Related
+
+- [`playtest.md`](playtest.md) — the feature overview · [`playtest-world.md`](playtest-world.md) — the world substrate.
+- [Flow 34](../../architecture/flows/flow-34-playtest-world.md) — the playtest run journey.
+- [`../../reference/systems.md`](../../reference/systems.md#playtestrunner-playtest-module) — runner, store, metrics, grader, report and policy rows · [`../../reference/handlers.md`](../../reference/handlers.md#playtestrecorder) — the recorder.
+- [`../../architecture/07-testing.md`](../../architecture/07-testing.md) — Tier 7, the playtest golden.
+- [`../../design/balance.md`](../../design/balance.md) — the playtest expectations knob and agent autonomy.

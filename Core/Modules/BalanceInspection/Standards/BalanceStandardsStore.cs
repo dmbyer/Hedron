@@ -149,6 +149,8 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
 
             ValidateTolerances(document.Outcomes, "outcomes", errors);
 
+            ValidateExpectations(document.PlaytestExpectations, tunables, errors);
+
             var seenCells = new HashSet<(int Tier, int Band)>();
             foreach (var cell in document.Cells)
             {
@@ -425,7 +427,185 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
                 outcomes,
                 cells,
                 huntingLadder,
-                gearSlotUnits);
+                gearSlotUnits,
+                ToPlaytestExpectations(dto.PlaytestExpectations, errors));
+        }
+
+        // ── Playtest expectations (PT-2, Post. 4) ─────────────────────────────────
+
+        // Parse-level errors (an unknown metric, a malformed row) are reported here; the
+        // bound/range/scope rules are structural and shared with SaveAsync (ValidateExpectations).
+        private static PlaytestExpectations ToPlaytestExpectations(PlaytestExpectationsDto? dto, List<string> errors)
+        {
+            if (dto is null)
+                return PlaytestExpectations.Empty;
+
+            var global = new Dictionary<PlaytestMetricId, MetricThreshold>();
+            if (dto.Global is not null)
+            {
+                foreach (var (key, value) in dto.Global)
+                {
+                    if (PlaytestMetrics.TryParse(key, out var metric))
+                        global[metric] = ToThreshold(value, $"playtestExpectations.global.{key}", errors);
+                    else
+                        errors.Add($"playtestExpectations.global: unknown metric '{key}'.");
+                }
+            }
+
+            var bands = new List<BandPlaytestExpectations>();
+            if (dto.Bands is not null)
+            {
+                for (var i = 0; i < dto.Bands.Count; i++)
+                {
+                    var row = dto.Bands[i];
+                    var label = $"playtestExpectations.bands[{i}]";
+                    if (row is null)
+                    {
+                        errors.Add($"{label}: empty row.");
+                        continue;
+                    }
+
+                    int? tier = null, band = null;
+                    var thresholds = new Dictionary<PlaytestMetricId, MetricThreshold>();
+                    foreach (var (key, value) in row)
+                    {
+                        if (string.Equals(key, "tier", StringComparison.OrdinalIgnoreCase))
+                            tier = ToInt(value, $"{label}.tier", errors);
+                        else if (string.Equals(key, "band", StringComparison.OrdinalIgnoreCase))
+                            band = ToInt(value, $"{label}.band", errors);
+                        else if (PlaytestMetrics.TryParse(key, out var metric))
+                            thresholds[metric] = ToThreshold(value, $"{label}.{key}", errors);
+                        else
+                            errors.Add($"{label}: unknown metric '{key}'.");
+                    }
+
+                    if (tier is null || band is null)
+                    {
+                        errors.Add($"{label}: a band row needs both 'tier' and 'band'.");
+                        continue;
+                    }
+
+                    bands.Add(new BandPlaytestExpectations(tier.Value, band.Value, thresholds));
+                }
+            }
+
+            return new PlaytestExpectations(global, bands);
+        }
+
+        private static int? ToInt(object? value, string label, List<string> errors)
+        {
+            if (value is not null
+                && int.TryParse(Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture),
+                    System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var parsed))
+                return parsed;
+            errors.Add($"{label}: must be an integer.");
+            return null;
+        }
+
+        private static MetricThreshold ToThreshold(object? value, string label, List<string> errors)
+        {
+            if (value is not IDictionary<object, object> map)
+            {
+                errors.Add($"{label}: must be a {{ min, max }} map.");
+                return new MetricThreshold(null, null);
+            }
+
+            double? min = null, max = null;
+            foreach (var (rawKey, rawValue) in map)
+            {
+                var key = Convert.ToString(rawKey, System.Globalization.CultureInfo.InvariantCulture);
+                var text = Convert.ToString(rawValue, System.Globalization.CultureInfo.InvariantCulture);
+                if (!double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var number))
+                {
+                    errors.Add($"{label}.{key}: must be a number.");
+                    continue;
+                }
+
+                if (string.Equals(key, "min", StringComparison.OrdinalIgnoreCase)) min = number;
+                else if (string.Equals(key, "max", StringComparison.OrdinalIgnoreCase)) max = number;
+                else errors.Add($"{label}: unknown bound '{key}' (use min and/or max).");
+            }
+
+            return new MetricThreshold(min, max);
+        }
+
+        private static void ValidateExpectations(PlaytestExpectations expectations, PowerBudgetTunables tunables, List<string> errors)
+        {
+            foreach (var (metric, threshold) in expectations.Global)
+            {
+                var label = $"playtestExpectations.global.{PlaytestMetrics.Key(metric)}";
+                if (!PlaytestMetrics.IsGlobal(metric))
+                    errors.Add($"{label}: '{PlaytestMetrics.Key(metric)}' is measured per band only; put it in a band row.");
+                ValidateThreshold(threshold, label, errors);
+            }
+
+            var seen = new HashSet<(int Tier, int Band)>();
+            foreach (var row in expectations.Bands)
+            {
+                var label = $"playtestExpectations.bands (tier {row.Tier}, band {row.Band})";
+                if (row.Tier < 0 || row.Tier > tunables.MaxTier)
+                    errors.Add($"{label}: tier out of range 0-{tunables.MaxTier}.");
+                if (row.Band < 1 || row.Band > tunables.BandsPerTier)
+                    errors.Add($"{label}: band out of range 1-{tunables.BandsPerTier}.");
+                if (!seen.Add((row.Tier, row.Band)))
+                    errors.Add($"{label}: duplicate band row.");
+
+                foreach (var (metric, threshold) in row.Thresholds)
+                {
+                    var metricLabel = $"{label}.{PlaytestMetrics.Key(metric)}";
+                    if (!PlaytestMetrics.IsBandScoped(metric))
+                        errors.Add($"{metricLabel}: '{PlaytestMetrics.Key(metric)}' is not measured per band; put it in the global section.");
+                    ValidateThreshold(threshold, metricLabel, errors);
+                }
+            }
+        }
+
+        private static void ValidateThreshold(MetricThreshold threshold, string label, List<string> errors)
+        {
+            if (threshold.Min is null && threshold.Max is null)
+                errors.Add($"{label}: state min, max or both (an unbounded threshold grades nothing — omit the metric instead).");
+            if (threshold.Min is { } min && (double.IsNaN(min) || double.IsInfinity(min)))
+                errors.Add($"{label}.min must be a finite number (was {min}).");
+            if (threshold.Max is { } max && (double.IsNaN(max) || double.IsInfinity(max)))
+                errors.Add($"{label}.max must be a finite number (was {max}).");
+            if (threshold.Min is { } lo && threshold.Max is { } hi && lo > hi)
+                errors.Add($"{label}: min ({lo}) is greater than max ({hi}).");
+        }
+
+        private static PlaytestExpectationsDto? ToPlaytestExpectationsDto(PlaytestExpectations expectations)
+        {
+            if (expectations.IsEmpty)
+                return null;
+
+            return new PlaytestExpectationsDto
+            {
+                Global = expectations.Global.Count == 0
+                    ? null
+                    : expectations.Global
+                        .OrderBy(entry => entry.Key)
+                        .ToDictionary(entry => PlaytestMetrics.Key(entry.Key), entry => (object?)ToThresholdDto(entry.Value)),
+                Bands = expectations.Bands.Count == 0
+                    ? null
+                    : expectations.Bands
+                        .OrderBy(row => row.Tier).ThenBy(row => row.Band)
+                        .Select(Dictionary<string, object?>? (row) =>
+                        {
+                            var map = new Dictionary<string, object?> { ["tier"] = row.Tier, ["band"] = row.Band };
+                            foreach (var (metric, threshold) in row.Thresholds.OrderBy(entry => entry.Key))
+                                map[PlaytestMetrics.Key(metric)] = ToThresholdDto(threshold);
+                            return map;
+                        })
+                        .ToList(),
+            };
+        }
+
+        // Only the stated bounds are written, so a file reads "{ max: 600 }", not "{ min: null, max: 600 }".
+        private static Dictionary<string, double> ToThresholdDto(MetricThreshold threshold)
+        {
+            var map = new Dictionary<string, double>();
+            if (threshold.Min is { } min) map["min"] = min;
+            if (threshold.Max is { } max) map["max"] = max;
+            return map;
         }
 
         private static OutcomeTolerances? ToOutcomeTolerances(OutcomeTolerancesDto? dto)
@@ -515,6 +695,7 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
                     .ToDictionary(SlotName, slot => document.GearSlotUnits[slot]),
                 BandDriftTolerance = document.BandDriftTolerance,
                 Outcomes = ToOutcomeTolerancesDto(document.Outcomes),
+                PlaytestExpectations = ToPlaytestExpectationsDto(document.PlaytestExpectations),
                 Cells = document.Cells.Select(cell => new CellDto
                 {
                     Tier = cell.Tier,
@@ -563,7 +744,21 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
             public List<LadderRungDto>? HuntingLadder { get; set; }
             public Dictionary<string, double>? GearSlotUnits { get; set; }
             public List<CellDto>? Cells { get; set; }
+
+            // Omitted when empty so a document without playtest expectations saves byte-identical to before.
+            [YamlMember(DefaultValuesHandling = DefaultValuesHandling.OmitNull)]
+            public PlaytestExpectationsDto? PlaytestExpectations { get; set; }
         }
+
+        private sealed class PlaytestExpectationsDto
+        {
+            // metric key → { min, max } map (parsed by ToThreshold, like a band row's values).
+            public Dictionary<string, object?>? Global { get; set; }
+
+            // A band row is a map: 'tier', 'band', then one key per band-scoped metric.
+            public List<Dictionary<string, object?>?>? Bands { get; set; }
+        }
+
 
         private sealed class LadderRungDto
         {

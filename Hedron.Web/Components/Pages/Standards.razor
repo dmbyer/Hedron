@@ -63,21 +63,21 @@ else
         <div class="field-row">
             <div class="field">
                 <label>Band span</label>
-                <input type="number" @bind="_tunables.BandSpan" />
+                <input type="number" @bind="_form.Tunables.BandSpan" />
             </div>
             <div class="field">
                 <label>Bands per tier</label>
-                <input type="number" min="1" value="@_tunables.BandsPerTier"
+                <input type="number" min="1" value="@_form.Tunables.BandsPerTier"
                        @onchange="e => SetBandsPerTier(e.Value?.ToString())" />
             </div>
             <div class="field">
                 <label>Max tier</label>
-                <input type="number" min="0" value="@_tunables.MaxTier"
+                <input type="number" min="0" value="@_form.Tunables.MaxTier"
                        @onchange="e => SetMaxTier(e.Value?.ToString())" />
             </div>
             <div class="field">
                 <label>Tier baseline step</label>
-                <input type="number" @bind="_tunables.TierBaselineStep" />
+                <input type="number" @bind="_form.Tunables.TierBaselineStep" />
             </div>
             <div class="field">
                 <label>Mob scale offset (band steps)</label>
@@ -110,7 +110,7 @@ else
                                    @onchange="e => SetReferenceBase(score, e.Value?.ToString())" />
                         </td>
                         <td>
-                            <input type="checkbox" checked="@_tunables.TrackedScores.Contains(score)"
+                            <input type="checkbox" checked="@_form.Tunables.TrackedScores.Contains(score)"
                                    @onchange="e => SetTracked(score, (bool?)e.Value ?? false)" />
                         </td>
                     </tr>
@@ -140,7 +140,7 @@ else
         </div>
         @{
             // One candidate-tunables composition for every kind's rung line (not one per kind).
-            var ladderTunables = _tunables.ToTunables();
+            var ladderTunables = _form.Tunables.ToTunables();
         }
         @foreach (var kind in AllContributionKinds)
         {
@@ -176,14 +176,14 @@ else
         <table class="grid">
             <thead><tr><th>Offset</th><th>Target</th><th>Min</th><th>Max</th><th></th></tr></thead>
             <tbody>
-                @foreach (var rung in _rungs)
+                @foreach (var rung in _form.Rungs)
                 {
                     <tr>
                         <td><input type="number" style="width:4.5rem" @bind="rung.Offset" /></td>
                         <td><input type="number" step="0.01" style="width:5rem" @bind="rung.Target" /></td>
                         <td><input type="number" step="0.01" style="width:5rem" @bind="rung.Min" /></td>
                         <td><input type="number" step="0.01" style="width:5rem" @bind="rung.Max" /></td>
-                        <td><button @onclick="() => _rungs.Remove(rung)">Remove</button></td>
+                        <td><button @onclick="() => _form.Rungs.Remove(rung)">Remove</button></td>
                     </tr>
                 }
             </tbody>
@@ -196,21 +196,68 @@ else
         <div class="field-row">
             <div class="field">
                 <label>Equal-cell win rate</label>
-                <input type="number" step="0.01" @bind="_equalCellWinRate" />
+                <input type="number" step="0.01" @bind="_form.EqualCellWinRate" />
             </div>
             <div class="field">
                 <label>Win-rate tolerance</label>
-                <input type="number" step="0.01" @bind="_winRateTolerance" />
+                <input type="number" step="0.01" @bind="_form.WinRateTolerance" />
             </div>
             <div class="field">
                 <label>Higher-band win-rate floor</label>
-                <input type="number" step="0.01" @bind="_higherBandWinRateFloor" />
+                <input type="number" step="0.01" @bind="_form.HigherBandWinRateFloor" />
             </div>
             <div class="field">
                 <label>Band-drift audit tolerance</label>
-                <input type="number" min="0" @bind="_bandDriftTolerance" />
+                <input type="number" min="0" @bind="_form.BandDriftTolerance" />
             </div>
         </div>
+    </fieldset>
+
+    <fieldset class="playtest-expectations">
+        <legend>Playtest expectations</legend>
+        <p class="hint">
+            Outcome thresholds the <code>playtest</code> run grades against. A metric with a bound gets
+            PASS/FAIL; a blank row is reported descriptively and never fails. Times are seconds of game
+            time, rates are 0&ndash;1, &ldquo;per hour&rdquo; is per game hour. Band rows hold the
+            band-scoped metrics only, and never fall back to the global row.
+        </p>
+        <table class="grid">
+            <thead><tr><th>Metric (whole run)</th><th>Min</th><th>Max</th></tr></thead>
+            <tbody>
+                @foreach (var row in _form.PlaytestGlobal)
+                {
+                    <tr>
+                        <td><code>@PlaytestMetrics.Key(row.Metric)</code></td>
+                        <td><input type="number" step="0.01" style="width:6rem" @bind="row.Min" /></td>
+                        <td><input type="number" step="0.01" style="width:6rem" @bind="row.Max" /></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <table class="grid" style="margin-top:0.75rem">
+            <thead><tr><th>Tier</th><th>Band</th><th>Metric (per band)</th><th>Min</th><th>Max</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var row in _form.PlaytestBands)
+                {
+                    <tr>
+                        <td><input type="number" min="0" style="width:4rem" @bind="row.Tier" /></td>
+                        <td><input type="number" min="1" style="width:4rem" @bind="row.Band" /></td>
+                        <td>
+                            <select @bind="row.Metric">
+                                @foreach (var metric in BandScopedMetrics)
+                                {
+                                    <option value="@metric">@PlaytestMetrics.Key(metric)</option>
+                                }
+                            </select>
+                        </td>
+                        <td><input type="number" step="0.01" style="width:6rem" @bind="row.Min" /></td>
+                        <td><input type="number" step="0.01" style="width:6rem" @bind="row.Max" /></td>
+                        <td><button @onclick="() => _form.PlaytestBands.Remove(row)">Remove</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <button @onclick="() => _form.PlaytestBands.Add(new StandardsForm.BandThresholdForm())">Add band threshold</button>
     </fieldset>
 
     <h2 style="margin-top:2rem">(Tier, Band) cells</h2>
@@ -220,7 +267,7 @@ else
         overridden cell is marked, and calibration reports name it); uncheck to return it to the
         derived build. Only cells with an override, an ability kit or an outcomes override are
         written to the file (a criteria file need not author all
-        @( (_tunables.MaxTier + 1) * _tunables.BandsPerTier ) cells).
+        @( (_form.Tunables.MaxTier + 1) * _form.Tunables.BandsPerTier ) cells).
     </p>
 
     <table class="grid">
@@ -235,9 +282,9 @@ else
                 // Hoisted out of the loop: composing the candidate tunables is a per-render
                 // allocation, not a per-cell one. Calling the pure overload without hoisting would
                 // move the allocation rather than remove it.
-                var candidateTunables = _tunables.ToTunables();
+                var candidateTunables = _form.Tunables.ToTunables();
             }
-            @foreach (var cell in _cells)
+            @foreach (var cell in _form.Cells)
             {
                 var range = TargetRangeFor(candidateTunables, cell.Tier, cell.Band, PowerScale.Character);
                 var mobRange = TargetRangeFor(candidateTunables, cell.Tier, cell.Band, PowerScale.Mob);
@@ -390,7 +437,7 @@ else
     @if (_latestCalibration?.Calibration is { } cal)
     {
         var offers = StandardsCalibration.Offers(cal);
-        var current = BuildDocument();
+        var current = _form.ToDocument();
         <fieldset class="calibration-report">
             <legend>
                 Latest calibration &mdash; anchor (@cal.Anchor.Tier, @cal.Anchor.Band), seed @cal.Seed,
@@ -585,60 +632,10 @@ else
 @code {
     private static readonly ScoreId[] AllScoreIds = Enum.GetValues<ScoreId>();
 
-    private sealed class TunablesForm
-    {
-        public Dictionary<ScoreId, int> Weights = new();
-        public int BandSpan;
-        public int BandsPerTier = 1;
-        public Dictionary<ScoreId, int> ReferenceBaseScores = new();
-        public int MaxTier;
-        public int TierBaselineStep;
-        public HashSet<ScoreId> TrackedScores = new();
-        public Dictionary<ContributionKind, double> ContributionLadder = new();
-        public Dictionary<PowerScale, double> ScaleOffsets = new(PowerBudgetTunables.DefaultScaleOffsets);
-
-        public PowerBudgetTunables ToTunables() => new(
-            Weights, BandSpan, BandsPerTier, ReferenceBaseScores, MaxTier, TierBaselineStep, TrackedScores.ToList(),
-            new Dictionary<ContributionKind, double>(ContributionLadder),
-            new Dictionary<PowerScale, double>(ScaleOffsets));
-    }
-
-    private sealed class CellForm
-    {
-        public int Tier;
-        public int Band;
-        public Dictionary<ScoreId, int> GearBonuses = new();
-        // Presence is the override (gap slice 5d): false keeps the cell's reference derived.
-        public bool GearOverridden;
-        public string AbilityKitCsv = string.Empty;
-        public bool HasOutcomesOverride;
-        public double EqualCellWinRate;
-        public double WinRateTolerance;
-        public double HigherBandWinRateFloor;
-
-        // A cell is written to the file only when it says something the derived default does not.
-        public bool IsAuthored =>
-            GearOverridden || HasOutcomesOverride || !string.IsNullOrWhiteSpace(AbilityKitCsv);
-    }
-
-    private sealed class RungForm
-    {
-        public int Offset;
-        public double? Target;
-        public double? Min;
-        public double? Max;
-    }
-
     private static readonly System.Globalization.CultureInfo Inv = System.Globalization.CultureInfo.InvariantCulture;
 
-    private TunablesForm _tunables = new();
-    private Dictionary<WornSlot, double> _slotUnits = new(BalanceStandardsDefaults.GearSlotUnits);
-    private List<RungForm> _rungs = new();
-    private double _equalCellWinRate;
-    private double _winRateTolerance;
-    private double _higherBandWinRateFloor;
-    private int _bandDriftTolerance;
-    private List<CellForm> _cells = new();
+    // The document ↔ form mapping lives in StandardsForm (PT-2 WP1), so it is unit-tested.
+    private StandardsForm _form = new();
 
     private bool _loadFailed;
     private string? _loadError;
@@ -671,7 +668,7 @@ else
         try
         {
             var (document, _) = Store.Load();
-            LoadForm(document);
+            _form = StandardsForm.FromDocument(document);
         }
         catch (Exception ex)
         {
@@ -685,87 +682,12 @@ else
 
     public void Dispose() => _pollTimer?.Dispose();
 
-    private void LoadForm(BalanceStandardsDocument document)
-    {
-        _tunables = new TunablesForm
-        {
-            Weights = new Dictionary<ScoreId, int>(document.Tunables.Weights),
-            BandSpan = document.Tunables.BandSpan,
-            BandsPerTier = document.Tunables.BandsPerTier,
-            ReferenceBaseScores = new Dictionary<ScoreId, int>(document.Tunables.ReferenceBaseScores),
-            MaxTier = document.Tunables.MaxTier,
-            TierBaselineStep = document.Tunables.TierBaselineStep,
-            TrackedScores = new HashSet<ScoreId>(document.Tunables.TrackedScores),
-            ContributionLadder = new Dictionary<ContributionKind, double>(document.Tunables.ContributionLadder),
-            ScaleOffsets = new Dictionary<PowerScale, double>(document.Tunables.ScaleOffsets),
-        };
-        _slotUnits = new Dictionary<WornSlot, double>(document.GearSlotUnits);
-        _rungs = document.HuntingLadder.Rungs
-            .OrderBy(rung => rung.Offset)
-            .Select(rung => new RungForm { Offset = rung.Offset, Target = rung.Target, Min = rung.Min, Max = rung.Max })
-            .ToList();
-        _bandDriftTolerance = document.BandDriftTolerance;
-        _equalCellWinRate = document.Outcomes.EqualCellWinRate;
-        _winRateTolerance = document.Outcomes.WinRateTolerance;
-        _higherBandWinRateFloor = document.Outcomes.HigherBandWinRateFloor;
-
-        var authored = document.Cells.ToDictionary(c => (c.Tier, c.Band));
-        _cells = BuildCellRows(authored);
-    }
-
-    private List<CellForm> BuildCellRows(Dictionary<(int Tier, int Band), BalanceStandard> authored)
-    {
-        var rows = new List<CellForm>();
-        for (var tier = 0; tier <= _tunables.MaxTier; tier++)
-        {
-            for (var band = 1; band <= _tunables.BandsPerTier; band++)
-            {
-                if (authored.TryGetValue((tier, band), out var cell))
-                {
-                    rows.Add(new CellForm
-                    {
-                        Tier = tier,
-                        Band = band,
-                        GearBonuses = cell.ReferenceBuild.GearBonuses is { } gear
-                            ? new Dictionary<ScoreId, int>(gear)
-                            : new Dictionary<ScoreId, int>(),
-                        GearOverridden = cell.ReferenceBuild.GearBonuses is not null,
-                        AbilityKitCsv = string.Join(", ", cell.ReferenceBuild.AbilityKit),
-                        HasOutcomesOverride = cell.OutcomesOverride is not null,
-                        EqualCellWinRate = cell.OutcomesOverride?.EqualCellWinRate ?? _equalCellWinRate,
-                        WinRateTolerance = cell.OutcomesOverride?.WinRateTolerance ?? _winRateTolerance,
-                        HigherBandWinRateFloor = cell.OutcomesOverride?.HigherBandWinRateFloor ?? _higherBandWinRateFloor,
-                    });
-                }
-                else
-                {
-                    rows.Add(new CellForm { Tier = tier, Band = band });
-                }
-            }
-        }
-        return rows;
-    }
-
-    private void ResyncCells()
-    {
-        var existing = _cells.ToDictionary(c => (c.Tier, c.Band));
-        _cells = BuildCellRows(
-            existing.Where(kv => kv.Value.IsAuthored)
-                .ToDictionary(kv => kv.Key, kv => new BalanceStandard(
-                    kv.Value.Tier, kv.Value.Band,
-                    new ReferenceBuildDefinition(
-                        kv.Value.GearOverridden ? kv.Value.GearBonuses : null, ParseCsv(kv.Value.AbilityKitCsv)),
-                    kv.Value.HasOutcomesOverride
-                        ? new OutcomeTolerances(kv.Value.EqualCellWinRate, kv.Value.WinRateTolerance, kv.Value.HigherBandWinRateFloor)
-                        : null)));
-    }
-
     private void SetMaxTier(string? raw)
     {
         if (int.TryParse(raw, out var v) && v >= 0)
         {
-            _tunables.MaxTier = v;
-            ResyncCells();
+            _form.Tunables.MaxTier = v;
+            _form.ResyncCells();
         }
     }
 
@@ -773,35 +695,35 @@ else
     {
         if (int.TryParse(raw, out var v) && v >= 1)
         {
-            _tunables.BandsPerTier = v;
-            ResyncCells();
+            _form.Tunables.BandsPerTier = v;
+            _form.ResyncCells();
         }
     }
 
     // ── Tunables table helpers ────────────────────────────────────────────────
 
-    private int GetWeight(ScoreId score) => _tunables.Weights.TryGetValue(score, out var w) ? w : 0;
+    private int GetWeight(ScoreId score) => _form.Tunables.Weights.TryGetValue(score, out var w) ? w : 0;
 
     private void SetWeight(ScoreId score, string? raw)
     {
         if (int.TryParse(raw, out var v))
-            _tunables.Weights[score] = v;
+            _form.Tunables.Weights[score] = v;
     }
 
-    private int GetReferenceBase(ScoreId score) => _tunables.ReferenceBaseScores.TryGetValue(score, out var w) ? w : 0;
+    private int GetReferenceBase(ScoreId score) => _form.Tunables.ReferenceBaseScores.TryGetValue(score, out var w) ? w : 0;
 
     private void SetReferenceBase(ScoreId score, string? raw)
     {
         if (int.TryParse(raw, out var v))
-            _tunables.ReferenceBaseScores[score] = v;
+            _form.Tunables.ReferenceBaseScores[score] = v;
     }
 
     private void SetTracked(ScoreId score, bool include)
     {
         if (include)
-            _tunables.TrackedScores.Add(score);
+            _form.Tunables.TrackedScores.Add(score);
         else
-            _tunables.TrackedScores.Remove(score);
+            _form.Tunables.TrackedScores.Remove(score);
     }
 
     // ── Cell table helpers ────────────────────────────────────────────────────
@@ -840,14 +762,17 @@ else
 
     private static readonly WornSlot[] AllWornSlots = Enum.GetValues<WornSlot>();
 
+    private static readonly PlaytestMetricId[] BandScopedMetrics =
+        Enum.GetValues<PlaytestMetricId>().Where(PlaytestMetrics.IsBandScoped).ToArray();
+
     private double GetSlotUnits(WornSlot slot) =>
-        _slotUnits.TryGetValue(slot, out var units) ? units : 0;
+        _form.SlotUnits.TryGetValue(slot, out var units) ? units : 0;
 
     private void SetSlotUnits(WornSlot slot, string? raw)
     {
         if (double.TryParse(raw, System.Globalization.NumberStyles.Float,
                 System.Globalization.CultureInfo.InvariantCulture, out var units))
-            _slotUnits[slot] = units;
+            _form.SlotUnits[slot] = units;
     }
 
     // "full set = 8 units; main hand (2) = 25% of the set: 0-5 power at (0,1)" — through the same
@@ -855,8 +780,8 @@ else
     // validation (on save) is the authority on an invalid unit; this line just says so.
     private string SlotUnitsLine(PowerBudgetTunables tunables)
     {
-        var budget = new GearBudget(_slotUnits);
-        if (_slotUnits.Values.Any(units => !(units > 0)))
+        var budget = new GearBudget(_form.SlotUnits);
+        if (_form.SlotUnits.Values.Any(units => !(units > 0)))
             return $"full set = {budget.TotalUnits.ToString("0.##", Inv)} units — every slot must be > 0";
 
         var share = budget.Share(new[] { WornSlot.MainHand });
@@ -869,13 +794,13 @@ else
     private static readonly ContributionKind[] AllContributionKinds = Enum.GetValues<ContributionKind>();
 
     private double GetLadderFraction(ContributionKind kind) =>
-        _tunables.ContributionLadder.TryGetValue(kind, out var fraction) ? fraction : 0;
+        _form.Tunables.ContributionLadder.TryGetValue(kind, out var fraction) ? fraction : 0;
 
     private void SetLadderFraction(ContributionKind kind, string? raw)
     {
         if (double.TryParse(raw, System.Globalization.NumberStyles.Float,
                 System.Globalization.CultureInfo.InvariantCulture, out var fraction))
-            _tunables.ContributionLadder[kind] = fraction;
+            _form.Tunables.ContributionLadder[kind] = fraction;
     }
 
     // "one item step = 20 power (0.50 band)", derived from the candidate tunables through the pure
@@ -928,7 +853,7 @@ else
 
     // Checking Override starts the authored gear from the derived build (so the designer edits from
     // it); unchecking returns the cell to the derived build.
-    private static void SetOverridden(CellForm cell, bool overridden, IReadOnlyDictionary<ScoreId, int>? derived)
+    private static void SetOverridden(StandardsForm.CellForm cell, bool overridden, IReadOnlyDictionary<ScoreId, int>? derived)
     {
         cell.GearOverridden = overridden;
         cell.GearBonuses = overridden && derived is not null
@@ -937,12 +862,12 @@ else
     }
 
     private double GetScaleOffset(PowerScale scale) =>
-        _tunables.ScaleOffsets.TryGetValue(scale, out var offset) ? offset : 0;
+        _form.Tunables.ScaleOffsets.TryGetValue(scale, out var offset) ? offset : 0;
 
     private void SetScaleOffset(PowerScale scale, string? raw)
     {
         if (double.TryParse(raw, System.Globalization.NumberStyles.Float, Inv, out var offset))
-            _tunables.ScaleOffsets[scale] = offset;
+            _form.Tunables.ScaleOffsets[scale] = offset;
     }
 
     private static string ReferenceMixLine =>
@@ -952,11 +877,11 @@ else
 
     private void AddRung()
     {
-        var next = _rungs.Count == 0 ? 0 : _rungs.Max(r => r.Offset) + 1;
-        _rungs.Add(new RungForm { Offset = next });
+        var next = _form.Rungs.Count == 0 ? 0 : _form.Rungs.Max(r => r.Offset) + 1;
+        _form.Rungs.Add(new StandardsForm.RungForm { Offset = next });
     }
 
-    private void SetGearBonuses(CellForm cell, string? raw)
+    private void SetGearBonuses(StandardsForm.CellForm cell, string? raw)
     {
         var dict = new Dictionary<ScoreId, int>();
         foreach (var pair in (raw ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
@@ -973,12 +898,10 @@ else
         cell.GearOverridden = true;
     }
 
-    private static List<string> ParseCsv(string raw) =>
-        raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
 
     // ── Save ───────────────────────────────────────────────────────────────────
 
-    private Task Save() => SaveDocument(BuildDocument(), message: null);
+    private Task Save() => SaveDocument(_form.ToDocument(), message: null);
 
     // One save path for Save and Adopt: structural validation and warnings come from the store, and
     // nothing is written on an error (the form keeps its edits so they can be fixed).
@@ -998,38 +921,12 @@ else
             _saved = true;
             _savedMessage = message;
             _warnings = result.Warnings;
-            LoadForm(document);
+            _form = StandardsForm.FromDocument(document);
         }
         else
         {
             _errors = result.Errors;
         }
-    }
-
-    private BalanceStandardsDocument BuildDocument()
-    {
-        var tunables = _tunables.ToTunables();
-        var outcomes = new OutcomeTolerances(_equalCellWinRate, _winRateTolerance, _higherBandWinRateFloor);
-
-        var cells = new List<BalanceStandard>();
-        foreach (var cell in _cells.Where(c => c.IsAuthored))
-        {
-            OutcomeTolerances? overrideTolerances = cell.HasOutcomesOverride
-                ? new OutcomeTolerances(cell.EqualCellWinRate, cell.WinRateTolerance, cell.HigherBandWinRateFloor)
-                : null;
-
-            cells.Add(new BalanceStandard(
-                cell.Tier,
-                cell.Band,
-                new ReferenceBuildDefinition(cell.GearOverridden ? cell.GearBonuses : null, ParseCsv(cell.AbilityKitCsv)),
-                overrideTolerances));
-        }
-
-        var ladder = new HuntingLadder(_rungs
-            .Select(rung => new LadderRung(rung.Offset, rung.Target, rung.Min, rung.Max))
-            .ToList());
-        return new BalanceStandardsDocument(
-            tunables, _bandDriftTolerance, outcomes, cells, ladder, new Dictionary<WornSlot, double>(_slotUnits));
     }
 
     // ── Baseline sweep (sim-3) ───────────────────────────────────────────────
@@ -1123,7 +1020,7 @@ else
 
     private async Task Adopt(CalibrationAdoptionChoice choice)
     {
-        var adopted = CalibrationAdoption.Apply(BuildDocument(), choice);
+        var adopted = CalibrationAdoption.Apply(_form.ToDocument(), choice);
         await SaveDocument(adopted, $"Adopted {Describe(choice)}.");
     }
 

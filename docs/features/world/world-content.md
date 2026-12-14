@@ -44,6 +44,8 @@ Hedron is an open-source **engine**. The repository never ships a playable game 
 | `content/dev-world/` | **The generic development world — the primary playable baseline.** Generic, unbranded, lore-free content with functional names, grown as development proceeds. Acceptance tests, CI goldens, playtest automation and smoke-testing a fresh clone all run on it, and a slice demonstrating a mechanic adds to it. Boot it with the committed `DevWorld` environment profile. | Yes |
 | `content/help/` | **The engine help layer** — generic, lore-free `help <topic>` articles shipped with the binaries (an install artifact resolved against the Hedron root, not data). Engine-owned and never written by tooling; a world overrides or extends it in its own `help/` folder. Bodies stay qualitative about tunables. | Yes |
 | `content/profiles/` | Example `generate` profiles (tooling examples, not a world). | Yes |
+| `content/dev-world/playtest/`, `content/dev-world/balance/standards.yaml` | The dev world's **own committed playtest scenarios and acceptance standards** (the standards file is absent until Phase 5 slice 9 authors it). The content loader reads only the kind subdirectories, so neither loads as templates; both stay generic like the rest of the fixture. | Yes (part of `content/dev-world/`) |
+| `<Paths:DataDirectory>/playtest/` (default `data/playtest/`) | Operator playtest scenarios (`scenarios/`) and every run's reports (`reports/`). | **No** — `/data/*` is gitignored |
 | `data/sim/scenarios/example-*.yaml` | The two shipped example simulation scenarios (an INV-18 tooling example). | Yes (the only un-ignored `data/` files) |
 
 Rules for contributors and agents:

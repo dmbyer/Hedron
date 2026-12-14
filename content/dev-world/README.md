@@ -22,9 +22,13 @@ Only a per-location override (`HEDRON_World__ContentDirectory` / `HEDRON_Persist
 
 Committed simulation scenarios over dev-world's own mobs, in the `SimScenarioStore` YAML format. The `DevWorld` profile sets `Simulation:ScenarioDirectory` to this folder, so the editor's Simulation page lists and saves here and `simulate --scenario content/dev-world/sim/<file>.yaml` runs them headless. Convention per band: one `Combat` scenario per hunting mob (the cell's reference build vs. the mob, `melee-only` both sides) plus one `ProgressionRate` scenario. The world loader never reads this folder; reports stay under `data/` (gitignored).
 
+## Playtest scenarios (`playtest/`)
+
+Committed playtest scenarios over this world, in the `playtest` scenario format ([playtest run](../../docs/features/playtest/playtest-run.md)). `hub-smoke.yaml` walks the onboarding loop (Square → Field Entrance), kills one field rat, picks up the old bone in the same room and sells it at the General Store — criteria A1, A2 and A5; it is the per-PR playtest golden. Run it with `playtest --scenario content/dev-world/playtest/hub-smoke.yaml`; the `DevWorld` profile sets `Playtest:ScenarioDirectory` here, so `playtest --list` finds it. The world loader never reads this folder; reports stay under `data/` (gitignored). A content change that moves the rat, the bone or the store re-pins the scenario (route or seed), never the engine.
+
 ## Band targets
 
-Each band's target numbers are recorded here in prose until the `playtestExpectations` standards family lands with PT-2, which will port them. A number marked *descriptive* records what the band does today. It is not yet a target anyone has signed off.
+Each band's target numbers are recorded here in prose. The `playtestExpectations` standards family has landed (PT-2); Phase 5 slice 9 ports these targets into `balance/standards.yaml` (PT-2 resolved decision 5). A number marked *descriptive* records what the band does today. It is not yet a target anyone has signed off.
 
 ### Band 1 — the Field (`area.b1`, Tier 0)
 

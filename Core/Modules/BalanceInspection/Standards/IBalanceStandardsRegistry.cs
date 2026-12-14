@@ -37,6 +37,12 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
         GearBudget GearBudget { get; }
 
         /// <summary>
+        /// The playtest-expectations family (PT-2, R12): thresholds the playtest grader compares
+        /// metrics against. <see cref="Standards.PlaytestExpectations.Empty"/> when none are stated.
+        /// </summary>
+        PlaytestExpectations PlaytestExpectations { get; }
+
+        /// <summary>
         /// The cell's <b>resolved</b> reference bonuses: the authored override when the cell's
         /// <c>GearBonuses</c> is present, else <see cref="ReferenceLadder.Derive"/> over
         /// <see cref="Tunables"/>.

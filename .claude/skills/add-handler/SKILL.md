@@ -50,6 +50,17 @@ In short: a between-tier `HandlerPriority.X + n` only for a no-observer mechanic
    - **Narration handlers:** a line whose facts a bot or structured client must branch on (who did what to whom, an amount, a kind) is a `NarrationMessage` subclass carrying those facts as typed properties plus the unchanged `Text` and a `NarrationPerspective` — not a `PlainMessage` (the output structuring ratchet, [`output.md`](../../../docs/features/output/output.md#surfaces)); telnet renders it byte-identically. Every public property is player-visible or `[property: JsonIgnore]`, never an `*EntityId` (the agent formatter serializes them all; guarded by `AgentOutputCoverageTests`; INV-32). Name the message in the handler's catalog row.
 5. If this handler is the orchestrator for a use case, update the implementation-plan file's "Systems / handlers" section.
 
+### Playtest-only observers
+
+A handler that **measures but must never run in the live host** (today: `PlaytestRecorder`) is a playtest-only observer:
+
+- register it through `PlaytestWorldFactory`'s overrides, never in `CompositionRoot.Register`, `SubscribeGameplayHandlers` or any `Add<Feature>Module`;
+- subscribe it in `CompositionRoot.SubscribePlaytestObservers` (called only when the recorder is registered, i.e. in playtest worlds) at `HandlerPriority.Ai`, so it sees every gameplay handler's effects on the same event;
+- add its events to G3's expected set (`PlaytestWorldCompositionTests.Playtest_world_subscriptions_equal_live_plus_observers`);
+- stamp facts with the step tick (`IPlaytestTickSource`), never the event's `OccurredAt`/`EventId` (guard G2).
+
+Worked example: `MobConsideredEvent` has no live subscriber; the recorder's subscription is the only one, and exists in playtest worlds alone.
+
 ## Persistence from a handler
 
 **Handlers never call `IPersistenceSystem` directly.** Persistence lifecycle is owned by `EntityService`:

@@ -36,7 +36,7 @@ Output from command bodies goes through `context.Output.WriteAsync(IOutputMessag
 
 - **Command catalog** — see [`../../reference/commands.md`](../../reference/commands.md) for every registered `ICommand` with schema, aliases, `MatchingMode`, dependencies, and events.
 - **`IVerbRegistry`** — `AllCommands`, `TryGetExact`. Consumed by `HelpCommand`; future tab-completion seam. See [`Core/Commands/IVerbRegistry.cs`](../../../Core/Commands/IVerbRegistry.cs).
-- **`CommandExecutedEvent`** — published on every dispatch outcome (Success / ParseFailed / Unauthorized / Refused / Threw). `CommandLoggingHandler` (priority 80) writes one structured-log line per dispatch.
+- **`CommandExecutedEvent`** — published on every dispatch outcome (Success / ParseFailed / Unauthorized / Threw / Refused / Rejected — `Refused` is the dispatcher's incapacitation gate, the command never ran; `Rejected` means the command ran and refused through `RefuseAsync`; see [command-framework](command-framework.md#command-outcomes)). `CommandLoggingHandler` (priority 80) writes one structured-log line per dispatch.
 - **`help` / `commands`** — built-in discoverability. `HelpCommand` (alias `?`) and `CommandsCommand` enumerate DI-collected `IEnumerable<ICommand>` with visibility filtering; grouped by `CommandCategory`; admin commands hidden when authorization fails. `UsableWhileIncapacitated: true`.
 
 ## Flows

@@ -83,7 +83,18 @@ After verb resolution, the dispatcher calls `IEntityStateService.IsInState(sessi
 
 ### Audit event
 
-`CommandExecutedEvent(InvokerEntityId, Verb, ArgsSummary, CommandOutcome)` is published on every dispatch path — `Success | ParseFailed | Unauthorized | Refused | Threw`. The `Verb` field always carries the **resolved canonical name** (e.g. `look`), never the raw typed prefix (`lo`). `CommandLoggingHandler` (priority 80, [`Core/Handlers/CommandLoggingHandler.cs`](../../../Core/Handlers/CommandLoggingHandler.cs)) writes one structured-log line per dispatch.
+`CommandExecutedEvent(InvokerEntityId, Verb, ArgsSummary, CommandOutcome)` is published on every dispatch path. <a id="command-outcomes"></a>The outcomes:
+
+| Outcome | Meaning |
+|---|---|
+| `Success` | The command ran and did not refuse. |
+| `ParseFailed` | Unknown or ambiguous verb, or the arguments did not parse; the command never ran. |
+| `Unauthorized` | The invoker lacks the privilege; the command never ran. |
+| `Threw` | The command threw; the dispatcher logged it and wrote a generic error. |
+| `Refused` | The dispatcher's **incapacitation gate** stopped it; the command never ran. |
+| `Rejected` | The command **ran and refused** the request, writing a typed `CommandRefusalMessage` through `context.RefuseAsync(...)` (any `RefusalKind`, `Declined` included). |
+
+`RefuseAsync` writes the refusal and marks the dispatch's own `CommandOutcomeSink` (one per dispatch, carried on `CommandContext.OutcomeSink`); after `ExecuteAsync` returns the dispatcher publishes `Rejected` instead of `Success` when the sink is marked. A refusal still written with `Output.WriteAsync(new PlainMessage(...))` reports `Success` until it is converted (the output structuring ratchet). The playtest harness counts `Rejected` as a failed command. The `Verb` field always carries the **resolved canonical name** (e.g. `look`), never the raw typed prefix (`lo`). `CommandLoggingHandler` (priority 80, [`Core/Handlers/CommandLoggingHandler.cs`](../../../Core/Handlers/CommandLoggingHandler.cs)) writes one structured-log line per dispatch.
 
 **Known gap:** `ArgsSummary` is truncated at 200 chars with no redaction. Tracked in [`../../roadmap/backlog.md`](../../roadmap/backlog.md) ("Command-arg log redaction").
 
@@ -104,7 +115,7 @@ See [`Core/Modules/Abilities/Commands/AbilityInvocationPipeline.cs`](../../../Co
 | Incapacitation gate | `IEntityStateService` | On blocked: rejection → `CommandExecutedEvent(Refused)` |
 | Privilege gate | `IAuthorizationChecker` | On fail: rejection → `CommandExecutedEvent(Unauthorized)` |
 | Argument parse | `ICommandArgumentParser` | On fail: reason + help hint → `CommandExecutedEvent(ParseFailed)` |
-| Execute | `ICommand.ExecuteAsync(CommandContext)` | On exception: generic error logged → `CommandExecutedEvent(Threw)` |
+| Execute | `ICommand.ExecuteAsync(CommandContext)` | On exception: generic error logged → `CommandExecutedEvent(Threw)`; refused via `RefuseAsync` → `Rejected`; else `Success` |
 | Flush | `output.FlushAsync()` (finally) | Always — drains buffer + appends one `PromptMessage` |
 
 ## File placement and registration

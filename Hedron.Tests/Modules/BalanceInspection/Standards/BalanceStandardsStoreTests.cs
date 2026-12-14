@@ -523,5 +523,116 @@ namespace Hedron.Tests.Modules.BalanceInspection.Standards
             Assert.NotNull(loaded.Cells.Single(c => c.Band == 3).ReferenceBuild.GearBonuses);
             Assert.Single(System.Text.RegularExpressions.Regex.Matches(text, "gearBonuses"));
         }
-    }
+    
+        // ── Playtest expectations (PT-2 Post. 4, U4) ──────────────────────────────
+
+        [Fact]
+        public void An_absent_playtest_expectations_section_is_Empty()
+        {
+            File.WriteAllText(_path, "bandDriftTolerance: 1\n");
+
+            var (document, _) = BuildStore().Load();
+
+            Assert.Same(PlaytestExpectations.Empty, document.PlaytestExpectations);
+            Assert.True(document.PlaytestExpectations.IsEmpty);
+        }
+
+        [Fact]
+        public void Playtest_expectations_parse_from_the_authored_shape()
+        {
+            File.WriteAllText(_path,
+                "playtestExpectations:\n" +
+                "  global:\n" +
+                "    gameTimeToFirstKill: { max: 600 }\n" +
+                "    failedCommandRate: { max: 0.05 }\n" +
+                "  bands:\n" +
+                "    - tier: 0\n" +
+                "      band: 3\n" +
+                "      lossRate: { min: 0.3 }\n");
+
+            var expectations = BuildStore().Load().Document.PlaytestExpectations;
+
+            Assert.Equal(new MetricThreshold(null, 600), expectations.Global[PlaytestMetricId.GameTimeToFirstKill]);
+            Assert.Equal(new MetricThreshold(null, 0.05), expectations.Global[PlaytestMetricId.FailedCommandRate]);
+            var row = Assert.Single(expectations.Bands);
+            Assert.Equal((0, 3), (row.Tier, row.Band));
+            Assert.Equal(new MetricThreshold(0.3, null), row.Thresholds[PlaytestMetricId.LossRate]);
+        }
+
+        [Fact]
+        public async Task Playtest_expectations_round_trip_through_save()
+        {
+            var store = BuildStore();
+            var expectations = new PlaytestExpectations(
+                new Dictionary<PlaytestMetricId, MetricThreshold>
+                {
+                    [PlaytestMetricId.CoinToFirstUpgrade] = new(100, 140),
+                    [PlaytestMetricId.DeathsPerHour] = new(null, 2),
+                },
+                new[]
+                {
+                    new BandPlaytestExpectations(0, 1, new Dictionary<PlaytestMetricId, MetricThreshold>
+                    {
+                        [PlaytestMetricId.LossRate] = new(null, 0.2),
+                        [PlaytestMetricId.Fights] = new(3, null),
+                    }),
+                });
+            var document = BalanceStandardsDefaults.Document with { PlaytestExpectations = expectations };
+
+            var saved = await store.SaveAsync(document);
+            var loaded = store.Load().Document.PlaytestExpectations;
+
+            Assert.True(saved.Success, string.Join("; ", saved.Errors));
+            Assert.Equal(expectations.Global.OrderBy(e => e.Key), loaded.Global.OrderBy(e => e.Key));
+            var row = Assert.Single(loaded.Bands);
+            Assert.Equal(expectations.Bands[0].Thresholds.OrderBy(e => e.Key), row.Thresholds.OrderBy(e => e.Key));
+            Assert.DoesNotContain("null", File.ReadAllText(_path).Split("playtestExpectations")[1]);
+        }
+
+        [Fact]
+        public void Every_playtest_expectations_error_is_reported_at_once()
+        {
+            File.WriteAllText(_path,
+                "playtestExpectations:\n" +
+                "  global:\n" +
+                "    notAMetric: { max: 1 }\n" +       // unknown metric
+                "    xpPerHour: { }\n" +                // neither bound
+                "    coinEarned: { min: 9, max: 3 }\n" + // min > max
+                "    lossRate: { max: 0.5 }\n" +        // band-only metric in global
+                "  bands:\n" +
+                "    - tier: 99\n" +                    // tier out of range
+                "      band: 1\n" +
+                "      kills: { min: 1 }\n" +
+                "    - tier: 0\n" +
+                "      band: 1\n" +
+                "      lossRate: { max: 0.2 }\n" +
+                "    - tier: 0\n" +                     // duplicate row
+                "      band: 1\n" +
+                "      coinSpent: { max: 5 }\n");       // non-band metric in a band row
+
+            var ex = Assert.Throws<InvalidOperationException>(() => BuildStore().Load());
+
+            Assert.Contains("unknown metric 'notAMetric'", ex.Message);
+            Assert.Contains("xpPerHour: state min, max or both", ex.Message);
+            Assert.Contains("min (9) is greater than max (3)", ex.Message);
+            Assert.Contains("'lossRate' is measured per band only", ex.Message);
+            Assert.Contains("tier out of range", ex.Message);
+            Assert.Contains("duplicate band row", ex.Message);
+            Assert.Contains("'coinSpent' is not measured per band", ex.Message);
+        }
+
+        [Fact]
+        public async Task SaveAsync_refuses_invalid_playtest_expectations()
+        {
+            var store = BuildStore();
+            var bad = new PlaytestExpectations(
+                new Dictionary<PlaytestMetricId, MetricThreshold> { [PlaytestMetricId.XpPerHour] = new(null, null) },
+                Array.Empty<BandPlaytestExpectations>());
+
+            var result = await store.SaveAsync(BalanceStandardsDefaults.Document with { PlaytestExpectations = bad });
+
+            Assert.False(result.Success);
+            Assert.False(File.Exists(_path));
+        }
+}
 }
