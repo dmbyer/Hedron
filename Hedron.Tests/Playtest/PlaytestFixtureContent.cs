@@ -8,7 +8,9 @@ namespace Hedron.Tests.Playtest
     /// <summary>
     /// Writes a minimal generic world to a temp directory for playtest-world tests: a start room
     /// (with a shopkeeper selling one item, and a found item on a short respawn) linked east to a
-    /// yard holding a hostile creature on a short respawn. Functional names only — no setting.
+    /// yard holding a hostile creature (and, for PT-2, a band-1 wolf strong enough to award kill XP) on a
+    /// short respawn, and east of the yard a pit holding a much
+    /// stronger band-3 creature (PT-2: the walker's seekDeath phase). Functional names only — no setting.
     /// </summary>
     public sealed class PlaytestFixtureContent : IDisposable
     {
@@ -18,6 +20,9 @@ namespace Hedron.Tests.Playtest
         public const string ShopkeeperId = "mob.fx.keeper";
         public const string StockItemId = "item.fx.stick";
         public const string FoundItemId = "item.fx.pebble";
+        public const string PitRoomId = "room.fx.pit";
+        public const string BruteId = "mob.fx.brute";
+        public const string WolfId = "mob.fx.wolf";
 
         /// <summary>The found item's respawn delay; with the 2000 ms heartbeat that is 3 steps.</summary>
         public const int FoundItemRespawnSeconds = 6;
@@ -39,6 +44,7 @@ namespace Hedron.Tests.Playtest
                 rooms:
                 - room.fx.start
                 - room.fx.yard
+                - room.fx.pit
                 aspectAffinities:
                 """);
             Write("rooms/room.fx.start.yaml", $"""
@@ -73,11 +79,42 @@ namespace Hedron.Tests.Playtest
                 z: 0
                 exits:
                   West: room.fx.start
+                  East: room.fx.pit
                 spawnRules:
                 - id: mob.fx.rat
                   blueprintId: mob.fx.rat
                   count: 1
                   respawnDelaySeconds: 6
+                - id: mob.fx.wolf
+                  blueprintId: mob.fx.wolf
+                  count: 1
+                  respawnDelaySeconds: 6
+                """);
+            Write("mobs/mob.fx.wolf.yaml", """
+                blueprintId: mob.fx.wolf
+                name: a training wolf
+                description: A training wolf, an even match for a new character.
+                keywords:
+                - wolf
+                type: Creature
+                level: 0
+                maxHp: 1880
+                mind: 40
+                body: 160
+                spirit: 40
+                attunement: 40
+                maxMana: 0
+                maxStamina: 0
+                maxAstra: 0
+                currencyLoot:
+                  Coin:
+                    min: 8
+                    max: 10
+                protection:
+                tier:
+                band: 1
+                xpScale:
+                shop:
                 """);
             Write("mobs/mob.fx.rat.yaml", """
                 blueprintId: mob.fx.rat
@@ -102,6 +139,46 @@ namespace Hedron.Tests.Playtest
                 protection:
                 tier:
                 band: 1
+                xpScale:
+                shop:
+                """);
+            Write("rooms/room.fx.pit.yaml", """
+                schemaVersion:
+                id: room.fx.pit
+                name: Pit
+                description: The fixture pit. Something large waits here.
+                areaId: area.fx
+                x: 2
+                y: 0
+                z: 0
+                exits:
+                  West: room.fx.yard
+                spawnRules:
+                - id: mob.fx.brute
+                  blueprintId: mob.fx.brute
+                  count: 1
+                  respawnDelaySeconds: 6
+                """);
+            Write("mobs/mob.fx.brute.yaml", """
+                blueprintId: mob.fx.brute
+                name: a training brute
+                description: A training brute that wins fixture fights.
+                keywords:
+                - brute
+                type: Creature
+                level: 0
+                maxHp: 2000
+                mind: 10
+                body: 200
+                spirit: 10
+                attunement: 10
+                maxMana: 0
+                maxStamina: 0
+                maxAstra: 0
+                currencyLoot:
+                protection:
+                tier:
+                band: 3
                 xpScale:
                 shop:
                 """);

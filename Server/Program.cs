@@ -27,6 +27,13 @@ public static class Program
             return await SimulateRunMode.RunAsync(args, configuration);
         }
 
+        if (PlaytestRunMode.Matches(args))
+        {
+            var configuration = RunModeConfiguration.Build(
+                AppContext.BaseDirectory, RunModeConfiguration.CurrentEnvironmentName());
+            return await PlaytestRunMode.RunAsync(args, configuration);
+        }
+
         var host = Host.CreateDefaultBuilder(args)
             // Build-output JSON instead of content-root (= working-directory) JSON, so
             // `dotnet run --project Server` from the repo root still loads Server/appsettings*.json.

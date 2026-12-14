@@ -225,10 +225,11 @@ namespace Hedron.Tests.Playtest
         [Fact]
         public void Achievements_A2_band1_kill_with_xp_and_coin_in_the_same_tick()
         {
+            // As the live bus records them: the kill's XP and coin land before the kill fact itself.
             var good = new Trace().Phase(0, WalkerPhaseKind.Hunt, 1, 50, band: 1)
-                .Kill(10, 1)
                 .Fact(10, FactKind.XpAwarded, f => f with { Amount = 5, Detail = "CombatKill" })
-                .Fact(10, FactKind.CoinAwarded, f => f with { Amount = 2 });
+                .Fact(10, FactKind.CoinAwarded, f => f with { Amount = 2 })
+                .Kill(10, 1);
             Assert.Equal(AchievementStatus.Achieved, Status(good.Compute(), AcceptanceCriterion.A2));
 
             var noCoin = new Trace().Phase(0, WalkerPhaseKind.Hunt, 1, 50, band: 1)

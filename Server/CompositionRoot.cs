@@ -60,6 +60,7 @@ using Hedron.Core.Modules.BalanceInspection;
 using Hedron.Core.Modules.Progression;
 using Hedron.Core.Modules.Shopping;
 using Hedron.Core.Modules.Simulation;
+using Hedron.Core.Modules.Playtest;
 using Hedron.Core.Modules.Stats;
 using Hedron.Core.Modules.Time;
 using Hedron.Core.Modules.Time.Events;
@@ -96,6 +97,8 @@ public static partial class CompositionRoot
             configuration.GetSection("Simulation"));
         services.Configure<HelpOptions>(
             configuration.GetSection("Help"));
+        services.Configure<PlaytestOptions>(
+            configuration.GetSection("Playtest"));
         // One rule for every data location (Paths:DataDirectory + per-location overrides,
         // relative to the Hedron root) — see DataPaths.
         services.AddDataPaths(configuration, AppContext.BaseDirectory);
@@ -181,6 +184,8 @@ public static partial class CompositionRoot
         services.AddAscensionModule();
         services.AddBalanceInspectionModule();
         services.AddSimulationModule();
+        services.AddPlaytestModule();
+        services.AddSingleton<IPlaytestEngineComposer, Hedron.Server.Playtest.PlaytestEngineComposer>();
 
         return services;
     }

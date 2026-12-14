@@ -230,8 +230,10 @@ namespace Hedron.Core.Modules.Playtest.Systems
                 var phase = b.PhaseAt(kill.Tick);
                 if (phase is not { Kind: WalkerPhaseKind.Hunt, Band: 1 })
                     continue;
-                var xp = b.Facts.Any(f => f.Kind == FactKind.XpAwarded && f.Tick == kill.Tick && f.Seq > kill.Seq && f.Detail == nameof(XpSource.CombatKill));
-                var coin = b.Facts.Any(f => f.Kind == FactKind.CoinAwarded && f.Tick == kill.Tick && f.Seq > kill.Seq);
+                // Same tick, in any append order: the kill's XP and coin are published by handlers that run
+                // before the recorder (priority 95) on the same MobDiedEvent, so they are recorded first.
+                var xp = b.Facts.Any(f => f.Kind == FactKind.XpAwarded && f.Tick == kill.Tick && f.Detail == nameof(XpSource.CombatKill));
+                var coin = b.Facts.Any(f => f.Kind == FactKind.CoinAwarded && f.Tick == kill.Tick);
                 if (xp && coin)
                     return Achievement.Yes($"tick {kill.Tick}: killed {kill.BlueprintId} with kill XP and coin");
             }
@@ -269,7 +271,9 @@ namespace Hedron.Core.Modules.Playtest.Systems
             {
                 if (b.PhaseAt(died.Tick) is not { Kind: WalkerPhaseKind.SeekDeath, Band: 3 })
                     continue;
-                var respawned = b.Facts.FirstOrDefault(f => f.Kind == FactKind.Respawned && f.Seq > died.Seq);
+                // Respawn is published inside the death's handling, by a handler that runs before the
+                // recorder, so it is recorded first in the same tick: compare ticks, not append order.
+                var respawned = b.Facts.FirstOrDefault(f => f.Kind == FactKind.Respawned && f.Tick >= died.Tick);
                 if (respawned is null)
                     return Achievement.No("died in band 3 but never respawned");
                 if (respawned.ToRoom != b.Info.StartingRoomEntityId)

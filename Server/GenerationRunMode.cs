@@ -40,29 +40,19 @@ namespace Hedron.Server
 
         public static async Task<int> RunAsync(string[] args, IConfiguration configuration)
         {
-            string? profilePath = null;
-            int? seedOverride = null;
-
-            for (var i = 1; i < args.Length; i++)
+            var parsed = RunModeArguments.Parse(args, valueFlags: new[] { "--profile", "--seed" });
+            if (parsed.Error is { } usage)
             {
-                switch (args[i])
-                {
-                    case "--profile" when i + 1 < args.Length:
-                        profilePath = args[++i];
-                        break;
-                    case "--seed" when i + 1 < args.Length:
-                        if (!int.TryParse(args[++i], out var seed))
-                        {
-                            Console.Error.WriteLine($"generate: --seed must be an integer, got '{args[i]}'.");
-                            return 2;
-                        }
-                        seedOverride = seed;
-                        break;
-                    default:
-                        Console.Error.WriteLine($"generate: unrecognized argument '{args[i]}'.");
-                        PrintUsage();
-                        return 2;
-                }
+                Console.Error.WriteLine(usage);
+                PrintUsage();
+                return 2;
+            }
+
+            var profilePath = parsed.Value("--profile");
+            if (!parsed.TryGetInt("--seed", out var seedOverride, out var seedError))
+            {
+                Console.Error.WriteLine(seedError);
+                return 2;
             }
 
             if (string.IsNullOrWhiteSpace(profilePath))

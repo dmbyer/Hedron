@@ -13,6 +13,8 @@ namespace Hedron.Core.Modules.Playtest
 
         public string ReportDirectory { get; set; } = "data/playtest/reports";
 
-        public string DefaultWorld { get; set; } = "content/dev-world";
+        public const string DefaultWorldPath = "content/dev-world";
+
+        public string DefaultWorld { get; set; } = DefaultWorldPath;
     }
 }

@@ -4,6 +4,7 @@ using Hedron.Core.Modules.BalanceInspection;
 using Hedron.Core.Modules.Help;
 using Hedron.Core.Modules.Help.Systems;
 using Hedron.Core.Modules.Persistence;
+using Hedron.Core.Modules.Playtest;
 using Hedron.Core.Modules.Simulation;
 using Hedron.Core.Modules.World;
 using Microsoft.Extensions.Configuration;
@@ -114,6 +115,14 @@ public static class DataPaths
         {
             o.ReportDirectory = Location("Simulation:ReportDirectory", Path.Combine("sim", "reports"));
             o.ScenarioDirectory = Location("Simulation:ScenarioDirectory", Path.Combine("sim", "scenarios"));
+        });
+        services.PostConfigure<PlaytestOptions>(o =>
+        {
+            o.ReportDirectory = Location("Playtest:ReportDirectory", Path.Combine("playtest", "reports"));
+            o.ScenarioDirectory = Location("Playtest:ScenarioDirectory", Path.Combine("playtest", "scenarios"));
+            // Install-relative, not data: the default world a scenario plays (committed dev-world).
+            var world = configuration["Playtest:DefaultWorld"];
+            o.DefaultWorld = Resolve(root, string.IsNullOrWhiteSpace(world) ? PlaytestOptions.DefaultWorldPath : world);
         });
         return services;
     }
