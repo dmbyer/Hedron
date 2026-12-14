@@ -43,6 +43,7 @@ public sealed class PlaytestEngineComposer : IPlaytestEngineComposer
         try
         {
             provider.SubscribeGameplayHandlers();
+            provider.SubscribePlaytestObservers();
 
             // Construct every hosted service before starting any, as the generic host does:
             // RegistryValidationBootstrap's constructor forces the balance-standards load.

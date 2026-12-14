@@ -36,6 +36,7 @@ using Hedron.Core.Modules.Progression.Handlers;
 using Hedron.Core.Modules.Progression.Events;
 using Hedron.Core.Modules.Shopping.Events;
 using Hedron.Core.Modules.Shopping.Handlers;
+using Hedron.Core.Modules.Playtest.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Hedron.Server;
@@ -52,7 +53,8 @@ public static partial class CompositionRoot
     /// <remarks>
     /// Guarded: <c>Program.cs</c> holds no <c>Subscribe</c> call, and every DI-registered
     /// <c>IEventHandler&lt;T&gt;</c> must be subscribed here for each <c>T</c> it implements
-    /// (<c>CompositionGuardTests</c>). A slice adding a handler subscribes it here.
+    /// (<c>CompositionGuardTests</c>). A slice adding a handler subscribes it here, except a
+    /// playtest-only observer, which subscribes in <see cref="SubscribePlaytestObservers"/>.
     /// </remarks>
     public static IServiceProvider SubscribeGameplayHandlers(this IServiceProvider services)
     {
@@ -190,6 +192,37 @@ public static partial class CompositionRoot
         var shopExpiry = services.GetRequiredService<ShopExpiryTickHandler>();
         bus.Subscribe<HeartbeatTickEvent>(shopExpiry);
 
+        return services;
+    }
+    /// <summary>
+    /// Wires the playtest-only observers (<see cref="PlaytestRecorder"/>) to the bus, when the container
+    /// registers them. Only a playtest world's container does (<c>PlaytestWorldFactory</c>'s overrides);
+    /// the live host never calls this, and <c>Register</c> registers no playtest handler. Called by
+    /// <c>PlaytestEngineComposer</c> right after <see cref="SubscribeGameplayHandlers"/>.
+    /// </summary>
+    public static IServiceProvider SubscribePlaytestObservers(this IServiceProvider services)
+    {
+        var recorder = services.GetService<PlaytestRecorder>();
+        if (recorder is null)
+            return services;
+
+        var bus = services.GetRequiredService<IEventBus>();
+        bus.Subscribe<CommandExecutedEvent>(recorder);
+        bus.Subscribe<PlayerMovedEvent>(recorder);
+        bus.Subscribe<MobDiedEvent>(recorder);
+        bus.Subscribe<ExperienceAwardedEvent>(recorder);
+        bus.Subscribe<TrackImprovedEvent>(recorder);
+        bus.Subscribe<CurrencyAwardedEvent>(recorder);
+        bus.Subscribe<ItemPickedUpEvent>(recorder);
+        bus.Subscribe<ItemEquippedEvent>(recorder);
+        bus.Subscribe<ItemBoughtEvent>(recorder);
+        bus.Subscribe<ItemSoldEvent>(recorder);
+        bus.Subscribe<CombatStartedEvent>(recorder);
+        bus.Subscribe<CombatEndedEvent>(recorder);
+        bus.Subscribe<PlayerIncapacitatedEvent>(recorder);
+        bus.Subscribe<PlayerDiedEvent>(recorder);
+        bus.Subscribe<PlayerRespawnedEvent>(recorder);
+        bus.Subscribe<MobConsideredEvent>(recorder);
         return services;
     }
 }

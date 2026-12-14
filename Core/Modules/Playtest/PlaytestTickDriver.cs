@@ -25,6 +25,7 @@ namespace Hedron.Core.Modules.Playtest
         private readonly TimeSpan _interval;
         private readonly int _commandsPerBotPerStep;
         private readonly ILogger _logger;
+        private readonly PlaytestTickSource _tickSource;
         private readonly List<BotSession> _bots = new();
 
         public PlaytestTickDriver(
@@ -33,7 +34,8 @@ namespace Hedron.Core.Modules.Playtest
             SteppedClock clock,
             TimeSpan interval,
             int commandsPerBotPerStep,
-            ILogger logger)
+            ILogger logger,
+            PlaytestTickSource tickSource)
         {
             if (interval <= TimeSpan.Zero)
                 throw new ArgumentOutOfRangeException(nameof(interval), interval, "The step interval must be positive.");
@@ -45,6 +47,7 @@ namespace Hedron.Core.Modules.Playtest
             _interval = interval;
             _commandsPerBotPerStep = commandsPerBotPerStep;
             _logger = logger;
+            _tickSource = tickSource;
         }
 
         /// <summary>The id of the last tick published (0 before the first step).</summary>
@@ -68,6 +71,7 @@ namespace Hedron.Core.Modules.Playtest
         {
             var tickId = Tick + 1;
             StampTick = tickId;
+            _tickSource.CurrentStepTick = tickId;
             try
             {
                 foreach (var bot in _bots)

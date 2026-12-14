@@ -5,6 +5,12 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Hedron.Core.Commands;
+using Hedron.Core.ECS;
+using Hedron.Core.ECS.Components;
+using Hedron.Core.Modules.BalanceInspection.Standards;
+using Hedron.Core.Modules.Items.Templates;
+using Hedron.Core.Modules.Mobs.Templates;
+using Hedron.Core.Modules.World.Templates;
 using Hedron.Core.Modules.Account.Systems;
 using Hedron.Core.Modules.Session;
 using Hedron.Core.Systems;
@@ -40,6 +46,9 @@ namespace Hedron.Core.Modules.Playtest
         private readonly HashSet<string> _privilegedNames;
         private readonly string _setupName;
         private readonly List<BotEntry> _bots = new();
+        private readonly PlaytestWorldSeams _seams;
+        private readonly EntityService _entities;
+        private readonly ITemplateRegistry _templates;
         private BotEntry? _setup;
         private int _busy;
         private bool _disposed;
@@ -51,7 +60,8 @@ namespace Hedron.Core.Modules.Playtest
             string scratchRoot,
             SteppedClock clock,
             TimeSpan interval,
-            ILogger logger)
+            ILogger logger,
+            PlaytestWorldSeams seams)
         {
             Label = options.Label;
             Seed = options.Seed;
@@ -63,11 +73,20 @@ namespace Hedron.Core.Modules.Playtest
             _logger = logger;
             _clock = clock;
             _setupName = options.SetupCharacterName;
+            _seams = seams;
 
             var services = engine.Services;
             _dispatcher = Resolve<ICommandDispatcher>(services);
             _accounts = Resolve<IAccountSystem>(services);
             _entry = Resolve<ISessionEntry>(services);
+            _entities = Resolve<EntityService>(services);
+            _templates = Resolve<ITemplateRegistry>(services);
+
+            Info = new PlaytestWorldInfo(
+                Resolve<WorldConfiguration>(services).StartingRoomEntityId,
+                interval,
+                options.Seed,
+                Resolve<IBalanceStandardsRegistry>(services).PlaytestExpectations);
 
             var configuration = Resolve<IConfiguration>(services);
             _privilegedNames = new HashSet<string>(
@@ -82,7 +101,8 @@ namespace Hedron.Core.Modules.Playtest
                 clock,
                 interval,
                 options.CommandsPerBotPerStep,
-                logger);
+                logger,
+                seams.TickSource);
         }
 
         public string Label { get; }
@@ -97,6 +117,45 @@ namespace Hedron.Core.Modules.Playtest
 
         /// <summary>Tick publishes that threw (caught and logged).</summary>
         public int TickFaults => _driver.TickFaults;
+
+        /// <summary>
+        /// Runner-only measurement surface: the booted world's starting room, step interval, seed and
+        /// playtest expectations. Never handed to a bot or policy (R4).
+        /// </summary>
+        public PlaytestWorldInfo Info { get; }
+
+        /// <summary>
+        /// Runner-only measurement surface: a snapshot of the facts the recorder has appended so far.
+        /// Facts carry entity ids for correlation inside the harness; never handed to a bot or policy (R4).
+        /// </summary>
+        public PlaytestRecord Record
+        {
+            get
+            {
+                using var _ = Enter();
+                return _seams.Buffer.Snapshot();
+            }
+        }
+
+        /// <summary>
+        /// Runner-only measurement surface: whether <paramref name="blueprintId"/> names an authored mob,
+        /// item or room, with its display name, first keyword, (Tier, Band) for a mob, and the spawned
+        /// entity id for a room. A definition read, never a live-state query.
+        /// </summary>
+        public DefinitionProbe Probe(string blueprintId)
+        {
+            using var _ = Enter();
+            if (!_templates.TryGet(blueprintId, out var template))
+                return DefinitionProbe.Missing;
+
+            return template switch
+            {
+                MobTemplate mob => new DefinitionProbe(true, DefinitionKind.Mob, mob.Name, FirstKeyword(mob.Keywords), mob.Tier, mob.Band, null),
+                ItemTemplate item => new DefinitionProbe(true, DefinitionKind.Item, item.Name, FirstKeyword(item.Keywords), null, null, null),
+                RoomTemplate room => new DefinitionProbe(true, DefinitionKind.Room, room.Name, null, null, null, RoomEntityId(blueprintId)),
+                _ => DefinitionProbe.Missing,
+            };
+        }
 
         /// <summary>
         /// Creates a fresh account and character named <paramref name="name"/> and enters it into
@@ -224,6 +283,9 @@ namespace Hedron.Core.Modules.Playtest
 
             var session = new BotSession(index, name, () => _driver.StampTick);
             session.Bind(characterId);
+            // Register a bot before it enters, so the recorder sees its entry-time events (never the setup actor, index 0).
+            if (index > 0)
+                _seams.Bots.Register(characterId, new BotId(index));
             await _entry.EnterWorldAsync(session, accountId, name).ConfigureAwait(false);
             return new BotEntry(session, accountId, characterId);
         }
@@ -234,6 +296,20 @@ namespace Hedron.Core.Modules.Playtest
             await _entry.LeaveWorldAsync(entry.Session, entry.Session.Name).ConfigureAwait(false);
             entry.Session.Unbind();
         }
+
+        private uint? RoomEntityId(string blueprintId)
+        {
+            foreach (var (entityId, blueprint) in _entities.GetAllComponents<BlueprintComponent>())
+            {
+                if (string.Equals(blueprint.BlueprintId, blueprintId, StringComparison.OrdinalIgnoreCase)
+                    && _entities.HasComponent<RoomComponent>(entityId))
+                    return entityId;
+            }
+            return null;
+        }
+
+        private static string? FirstKeyword(IReadOnlyList<string> keywords) =>
+            keywords.FirstOrDefault(k => !string.IsNullOrWhiteSpace(k));
 
         private BotEntry Bot(BotId bot)
         {

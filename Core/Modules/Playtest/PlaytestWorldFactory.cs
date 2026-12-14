@@ -28,6 +28,9 @@ namespace Hedron.Core.Modules.Playtest
 
         private const int DefaultHeartbeatIntervalMs = 2000;
 
+        /// <summary>Where a named standards file (<see cref="PlaytestWorldOptions.StandardsSourcePath"/>) is copied in the scratch root.</summary>
+        public const string StandardsFileName = "standards.yaml";
+
         private readonly IPlaytestEngineComposer _composer;
 
         public PlaytestWorldFactory(IPlaytestEngineComposer composer)
@@ -40,6 +43,8 @@ namespace Hedron.Core.Modules.Playtest
             ArgumentNullException.ThrowIfNull(options);
             if (!Directory.Exists(options.ContentSourceDirectory))
                 throw new DirectoryNotFoundException($"Playtest content source '{options.ContentSourceDirectory}' does not exist.");
+            if (options.StandardsSourcePath is { } standards && !File.Exists(standards))
+                throw new FileNotFoundException($"Playtest standards file '{standards}' does not exist.", standards);
 
             var loggerFactory = options.LoggerFactory ?? NullLoggerFactory.Instance;
             var logger = loggerFactory.CreateLogger<PlaytestWorld>();
@@ -54,6 +59,8 @@ namespace Hedron.Core.Modules.Playtest
             try
             {
                 CopyDirectory(options.ContentSourceDirectory, contentDirectory);
+                if (options.StandardsSourcePath is { } standardsSource)
+                    File.Copy(standardsSource, Path.Combine(scratchRoot, StandardsFileName));
 
                 var databaseUri = $"file:hedron_playtest_{worldId}?mode=memory&cache=shared";
                 keeper = new SqliteConnection($"Data Source={databaseUri}");
@@ -62,6 +69,7 @@ namespace Hedron.Core.Modules.Playtest
                 var interval = TimeSpan.FromMilliseconds(HeartbeatIntervalMs(options.BaseConfiguration));
                 var overlay = BuildOverlay(options, scratchRoot, contentDirectory, databaseUri);
                 var clock = new SteppedClock();
+                var seams = new PlaytestWorldSeams(new PlaytestTickSource(), new PlaytestBotRegistry(), new PlaytestRecordBuffer());
 
                 var engine = await _composer.ComposeAndBootAsync(
                     options.BaseConfiguration,
@@ -71,13 +79,17 @@ namespace Hedron.Core.Modules.Playtest
                         services.AddSingleton<IRandom>(new SeededRandom(options.Seed));
                         services.AddSingleton<IClock>(clock);
                         services.AddSingleton(loggerFactory);
+                        services.AddSingleton<IPlaytestTickSource>(seams.TickSource);
+                        services.AddSingleton<IPlaytestBotRegistry>(seams.Bots);
+                        services.AddSingleton(seams.Buffer);
+                        services.AddSingleton<Handlers.PlaytestRecorder>();
                     },
                     ct).ConfigureAwait(false);
 
                 logger.LogInformation("PlaytestWorld: booted from {Source} into {Scratch}.", options.ContentSourceDirectory, scratchRoot);
                 try
                 {
-                    return new PlaytestWorld(options, engine, keeper, scratchRoot, clock, interval, logger);
+                    return new PlaytestWorld(options, engine, keeper, scratchRoot, clock, interval, logger, seams);
                 }
                 catch
                 {
@@ -104,7 +116,10 @@ namespace Hedron.Core.Modules.Playtest
                 ["Paths:DataDirectory"] = scratchRoot,
                 ["World:ContentDirectory"] = contentDirectory,
                 ["Persistence:DatabasePath"] = databaseUri,
-                ["Balance:StandardsPath"] = Path.Combine(contentDirectory, "balance", "standards.yaml"),
+                // One standards file plays and grades the run (PT-2 decision 9): a named file, else the world's own.
+                ["Balance:StandardsPath"] = options.StandardsSourcePath is null
+                    ? Path.Combine(contentDirectory, "balance", "standards.yaml")
+                    : Path.Combine(scratchRoot, StandardsFileName),
                 ["Simulation:ScenarioDirectory"] = Path.Combine(scratchRoot, "sim", "scenarios"),
                 ["Simulation:ReportDirectory"] = Path.Combine(scratchRoot, "sim", "reports"),
             };

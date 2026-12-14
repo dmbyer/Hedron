@@ -101,7 +101,7 @@ namespace Hedron.Tests.Playtest
         {
             var clock = new SteppedClock();
             var driver = new PlaytestTickDriver(
-                new EchoDispatcher(), new ThrowingTickBus(), clock, TimeSpan.FromSeconds(2), 1, NullLogger.Instance);
+                new EchoDispatcher(), new ThrowingTickBus(), clock, TimeSpan.FromSeconds(2), 1, NullLogger.Instance, new PlaytestTickSource());
             var bot = new BotSession(1, "Bota", () => driver.StampTick);
             driver.AddBot(bot);
             bot.EnqueueInput("look");
@@ -116,6 +116,39 @@ namespace Hedron.Tests.Playtest
             Assert.Equal(2, driver.TickFaults);
             Assert.Equal(2, driver.Tick);
             Assert.Equal(clock.Epoch.AddSeconds(4), clock.UtcNow);
+        }
+
+        [Fact]
+        public async Task The_tick_source_equals_the_stamp_tick_before_the_steps_first_dispatch()
+        {
+            var tickSource = new PlaytestTickSource();
+            var seen = new List<(long Source, long Stamp)>();
+            PlaytestTickDriver? driver = null;
+            var dispatcher = new CallbackDispatcher(() => seen.Add((tickSource.CurrentStepTick, driver!.StampTick)));
+            driver = new PlaytestTickDriver(
+                dispatcher, new ThrowingTickBus(), new SteppedClock(), TimeSpan.FromSeconds(2), 1, NullLogger.Instance, tickSource);
+            var bot = new BotSession(1, "Bota", () => driver.StampTick);
+            driver.AddBot(bot);
+
+            Assert.Equal(0, tickSource.CurrentStepTick);
+            bot.EnqueueInput("look");
+            await driver.StepAsync();
+            bot.EnqueueInput("look");
+            await driver.StepAsync();
+
+            Assert.Equal(new[] { (1L, 1L), (2L, 2L) }, seen);
+            Assert.Equal(2, tickSource.CurrentStepTick);
+        }
+
+        private sealed class CallbackDispatcher : ICommandDispatcher
+        {
+            private readonly Action _onDispatch;
+            public CallbackDispatcher(Action onDispatch) => _onDispatch = onDispatch;
+            public Task DispatchAsync(ISession session, string input)
+            {
+                _onDispatch();
+                return Task.CompletedTask;
+            }
         }
 
         private sealed class Recorder : IEventHandler<CommandExecutedEvent>, IEventHandler<HeartbeatTickEvent>

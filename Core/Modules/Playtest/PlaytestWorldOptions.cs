@@ -22,5 +22,6 @@ namespace Hedron.Core.Modules.Playtest
         int CommandsPerBotPerStep = 1,
         bool KeepScratch = false,
         ILoggerFactory? LoggerFactory = null,
-        string SetupCharacterName = "Setup");
+        string SetupCharacterName = "Setup",
+        string? StandardsSourcePath = null);
 }

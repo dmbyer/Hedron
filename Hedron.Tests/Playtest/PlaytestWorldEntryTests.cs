@@ -5,7 +5,9 @@ using Hedron.Core;
 using Hedron.Core.ECS;
 using Hedron.Core.ECS.Components;
 using Hedron.Core.Modules.Account.Components;
+using Hedron.Core.Events;
 using Hedron.Core.Modules.Playtest;
+using Hedron.Core.Modules.Session.Events;
 using Xunit;
 
 namespace Hedron.Tests.Playtest
@@ -38,6 +40,38 @@ namespace Hedron.Tests.Playtest
             var room = observations.Select(PlaytestHarness.Parse).First(o => o.GetProperty("type").GetString() == "roomDescription");
             Assert.False(room.TryGetProperty("roomEntityId", out _));
             Assert.Equal("Start Room", room.GetProperty("name").GetString());
+        }
+
+        [Fact]
+        public async Task The_bot_registry_holds_the_bot_before_entry_publishes_PlayerConnected()
+        {
+            using var fixture = new PlaytestFixtureContent();
+            var composer = new CapturingEngineComposer();
+            await using var world = await PlaytestHarness.CreateAsync(PlaytestHarness.Options(fixture.Directory), composer);
+            var registry = composer.Get<IPlaytestBotRegistry>();
+            var probe = new ConnectProbe(registry);
+            composer.Get<IEventBus>().Subscribe(probe);
+
+            var bot = await world.AddBotAsync("Bota");
+            await world.RunSetupAsync(Array.Empty<string>());
+
+            Assert.Equal(new[] { (true, bot) }, probe.Seen.Where(s => s.Name == "Bota").Select(s => (s.Registered, s.Bot)));
+            Assert.Equal(new[] { false }, probe.Seen.Where(s => s.Name == "Setup").Select(s => s.Registered));
+        }
+
+        private sealed class ConnectProbe : IEventHandler<PlayerConnectedEvent>
+        {
+            private readonly IPlaytestBotRegistry _registry;
+            public ConnectProbe(IPlaytestBotRegistry registry) => _registry = registry;
+            public System.Collections.Generic.List<(string Name, bool Registered, BotId Bot)> Seen { get; } = new();
+            public int Priority => 0;
+
+            public Task HandleAsync(PlayerConnectedEvent @event)
+            {
+                var registered = _registry.TryGetBot(@event.PlayerEntityId, out var bot);
+                Seen.Add((@event.Name, registered, bot));
+                return Task.CompletedTask;
+            }
         }
 
         [Fact]

@@ -898,6 +898,41 @@ namespace Hedron.Tests.Architecture
                 string.Join("\n", violations));
         }
 
+        /// <summary>
+        /// PT-2 G2 (Post. 5, 10): the Playtest module never reads an event's wall clock or id. Facts are
+        /// stamped with the step tick so two runs of one seed produce byte-identical reports.
+        /// </summary>
+        [Fact]
+        public void Playtest_module_never_reads_event_wall_clock_or_ids()
+        {
+            var coreDir = FindCoreSourceDirectory();
+            Assert.True(coreDir != null, "PT-2 G2 pre-check: could not locate the Core/ source directory.");
+            var playtestDir = Path.Combine(coreDir!, "Modules", "Playtest");
+            var files = Directory.Exists(playtestDir)
+                ? Directory.EnumerateFiles(playtestDir, "*.cs", SearchOption.AllDirectories).ToList()
+                : new List<string>();
+            Assert.True(files.Count > 0, "PT-2 G2 pre-check: scanned zero files under Core/Modules/Playtest/.");
+
+            var violations = new List<string>();
+            foreach (var file in files)
+            {
+                var lines = File.ReadAllLines(file);
+                for (var i = 0; i < lines.Length; i++)
+                {
+                    var line = lines[i].TrimStart();
+                    if (line.StartsWith("//", StringComparison.Ordinal))
+                        continue;
+                    if (line.Contains(".OccurredAt", StringComparison.Ordinal) || line.Contains(".EventId", StringComparison.Ordinal))
+                        violations.Add($"{Path.GetRelativePath(coreDir!, file)}:{i + 1}");
+                }
+            }
+
+            Assert.True(
+                violations.Count == 0,
+                "PT-2 Postcondition 5 violated — the Playtest module stamps facts with the step tick, never an event's OccurredAt/EventId. Violations:\n" +
+                string.Join("\n", violations));
+        }
+
         // ── help-topics: YAML definition families build on the shared store ──
 
         /// <summary>
