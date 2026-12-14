@@ -1,6 +1,6 @@
 # Playtest world substrate (PT-1)
 
-- **Status:** planned
+- **Status:** planned — **refreshed against code 2026-12-13** (after Phase 5 slices 1–5, 5b–5e and drops B1–B2 shipped); the spec-mode `architecture-reviewer` gate must be **re-run** on this revision before implementation. What changed is listed in [Refresh log](#refresh-log-2026-12-13).
 - **Actors:** System (the playtest world, its tick driver, scripted callers in tests), Player (simulated, via `BotSession`), Administrator (simulated setup actor applying R6 positioning through admin verbs), Maintainer (reads the R27 policy)
 - **Module:**
   - new `Core/Modules/Playtest/` — the world, its factory, the tick driver, `BotSession`, the composition seam interface;
@@ -17,7 +17,7 @@
 
 PT-1 makes the real engine bootable as many isolated, headless, seeded worlds in one process, playable only through the player command path. Two pieces of the live host are extracted first, so a playtest world never carries a drifting second copy (INV-19):
 
-- the ~69 gameplay `bus.Subscribe` calls in `Server/Program.cs` `Main` move into `CompositionRoot.SubscribeGameplayHandlers`;
+- the ~73 gameplay `bus.Subscribe` calls in `Server/Program.cs` `Main` move into `CompositionRoot.SubscribeGameplayHandlers`;
 - the post-authentication "character is created / enters / leaves the world" tail of `LoginFlow`/`TelnetSession` moves into a transport-neutral `SessionEntry`.
 
 A **playtest world** composes the same container as the live host, with these differences:
@@ -32,8 +32,8 @@ A **tick driver**, the world's single writer, advances it in steps: dispatch eac
 ## Preconditions
 
 - The program brief's Placement, Seams, Observers/ordering and Resolved decisions are settled ([program](playtest-automation-program.md#architecture-brief)).
-- Verified in code (2026-10-29):
-  - All gameplay subscriptions are in `Server/Program.cs` `Main`, lines 81–207: 69 `Subscribe` calls. No `Subscribe` call exists anywhere in `Core/` or `Hedron.Web/`. The `generate`/`simulate` run modes subscribe nothing. `Hedron.Web` deliberately subscribes nothing ([08-blazor.md](../architecture/08-blazor.md)).
+- Verified in code (2026-10-29; **re-verified 2026-12-13**, every bullet below holds unless it says otherwise):
+  - All gameplay subscriptions are in `Server/Program.cs` `Main`, lines 82–213: 73 `bus.Subscribe` calls (69 at first planning; slices 1–5 added four). No `Subscribe` call exists anywhere in `Core/` or `Hedron.Web/`. The `generate`/`simulate` run modes subscribe nothing. `Hedron.Web` deliberately subscribes nothing ([08-blazor.md](../architecture/08-blazor.md)).
   - `CompositionRoot.Register` is pure DI except for one process-static write: `EcsManager.SetWorld(world)`. No production code reads `EcsManager.World`.
   - `AccountSystem` already takes an injected `IClock` for every timestamp, so the brief's "wall-clock debt" is **already fixed** in code. The stale doc text (checklist INV-26, `07-testing.md`, `architecture-reviewer.md`) is **owned by dev-world-foundation WP1**, not this slice. `SpawnSystem`, `ShopSystem` and `ShopExpiryTickHandler` also read `IClock`.
   - `TemplateRegistry.AllBlueprintIds()` enumerates a `ConcurrentDictionary<string,…>`, whose bucket order depends on per-process randomized string hashing. Boot spawn order, and therefore entity ids and target-resolution order, can differ between two processes. `WorldContentLoader.LoadKindAsync` also registers files in unordered `Directory.GetFiles` order (precedents for ordinal sorting: `SimScenarioStore.cs:190`, `GenerationRunMode.cs:202`).
@@ -41,7 +41,14 @@ A **tick driver**, the world's single writer, advances it in steps: dispatch eac
   - `SessionOutputBuffer.FlushAsync` renders each message through `IOutputFormatterRegistry.Resolve(session)`, then appends a composed `PromptMessage` (preceded by a bare `string.Empty` line when anything was flushed). `OutputFormatterRegistry`'s fallback is the **first registered** formatter (telnet).
   - `CommandDispatcher.DispatchAsync` flushes the invoker's buffer in its `finally`. `OutputFlushTickHandler` (priority `OutputFlush` = 85) flushes every pending buffer on each heartbeat.
   - `PersistenceTestHarness` (tests only) proves the in-memory pattern: a keeper connection to `file:<unique>?mode=memory&cache=shared` plus `PersistenceOptions.DatabasePath` set to the same URI. `PersistenceSystem` I/O is synchronous.
-  - There are no `TelnetOutputFormatter` tests today.
+  - There are no `TelnetOutputFormatter` tests today (only `HelpTopicFormattingTests` exercises it, for help output).
+  - **New since first planning (2026-12-13):**
+    - `AttributeSystem.Defaults` is a `private static readonly PoolsComponent` — a **mutable component class** shared process-wide as the read fallback for entities with no pools. Today it is only read, but it is the one static that could carry state between worlds. WP1 makes it an instance field (see Systems / handlers).
+    - `consider` (slice 5) shipped writing its danger label through `PlainMessage` (`ConsiderCommand.Write`, 6 sites), not the typed message this plan's A7 row required. WP3 converts the two label sites (see Systems / handlers).
+    - `MobConsideredEvent(invoker, blueprintId, label)` exists and was shaped for PT-2's recorder; PT-1 does not consume it.
+    - Slice 4 shipped the shared YAML definition store (`Core/Systems/Definitions/`, `DefinitionRegistry`); its statics (`YamlCodecOptions.Default`, `HelpTopicSet.Empty`) are immutable and join T4's allowlist.
+    - `content/dev-world/` is no longer a skeleton: it carries the 9-room hub with a General Store, the 10-room Band 1 Field and the 12-room Band 2 Woods (drops B1, B2), with spawn rules on the slice-2 shape and combat numbers on the 5e ×20 scale. T25 boots it unchanged; no PT-1 test depends on its numbers.
+    - No new hosted service, no `Subscribe` call outside `Program.cs`, and no new `AsyncLocal`/`[ThreadStatic]` exist.
 - [Phase 5 slice 1](../roadmap/completed/dev-world-foundation.md) has shipped, so PT-1 targets the after-state below (`world.yaml`, the hub skeleton, the `DevWorld` profile); see [Design notes → slice-1 interaction](#interaction-with-phase-5-slice-1-dev-world-foundation).
 
 ## Postconditions
@@ -128,10 +135,11 @@ There are **no new events**, consistent with the brief's "no new domain events".
 
 | Piece | Kind | Status | Shape / change |
 |---|---|---|---|
-| `CompositionRoot.SubscribeGameplayHandlers(this IServiceProvider)` | composition | **new** | Lines 81–207 of `Main`, moved verbatim (same order) |
+| `CompositionRoot.SubscribeGameplayHandlers(this IServiceProvider)` | composition | **new** | Lines 82–213 of `Main` (73 calls), moved verbatim (same order) |
 | `CompositionRoot.AddWorldBootstrapHostedServices` | composition | **new** | `PersistenceBootstrap`, `WorldContentBootstrap`, `RegistryValidationBootstrap` in order. `AddGameplayHostedServices` = this + flush timer + telnet + heartbeat (still 6) |
 | `EventBus.GetSubscriptions()` | core infra | **new (read-only inspection)** | `IReadOnlyList<(Type EventType, Type HandlerType, int Priority)>` snapshot under the lock, in dispatch order. On the concrete type only; `IEventBus` unchanged |
 | `EcsManager` | static global | **deleted** | The `SetWorld` call is removed from `Register`. The living docs that use `EcsManager.World` as shorthand are updated |
+| `AttributeSystem.Defaults` | domain system field | **changed** | `private static readonly PoolsComponent` → `private readonly PoolsComponent _defaults = new()` (instance, so per container). Same read-only use as the no-component fallback in `ReadMax`/`ReadCurrent`; no behavior change. A mutable component type must not be process-shared (T4) |
 | `ITemplateRegistry.AllBlueprintIds` / `TemplateRegistry` | core system | **changed** | Returns `OrderBy(id, StringComparer.OrdinalIgnoreCase)`. The interface XML doc states the ordering as part of the contract |
 | `WorldContentLoader.LoadKindAsync` | domain system | **changed** | `Directory.GetFiles(...)` is ordered `StringComparer.Ordinal` (matching the `SimScenarioStore`/`GenerationRunMode` precedents) |
 | `IAccountSystem` / `AccountSystem` | domain system | **changed** | + `string? ValidateUsername(string)`, `string? ValidatePassword(string)`, `string? ValidateCharacterName(string)` (moved from `LoginFlow`, texts unchanged) |
@@ -155,6 +163,7 @@ There are **no new events**, consistent with the brief's "no new domain events".
 | `ShopTransactionMessage` (`Core/Modules/Shopping/`) | typed message | **new** | `Kind {Bought, Sold}`, `Perspective`, `ActorName`, `ItemName`, `long Price`, `CurrencyId Currency`. Replaces the 4 `ShopInteractionHandler` sites |
 | `ShopListingMessage` (`Core/Modules/Shopping/`) | typed message | **new** | `IReadOnlyList<ShopListingLine(ItemName, Price, Currency, IsBuyBack)>`. Replaces `ListCommand`'s listing and "nothing for sale" (Text kept verbatim) |
 | `ItemNarrationMessage` (`Core/Modules/Items/`) | typed message | **new** | `Kind {PickedUp, Dropped, Worn, Removed}`, `Perspective`, `ActorName`, `ItemName`. Replaces 4 `ItemInteractionHandler` + 4 `EquipmentInteractionHandler` sites |
+| `ConsiderNarrationMessage` (`Core/Modules/Progression/`) | typed message | **new (added at refresh)** | `string TargetName`, `RelativePowerLabel? Label` (`null` = the "can't tell" line). Replaces `ConsiderCommand`'s two label sites (the `Phrase(label, name)` line and the unreadable line); `Text` stays `Phrase(...)`'s output. The four argument/target refusals stay `PlainMessage` (on-touch); the walker needs only the label (A7, R21) |
 | `CommandRefusalMessage` (`Core/Output/`) | typed message | **new** | `string Verb`, `RefusalKind Kind {MissingArgument, NoLocation, TargetNotFound, AlreadyInCombat, NotInCombat, TargetProtected, StateBlocked, NoShopkeeper, NotStocked, NotCarrying, NotWearable, Declined}`, original severity kept. Replaces the business refusals in `KillCommand` (5), `FleeCommand` (1), `BuyCommand` (5), `SellCommand` (5), `ListCommand` (2), `WearCommand` (3) and `GetCommand` (3). `Declined` carries the system's `FailureReason` text (e.g. "You cannot afford that.") |
 | `PlayerSessionHandler`, `CharacterHydrationHandler`, `PersistenceSystem`, `SpawnSystem`, every gameplay handler priority | — | **unchanged** | — |
 
@@ -163,7 +172,8 @@ There are **no new events**, consistent with the brief's "no new domain events".
 - `AbilityStrikeHandler` narration (the walker branches on combat end, not strike prose);
 - arrival/departure lines;
 - ascension, admin and builder output;
-- about 165 other sites.
+- `consider`'s four argument/target refusals;
+- about 170 other sites (232 `new PlainMessage` sites in `Core` at the 2026-12-13 refresh, minus the ~61 converted here).
 
 ## Implementation plan — work packages
 
@@ -177,11 +187,12 @@ There are **no new events**, consistent with the brief's "no new domain events".
   5. Make `TemplateRegistry.AllBlueprintIds` ordinal-sorted.
   6. Move the validators onto `IAccountSystem`.
   7. Add `ISessionEntry`/`SessionEntry` and rewire `LoginFlow`/`TelnetSession`/`TelnetServer`.
-  8. Add the guard tests (subscription completeness, no `Subscribe` in `Program.cs`, no mutable static state). Retarget the existing `ArchitectureGuardTests.Simulation_module_does_not_reference_EventBus_or_EcsManager` (lines 743–785): it is renamed `Simulation_module_does_not_reference_EventBus`, and its `EcsManager` clause is dropped, because the deleted type can no longer be referenced and T4 covers any successor.
+  8. Add the guard tests (subscription completeness, no `Subscribe` in `Program.cs`, no mutable static state). Retarget the existing `ArchitectureGuardTests.Simulation_module_does_not_reference_EventBus_or_EcsManager` (lines 833–875 at the 2026-12-13 refresh): it is renamed `Simulation_module_does_not_reference_EventBus`, and its `EcsManager` clause is dropped, because the deleted type can no longer be referenced and T4 covers any successor.
   9. Order `WorldContentLoader.LoadKindAsync`'s `Directory.GetFiles` result ordinally.
+  10. Make `AttributeSystem.Defaults` an instance field (added at the 2026-12-13 refresh; T4 would otherwise fail on it).
 - **Files:**
   - `Server/{Program.cs, CompositionRoot.cs, Sessions/LoginFlow.cs, Sessions/TelnetSession.cs, Sessions/TelnetServer.cs}`;
-  - `Core/Events/EventBus.cs`; `Core/ECS/EcsManager.cs` (delete); `Core/Systems/{ITemplateRegistry.cs, TemplateRegistry.cs}`; `Core/Modules/World/Systems/WorldContentLoader.cs`;
+  - `Core/Events/EventBus.cs`; `Core/ECS/EcsManager.cs` (delete); `Core/Modules/Attributes/Systems/AttributeSystem.cs`; `Core/Systems/{ITemplateRegistry.cs, TemplateRegistry.cs}`; `Core/Modules/World/Systems/WorldContentLoader.cs`;
   - `Core/Modules/Account/Systems/{IAccountSystem.cs, AccountSystem.cs}`;
   - `Core/Modules/Session/{ISessionEntry.cs, SessionEntry.cs}`;
   - tests under `Hedron.Tests/{Architecture, Composition, Events, Account, Session, Systems}/`, including the retargeted guard in `Hedron.Tests/Architecture/ArchitectureGuardTests.cs`.
@@ -191,26 +202,26 @@ There are **no new events**, consistent with the brief's "no new domain events".
   - **`EcsManager` deletion:**
     - **INV-15 doc-first change:** [`00-overview.md`](../architecture/00-overview.md) line 5 calls `EcsManager.World` the idealized API. It is rewritten *before* the code change, so the target becomes "inject `EntityService`; there is no process-global world accessor, because many worlds may share a process (INV-12 nuance)". In the same file, line 3 ("two hosts" boot `Register`) gains the playtest composer as the third composition, and line 63's code-layout table drops `EcsManager.cs`.
     - Then [`02-ecs.md`](../architecture/02-ecs.md) and [`04-pitfalls.md`](../architecture/04-pitfalls.md), the same shorthand;
-    - [`reference/components.md`](../reference/components.md) line 89 and [`reference/systems.md`](../reference/systems.md) line 796;
+    - [`reference/components.md`](../reference/components.md) line 90 and [`reference/systems.md`](../reference/systems.md) line 956;
     - [`features/simulation/simulation-engine.md`](../features/simulation/simulation-engine.md) lines 72–73;
-    - [flow-33](../architecture/flows/flow-33-simulation-run.md) lines 7 and 152. Its stated invariant "never calls `EcsManager.SetWorld`" becomes "uses no process-global world: the sandbox `EntityService` is per run".
+    - [flow-33](../architecture/flows/flow-33-simulation-run.md) lines 7 and 202. Its stated invariant "never calls `EcsManager.SetWorld`" becomes "uses no process-global world: the sandbox `EntityService` is per run".
   - **`LoginFlow` → `SessionEntry` (INV-22 category-1 site rename):**
     - `checklist.md` INV-22 item 1;
     - [`06-persistence.md`](../architecture/06-persistence.md) lines 85–88 (the category-1 explanation and code sample now show `SessionEntry.CreateCharacterAsync`);
     - [`features/accounts/account-system.md`](../features/accounts/account-system.md) lines 7, 26, 34; `features/accounts/{accounts.md, login-flow.md}`;
-    - [`features/mobs/mob-system.md`](../features/mobs/mob-system.md) line 57 (the `LoginFlow` save-ordering precedent now cites `SessionEntry.CreateCharacterAsync`);
-    - [`reference/systems.md`](../reference/systems.md): the `AccountSystem`/`IAccountSystem` row (~line 346) gains the validators and the creation-save caller; the `ISession` row (line 184) gains a note on the `BotSession` implementation and the `playtest` transport key (WP2). `SessionEntry` goes under **"Background Services / Initiators"**, not domain systems. The `TemplateRegistry` row gains its ordering, and the `EventBus` row gains its inspection method.
-  - Each living `features/` doc that names `Program.cs` as the subscription home (grep: 13 files under `architecture/`, `features/`, `reference/`).
+    - [`features/mobs/mob-system.md`](../features/mobs/mob-system.md) line 52 (the `LoginFlow` save-ordering precedent now cites `SessionEntry.CreateCharacterAsync`);
+    - [`reference/systems.md`](../reference/systems.md): the `AccountSystem`/`IAccountSystem` row (~line 441) gains the validators and the creation-save caller; the `ISession` row (line 220) gains a note on the `BotSession` implementation and the `playtest` transport key (WP2). `SessionEntry` goes under **"Background Services / Initiators"**, not domain systems. The `TemplateRegistry` row gains its ordering, and the `EventBus` row gains its inspection method.
+  - Each living `features/` doc that names `Program.cs` as the subscription home (grep: 12 files under `architecture/`, `features/`, `reference/` name `Program.cs` at the refresh; re-grep at implementation, not every hit is a subscription claim).
   - **INV-26 wall-clock doc text: owned by dev-world-foundation WP1.**
   - **Skills (INV-20):**
     - `add-handler`: step 2 and the INV-22 wording;
     - `add-event`: step 5;
     - `add-command`: step 8 and the category-1 site;
     - `edit-progression-system`: step 5;
-    - `add-core-system` (line 89) and `add-domain-system` (line 115): `AddWorldBootstrapHostedServices`, and the playtest world as a third composition of `Register` beside the Server and Web hosts.
+    - `add-core-system` (line 95) and `add-domain-system` (line 133): `AddWorldBootstrapHostedServices`, and the playtest world as a third composition of `Register` beside the Server and Web hosts.
 - **Depends on:** nothing.
 - **Out of scope:** anything under `Core/Modules/Playtest/`, the agent formatter, and message typing. Do not touch `CharacterHydrationHandler` (slice 1 changes its read).
-- **Composition note:** if PT-1 merges before slice 1, slice 1's new `AdminAuditHandler` subscription (`StartingRoomSetByAdminEvent`) goes into `CompositionRoot.SubscribeGameplayHandlers`, not `Program.cs`. T1 and T2 enforce this.
+- **Composition note:** slice 1 (and slices 2–5) merged first, so their subscriptions are already among the 73 in `Program.cs` and move with the rest. T1 and T2 enforce that any later slice subscribes in `CompositionRoot.SubscribeGameplayHandlers`.
 - **Exit criterion:** T1–T9, T10a, T30 and T31 green; `dotnet build` + `dotnet test` green; a manual telnet smoke (register, create, enter, `quit`) behaves exactly as before.
 
 ### WP2 — Playtest world: composition, tick driver, `BotSession`, agent formatter
@@ -240,7 +251,7 @@ There are **no new events**, consistent with the brief's "no new domain events".
 
 - **Scope:**
   - `NarrationMessage` + its telnet case;
-  - the eight typed messages and `RefusalKind`, and converting every site listed in Systems / handlers (≈59 sites, audiences unchanged);
+  - the nine typed messages (eight original + `ConsiderNarrationMessage`, added at the refresh) and `RefusalKind`, and converting every site listed in Systems / handlers (≈61 sites, audiences unchanged);
   - **R27:**
     - a new **"Agent autonomy"** subsection in [`design/balance.md`](../design/balance.md) with the amended rule (agents may launch playtest runs and the sweeps they need, and report; every tuning, content or code change a finding implies is decided by a human);
     - `balance-tuning` lines 14–16 rewritten to cite it;
@@ -249,7 +260,7 @@ There are **no new events**, consistent with the brief's "no new domain events".
   - `Core/Output/{NarrationMessage.cs, CommandRefusalMessage.cs, TelnetOutputFormatter.cs}`;
   - `Core/Modules/Combat/{CombatNarrationMessage.cs, Handlers/CombatHandler.cs, Commands/KillCommand.cs, Commands/FleeCommand.cs}`;
   - `Core/Modules/Death/{DeathNarrationMessage.cs, Handlers/DeathNarrationHandler.cs}`;
-  - `Core/Modules/Progression/{ProgressionNarrationMessage.cs, Handlers/ProgressionNarrationHandler.cs}`;
+  - `Core/Modules/Progression/{ProgressionNarrationMessage.cs, ConsiderNarrationMessage.cs, Handlers/ProgressionNarrationHandler.cs, Commands/ConsiderCommand.cs}`;
   - `Core/Modules/Economy/{CurrencyAwardedMessage.cs, Handlers/CurrencyAwardNarrationHandler.cs}`;
   - `Core/Modules/Shopping/{ShopTransactionMessage.cs, ShopListingMessage.cs, Handlers/ShopInteractionHandler.cs, Commands/{Buy,Sell,List}Command.cs}`;
   - `Core/Modules/Items/{ItemNarrationMessage.cs, Handlers/{ItemInteraction,EquipmentInteraction}Handler.cs, Commands/{Wear,Get}Command.cs}`;
@@ -261,18 +272,19 @@ There are **no new events**, consistent with the brief's "no new domain events".
     - [flow-17](../architecture/flows/flow-17-kill-mob-combat-initiation.md) narration steps (initiation, round pulse, flee) → `CombatNarrationMessage`; `kill`/`flee` refusals → `CommandRefusalMessage`;
     - flows 09, 13, 20 and 31, wherever a step names the narration as a `PlainMessage`;
   - [`reference/handlers.md`](../reference/handlers.md): the rows for `CombatHandler`, `DeathNarrationHandler`, `ProgressionNarrationHandler`, `CurrencyAwardNarrationHandler`, `ShopInteractionHandler`, `ItemInteractionHandler` and `EquipmentInteractionHandler` name their typed message;
-  - [`reference/commands.md`](../reference/commands.md): `kill`, `flee`, `buy`, `sell`, `list`, `wear` and `get` note typed refusals (`CommandRefusalMessage` + `RefusalKind`); `list` notes `ShopListingMessage`;
+  - [`reference/commands.md`](../reference/commands.md): `kill`, `flee`, `buy`, `sell`, `list`, `wear` and `get` note typed refusals (`CommandRefusalMessage` + `RefusalKind`); `list` notes `ShopListingMessage`; `consider` notes `ConsiderNarrationMessage`;
+  - [`features/progression/relative-power-system.md`](../features/progression/relative-power-system.md): the `consider` output is `ConsiderNarrationMessage` (label as a structured fact, phrase as `Text`);
   - `features/output/output.md`: the ratchet rule (a fact a bot or structured client must branch on is a `NarrationMessage` subclass) and the `RefusalKind` evolution note (Design notes);
   - **skills (INV-20):**
-    - `add-command`: step 6 and the "Rules" bullet at line 190 on `PlainMessage` (prefer a typed refusal or narration where a client must branch);
+    - `add-command`: step 6 and the "Rules" bullet at line 200 on `PlainMessage` (prefer a typed refusal or narration where a client must branch);
     - `add-handler`: the `NarrationMessage` ratchet rule for narration handlers;
   - `design/balance.md` rule 5 row for the autonomy rule;
   - **backlog entries (firm deliverables):**
-    - "Output structuring ratchet: the remaining ~165 `PlainMessage` sites convert to `NarrationMessage` subclasses on touch (dispatcher refusals, ability-strike prose, arrival/departure, ascension, admin/builder output)."
+    - "Output structuring ratchet: the remaining ~170 `PlainMessage` sites convert to `NarrationMessage` subclasses on touch (dispatcher refusals, ability-strike prose, arrival/departure, ascension, admin/builder output, `consider`'s refusals)."
     - "Fix `CombatHandler` round-narration audiences: the mob-miss/hit and player-miss lines reach bystanders in the second person ('…misses you', 'You miss…'). Split self/others like the other combat lines. Must land **before PT-3's multi-bot sweeps and PT-4**. Until then, PT-2's walker keys misses and hits on `actorName`/`targetName`, never on `perspective`."
 - **Depends on:** WP2, for the agent-formatter assertions in T28. The telnet parity tests (T26) and handler tests (T27) can land before WP2.
-- **Out of scope:** dispatcher refusals, ability-strike prose, `consider` (a Phase 5 slice; it should emit a `NarrationMessage` subclass when it lands), and fixing the combat-audience quirk (decided: backlog entry above). Do not touch `WearCommand`'s `SaveEntityAsync` (pre-existing INV-22 debt; see the persistence audit).
-- **Exit criterion:** T26–T28 green; build + test green; a manual telnet smoke of kill/buy/sell/wear/get/death shows unchanged text.
+- **Out of scope:** dispatcher refusals, ability-strike prose, `consider`'s refusals (its label sites **are** in scope since the refresh: slice 5 shipped them as `PlainMessage`), and fixing the combat-audience quirk (decided: backlog entry above). Do not touch `WearCommand`'s `SaveEntityAsync` (pre-existing INV-22 debt; see the persistence audit).
+- **Exit criterion:** T26–T28 green; build + test green; a manual telnet smoke of kill/buy/sell/wear/get/consider/death shows unchanged text.
 
 **Primary agent:** once all three packages land, run `architecture-reviewer` (code mode) across the combined diff.
 
@@ -294,12 +306,12 @@ Test fixture content is generated by test code into temp directories. Nothing is
 
 | Surface | Classification | Notes |
 |---|---|---|
-| **Event bus (subscriptions)** | **Gap exposed → fixed in-slice (WP1)** | 69 hand-wired `Subscribe` calls in one host's `Main` cannot be shared with a second composition. Disposition: extract to `SubscribeGameplayHandlers`, pinned by T1/T2/T18, with the skills repointed. `EventBus.GetSubscriptions()` is a read-only inspection seam, not a behavior change. |
+| **Event bus (subscriptions)** | **Gap exposed → fixed in-slice (WP1)** | 73 hand-wired `Subscribe` calls in one host's `Main` cannot be shared with a second composition. Disposition: extract to `SubscribeGameplayHandlers`, pinned by T1/T2/T18, with the skills repointed. `EventBus.GetSubscriptions()` is a read-only inspection seam, not a behavior change. |
 | **Sessions (entry)** | **Gap exposed → fixed in-slice (WP1)** | The create/enter/leave tail was spread across `LoginFlow` and `TelnetSession`. `SessionEntry` is transport-neutral. Validators move to the domain system so both paths apply them. `LoginFlow` keeps only the stream wizard. |
-| **Output** | **Gap exposed → framework fixed in-slice (WP2/WP3); remainder acknowledged debt** | No structured formatter existed, and bot-critical facts were prose. Fixed by the agent formatter (the first non-telnet formatter, per [client-tier](../design/client-tier.md)) plus the `NarrationMessage` base, which makes each future conversion a one-type change with telnet parity by construction. The ~165 remaining sites are an **on-touch ratchet** (brief resolved decision 1). Backlog entry "Output structuring ratchet" is a **firm WP3 deliverable**. |
+| **Output** | **Gap exposed → framework fixed in-slice (WP2/WP3); remainder acknowledged debt** | No structured formatter existed, and bot-critical facts were prose. Fixed by the agent formatter (the first non-telnet formatter, per [client-tier](../design/client-tier.md)) plus the `NarrationMessage` base, which makes each future conversion a one-type change with telnet parity by construction. The ~170 remaining sites are an **on-touch ratchet** (brief resolved decision 1). Backlog entry "Output structuring ratchet" is a **firm WP3 deliverable**. |
 | **Commands** | Adequate | Bots and the setup actor use `ICommandDispatcher` unchanged. Privilege comes from the existing `Admin:PrivilegedNames` allowlist. |
 | **Persistence** | Adequate | A per-world in-memory DB through `PersistenceOptions.DatabasePath`, using the proven shared-cache pattern, with no production code change. The flush timer is excluded by composition, which is fine for an in-memory store. See the audit below. |
-| **ECS / static state** | **Gap exposed → fixed in-slice (WP1)** | `EcsManager` was the only mutable process-static, and is deleted. The guard (T4) pins "no mutable statics". See [Design notes](#static--shared-state-across-worlds-settled). |
+| **ECS / static state** | **Gap exposed → fixed in-slice (WP1)** | `EcsManager` was the only mutable process-static, and is deleted. The refresh found one more cross-world hazard: `AttributeSystem.Defaults`, a `static readonly` instance of the mutable `PoolsComponent` class, which becomes an instance field. The guard (T4) pins "no mutable statics". See [Design notes](#static--shared-state-across-worlds-settled). |
 | **Content templates (determinism)** | **Gap exposed → fixed in-slice (WP1)** | The registry's enumeration order was hash-randomized per process, and the loader's file order is filesystem-dependent. Both break cross-process R3. Fixed by sorting both, with the ordering stated in the `ITemplateRegistry` contract (T5). |
 | **Time** | **Gap exposed → fixed in-slice (WP2)** | No steppable production clock existed (`FakeClock` is test-only). `SteppedClock` sits beside `SeededRandom` in `Core/Systems`. The heartbeat `Timestamp` and every `IClock` reader share one stepped source. |
 | **Randomness** | Adequate | `SeededRandom` exists. One per world, registered as the `IRandom` singleton. |
@@ -355,9 +367,15 @@ Test fixture content is generated by test code into temp directories. Nothing is
 | # | Tier | Target | Asserts | Post. |
 |---|---|---|---|---|
 | T1 | guard (source scan) | `Program_main_has_no_bus_subscriptions` | `Server/Program.cs` contains no `.Subscribe<` | 1 |
-| T2 | guard (DI + bus) | `SubscribeGameplayHandlers_subscribes_every_registered_handler` | build `Register` + `SubscribeGameplayHandlers`; every DI-registered concrete type implementing `IEventHandler<T>` has a subscription for each `T` (allowlist, expected empty). The pair set is **derived from DI**, never a hard-coded count, so slice 1's added pair (69 → 70) needs no test edit | 1 |
+| T2 | guard (DI + bus) | `SubscribeGameplayHandlers_subscribes_every_registered_handler` | build `Register` + `SubscribeGameplayHandlers`; every DI-registered concrete type implementing `IEventHandler<T>` has a subscription for each `T` (allowlist, expected empty). The pair set is **derived from DI**, never a hard-coded count, so a slice that adds a pair (69 at planning → 73 at the refresh) needs no test edit | 1 |
 | T3 | system-unit | `EventBusTests.GetSubscriptions_*` | returns `(event, handler, priority)` in dispatch (priority) order; reflects Unsubscribe | 1, 2 |
-| T4 | guard (reflection) | `No_mutable_static_state_in_engine_assemblies` | Scans static fields in `Core` and `Server`. **Exclusions:** only compiler-generated *closure/lambda caches* (fields of `[CompilerGenerated]` nested display classes such as `<>c`) and the compiler-emitted `<PrivateImplementationDetails>` type's fields (constant-data blobs). Auto-property backing fields (`<X>k__BackingField`) **are** checked, because a static auto-property with a setter is mutable state. **Assertions:** (a) no non-`const`, non-`readonly` static field; (b) every `static readonly` field whose type is not a known-immutable type (primitives, `string`, `TimeSpan`, `Regex`, `JsonSerializerOptions`, enums) is on the reviewed allowlist, each entry with a rationale. **Allowlist, never-written tables:** `EntityStateService._rules/_autoExits`, `PowerScaling._formulas`, `PreferenceRegistry.All/ById`, `ProgressionConstants.Rules/CombatTracks`, `AscensionConstants.TrackedScores/UnlocksForTier`, `TemplateConformanceSystem.MobKnobs`, `PowerCommand.AllScores`, `ConfigCommand.On/OffTokens`, `AreaLayoutSystem.DirectionOrder`, `ContentReferenceIndex.DeclaredEdges`, `ContentValidator.ReservedWindowsNames`, `ContentDefinitionCatalog.EmptyRoomAreaMap`. **Allowlist, read-only static records that wrap collections:** `AspectComposition.Empty` (its dictionary is exposed only as `IReadOnlyDictionary`, has no mutator, and is shared as the empty value), `TemplateConformanceSystem.EmptySnapshot` (same, an empty `PowerSnapshot`), `BalanceStandardsDefaults.Document`/`.Outcomes` (positional records over `IReadOnlyList`, replaced wholesale by the store, never mutated in place), `PowerBudgetTunables.Default`, `ParsedArguments.Empty`, `CommandArgumentSchema.Empty`, `ProgressionSystem.NoRows` (an empty array exposed as `IReadOnlyList`), `BalanceStandardsRegistry.EmptyReferenceBuild` (an immutable empty record). **Allowlist, backing fields of get-only static auto-properties** (readonly, holding immutable result values): `ValidationReport.Ok`, `Effect.cs` `Immune`/`StackingBlocked`, `SimAction.Melee`. **Merge-order note:** slice 1's `WorldManifest.Empty`, and any static default `Unresolved` starting-room snapshot it adds, join this allowlist in whichever slice merges second (slice 1 shipped first, so PT-1 adds them; see [`dev-world-foundation`](../roadmap/completed/dev-world-foundation.md)). Adding a new entry requires the same one-line rationale | 3 |
+| T4 | guard (reflection) | `No_mutable_static_state_in_engine_assemblies` | Scans static fields in `Core` and `Server`. **Exclusions:** only compiler-generated *closure/lambda caches* (fields of `[CompilerGenerated]` nested display classes such as `<>c`) and the compiler-emitted `<PrivateImplementationDetails>` type's fields (constant-data blobs). Auto-property backing fields (`<X>k__BackingField`) **are** checked, because a static auto-property with a setter is mutable state. **Assertions:** (a) no non-`const`, non-`readonly` static field; (b) every `static readonly` field whose type is not a known-immutable type (primitives, `string`, `TimeSpan`, `Regex`, `JsonSerializerOptions`, enums) is on the reviewed allowlist, each entry with a rationale. **Allowlist** (re-derived by a reflection scan of `Core` + `Server` on 2026-12-13; the implementer re-runs the scan, since any slice merged after the refresh may add entries):
+- **Never-written tables:** `EntityStateService._rules/_autoExits`, `PowerScaling._formulas`, `PreferenceRegistry.All/ById`, `ProgressionConstants.Rules/CombatTracks`, `AscensionConstants.TrackedScores/UnlocksForTier`, `TemplateConformanceSystem.MobKnobs`, `RelativePowerSystem.AllScores` (moved from `PowerCommand` in slice 5), `AttributeSystem.AllPools`, `ConfigCommand.On/OffTokens`, `AreaLayoutSystem.DirectionOrder`, `ContentReferenceIndex.DeclaredEdges`, `ContentValidator.ReservedWindowsNames`, `BalanceStandardsDefaults.ReferenceStepMix/GearSlotUnits` (5d/5e; `IReadOnlyDictionary`), `PowerBudgetTunables.DefaultScaleOffsets/DefaultContributionLadder` (5c; `IReadOnlyDictionary`).
+- **Read-only static records that wrap collections:** `AspectComposition.Empty` (its dictionary is exposed only as `IReadOnlyDictionary`, has no mutator, and is shared as the empty value), `TemplateConformanceSystem.EmptySnapshot` (same, an empty `PowerSnapshot`), `BalanceStandardsDefaults.Document`/`.Outcomes`/`.HuntingLadder` (positional records over `IReadOnlyList`, replaced wholesale by the store, never mutated in place), `PowerBudgetTunables.Default`, `ParsedArguments.Empty`, `CommandArgumentSchema.Empty`, `ProgressionSystem.NoRows` (an empty array exposed as `IReadOnlyList`), `BalanceStandardsRegistry.DerivedReferenceBuild` (an immutable record; renamed from `EmptyReferenceBuild` in 5d), `WorldManifest.Empty`, `ResolvedStartingRoom.Unresolved` (slice 1, immutable records), `HelpCommand.Admin` (an `AdminRequirement` record with no state).
+- **Backing fields of get-only static auto-properties** (readonly, holding immutable values): `ValidationReport.Ok`, `EffectApplyResult.Immune`/`StackingBlocked`, `SimAction.Melee`, `SpawnSyncResult.None` (slice 2), `RelativePowerReading.Unreadable` (slice 5, a `readonly record struct`), `ContentDefinitionCatalog.RoomDerived.Empty` (replaced `EmptyRoomAreaMap`), `HelpTopicSet.Empty` (slice 4; a `DefinitionRegistry` whose rows are set only in its constructor and exposed read-only), `YamlCodecOptions.Default` (slice 4, immutable record).
+- **Not allowlisted, fixed instead:** `AttributeSystem.Defaults` (a mutable `PoolsComponent` class instance → instance field, WP1 item 10) and `EcsManager._world`/`_lock` (deleted).
+
+Adding a new entry requires the same one-line rationale | 3 |
 | T5 | system-unit | `TemplateRegistryTests.AllBlueprintIds_is_ordinal_sorted` | registering in shuffled order yields ordinal-ignore-case order | 4 |
 | T6 | system-unit | `AccountSystemTests` (extend) | the three validators: boundary lengths, character classes, the uniqueness check for character names; texts as before | 5 |
 | T7 | handler (initiator) | `SessionEntryTests.CreateCharacterAsync_*` | with a recording persistence fake + `RecordingEventBus`: save order character → account; `AccountCreatedEvent` only when a username is given, and before `CharacterCreatedEvent`; returns the new id | 6 |
@@ -380,10 +398,10 @@ Test fixture content is generated by test code into temp directories. Nothing is
 | T23 | system-unit | `BotSessionTests` | blank/whitespace lines dropped; tick/seq stamping; `SessionId` deterministic per index | 9, 12 |
 | T24 | flow | `PlaytestWorldConfinementTests` | on one world, each of these throws `InvalidOperationException`: overlapping `StepAsync` calls, and `Enqueue` issued while a `StepAsync` is in flight (the step is held open by a gate: through the capturing composer, the test subscribes a test-only `HeartbeatTickEvent` handler that awaits a `TaskCompletionSource`. This world is never used for T18's equality check) | 13 |
 | T25 | flow (fixture smoke) | `PlaytestDevWorldSmokeTests` | boots the repo's `content/dev-world/` (located by walking up to `Hedron.sln`) through a scratch copy; the bot's location equals `WorldConfiguration.StartingRoomEntityId` (green before slice 1 via the void fallback, and after via the `world.yaml` manifest); the source tree is unchanged | 7, 9 |
-| T26 | system-unit | `TelnetNarrationParityTests` | for each of the 8 new message types, sample instances: `Telnet.Format(typed) == Telnet.Format(new PlainMessage(typed.Text, typed.Severity, typed.Category))`, color on and off | 15 |
+| T26 | system-unit | `TelnetNarrationParityTests` | for each of the 9 new message types, sample instances: `Telnet.Format(typed) == Telnet.Format(new PlainMessage(typed.Text, typed.Severity, typed.Category))`, color on and off | 15 |
 | T27 | handler (characterization) | **New, on-touch ratchet (none exist today):** `CombatHandlerTests`, `DeathNarrationHandlerTests`, `ShopInteractionHandlerTests`, `ItemInteractionHandlerTests`, `EquipmentInteractionHandlerTests`, `CurrencyAwardNarrationHandlerTests`. **Extended:** `ProgressionNarrationHandlerTests` | Each event → the typed message with the right `Kind`/`Perspective`/facts, to the same audience as before (self vs. others; the `Room` quirk pinned as-is). **Plus `Text` characterization for every converted handler site:** all 11 `CombatHandler` sites, the 7 death sites, the 4 progression texts, currency award, 4 shop sites and 8 item/equipment sites. The expected strings are copied from the pre-conversion code, so Postcondition 15's parity claim is pinned end to end (T26 covers rendering, T27 covers text). This is a deliberate, scoped exception to "no prose assertions" | 15 |
-| T28 | flow + table-driven characterization | `CommandRefusalCharacterizationTests` (table-driven) + `PlaytestNarrationObservationTests` | **(a) Table-driven over all 24 `CommandRefusalMessage` sites** (`KillCommand` 5, `FleeCommand` 1, `BuyCommand` 5, `SellCommand` 5, `ListCommand` 2, `WearCommand` 3, `GetCommand` 3): each row sets up the refusal condition, then asserts `Verb`, `RefusalKind`, severity and the pre-conversion `Text`. **(b) Playtest world:** a bot `kill`s the fixture mob over steps and observes `combatNarration` `engaged`/`slain` (`perspective:"self"`), plus `currencyAwarded` and `progressionNarration` `xpAwarded`; `list` → `shopListing` rows; `buy` → `shopTransaction` `bought`; `get`/`wear` → `itemNarration` (the `wear` path runs `WearCommand`'s pre-existing save into the in-memory DB) | 15 |
-| T30 | guard (existing, retargeted) | `ArchitectureGuardTests.Simulation_module_does_not_reference_EventBus` (renamed from `…_or_EcsManager`, lines 743–785) | the simulation module still references no `IEventBus`; the `EcsManager` clause is removed (the type no longer exists; T4 covers successors) | 3 |
+| T28 | flow + table-driven characterization | `CommandRefusalCharacterizationTests` (table-driven) + `PlaytestNarrationObservationTests` | **(a) Table-driven over all 24 `CommandRefusalMessage` sites** (`KillCommand` 5, `FleeCommand` 1, `BuyCommand` 5, `SellCommand` 5, `ListCommand` 2, `WearCommand` 3, `GetCommand` 3): each row sets up the refusal condition, then asserts `Verb`, `RefusalKind`, severity and the pre-conversion `Text`. **(b) Playtest world:** a bot `kill`s the fixture mob over steps and observes `combatNarration` `engaged`/`slain` (`perspective:"self"`), plus `currencyAwarded` and `progressionNarration` `xpAwarded`; `list` → `shopListing` rows; `buy` → `shopTransaction` `bought`; `get`/`wear` → `itemNarration` (the `wear` path runs `WearCommand`'s pre-existing save into the in-memory DB); `consider <mob>` → `considerNarration` with a non-null `label`, and its `text` equal to `ConsiderCommand.Phrase(label, name)` (both label sites are characterized: a readable mob and the unreadable fallback) | 15 |
+| T30 | guard (existing, retargeted) | `ArchitectureGuardTests.Simulation_module_does_not_reference_EventBus` (renamed from `…_or_EcsManager`, lines 833–875 at the refresh) | the simulation module still references no `IEventBus`; the `EcsManager` clause is removed (the type no longer exists; T4 covers successors) | 3 |
 | T31 | flow (temp content dir) | `WorldContentLoaderTests.Loads_files_in_ordinal_order` | with a recording template-registry fake, files written in non-ordinal creation order register in ordinal path order | 4 |
 | T32 | flow (playtest world) | `PlaytestWorldEntryTests.Invalid_bot_name_is_a_harness_error` | `AddBotAsync("B0t")` / `AddBotAsync("x")` throw `ArgumentException` carrying the validator text, and no account or character entity is created (checked through the capturing composer) | 5 |
 | T33 | system-unit | `PlaytestTickDriverTests.Tick_publish_fault_is_logged_and_step_completes` | the driver is built over a bus fake that throws on `HeartbeatTickEvent`; the step completes, `TickFaults` is 1, the next step still advances `TickId`/clock, and observations from the dispatch phase are drained | 10 |
@@ -420,7 +438,8 @@ Every candidate was checked in code:
 | `ThreadLocal<IDeserializer>` in the four template deserializers | **instance** fields | Per container; there are no static deserializer caches. |
 | `ComponentSerializer.Options`, `SimReportJson.Options` (`static readonly JsonSerializerOptions`) | static | Immutable once first used (STJ freezes options); thread-safe. |
 | `TelnetOutputFormatter.MarkerPattern`, `ContentValidator.FilenameSafePattern` (static `Regex`) | static | Immutable; thread-safe. |
-| Static lookup tables (`EntityStateService._rules/_autoExits`, `PowerScaling._formulas`, `PreferenceRegistry.All/ById`, `ProgressionConstants.Rules/CombatTracks`, `AscensionConstants.*`, `BalanceStandardsDefaults.*`, `PowerBudgetTunables.Default`, …) | static readonly | Initialized once and never written (verified by grep). Records are immutable. Pinned by T4's allowlist. |
+| Static lookup tables (`EntityStateService._rules/_autoExits`, `PowerScaling._formulas`, `PreferenceRegistry.All/ById`, `ProgressionConstants.Rules/CombatTracks`, `AscensionConstants.*`, `BalanceStandardsDefaults.*`, `PowerBudgetTunables.*`, …) | static readonly | Initialized once and never written (verified by grep; re-derived by reflection at the 2026-12-13 refresh). Records are immutable. Pinned by T4's allowlist. |
+| `AttributeSystem.Defaults` (`static readonly PoolsComponent`) | static, **mutable class** | Found at the refresh. Only read today, but a component is a mutable class and a shared instance is one stray write away from cross-world leakage. **Made an instance field** (WP1 item 10) rather than allowlisted. |
 | `AsyncLocal` / `[ThreadStatic]` | — | None in engine code. The R28 logging scope uses the logging framework's own `AsyncLocal`, which is per async flow and therefore per world. |
 | SQLite shared-cache in-memory DB names, and the pool keyed by connection string | process-global, inside Microsoft.Data.Sqlite | Unique name per world, so no sharing (T19). |
 | Content directory files | filesystem | A unique scratch directory per world (T14). |
@@ -498,7 +517,7 @@ It is accepted in PT-1 because:
 | A4 | `shopListing`, `shopTransaction` (bought), `commandRefusal` (declined, not stocked, no shopkeeper), `itemNarration` (worn), `inventoryList`/`equipmentDisplay` (already typed) |
 | A5 | `itemNarration` (picked up), `shopTransaction` (sold), `commandRefusal` (not carrying) |
 | A6 | `combatNarration` (incapacitated), `deathNarration` (incapacitated, bleeding, died, respawned), `prompt` (already typed; state label and pools) |
-| A7 | `deathNarration` counts; `consider` is a later Phase 5 slice and must emit a typed message |
+| A7 | `deathNarration` counts; `considerNarration` (label) — slice 5 shipped `consider` as `PlainMessage`, so WP3 converts its label sites. The recorder can also read `MobConsideredEvent` (PT-2) |
 | A8 | measured by PT-2's recorder from events, not perception |
 
 ### Interaction with Phase 5 slice 1 (`dev-world-foundation`)
@@ -506,10 +525,7 @@ It is accepted in PT-1 because:
 - **Before slice 1 (historical; slice 1 has shipped):** a world resolved its start through config (`World:StartingRoomBlueprintId`, settable via `StartingRoomFallbackId` in the overlay), then void, then any room. Dev-world's since-deleted `room.void.yaml` resolved through the void fallback.
 - **After slice 1:** `world.yaml` sits at the content root, so the scratch copy carries it. The manifest store is rooted at `WorldOptions.ContentDirectory` (now the scratch path), so each world resolves its own manifest independently, and the overlay fallback becomes only a fallback. Slice 1's resolver is pure and its snapshot lives on the per-container `WorldConfiguration`, so nothing is shared. T25 is written to pass in both states.
 - `startroom here` (slice 1) run during setup writes the **scratch** `world.yaml`.
-- **Merge interaction:** slice 1 adds one `AdminAuditHandler` subscription (`StartingRoomSetByAdminEvent`).
-  - If **PT-1 merges first**, slice 1's subscription moves into `CompositionRoot.SubscribeGameplayHandlers` rather than `Program.cs`. T1 (no `Subscribe` in `Program.cs`) and T2 (every registered handler subscribed for each event it handles) enforce this.
-  - If slice 1 merges first, WP1 moves the line with the rest.
-  - Either way, T2 derives the pair set from DI, so the count change (69 → 70) needs no test edit.
+- **Merge interaction (resolved):** slice 1 merged first, so its `AdminAuditHandler` subscription (`StartingRoomSetByAdminEvent`) is already in `Program.cs` and WP1 moves it with the rest. T2 derives the pair set from DI, so the count drift (69 at planning → 73 at the refresh) needs no test edit.
 - Slice 1's `RunModeConfiguration` and `appsettings.DevWorld.json` are not needed by PT-1. PT-2's CLI uses them to default the source directory to dev-world. The world always overrides `Persistence:DatabasePath`, so the dev-world profile's DB file is never touched.
 - The INV-26 wall-clock doc text is owned by dev-world-foundation WP1.
 
@@ -541,6 +557,18 @@ It is accepted in PT-1 because:
      - the combat-audience fix (WP3 Docs).
    - **Still optional, your call:** (a) the brief's proposed "Account-level automation marker for live-server bots". It is added only on your confirmation.
 3. **`AbilityStrikeHandler` narration.** **Default:** excluded (on-touch). Include it only if you want the walker to reason about `kick` damage from perception rather than from PT-2's recorder.
+4. **`consider` conversion scope (new at the refresh).** **Default:** convert only the two label sites to `ConsiderNarrationMessage`; the four argument/target refusals stay `PlainMessage`. Widen to `CommandRefusalMessage` for those four only if you want the walker to branch on a failed `consider`.
+
+## Refresh log (2026-12-13)
+
+The plan was written 2026-10-29 and spec-reviewed then. Nine slices shipped before implementation started (Phase 5 slices 1–5, 5b–5e, drops B1–B2), so it was re-verified against code. **No design decision changed.** What moved:
+
+- **Counts and line references:** 73 subscriptions at `Program.cs` 82–213 (was 69 at 81–207); the simulation guard is at lines 833–875; doc and skill line references in WP1/WP3 Docs were re-pointed; the `PlainMessage` remainder is ~170 (was ~165).
+- **T4 allowlist re-derived** by reflection: `PowerCommand.AllScores` → `RelativePowerSystem.AllScores`; `ContentDefinitionCatalog.EmptyRoomAreaMap` → `RoomDerived.Empty`; `BalanceStandardsRegistry.EmptyReferenceBuild` → `DerivedReferenceBuild`; new immutable entries from slices 1, 2, 4, 5, 5c, 5d and 5e added; slice 1's `WorldManifest.Empty` / `ResolvedStartingRoom.Unresolved` folded in (the merge-order note is resolved).
+- **New WP1 item:** `AttributeSystem.Defaults` (a shared mutable `PoolsComponent`) becomes an instance field.
+- **New WP3 type:** `ConsiderNarrationMessage` for `consider`'s label, because slice 5 shipped it as `PlainMessage` while this plan's A7 row required a typed message (Open question 4 holds the scope default).
+- **Merge interaction with slice 1** is resolved (slice 1 merged first).
+- **Still open:** Open question 2(a) (account-level automation marker), and 3–4 (defaults stated).
 
 ## Related
 

@@ -276,7 +276,21 @@ Both run against seeded, replayable worlds and report against designer-stated ex
 | PT-4 | `persona-layer` | `playtest-mcp` run mode + `report_finding` tool; five personas; defect-overlay calibration; analyst agent + ledger (including the balance-reviewer role); `run-playtest` skill | R16–R24 | PT-2 (PT-3 recommended first) |
 | PT-5 | `playtest-editor-page` | Blazor Playtest page: compose, launch, reports, ledger browser | R26 | PT-2 |
 
-Interleaving with Phase 5: PT-1 runs in parallel with Phase 5 slices 1–5. PT-2 is ready as soon as the hub skeleton exists, so bots check each content drop from B1 onward. The acceptance golden closes both programs.
+Interleaving with Phase 5 (original intent): PT-1 runs in parallel with Phase 5 slices 1–5. PT-2 is ready as soon as the hub skeleton exists, so bots check each content drop from B1 onward. The acceptance golden closes both programs.
+
+#### Current sequencing (decided 2026-12-13)
+
+The interleave did not happen: Phase 5 slices 1–5, 5b–5e and drops B1–B2 shipped while PT-1 and PT-2 stayed planned. **Decided:** the bot track now runs **before B3**, sequentially, so B3 is the first drop the bots check. Each step is sized for one working session; tick it off here as it lands.
+
+1. ✅ **Refresh PT-1's plan against code** (2026-12-13): see its [refresh log](playtest-world-substrate.md#refresh-log-2026-12-13).
+2. ⬜ **Settle PT-1's open question 2(a)** (account-level automation marker backlog entry: yes/no); confirm the defaults for questions 3–4. Then **re-run the spec-mode `architecture-reviewer`** on the refreshed plan.
+3. ⬜ **Implement PT-1** (`implement-plan`): WP1 → WP2 → WP3, code-mode review, merge; `sync-roadmap` disintegrates the plan.
+4. ⬜ **Refresh PT-2's plan** the same way, plus two known changes: WP1 becomes the **consume** branch (slice 4 shipped the shared YAML definition store), and the smoke golden **widens** past A1 now that the hub, General Store, Band 1 Field and Band 2 Woods exist (likely A2–A5; A6–A7 need B3). Fold in anything PT-1's implementation changed. Re-run the spec review.
+5. ⬜ **Implement PT-2**, merge.
+6. ⬜ **Plan PT-3** (`scripted-bots`): `/refine` → `/advise` if needed → `/new-plan` → spec review. This may overlap step 5. Its precondition: the combat-audience fix (a PT-1 WP3 backlog deliverable) lands before its multi-bot sweeps.
+7. ⬜ **Implement PT-3**, merge.
+8. ⬜ **Content drop B3** (Phase 5 slices 6–8, [drop plan](phase-5-content-drops.md) D21–D27), now checked by the bots as it is authored.
+9. ⬜ **Acceptance golden** (Phase 5 slice 9): A1–A8 on dev-world. Closes Phase 5 and this program's MVP half. PT-4 and PT-5 follow, unscheduled.
 
 ### Resolved decisions (advisor intake)
 
