@@ -48,7 +48,7 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
     /// The balance-standards document (Spine F registry backing store): the oracle's
     /// <see cref="PowerBudgetTunables"/>, the band-drift audit tolerance (seed OQ7), the global
     /// reference-vs-reference outcome tolerances, the hunting ladder, the gear budget's slot units,
-    /// and the sparse-authored cell
+    /// the playtest expectations, and the sparse-authored cell
     /// table (dense-filled by <see cref="BalanceStandardsRegistry"/> — seed OQ4). Immutable; a save
     /// produces a new document rather than mutating this one.
     /// </summary>
@@ -58,7 +58,8 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
         OutcomeTolerances Outcomes,
         IReadOnlyList<BalanceStandard> Cells,
         HuntingLadder? HuntingLadder = null,
-        IReadOnlyDictionary<WornSlot, double>? GearSlotUnits = null)
+        IReadOnlyDictionary<WornSlot, double>? GearSlotUnits = null,
+        PlaytestExpectations? PlaytestExpectations = null)
     {
         /// <summary>
         /// The hunting ladder (R1). Optional in the constructor — <see langword="null"/> normalizes
@@ -74,5 +75,13 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
         /// </summary>
         public IReadOnlyDictionary<WornSlot, double> GearSlotUnits { get; init; } =
             GearSlotUnits ?? BalanceStandardsDefaults.GearSlotUnits;
+
+        /// <summary>
+        /// The playtest-expectations family (PT-2) — outcome thresholds the playtest grader reads.
+        /// Optional in the constructor — <see langword="null"/> normalizes to
+        /// <see cref="Standards.PlaytestExpectations.Empty"/> (nothing stated, nothing graded).
+        /// </summary>
+        public PlaytestExpectations PlaytestExpectations { get; init; } =
+            PlaytestExpectations ?? Standards.PlaytestExpectations.Empty;
     }
 }

@@ -995,6 +995,7 @@ namespace Hedron.Tests.Architecture
             ["RoomDerived.Empty"] = "immutable empty derivation",
             ["HelpTopicSet.Empty"] = "rows set only in the constructor, exposed read-only",
             ["YamlCodecOptions.Default"] = "immutable record",
+            ["PlaytestExpectations.Empty"] = "record over ReadOnlyDictionary.Empty and an empty array (PT-2)",
         };
 
         private static readonly HashSet<Type> KnownImmutableStaticTypes = new()
