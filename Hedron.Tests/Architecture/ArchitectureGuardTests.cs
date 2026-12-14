@@ -858,6 +858,46 @@ namespace Hedron.Tests.Architecture
                 "Violations:\n" + string.Join("\n", violations));
         }
 
+        // ── PT-2 G1: typed refusals report Rejected ─────────────────────────────
+
+        /// <summary>
+        /// PT-2 Postcondition 6 (G1): a <c>CommandRefusalMessage</c> is written only through
+        /// <c>CommandContext.RefuseAsync</c>, so every typed refusal marks the dispatch
+        /// <c>Rejected</c>. Known gap (accepted in the plan): a refusal built into a local and
+        /// written via <c>Output.WriteAsync(r)</c> passes this text scan.
+        /// </summary>
+        [Fact]
+        public void CommandRefusalMessage_is_only_written_via_RefuseAsync()
+        {
+            var coreDir = FindCoreSourceDirectory();
+            Assert.True(coreDir != null, "PT-2 G1 pre-check: could not locate the Core/ source directory.");
+
+            var files = Directory.EnumerateFiles(coreDir!, "*.cs", SearchOption.AllDirectories)
+                .Where(f => !IsUnderBuildOutput(coreDir!, f))
+                .ToList();
+            Assert.True(files.Count > 0, "PT-2 G1 pre-check: scanned zero files under Core/.");
+
+            var writePattern = new System.Text.RegularExpressions.Regex(@"WriteAsync\(\s*new\s+CommandRefusalMessage\(");
+            var refuseCalls = 0;
+            var violations = new List<string>();
+            foreach (var file in files)
+            {
+                var text = File.ReadAllText(file);
+                refuseCalls += System.Text.RegularExpressions.Regex.Matches(text, @"\.RefuseAsync\(").Count;
+                if (Path.GetFileName(file) == "CommandContext.cs")
+                    continue;
+                if (writePattern.IsMatch(text))
+                    violations.Add(Path.GetRelativePath(coreDir!, file));
+            }
+
+            Assert.True(refuseCalls > 0, "PT-2 G1 pre-check: found no RefuseAsync call under Core/ — the scan is not seeing the commands.");
+            Assert.True(
+                violations.Count == 0,
+                "PT-2 Postcondition 6 violated — write a CommandRefusalMessage with context.RefuseAsync(...), " +
+                "never Output.WriteAsync(new CommandRefusalMessage(...)), so the dispatch reports Rejected. Violations:\n" +
+                string.Join("\n", violations));
+        }
+
         // ── help-topics: YAML definition families build on the shared store ──
 
         /// <summary>

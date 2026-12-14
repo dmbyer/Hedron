@@ -211,12 +211,14 @@ namespace Hedron.Core.Commands
 
             var parsedArgs = ((ParseResult.Success)parseResult).Args;
             var argsSummary = BuildArgsSummary(rawTail);
-            var context = new CommandContext(session, session.PlayerEntityId, parsedArgs, output, _services);
+            var outcomeSink = new CommandOutcomeSink();
+            var context = new CommandContext(session, session.PlayerEntityId, parsedArgs, output, _services, outcomeSink);
 
             try
             {
                 await command.ExecuteAsync(context).ConfigureAwait(false);
-                await PublishExecutedAsync(session.PlayerEntityId, canonicalVerb, argsSummary, CommandOutcome.Success)
+                var outcome = outcomeSink.Rejected ? CommandOutcome.Rejected : CommandOutcome.Success;
+                await PublishExecutedAsync(session.PlayerEntityId, canonicalVerb, argsSummary, outcome)
                     .ConfigureAwait(false);
             }
             catch (Exception ex)

@@ -77,7 +77,7 @@ namespace Hedron.Core.Modules.Shopping.Commands
         {
             if (!_entityService.TryGet<LocationComponent>(context.InvokerEntityId, out var location))
             {
-                await context.Output.WriteAsync(
+                await context.RefuseAsync(
                     new CommandRefusalMessage(Name, RefusalKind.NoLocation, "You have no location.", OutputSeverity.Error))
                     .ConfigureAwait(false);
                 return;
@@ -87,7 +87,7 @@ namespace Hedron.Core.Modules.Shopping.Commands
 
             if (!context.Args.TryGet<string>("item", out var itemToken) || string.IsNullOrWhiteSpace(itemToken))
             {
-                await context.Output.WriteAsync(
+                await context.RefuseAsync(
                     new CommandRefusalMessage(Name, RefusalKind.MissingArgument, "Buy what?", OutputSeverity.System))
                     .ConfigureAwait(false);
                 return;
@@ -97,7 +97,7 @@ namespace Hedron.Core.Modules.Shopping.Commands
             var shopEntityId = FindShopkeeperInRoom(roomEntityId);
             if (shopEntityId == 0)
             {
-                await context.Output.WriteAsync(
+                await context.RefuseAsync(
                     new CommandRefusalMessage(Name, RefusalKind.NoShopkeeper, "There is no shopkeeper here.", OutputSeverity.System))
                     .ConfigureAwait(false);
                 return;
@@ -106,7 +106,7 @@ namespace Hedron.Core.Modules.Shopping.Commands
             // Resolve the item from the shopkeeper's inventory.
             if (!_itemSystem.TryFindItemInInventory(shopEntityId, itemToken!, out var itemEntityId))
             {
-                await context.Output.WriteAsync(
+                await context.RefuseAsync(
                     new CommandRefusalMessage(Name, RefusalKind.NotStocked, "The shopkeeper does not have that.", OutputSeverity.System))
                     .ConfigureAwait(false);
                 return;
@@ -116,7 +116,7 @@ namespace Hedron.Core.Modules.Shopping.Commands
             var result = _shopSystem.TryResolveBuy(context.InvokerEntityId, shopEntityId, itemEntityId);
             if (!result.Success)
             {
-                await context.Output.WriteAsync(
+                await context.RefuseAsync(
                     new CommandRefusalMessage(Name, RefusalKind.Declined, result.FailureReason ?? "You cannot buy that.", OutputSeverity.System))
                     .ConfigureAwait(false);
                 return;
