@@ -588,7 +588,7 @@ namespace Hedron.Core.Modules.BalanceInspection.Standards
                     ? null
                     : expectations.Bands
                         .OrderBy(row => row.Tier).ThenBy(row => row.Band)
-                        .Select(row =>
+                        .Select(Dictionary<string, object?>? (row) =>
                         {
                             var map = new Dictionary<string, object?> { ["tier"] = row.Tier, ["band"] = row.Band };
                             foreach (var (metric, threshold) in row.Thresholds.OrderBy(entry => entry.Key))
