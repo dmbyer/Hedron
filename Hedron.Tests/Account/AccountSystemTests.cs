@@ -10,6 +10,8 @@ using Hedron.Core.Modules.Account.Components;
 using Hedron.Core.Modules.Account.Systems;
 using Hedron.Core.Systems;
 using Hedron.Tests.Harness;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Xunit;
@@ -686,6 +688,77 @@ namespace Hedron.Tests.Account
             await system.CreateCharacterAsync(account, "Thorn");
 
             Assert.Equal("That character name is already taken.", system.ValidateCharacterName("THORN"));
+        }
+
+        // ═════════════════════════════════════════════════════════════════════════
+        // Starting abilities (single-game-world OQ1: configuration owns the list)
+        // ═════════════════════════════════════════════════════════════════════════
+
+        /// <summary>An <see cref="IAbilitySystem"/> that records learns and refuses a repeat, as the real one does.</summary>
+        private sealed class RecordingAbilitySystem : IAbilitySystem
+        {
+            public List<string> Learned { get; } = new();
+            public bool Learn(uint entityId, string abilityId)
+            {
+                if (Learned.Contains(abilityId)) return false;
+                Learned.Add(abilityId);
+                return true;
+            }
+            public bool Teach(uint t, uint s, string a) => false;
+            public bool IsKnown(uint e, string a) => Learned.Contains(a);
+            public bool IsOffensive(string a) => false;
+            public IReadOnlyList<string> GetKnown(uint e) => Learned;
+            public float GetCooldownRemaining(uint e, string a) => 0f;
+            public IReadOnlyList<(string AbilityId, float CooldownRemaining)> GetCooldowns(uint e)
+                => Array.Empty<(string, float)>();
+            public void AdvanceCooldowns(TimeSpan elapsed) { }
+            public AbilityActivationResult Activate(uint a, string id, uint? t = null, bool ext = false)
+                => new(AbilityActivationOutcome.UnknownAbility, id,
+                       Array.Empty<Hedron.Core.Modules.Effects.Effect>(),
+                       Array.Empty<Hedron.Core.Modules.Abilities.ResourceCost>(),
+                       0f);
+        }
+
+        private sealed class WarningCountingLogger : ILogger<AccountSystem>
+        {
+            public int Warnings { get; private set; }
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+            public bool IsEnabled(LogLevel logLevel) => true;
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            {
+                if (logLevel >= LogLevel.Warning) Warnings++;
+            }
+        }
+
+        [Fact]
+        public async Task Configured_starting_abilities_are_learned_once_without_warning()
+        {
+            // Bound through the real configuration binder, which appends a configured array onto a
+            // non-empty initializer; the compiled initializer is empty, so the list is exact.
+            var defaults = new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["CharacterDefaults:StartingAbilities:0"] = "kick",
+                    ["CharacterDefaults:StartingAbilities:1"] = "empower",
+                })
+                .Build()
+                .GetSection("CharacterDefaults")
+                .Get<CharacterDefaultsOptions>()!;
+            var ecs = new EntityService();
+            var abilities = new RecordingAbilitySystem();
+            var logger = new WarningCountingLogger();
+            var system = new AccountSystem(
+                ecs, new PlaintextHasher(),
+                new WorldConfiguration { StartingRoom = ResolvedStartingRoom.Unresolved },
+                Options.Create(defaults), abilities, TestAttributes.Create(ecs),
+                new FakeClock(BaseTime), logger);
+
+            var accountId = await system.CreateAccountAsync("Alice", "p@ssw0rd");
+            await system.CreateCharacterAsync(accountId, "Gandalf");
+
+            Assert.Equal(new[] { "kick", "empower" }, defaults.StartingAbilities);
+            Assert.Equal(new[] { "kick", "empower" }, abilities.Learned);
+            Assert.Equal(0, logger.Warnings);
         }
     }
 }

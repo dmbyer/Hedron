@@ -18,17 +18,17 @@ using Xunit;
 namespace Hedron.Tests.World
 {
     /// <summary>
-    /// Fixture guard for the committed <c>content/dev-world/</c> (the primary playable baseline):
+    /// Fixture guard for the committed <c>content/world/</c> (the primary playable baseline):
     /// it boots on its own manifest, the hub area is non-PvP, every room is placed on the grid,
     /// and the room graph is strongly connected from the start (R6). Runs against a temp copy (the shared
-    /// <see cref="DevWorldContentFixture"/>, booted once per class) so the loader can never
+    /// <see cref="GameWorldContentFixture"/>, booted once per class) so the loader can never
     /// write into the committed tree. Keeps paying as content drops grow it.
     /// </summary>
-    public sealed class DevWorldFixtureTests : IClassFixture<DevWorldContentFixture>
+    public sealed class GameWorldFixtureTests : IClassFixture<GameWorldContentFixture>
     {
-        private readonly DevWorldContentFixture _world;
+        private readonly GameWorldContentFixture _world;
 
-        public DevWorldFixtureTests(DevWorldContentFixture world)
+        public GameWorldFixtureTests(GameWorldContentFixture world)
         {
             _world = world;
         }
@@ -40,7 +40,7 @@ namespace Hedron.Tests.World
                 .ToList();
 
         [Fact]
-        public void DevWorld_starts_from_its_manifest_in_the_hub_square()
+        public void GameWorld_starts_from_its_manifest_in_the_hub_square()
         {
             var config = _world.Config;
 

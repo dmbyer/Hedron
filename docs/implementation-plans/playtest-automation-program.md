@@ -1,6 +1,7 @@
 # Playtest automation — agentic harness (program)
 
 - **Status:** planned (requirements + architecture brief — awaiting `/new-plan` per slice)
+- **Single-world update (2026-12-15):** Hedron is one game ([single-game-world](../roadmap/completed/single-game-world.md)). The default world is `content/world` (the absorbed dev-world, read "dev-world" below as that game world); there is no operator world to support, so requirements about running on other worlds or operator scenario directories are dropped. **PT-3 is slimmed** to stuck detection, a multi-seed sweep runner, per-run findings files, walker rest and repeat phases, and a goal-driven walker; plug-in seams for systems not yet built (crafting, spell progression) wait until those systems land. A content-generation skill `/refine` runs before PT-3's.
 - **Actors:** System (headless harness, scripted bots, LLM persona agents), Administrator (designer reading reports), Player (simulated)
 - **Module:** a new `Core/Modules/Playtest/` module (world factory, tick driver, `BotSession`, recorder, grader, scenario store, bot policies). Also:
   - `Server/` run modes `playtest` and `playtest-mcp`;
@@ -272,13 +273,13 @@ Both run against seeded, replayable worlds and report against designer-stated ex
 | PT-1 | [`playtest-world-substrate`](../roadmap/completed/playtest-world-substrate.md) ✅ shipped 2026-12-13 | Subscription + session-entry extractions; per-world composition; tick driver; `BotSession` + agent formatter + bot-critical message conversion; R27 policy amendment; tests drive a world by command lines, with no bots yet | R2–R6, R27–R28 | — (can start alongside Phase 5 slice 1; boots through `world.yaml` once that lands, or config until then) |
 | PT-2 | [`playtest-run-mode`](../roadmap/completed/playtest-run-mode.md) ✅ implemented 2026-12-14 | Recorder; grader + `playtestExpectations` family; scenario YAML + store; `playtest` CLI; report writer; acceptance-walker policy; a smoke golden on dev-world (A1 + A2 + A5) | R1, R7 (walker), R10–R14, R25 | PT-1; Phase 5 slice 1 |
 | PT-3 | `scripted-bots` | Explorer, grinder, shopper, die-and-recover, newcomer; stuck detection; N bots per world; multi-seed sweep runner; per-run findings files | R7–R9, R15, R21 | PT-2 |
-| — | Acceptance golden (= Phase 5 slice 9) | A1–A8 graded on dev-world | R14 + Phase 5 R26–R29 | PT-2; PT-3 (A8 needs R8 stuck detection); Phase 5 drops B1–B3 |
+| — | Acceptance golden (= Phase 5 slice 9) | A1–A8 graded on the game world | R14 + Phase 5 R26–R29 | PT-2; PT-3 (A8 needs R8 stuck detection); Phase 5 drops B1–B3 |
 | PT-4 | `persona-layer` | `playtest-mcp` run mode + `report_finding` tool; five personas; defect-overlay calibration; analyst agent + ledger (including the balance-reviewer role); `run-playtest` skill | R16–R24 | PT-2 (PT-3 recommended first) |
 | PT-5 | `playtest-editor-page` | Blazor Playtest page: compose, launch, reports, ledger browser | R26 | PT-2 |
 
 Interleaving with Phase 5 (original intent): PT-1 runs in parallel with Phase 5 slices 1–5. PT-2 is ready as soon as the hub skeleton exists, so bots check each content drop from B1 onward. The acceptance golden closes both programs.
 
-#### Current sequencing (decided 2026-12-13)
+#### Current sequencing (decided 2026-12-13, re-sequenced 2026-12-15)
 
 The interleave did not happen: Phase 5 slices 1–5, 5b–5e and drops B1–B2 shipped while PT-1 and PT-2 stayed planned. **Decided:** the bot track now runs **before B3**, sequentially, so B3 is the first drop the bots check. Each step is sized for one working session; tick it off here as it lands.
 
@@ -287,10 +288,12 @@ The interleave did not happen: Phase 5 slices 1–5, 5b–5e and drops B1–B2 s
 3. ✅ **Implement PT-1** (2026-12-13): WP1 → WP2 → WP3 shipped, code-mode review approved with nits (applied), plan disintegrated into [`features/playtest/`](../features/playtest/playtest.md) and [`completed/playtest-world-substrate.md`](../roadmap/completed/playtest-world-substrate.md). Merged (#179).
 4. ✅ **Refresh PT-2's plan** (2026-12-14; [refresh log](../roadmap/completed/playtest-run-mode.md#refresh-log-2026-12-14)): consume branch; `MobConsideredEvent` recorded; golden widened to A1 + A2 + A5 (A3/A4 need a resting hunter, A6/A7 need B3; user decision 8). Spec review re-run below. Originally scoped: refresh it the same way, plus two known changes: WP1 becomes the **consume** branch (slice 4 shipped the shared YAML definition store), and the smoke golden **widens** past A1 now that the hub, General Store, Band 1 Field and Band 2 Woods exist (likely A2–A5; A6–A7 need B3). Fold in anything PT-1's implementation changed. Re-run the spec review.
 5. ✅ **Implement PT-2** (2026-12-14): WP1 → WP2 → WP3, code-mode review approved with nits (applied), plan disintegrated into [`features/playtest/playtest-run.md`](../features/playtest/playtest-run.md) and [`completed/playtest-run-mode.md`](../roadmap/completed/playtest-run-mode.md). Merge pending.
-6. ⬜ **Plan PT-3** (`scripted-bots`): `/refine` → `/advise` if needed → `/new-plan` → spec review. This may overlap step 5. Its precondition: the combat-audience fix (a PT-1 WP3 backlog deliverable) lands before its multi-bot sweeps.
+5a. ✅ **Single-game-world reversal** (2026-12-15, [record](../roadmap/completed/single-game-world.md)): the dev-world becomes the committed game world at `content/world/`.
+5b. ⬜ **Content-generation skill** `/refine` (writing preferences, lore, theme, review and approval), so content generation runs alongside development.
+6. ⬜ **Plan PT-3** (`scripted-bots`, slimmed per the single-world update above): `/refine` → `/advise` if needed → `/new-plan` → spec review. This may overlap step 5. Its precondition: the combat-audience fix (a PT-1 WP3 backlog deliverable) lands before its multi-bot sweeps.
 7. ⬜ **Implement PT-3**, merge.
 8. ⬜ **Content drop B3** (Phase 5 slices 6–8, [drop plan](phase-5-content-drops.md) D21–D27), now checked by the bots as it is authored.
-9. ⬜ **Acceptance golden** (Phase 5 slice 9): A1–A8 on dev-world. Closes Phase 5 and this program's MVP half. PT-4 and PT-5 follow, unscheduled.
+9. ⬜ **Acceptance golden** (Phase 5 slice 9): A1–A8 on the game world. Closes Phase 5 and this program's MVP half. PT-4 and PT-5 follow, unscheduled.
 
 ### Resolved decisions (advisor intake)
 
@@ -359,7 +362,7 @@ Those are exactly what the Phase 5 acceptance test asks about, and what manual p
 
 *Ranked by how much they block.*
 
-1. **No content to play.** The repo ships no game world ([content ownership](../features/world/world-content.md#content-ownership--the-engine-ships-no-game-world)). `content/dev-world/` was an empty fixture at seeding (slice 1 has since grown it into a hub skeleton), and the `generate` CLI produces no shops, currency loot or respawn points. Bots need a world; this couples the program to the Phase 5 content work.
+1. **No content to play.** *(Pre-2026-12-15 snapshot; now see [content ownership](../features/world/world-content.md#content-ownership--one-game-world).)* The repo shipped no game world, and the dev-world was an empty fixture at seeding (slice 1 has since grown it into a hub skeleton), and the `generate` CLI produces no shops, currency loot or respawn points. Bots need a world; this couples the program to the Phase 5 content work.
 2. **Gameplay handler wiring lives in `Server/Program.cs` `Main`** (~69 `Subscribe` lines), not in a reusable composition method. A harness would have to copy it and the copy would drift. Extracting it is the INV-19 framework piece.
 3. **No world-boot helper.** Nothing loads content, runs bootstraps, and connects a player without hosted services. `PersistenceTestHarness` (in-memory SQLite) is a starting point.
 4. **Much combat and death output is still `PlainMessage` prose,** and `IOutputFormatter.Format` returns `string`. A JSON agent formatter would also be the structured-output path [`design/client-tier.md`](../design/client-tier.md) already calls for, so it isn't throwaway work.
@@ -417,7 +420,7 @@ Resolved at `/refine` (2026-10-29). See [Resolved decisions](#resolved-decisions
 - **INV-31.** Declare the confine posture; no new thread mutates a live world's components.
 - **INV-5.** The recorder and policies observe and act through events and commands; systems stay bus-free.
 - **INV-18.** Each slice ships the tooling to author and inspect what it adds: scenarios, expectations, fixtures.
-- **Content ownership.** Fixture content stays generic and lives in `content/dev-world/`; operator worlds are never committed.
+- **Content ownership.** *Superseded 2026-12-15 → [single-game-world](../roadmap/completed/single-game-world.md).* The game world lives in `content/world/`, committed, lore allowed.
 - **Advisory, not gating.** Audits and playtest verdicts never become hard CI gates beyond the thin pinned golden subset.
 
 ## Open questions

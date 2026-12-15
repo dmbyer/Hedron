@@ -30,11 +30,11 @@ the change mechanics:
 
 | Home | Change mechanics |
 |---|---|
-| **Balance-standards document** (path from `Balance:StandardsPath`, default `data/balance/standards.yaml` — oracle weights/bands, the contribution ladder (`tunables.contributionLadder`, one fraction per contribution kind — today `item`, the full gear set's share of a band), the gear budget's slot units (`gearSlotUnits`), the power scales' offsets (`tunables.scaleOffsets` — `mob` is the calibrated hunting offset), the hunting ladder (`huntingLadder`, per-rung win-rate targets), reference builds (derived from the tunables per cell unless a cell overrides them), tolerances; the `DevWorld` profile pins it to the absent `content/dev-world/balance/standards.yaml`, so saving one there commits dev-world standards and is itself a balance-tuning change; dev-world sim scenarios live in `content/dev-world/sim/`) | Edit via the Blazor Standards page (`/standards`) or the YAML directly; structural validation refuses bad shapes; **restart-to-apply**. Keep the `AscensionConstants`/`CharacterDefaultsOptions` mirrors in sync or the load-time drift warning fires |
+| **Balance-standards document** (path from `Balance:StandardsPath`, `content/world/balance/standards.yaml` from the base configuration (absent → compiled defaults) — oracle weights/bands, the contribution ladder (`tunables.contributionLadder`, one fraction per contribution kind — today `item`, the full gear set's share of a band), the gear budget's slot units (`gearSlotUnits`), the power scales' offsets (`tunables.scaleOffsets` — `mob` is the calibrated hunting offset), the hunting ladder (`huntingLadder`, per-rung win-rate targets), reference builds (derived from the tunables per cell unless a cell overrides them), tolerances; saving one commits the world's standards and is itself a balance-tuning change; the world's sim scenarios live in `content/world/sim/`) | Edit via the Blazor Standards page (`/standards`) or the YAML directly; structural validation refuses bad shapes; **restart-to-apply**. Keep the `AscensionConstants`/`CharacterDefaultsOptions` mirrors in sync or the load-time drift warning fires |
 | **Category-3 constants** (`ProgressionConstants`, `AscensionConstants`, `CombatConstants` (the hit die, hit threshold and damage floors), `RegenerationSystem.RegenAmount`) | Edit the constant in the same commit as any dependent change; these are compiled — promotion to data happens only at a real OD-2 need |
 | **`ProgressionConstants.GlobalXpScalar`** (prog-6) | The **macro** progression knob — multiplies every award from every source inside `ProgressionSystem`, so `2.0` exactly doubles progression speed. Reach for this to move overall pacing, not to fix one source |
 | **`ProgressionConstants.Rules`** — the advancement table (prog-6) | One `AdvancementRule` per `XpSource`: `BaseAwardMin`/`Max`, `BaseChance`, `ChanceDecayPerImprovement`, `SourceScale`, `StaticTracks`, `AdvancementEligibility`. Read through `IAdvancementRuleRegistry`. Compiled precisely *because* these are golden-pinned; promotion to YAML needs the pinning contract reworked first. **`BaseChance`/`ChanceDecayPerImprovement` is the use rows' rate-slowing curve** (the per-step XP cost is flat; the *cumulative* threshold grows), composing with anti-grind on opponent-bearing rows — move one at a time |
-| **Relative-power rung boundaries** (`ProgressionConstants.Relative*FloorRung`, balance-calibration) | The `consider` / `power` danger-label boundaries — **rungs, not ratios**: even ≥ 1, dangerous ≥ 2, deadly ≥ 3 on the rung distance (band steps + `ScaleOffset(Mob)` for a mob), so a label means a hunting-ladder outcome. Don't tune these; adopt the mob offset (`scaleOffsets`) instead and every label follows. The *trivial* boundary **is** `AntiGrindFloorRatio` (a ratio) — moving the floor moves both the label and anti-grind; never add a second constant. Fixtures: `RelativePowerSystemTests`, `DevWorldLadderTests`; spot-check real mobs with `power <mob>`'s relation line |
+| **Relative-power rung boundaries** (`ProgressionConstants.Relative*FloorRung`, balance-calibration) | The `consider` / `power` danger-label boundaries — **rungs, not ratios**: even ≥ 1, dangerous ≥ 2, deadly ≥ 3 on the rung distance (band steps + `ScaleOffset(Mob)` for a mob), so a label means a hunting-ladder outcome. Don't tune these; adopt the mob offset (`scaleOffsets`) instead and every label follows. The *trivial* boundary **is** `AntiGrindFloorRatio` (a ratio) — moving the floor moves both the label and anti-grind; never add a second constant. Fixtures: `RelativePowerSystemTests`, `GameWorldLadderTests`; spot-check real mobs with `power <mob>`'s relation line |
 | **Per-ability `XpScale` / `XpAttributeTrack`** (`AbilityRegistry`, prog-6) | Compiled rows; inspect with `defs ability <id>`. `XpAttributeTrack` is opt-in — an ability naming none grants rank only and no attribute power. A YAML/editor pipeline is [backlogged](../../../docs/roadmap/backlog.md) |
 | **Per-mob `XpScale`** (prog-6) | `setmob <blueprintId> xpscale <value>` / YAML `xpScale:` / the Blazor `MobEditor` field. Non-negative; `0` makes that mob's kills award nothing |
 | **Settings** (`CharacterDefaults:`, `Shop:`, `Death:`, `Heartbeat:`) | `appsettings.json`; already recompile-free |
@@ -117,19 +117,19 @@ strong an entity effectively is:
 The oracle's numbers are **measured**, not guessed. To re-derive them after a mechanic change
 (spells giving Mind a combat effect, a new stat, a stat-scale change like gap slice 5e's ×20):
 
-1. **Calibrate on DevWorld**: `DOTNET_ENVIRONMENT=DevWorld dotnet run --project Server -- simulate
+1. **Calibrate on the game world**: `dotnet run --project Server -- simulate
    --calibrate --anchor 0,1 --seed 42 --iterations 400`. Record seed and N in the commit.
 2. **Adopt weights** — the *implied* column (raw implied weights × the normalization factor, so the
    tracked scores keep their sum and `BandStep` holds). A score with **no measurable effect** goes
    to 0. Compiled defaults (`PowerBudgetTunables.Default`) for shipped numbers; the Standards page
-   for an operator's world. Adoption moves the absolute anchors (`Estimate` of the base build), never
+   writes the world's committed standards file instead. Adoption moves the absolute anchors (`Estimate` of the base build), never
    `BandStep`, band widths or the item rung.
 3. **Re-run until it converges** — each implied weight within rounding of its configured one
    (normalization makes adopted weights a fixed point; at most 3 rounds, then stop and ask).
 4. **Adopt the mob offset** *h* (`scaleOffsets.mob`, rounded to 0.05) from the converged run. The
    `consider` labels follow it with no constant change.
 5. **Re-fit content**: mobs onto the mob-scale cell (`conform`/Integrity, then iterate `simulate
-   --all` until every hunt passes its rung); `DevWorldLadderTests` and `DevWorldConformanceTests`
+   --all` until every hunt passes its rung); `GameWorldLadderTests` and `GameWorldConformanceTests`
    are the guards.
 6. **Re-pin** the shipped-number goldens in one commit (sim pins, the standards characterization
    golden, label fixtures). Mechanism tests run on `TestTunables.Frozen` (pinned at the pre-5e scale: `BandStep` 40, the old reference) and don't move.
@@ -148,8 +148,8 @@ The oracle's numbers are **measured**, not guessed. To re-derive them after a me
   kills-to-improvement (descriptive until a tolerance is authored — see backlog).
 - **Playtest expectations:** an edit to `playtestExpectations` (or a change the new-player path
   feels) re-runs the relevant playtest scenario —
-  `dotnet run --project Server -- playtest --scenario <path>` — and reads its verdicts; the dev-world
-  hub smoke (`content/dev-world/playtest/hub-smoke.yaml`) is the Tier 7 golden. Agents may launch
+  `dotnet run --project Server -- playtest --scenario <path>` — and reads its verdicts; the game world's
+  hub smoke (`content/world/playtest/hub-smoke.yaml`) is the Tier 7 golden. Agents may launch
   and report; a human decides any change (R27, unchanged).
 - `simulate --calibrate [--anchor T,B]` measures each score's implied weight, the hunting offset,
   in-cell item steps and the gear set against a weight-independent yardstick — advisory; adopt per row on the
@@ -174,8 +174,8 @@ The oracle's numbers are **measured**, not guessed. To re-derive them after a me
   touching XP sources/tracks/curves (that skill owns progression mechanics; this one owns the
   numbers-and-validation loop).
 - **Audit and conformance are advisory** — never wire band-drift into a build/CI gate on authored
-  (operator) content; the one deliberate CI use is the committed dev-world fixture
-  (`DevWorldConformanceTests.Band_drift_audit_is_clean`), which keeps every shipped mob and item in-cell, with no allow-list. Variance
+  content in general; the one deliberate CI use is the committed game-world fixture
+  (`GameWorldConformanceTests.Band_drift_audit_is_clean`), which keeps every shipped mob and item in-cell, with no allow-list. Variance
   within tolerance is expected content texture.
 - **Tier reaches combat, but its step is untuned:** since combat-effective-scores combat reads
   effective `Body` and the effective `HpMax` cap, so the Ascension baseline (and every `Body`/`HpMax`

@@ -42,7 +42,7 @@ namespace Hedron.Tests.Playtest
         }
 
         private static string HubSmokePath =>
-            Path.Combine(TestComposition.FindRepositoryRoot(), "content", "dev-world", "playtest", "hub-smoke.yaml");
+            Path.Combine(TestComposition.GameWorldDirectory(), "playtest", "hub-smoke.yaml");
 
         [Fact]
         public void Committed_hub_smoke_loads_to_the_expected_model()
@@ -50,8 +50,8 @@ namespace Hedron.Tests.Playtest
             var scenario = Store().Load(HubSmokePath);
 
             Assert.Equal(1, scenario.SchemaVersion);
-            Assert.Equal("dev-world-hub-smoke", scenario.Name);
-            Assert.Equal(Path.Combine(TestComposition.FindRepositoryRoot(), "content", "dev-world"), scenario.World);
+            Assert.Equal("hub-smoke", scenario.Name);
+            Assert.Equal(TestComposition.GameWorldDirectory(), scenario.World);
             Assert.Null(scenario.Standards);
             Assert.Equal(1, scenario.Seed);
             Assert.Equal(200, scenario.MaxTicks);

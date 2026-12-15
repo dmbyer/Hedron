@@ -1147,7 +1147,7 @@ namespace Hedron.Tests.Architecture
                     // World
                     // Data locations derive from here; a never-created temp path keeps composition off the checkout.
                     ["Paths:DataDirectory"]                    = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hedron-di-smoke-unused"),
-                    ["World:StartingRoomBlueprintId"]          = "room.crossroads",
+                    ["World:StartingRoomBlueprintId"]          = "room.hub.square", // mirrors Server/appsettings.json
                     // Admin
                     ["Admin:PrivilegedNames:0"]                = "admin",
                     // Heartbeat

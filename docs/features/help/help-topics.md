@@ -11,9 +11,9 @@ They come from two **layers**, merged by id with the later layer winning:
 | Layer | Where | Owned by | Written by tooling? |
 |---|---|---|---|
 | **Engine** | `Help:EngineTopicDirectory` (default `content/help/`, committed, copied to the build output; resolved against the Hedron root, never under `Paths:DataDirectory`) | the engine | **never** — edited by hand in PRs |
-| **World** | `<World:ContentDirectory>/help/` | the world's author (operator or designer) | yes — the topic editor |
+| **World** | `<World:ContentDirectory>/help/` | the world's author | yes — the topic editor |
 
-So an operator gets the engine's generic mechanic topics out of the box, can **override** any of them with a world file of the same id, and can **add** their own (lore, local guides). The engine set (`getting-started`, `combat`, `death`, `shops`, `progression`) is generic and **qualitative about tunables**: it never states a number that per-server configuration could make wrong (a content test bans digits in engine bodies).
+So `content/help/` holds the general how-to-play topics, and `content/world/help/` holds world and lore topics, which can **override** an engine topic with a file of the same id or **add** new ones. Lore is allowed in both layers. The engine set (`getting-started`, `combat`, `death`, `shops`, `progression`) stays **qualitative about tunables**: it never states a number that per-server configuration could make wrong (a content test bans digits in engine bodies).
 
 ## How it works
 

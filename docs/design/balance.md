@@ -34,8 +34,8 @@ Balance in Hedron is anchored to one shared vocabulary and one oracle:
 - **Correction** — the band-drift audit (`IBalanceAuditSystem`) flags content whose projected
   power has drifted from its authored (Tier, Band); the conformance fitter
   (`ITemplateConformanceSystem`) scales it back. Both soft/advisory, never a build gate on authored
-  content — the one CI use is the committed dev-world fixture
-  (`DevWorldConformanceTests.Band_drift_audit_is_clean`), which keeps every shipped mob and item in-cell, with no allow-list.
+  content — the one CI use is the committed game-world fixture
+  (`GameWorldConformanceTests.Band_drift_audit_is_clean`), which keeps every shipped mob and item in-cell, with no allow-list.
 
 The loop: **author → observe (oracle) → validate (sim) → correct (conformance) → re-pin (CI)**.
 
@@ -48,9 +48,9 @@ system), **settings** = `appsettings.json` options.
 
 ### Balance-standards document — Category 2 (the primary tuning surface)
 
-`data/balance/standards.yaml` (path via `Balance:StandardsPath`; the `DevWorld` profile pins it to the
-absent `content/dev-world/balance/standards.yaml`, so dev-world is graded against the compiled
-defaults everywhere — saving one there commits dev-world standards), loaded/validated/saved by
+`content/world/balance/standards.yaml` (path via `Balance:StandardsPath`, set by the base configuration;
+the file is absent, so the game world is graded against the compiled defaults everywhere — saving
+one there commits the world's standards), loaded/validated/saved by
 `IBalanceStandardsStore`, served by `IBalanceStandardsRegistry`, authored on the Blazor
 **Standards page** (`/standards`). **Restart-to-apply** (composed into the oracle's constructor
 once at boot — see [live-reload deferral](../roadmap/backlog.md)). Compiled fallback:
@@ -58,7 +58,7 @@ once at boot — see [live-reload deferral](../roadmap/backlog.md)). Compiled fa
 
 | Knob | What it tunes |
 |---|---|
-| `Weights` (per `ScoreId`) | How much each score contributes to estimated power — the oracle's entire formula. **Measured, not guessed**: the compiled defaults are calibrated on DevWorld (re-measured at the combat stat scale, gap slice 5e — Body 10, HpMax 2, AttackPower 33, Defense 18; Mind/Spirit/Attunement 0 until spells give them a combat effect). Re-derive with `simulate --calibrate` and adopt on the Standards page; the tracked weights (Body, HpMax) set `BandStep`, which adoption preserves |
+| `Weights` (per `ScoreId`) | How much each score contributes to estimated power — the oracle's entire formula. **Measured, not guessed**: the compiled defaults are calibrated on the game world's Band 1–2 content (measured when it was the dev-world; re-measured at the combat stat scale, gap slice 5e — Body 10, HpMax 2, AttackPower 33, Defense 18; Mind/Spirit/Attunement 0 until spells give them a combat effect). Re-derive with `simulate --calibrate` and adopt on the Standards page; the tracked weights (Body, HpMax) set `BandStep`, which adoption preserves |
 | `BandSpan` | Width of one band's power range (must stay `< TierSpan / BandsPerTier`) |
 | `BandsPerTier` | Sub-bands per tier (3: low/mid/high) |
 | `ReferenceBaseScores` | The reference base build bands are derived from (mirrors `CharacterDefaultsOptions` — load-time drift warning) |
@@ -77,7 +77,7 @@ once at boot — see [live-reload deferral](../roadmap/backlog.md)). Compiled fa
 | Home | Knobs | Notes |
 |---|---|---|
 | `Core/Modules/Progression/ProgressionConstants.cs` | `PowerPerImprovement`, `ThresholdBase`, `ThresholdIncrement`, **`GlobalXpScalar`**, `AntiGrindFloorRatio`, `AntiGrindCap`, `CombatTracks` | The progression curve — see [`progression-system.md`](../features/progression/progression-system.md). `GlobalXpScalar` is the **macro knob**: it multiplies every award from every source, so `2.0` exactly doubles progression speed. `AntiGrindFloorRatio` (0.25) / `AntiGrindCap` (1.5) bound the challenge-gating scale on the opponent ÷ earner **effective**-power ratio, applied to every opponent-bearing row (kill, offensive ability use, damage taken). Golden numbers CI-pinned in `SimulationInvariantTests`; a tuning change **re-pins in the same commit** |
-| `Core/Modules/Progression/ProgressionConstants.cs` — relative-power rung boundaries | `RelativeEvenFloorRung` (1), `RelativeDangerousFloorRung` (2), `RelativeDeadlyFloorRung` (3); the *trivial*/*easy* boundary **is** `AntiGrindFloorRatio` (a ratio) | Inclusive lower bounds on the **rung distance** (band steps target − subject + the target scale's offset) for the danger labels `consider` shows and `power`'s relation line prints, so the labels mean hunting-ladder outcomes: in-cell *easy*, +1 *even*, +2 *dangerous*, +3 *deadly* ([relative-power-system.md](../features/progression/relative-power-system.md)). Integers on purpose — the hunting offset lives only in `scaleOffsets`, so adopting it moves the labels with no constant change. Never add a second "easy floor" constant — *trivial* ⇔ anti-grind-ineligible. Fixtures: `RelativePowerSystemTests` (mob-cell interiors read the ladder labels at any offset), `DevWorldLadderTests` (a fresh character reads every B1 mob *easy*). Check against real mobs in-game with `power <mob>` |
+| `Core/Modules/Progression/ProgressionConstants.cs` — relative-power rung boundaries | `RelativeEvenFloorRung` (1), `RelativeDangerousFloorRung` (2), `RelativeDeadlyFloorRung` (3); the *trivial*/*easy* boundary **is** `AntiGrindFloorRatio` (a ratio) | Inclusive lower bounds on the **rung distance** (band steps target − subject + the target scale's offset) for the danger labels `consider` shows and `power`'s relation line prints, so the labels mean hunting-ladder outcomes: in-cell *easy*, +1 *even*, +2 *dangerous*, +3 *deadly* ([relative-power-system.md](../features/progression/relative-power-system.md)). Integers on purpose — the hunting offset lives only in `scaleOffsets`, so adopting it moves the labels with no constant change. Never add a second "easy floor" constant — *trivial* ⇔ anti-grind-ineligible. Fixtures: `RelativePowerSystemTests` (mob-cell interiors read the ladder labels at any offset), `GameWorldLadderTests` (a fresh character reads every B1 mob *easy*). Check against real mobs in-game with `power <mob>` |
 | `Core/Modules/Progression/ProgressionConstants.cs` → `Rules` | Per `XpSource` row: `BaseAwardMin`/`Max`, `BaseChance`, `ChanceDecayPerImprovement`, `SourceScale`, `StaticTracks`, `AdvancementEligibility` | The **advancement table** (prog-6) — one row per wired XP source, read through `IAdvancementRuleRegistry`. `BaseChance` and `ChanceDecayPerImprovement` are the per-action rate-slowing curve (the per-step XP cost is flat; the *cumulative* threshold grows). The `AbilityUse`/`DamageTaken` rows also flag `AppliesAntiGrindPowerRatio`, applied when the trigger names an opponent. Compiled rather than YAML precisely *because* these are golden-pinned; promotion needs the pinning contract reworked first |
 | `Core/Modules/Abilities/AbilityRegistry.cs` | Per-ability `XpScale`, `XpAttributeTrack` | Granular progression knobs on the compiled ability rows (prog-6). `XpAttributeTrack` is opt-in: an ability that names none grants **rank only** and adds no attribute power. Inspect via `defs ability <id>`; a YAML/editor pipeline is [backlogged](../roadmap/backlog.md) |
 | `Core/Modules/Ascension/AscensionConstants.cs` | `MaxTier`, `TierBaselineStep`, `TrackedScores`, `UnlocksForTier` | The *real gameplay* tier power (the standards document mirrors it for the oracle; keep in sync — drift warns at load). Since combat-effective-scores the baseline reaches combat (effective `Body` → attack/defense, effective `HpMax` → starting/respawn HP); its *magnitude* is untuned (see Known gaps) |

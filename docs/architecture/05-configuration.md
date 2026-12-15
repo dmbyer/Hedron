@@ -29,7 +29,7 @@ Rationale: These settings are environment-specific, operator-controlled, and alr
 ```
 "Paths:DataDirectory"                (default "data" — every data location lives under it; see below)
 "Persistence:FlushIntervalSeconds"   (default 60)
-"World:StartingRoomBlueprintId"      (default "room.crossroads"; fallback behind world.yaml, see Category 2)
+"World:StartingRoomBlueprintId"      (compiled default empty, INV-33; base appsettings.json sets "room.hub.square"; fallback behind world.yaml, see Category 2)
 "Admin:PrivilegedNames"              (default [], string array — bootstrap admin allowlist)
 "Server:Port"                        (default 4000)
 ```
@@ -38,35 +38,34 @@ Defaults live in `appsettings.json`. No magic numbers in C# source for these set
 
 ### Data locations — one rule
 
-Everything Hedron reads and writes at runtime lives under **one data directory**, `Paths:DataDirectory` (default `data`):
+Runtime state lives under **one data directory**, `Paths:DataDirectory` (default `data`), and any location the configuration does not name derives from it (the code fallback; the shipped base configuration names the world locations, see below):
 
-| Location | Path under the data directory | Per-location override key |
+| Location | Derived path under the data directory | Per-location override key |
 |---|---|---|
 | World content (YAML) | `content/` | `World:ContentDirectory` |
 | Player database (SQLite) | `hedron.db` | `Persistence:DatabasePath` |
 | Balance standards | `balance/standards.yaml` | `Balance:StandardsPath` |
 | Simulation reports / saved scenarios | `sim/reports/`, `sim/scenarios/` | `Simulation:ReportDirectory`, `Simulation:ScenarioDirectory` |
-| Playtest reports / operator scenarios | `playtest/reports/`, `playtest/scenarios/` | `Playtest:ReportDirectory`, `Playtest:ScenarioDirectory` |
+| Playtest reports / saved scenarios | `playtest/reports/`, `playtest/scenarios/` | `Playtest:ReportDirectory`, `Playtest:ScenarioDirectory` |
 
-- **Point Hedron at your data:** set `Paths:DataDirectory`. That one setting moves all seven locations.
+- **Point Hedron at your data:** set `Paths:DataDirectory`. That one setting moves every location that the configuration does not name explicitly.
 - **Relative paths resolve against the Hedron root**, never the working directory. The root is your source checkout (the folder holding `Hedron.sln`) when run from source, and the install folder when published. So `data` means `<checkout>/data/` for every host, run mode, IDE and launcher, and `<install>/data/` in a deployment. Absolute paths are used as given.
-- **Override a single location** only when one must live apart from the rest. The committed `DevWorld` profile does this for content (`content/dev-world/`), the database (`data/dev-world.db`), sim scenarios (`content/dev-world/sim`), playtest scenarios (`content/dev-world/playtest`) and the balance standards (`content/dev-world/balance/standards.yaml`, absent → compiled defaults). Because an explicit location beats the data directory, the profile works even on a machine whose own data directory is set.
-- **One install-relative exception: the engine help layer.** `Help:EngineTopicDirectory` (default `content/help`) names the committed, engine-owned help topics. It is shipped with the binaries (`Server.csproj` copies `content/help/` to the output), resolved against the Hedron root, and **never moves with `Paths:DataDirectory`**: it is not data, and no tool ever writes it. The world help layer has no key of its own; it is always `<World:ContentDirectory>/help/`, so it moves with your content. See [help topics](../features/help/help-topics.md). Likewise `Playtest:DefaultWorld` (default `content/dev-world`), the world a playtest scenario runs against when it names none, resolves against the root and never moves with the data directory.
-- **Playtest scenarios.** `Playtest:ScenarioDirectory` is for operator scenarios; a world's committed scenarios live beside it in `<world>/playtest/` and run by path. A playtest run never reads `Balance:StandardsPath`: it grades against the scenario's `standards:` or `<world>/balance/standards.yaml` ([playtest run](../features/playtest/playtest-run.md#standards-source)).
+- **The shipped base `appsettings.json` names the world locations explicitly:** content (`content/world/`), sim scenarios (`content/world/sim`), playtest scenarios (`content/world/playtest`) and the balance standards (`content/world/balance/standards.yaml`, absent → compiled defaults) all point into the committed game world; only runtime state (the database, reports) derives from the data directory. Because an explicit location beats the data directory, the world stays put even on a machine whose data directory is set. The compiled option defaults stay derived from the data directory, so a test or host that binds no configuration never reaches into the repository.
+- **One install-relative exception: the engine help layer.** `Help:EngineTopicDirectory` (default `content/help`) names the committed, engine-owned help topics. It is shipped with the binaries (`Server.csproj` copies `content/help/` to the output), resolved against the Hedron root, and **never moves with `Paths:DataDirectory`**: it is not data, and no tool ever writes it. The world help layer has no key of its own; it is always `<World:ContentDirectory>/help/`, so it moves with your content. See [help topics](../features/help/help-topics.md). Likewise `Playtest:DefaultWorld` (default `content/world`), the world a playtest scenario runs against when it names none, resolves against the root and never moves with the data directory.
+- **Playtest scenarios.** `Playtest:ScenarioDirectory` is where saved scenarios are listed; the base configuration points it at the world's committed `<world>/playtest/`, and any scenario also runs by path. A playtest run never reads `Balance:StandardsPath`: it grades against the scenario's `standards:` or `<world>/balance/standards.yaml` ([playtest run](../features/playtest/playtest-run.md#standards-source)).
 - Implemented once, in `Server/DataPaths` (applied by the composition root that every host and run mode shares), and pinned by `DataPathsTests`.
 
 ### Setting values — sources & precedence
 
 Lowest to highest:
 1. `appsettings.json` (each host has its own: `Server/`, `Hedron.Web/`);
-2. `appsettings.{Environment}.json`, selected by `DOTNET_ENVIRONMENT` (e.g. the committed `DevWorld` profile, or an operator's `Production` file);
+2. `appsettings.{Environment}.json`, selected by `DOTNET_ENVIRONMENT` (optional; none is committed, and a missing file is ignored);
 3. command-line `--Section:Key=value`;
 4. `HEDRON_`-prefixed environment variables (`__` separates sections, e.g. `HEDRON_Paths__DataDirectory`), which win over everything. This is the **one** environment-variable mechanism.
 
 **Recipes:**
-- **Local development:** nothing to set; data lives in the checkout's gitignored `data/`.
-- **Dev-world baseline:** `DOTNET_ENVIRONMENT=DevWorld`.
-- **Your own world on this machine:** `HEDRON_Paths__DataDirectory=<folder>` (that folder holds `content/`, `hedron.db`, …).
+- **Local development:** nothing to set; the game world boots from `content/world/`, and runtime state lives in the checkout's gitignored `data/`.
+- **A different content directory:** `HEDRON_World__ContentDirectory=<folder>` (plumbing, not a supported second world).
 - **Deployment / container:** `HEDRON_Paths__DataDirectory=/var/hedron` (or leave the default, `<install>/data`), and mount that one folder as the volume.
 - **Tests:** `dotnet test` reads no runtime configuration. Tests construct their options or set temp paths explicitly, so no environment variable affects them.
 
@@ -78,13 +77,13 @@ The Server process (telnet host and `generate`/`simulate`) reads its JSON from i
 
 **Examples:** Area respawn rates, mob stat blocks, loot tables, shop inventories, item definitions, room descriptions, spell lists.
 
-**Recommended tool: YAML data files under the content directory (`<Paths:DataDirectory>/content`, default `data/content/`), loaded via `TemplateRegistry`**
+**Recommended tool: YAML data files under the content directory (`World:ContentDirectory`, `content/world/` from the base configuration), loaded via `TemplateRegistry`**
 
-Rationale: Content is authored by designers, not operators. It doesn't belong in appsettings.json (wrong audience, wrong diff noise, wrong access model). It is plain text the world's owner can version in their own repository, live-reloadable via `@reload`, and has a schema independent of the C# type system. `TemplateRegistry.Spawn` is the bridge between these files and live entities.
+Rationale: Content is authored by designers, not set per deployment. It doesn't belong in appsettings.json (wrong audience, wrong diff noise, wrong access model). It is plain text committed with the game, live-reloadable via `@reload`, and has a schema independent of the C# type system. `TemplateRegistry.Spawn` is the bridge between these files and live entities.
 
-**World-level facts** live in the optional `world.yaml` manifest at the content root, not in a template kind. The starting room is the first: `startingRoomId` is the world's declaration, and the Category 1 `World:StartingRoomBlueprintId` key is only the operator fallback when the manifest is absent or names no live room (see [`../features/world/world-content.md`](../features/world/world-content.md#world-manifest--worldyaml)).
+**World-level facts** live in the optional `world.yaml` manifest at the content root, not in a template kind. The starting room is the first: `startingRoomId` is the world's declaration, and the Category 1 `World:StartingRoomBlueprintId` key is only the configured fallback when the manifest is absent or names no live room (see [`../features/world/world-content.md`](../features/world/world-content.md#world-manifest--worldyaml)).
 
-**The engine repository ships no game world.** The content directory is gitignored; the only committed content is the generic development world under `content/dev-world/`. See [content ownership](../features/world/world-content.md#content-ownership--the-engine-ships-no-game-world).
+**One committed game world.** The world lives in `content/world/` in this repository; the engine stays content-agnostic (INV-33). See [content ownership](../features/world/world-content.md#content-ownership--one-game-world).
 
 **Format: YAML via `YamlDotNet`.** Resolved by Phase 3 slice 2 ([`../implementation-plans/world-content-loading-and-admin-substrate.md`](../features/world/world.md)). Persistence component snapshots use `System.Text.Json` on a separate code path — content authoring (designer-write, comment-friendly) and runtime persistence (round-trip-fidelity, machine-write) coexist by design and do not share serializer code.
 

@@ -48,7 +48,7 @@ Decide before any feature that adds a *new* concurrent writer to world state (mo
 
 ### 🔵 Persistence schema versioning (deferred from combat-stat-scale, gap slice 5e)
 
-Saved characters carry no format or scale version, so a breaking change to what a saved number *means* can't be detected at load. Gap slice 5e's ×20 stat rescale is the first such change. It chose a hard break: operators delete pre-scale saves, and one that isn't deleted silently loads at old-scale base stats. That is harmless pre-MVP with no live players, and it follows the slice-2 spawn precedent. **Revisit before the first real players**, or at the next breaking change to persisted meaning. The shape is a version stamp on persisted entities, plus ordered load-time upgraders that convert (or knowingly reset) an older payload. A version check alone isn't enough: it also needs a policy for each old version.
+Saved characters carry no format or scale version, so a breaking change to what a saved number *means* can't be detected at load. Gap slice 5e's ×20 stat rescale is the first such change. It chose a hard break: pre-scale saves are deleted, and one that isn't deleted silently loads at old-scale base stats. That is harmless pre-MVP with no live players, and it follows the slice-2 spawn precedent. **Revisit before the first real players**, or at the next breaking change to persisted meaning. The shape is a version stamp on persisted entities, plus ordered load-time upgraders that convert (or knowingly reset) an older payload. A version check alone isn't enough: it also needs a policy for each old version.
 
 ### 🔵 Consolidate the default character stat block (deferred from combat-stat-scale, gap slice 5e)
 
@@ -86,7 +86,7 @@ Not a Phase 5 blocker (the authoring workflow tolerates a restart), but it is th
 
 ### 🔵 Docker deployment (deferred from persistence-reform)
 
-[`../deployment/docker.md`](../deployment/docker.md) is an accepted plan to containerize the game server: a runtime image, `docker-compose.yml`, and named volumes for the database and the operator's content directory. It was meant to ship alongside persistence-reform Stage A, but only the dev/CI `Dockerfile.dev` exists. The config prerequisites (`Persistence:DatabasePath`, `HEDRON_`-prefixed env overrides) shipped with that reform. Pick this up when there's a first real deployment target. The content volume is the operator's world, consistent with the [content-ownership policy](../features/world/world-content.md#content-ownership--the-engine-ships-no-game-world).
+[`../deployment/docker.md`](../deployment/docker.md) is an accepted plan to containerize the game server: a runtime image, `docker-compose.yml`, and named volumes for the database and a content directory. It was meant to ship alongside persistence-reform Stage A, but only the dev/CI `Dockerfile.dev` exists. The config prerequisites (`Persistence:DatabasePath`, `HEDRON_`-prefixed env overrides) shipped with that reform. Pick this up when there's a first real deployment target. Since the [single-world decision](../features/world/world-content.md#content-ownership--one-game-world) the world is an **install artifact**, not a volume: resolved against the Hedron root, copied to the output like `content/help/`, and baked into the image; only the database and reports stay on the data volume. The plan's volume layout needs that rewrite when this is picked up.
 
 ### 🔵 Broadcast channel mode (global / newbie chat)
 
@@ -154,7 +154,7 @@ The content-editor reference-integrity slice ([`completed/content-editor-integri
 
 ### 🔵 Server's `appsettings*.json` collide in referencing projects' output (found by dev-world-foundation review)
 
-`Server.csproj` marks `appsettings.json` and `appsettings.DevWorld.json` as `Content` with `CopyToOutputDirectory`, so they flow into every project that references `Server` (`Hedron.Web`, `Hedron.Tests`) and collide with that project's own same-named files in `bin/`. Harmless under `dotnet run` (Web reads its JSON from its content root, the project folder), but `dotnet publish` of `Hedron.Web` can hit NETSDK1152, and a Web host launched with `bin/` as its working directory could load Server's profile. Pre-existing for `appsettings.json`; the DevWorld profile adds a second instance. Fix when publishing `Hedron.Web` is next touched: stop the files flowing transitively (e.g. a `Link`/`CopyToOutputDirectory` scoped to the Server project, or exclude them in the referencing projects).
+`Server.csproj` marks `appsettings.json` as `Content` with `CopyToOutputDirectory`, so it flows into every project that references `Server` (`Hedron.Web`, `Hedron.Tests`) and collide with that project's own same-named files in `bin/`. Harmless under `dotnet run` (Web reads its JSON from its content root, the project folder), but `dotnet publish` of `Hedron.Web` can hit NETSDK1152, and a Web host launched with `bin/` as its working directory could load Server's settings. (A second instance, the dev-world launch profile, was deleted by the single-game-world slice.) Fix when publishing `Hedron.Web` is next touched: stop the files flowing transitively (e.g. a `Link`/`CopyToOutputDirectory` scoped to the Server project, or exclude them in the referencing projects).
 
 ### 🔵 `reload` skips registry validation, so malformed area affinities pass it (found by the area-designation spec review, 2026-10-31)
 
@@ -190,7 +190,7 @@ The deferred work is a rename that reaches **beyond YAML**: rewriting SQLite `Lo
 
 ### 🔵 Player-facing message catalog (configurable phrasing)
 
-From the output standard ([`../design/output-standards.md`](../design/output-standards.md#message-catalog--configurable-phrasing), decided 2026-12-12). Highly repeatable player-facing phrasing — the lexicon (refusals, argument prompts, parse errors) and the combat damage-verb scale — moves out of call sites into one keyed catalog: engine defaults ship generic (the `content/help/` precedent), an operator overrides any key from their world, tokens and damage bands are validated at load, and an operator can inspect each key's effective value and origin (INV-18). **Trigger:** the first slice that needs a configurable phrasing — expected to be the damage-verb scale (D4) — builds it; PT-1's `RefusalKind` is the natural key for refusals. Until then, keep each lexicon meaning in one place in code rather than repeating the literal.
+From the output standard ([`../design/output-standards.md`](../design/output-standards.md#message-catalog--configurable-phrasing), decided 2026-12-12). Highly repeatable player-facing phrasing — the lexicon (refusals, argument prompts, parse errors) and the combat damage-verb scale — moves out of call sites into one keyed catalog: defaults ship with the binaries (the `content/help/` precedent), the game world overrides any key, tokens and damage bands are validated at load, and an author can inspect each key's effective value and origin (INV-18). **Trigger:** the first slice that needs a configurable phrasing — expected to be the damage-verb scale (D4) — builds it; PT-1's `RefusalKind` is the natural key for refusals. Until then, keep each lexicon meaning in one place in code rather than repeating the literal.
 
 ### 🔵 Locale enhancements
 
@@ -368,11 +368,11 @@ Recorded at Phase 5 B1 checkpoint 1 (2026-11-04): in-cell forces every B1 mob to
 
 ### 🔵 B1 pacing: rest downtime and coin to first upgrade (D25, from the Phase 5 B1 walk, 2026-12-12)
 
-Measured on the dev-world Field:
+Measured on the game world's Field (then the dev-world):
 - A fight takes about 75–100 s since gap slice 5d's closing pass (was 40–60 s): every Field mob now sits in the mob-scale (0,1) cell, so the rat and snake grew from 50/70 HP to ≈ 95. Resting back to full takes up to about 2 min (20 HP per 2-second tick while resting, for a typical post-fight deficit), so rest is most of the hunting time.
 - The band's first upgrade (short sword + leather vest, 120 copper) is about 20 rat/snake kills — now well over an hour of play at the longer fights.
 
-Neither number is wrong yet; both are recorded *descriptive* in the [dev-world README](../../content/dev-world/README.md#band-targets). Gap slice 5d fixed the **difficulty** targets (the hunting ladder) and deliberately left **pacing** out of scope (R21): decide fight length, rest and coin-per-hour with the `playtestExpectations` standards family in **PT-2**, with [configurable regeneration](#-configurable--richer-resource-regeneration-deferred-from-slice-11-c) for the rest rate. Gap slice 5e (combat stat scale) was a pure units change: it multiplied every combat number by 20 and left fight length and rest time where they were. So pacing is still entirely PT-2's question.
+Neither number is wrong yet; both are recorded *descriptive* in the [game world README](../../content/world/README.md#band-targets). Gap slice 5d fixed the **difficulty** targets (the hunting ladder) and deliberately left **pacing** out of scope (R21): decide fight length, rest and coin-per-hour with the `playtestExpectations` standards family in **PT-2**, with [configurable regeneration](#-configurable--richer-resource-regeneration-deferred-from-slice-11-c) for the rest rate. Gap slice 5e (combat stat scale) was a pure units change: it multiplied every combat number by 20 and left fight length and rest time where they were. So pacing is still entirely PT-2's question.
 
 ### 🔵 Further power scales: elite and boss (shaped for later, from balance-calibration)
 
@@ -385,10 +385,6 @@ The oracle classifies wholes on a `PowerScale` (`Character`, `Mob`), each an off
 ### 🔵 Admin inspector for a live mob's pools and state (found by the Phase 5 B1 walk)
 
 No builder verb shows a live mob's current HP/pools, combat state or entity id; `power` shows only power and cell. Diagnosing the counterattack mob-death bug ([#173](https://github.com/dmbyer/Hedron/pull/173)) took code reading and a throwaway test. Pair it with the [item-definition inspector](#-in-game-item-definition-inspector-defs-item--iteminfo) as one `inspect <target>` family.
-
-### 🔵 DevWorld character creation logs unknown starting abilities (found by the Phase 5 B1 walk)
-
-On the `DevWorld` profile, every new character logs "Unknown starting ability id 'kick' / 'empower' — skipped." `CharacterDefaults:StartingAbilities` defaults to abilities dev-world doesn't define. Either the profile pins an empty (or dev-world-valid) list, or dev-world ships those abilities once ability authoring exists. A related quirk was found by gap slice 5e. The .NET configuration binder **appends** a bound array onto the initializer's array, so with both appsettings files the bound `StartingAbilities` reads `[kick, empower, kick, empower]`. `AppsettingsParityTests` excludes the field for that reason. Fix both together, e.g. with an empty initializer or a post-bind distinct.
 
 ### 🔵 Player-facing output nits from the B1 walk
 

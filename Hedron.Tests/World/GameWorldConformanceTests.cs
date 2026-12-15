@@ -10,18 +10,18 @@ using Xunit;
 namespace Hedron.Tests.World
 {
     /// <summary>
-    /// Content-fixture guard for the dev-world baseline content policy (Phase 5 content drops, D20):
-    /// every rule in <see cref="DevWorldConformanceRules"/> run over the committed
-    /// <c>content/dev-world/</c>, booted once through the real loader by
-    /// <see cref="DevWorldContentFixture"/>. Rules derive hunting areas and bands from content, so
-    /// later drops pass unedited. Already guarded in <see cref="DevWorldFixtureTests"/> and not
+    /// Content-fixture guard for the game world baseline content policy (Phase 5 content drops, D20):
+    /// every rule in <see cref="GameWorldConformanceRules"/> run over the committed
+    /// <c>content/world/</c>, booted once through the real loader by
+    /// <see cref="GameWorldContentFixture"/>. Rules derive hunting areas and bands from content, so
+    /// later drops pass unedited. Already guarded in <see cref="GameWorldFixtureTests"/> and not
     /// repeated here: connectivity, the out-of-designation check, the non-PvP hub, grid coordinates.
     /// </summary>
-    public sealed class DevWorldConformanceTests : IClassFixture<DevWorldContentFixture>
+    public sealed class GameWorldConformanceTests : IClassFixture<GameWorldContentFixture>
     {
-        private readonly DevWorldContentFixture _world;
+        private readonly GameWorldContentFixture _world;
 
-        public DevWorldConformanceTests(DevWorldContentFixture world)
+        public GameWorldConformanceTests(GameWorldContentFixture world)
         {
             _world = world;
         }
@@ -31,35 +31,35 @@ namespace Hedron.Tests.World
 
         [Fact]
         public void Every_hunting_area_is_designated() =>
-            AssertConforms(DevWorldConformanceRules.EveryHuntingAreaIsDesignated(_world.Registry, _world.Placement));
+            AssertConforms(GameWorldConformanceRules.EveryHuntingAreaIsDesignated(_world.Registry, _world.Placement));
 
         [Fact]
         public void Every_hunting_mob_is_banded() =>
-            AssertConforms(DevWorldConformanceRules.EveryHuntingMobIsBanded(_world.Registry, _world.Placement));
+            AssertConforms(GameWorldConformanceRules.EveryHuntingMobIsBanded(_world.Registry, _world.Placement));
 
         [Fact]
         public void At_least_one_designated_hunting_area_exists() =>
-            AssertConforms(DevWorldConformanceRules.AtLeastOneDesignatedHuntingArea(_world.Registry, _world.Placement, _world.Standards.Tunables));
+            AssertConforms(GameWorldConformanceRules.AtLeastOneDesignatedHuntingArea(_world.Registry, _world.Placement, _world.Standards.Tunables));
 
         [Fact]
         public void Each_designated_hunting_area_has_three_mobs_in_cell() =>
-            AssertConforms(DevWorldConformanceRules.EachDesignatedHuntingAreaHasThreeMobsInCell(_world.Registry, _world.Placement));
+            AssertConforms(GameWorldConformanceRules.EachDesignatedHuntingAreaHasThreeMobsInCell(_world.Registry, _world.Placement));
 
         [Fact]
         public void Every_hunting_mob_has_coin_loot() =>
-            AssertConforms(DevWorldConformanceRules.EveryHuntingMobHasCoinLoot(_world.Registry, _world.Placement));
+            AssertConforms(GameWorldConformanceRules.EveryHuntingMobHasCoinLoot(_world.Registry, _world.Placement));
 
         [Fact]
         public void Coin_loot_rises_by_band() =>
-            AssertConforms(DevWorldConformanceRules.CoinLootRisesByBand(_world.Registry, _world.Placement, _world.Standards.Tunables));
+            AssertConforms(GameWorldConformanceRules.CoinLootRisesByBand(_world.Registry, _world.Placement, _world.Standards.Tunables));
 
         [Fact]
         public void Every_found_and_shop_item_has_value() =>
-            AssertConforms(DevWorldConformanceRules.EveryFoundAndShopItemHasValue(_world.Registry, _world.Placement));
+            AssertConforms(GameWorldConformanceRules.EveryFoundAndShopItemHasValue(_world.Registry, _world.Placement));
 
         [Fact]
         public void Every_powered_item_is_banded() =>
-            AssertConforms(DevWorldConformanceRules.EveryPoweredItemIsBanded(_world.Registry));
+            AssertConforms(GameWorldConformanceRules.EveryPoweredItemIsBanded(_world.Registry));
 
         /// <summary>
         /// Every banded mob and item computes to its authored cell — a hard guard with no exemptions.
@@ -79,7 +79,7 @@ namespace Hedron.Tests.World
                 new ISimCombatantPolicy[] { new MeleeOnlyPolicy(), new RoundRobinPolicy(), new CooldownFirstPolicy(new AbilityRegistry()) },
                 Options.Create(new SimulationOptions { ScenarioDirectory = _world.ScenarioDirectory }));
 
-            AssertConforms(DevWorldConformanceRules.EveryCommittedScenarioResolves(_world.Registry, store, _world.ScenarioDirectory));
+            AssertConforms(GameWorldConformanceRules.EveryCommittedScenarioResolves(_world.Registry, store, _world.ScenarioDirectory));
         }
     }
 }

@@ -43,7 +43,7 @@ namespace Hedron.Tests.Playtest
                 TicksRun: 3);
             var measurements = new PlaytestMetricsSystem().Compute(trace);
             var verdicts = new PlaytestGrader().Grade(measurements, PlaytestExpectations.Empty, scenario.Criteria);
-            return new PlaytestReportBuilder().Build(scenario, "dev-world", PlaytestRunStatus.Completed, 0, trace, measurements, verdicts);
+            return new PlaytestReportBuilder().Build(scenario, "world", PlaytestRunStatus.Completed, 0, trace, measurements, verdicts);
         }
 
         [Fact]

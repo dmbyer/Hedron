@@ -26,7 +26,7 @@ namespace Hedron.Tests.Playtest
         }
 
         private static string HubSmoke =>
-            Path.Combine(TestComposition.FindRepositoryRoot(), "content", "dev-world", "playtest", "hub-smoke.yaml");
+            Path.Combine(TestComposition.GameWorldDirectory(), "playtest", "hub-smoke.yaml");
 
         private static async Task<(int Exit, string Stderr)> Cli(string reportDirectory, params string[] args)
         {

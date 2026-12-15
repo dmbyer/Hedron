@@ -1,10 +1,10 @@
-# The dev-world acceptance smoke: the designed onboarding loop (A1), one band-1 kill (A2), and
+# The game world's acceptance smoke: the designed onboarding loop (A1), one band-1 kill (A2), and
 # found loot sold at the general store (A5). Run it with
-#   dotnet run --project Server -- playtest --scenario content/dev-world/playtest/hub-smoke.yaml
+#   dotnet run --project Server -- playtest --scenario content/world/playtest/hub-smoke.yaml
 # Paths in this file resolve against this file's directory.
 schemaVersion: 1
-name: dev-world-hub-smoke
-world: ..                         # this world (content/dev-world)
+name: hub-smoke
+world: ..                         # this world (content/world)
 # standards: ../balance/standards.yaml   # optional; default: the world's own balance/standards.yaml
 seed: 1
 maxTicks: 200                     # step budget (one heartbeat each); hitting it marks the run budgetExhausted

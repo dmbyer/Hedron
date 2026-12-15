@@ -18,6 +18,7 @@ using Hedron.Core.Modules.World.Templates;
 using Hedron.Core.Modules.Items.Systems;
 using Hedron.Core.Modules.Mobs.Systems;
 using Hedron.Core.Systems;
+using Hedron.Tests.Harness;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Xunit;
@@ -25,31 +26,31 @@ using Xunit;
 namespace Hedron.Tests.World
 {
     /// <summary>
-    /// Shared xUnit class fixture over the committed <c>content/dev-world/</c>: copies it once per
+    /// Shared xUnit class fixture over the committed <c>content/world/</c>: copies it once per
     /// test class into a fresh temp directory (so the loader can never write into the committed
     /// tree), boots the copy through the real <see cref="WorldContentLoader"/>, and exposes the
     /// loaded <see cref="TemplateRegistry"/>, the <see cref="WorldConfiguration"/>, a
-    /// <see cref="RegistryPlacementSource"/> and the balance standards dev-world is graded against.
+    /// <see cref="RegistryPlacementSource"/> and the balance standards game world is graded against.
     /// Consumers must treat the registry as read-only — one boot serves every fact in the class.
     /// </summary>
-    public sealed class DevWorldContentFixture : IAsyncLifetime
+    public sealed class GameWorldContentFixture : IAsyncLifetime
     {
-        /// <summary>The committed DevWorld profile the standards path is read from (one source with the hosts).</summary>
-        private const string ProfileRelativePath = "Server/appsettings.DevWorld.json";
-        private const string ContentRelativePath = "content/dev-world/";
+        /// <summary>The shipped base config the standards path is read from (one source with the hosts).</summary>
+        private const string SettingsRelativePath = "Server/appsettings.json";
+        private const string ContentRelativePath = "content/world/";
 
-        public string RepoRoot { get; } = FindRepoRoot();
-        public string ContentDirectory { get; } = Path.Combine(Path.GetTempPath(), $"hedron-devworld-{Guid.NewGuid():N}");
+        public string RepoRoot { get; } = TestComposition.FindRepositoryRoot();
+        public string ContentDirectory { get; } = Path.Combine(Path.GetTempPath(), $"hedron-gameworld-{Guid.NewGuid():N}");
         public TemplateRegistry Registry { get; private set; } = null!;
         public WorldConfiguration Config { get; private set; } = null!;
         public RegistryPlacementSource Placement { get; private set; } = null!;
 
-        /// <summary>The standards the DevWorld host loads (compiled defaults while the pinned file is absent).</summary>
+        /// <summary>The standards the shipped host loads (compiled defaults while the pinned file is absent).</summary>
         public BalanceStandardsDocument Standards { get; private set; } = null!;
 
         public async Task InitializeAsync()
         {
-            CopyDirectory(Path.Combine(RepoRoot, "content", "dev-world"), ContentDirectory);
+            TestComposition.CopyDirectory(TestComposition.GameWorldDirectory(), ContentDirectory);
 
             var ecs = new EntityService();
             var registry = new TemplateRegistry(ecs);
@@ -58,7 +59,7 @@ namespace Hedron.Tests.World
             var options = Options.Create(new WorldOptions
             {
                 ContentDirectory = ContentDirectory,
-                StartingRoomBlueprintId = "room.not-in-dev-world",
+                StartingRoomBlueprintId = "room.not-in-the-world",
             });
             var serializer = new YamlContentSerializer(new ITemplateDeserializer[]
             {
@@ -84,7 +85,7 @@ namespace Hedron.Tests.World
             return Task.CompletedTask;
         }
 
-        /// <summary>The band-drift audit as the DevWorld host composes it, over the loaded registry.</summary>
+        /// <summary>The band-drift audit as the shipped host composes it, over the loaded registry.</summary>
         public BalanceAuditSystem Audit() => new(
             Registry,
             new PowerBudgetSystem(Standards.Tunables),
@@ -98,13 +99,13 @@ namespace Hedron.Tests.World
         public string ScenarioDirectory => Path.Combine(ContentDirectory, "sim");
 
         // The profile's Balance:StandardsPath (relative to the Hedron root) points inside the
-        // committed dev-world tree; rebase it onto the temp copy so the guard reads the same file
+        // committed game world tree; rebase it onto the temp copy so the guard reads the same file
         // the host does — or, while it is absent, the same compiled defaults.
         private BalanceStandardsDocument LoadStandards()
         {
-            using var profile = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoRoot, ProfileRelativePath)));
+            using var profile = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoRoot, SettingsRelativePath)));
             var pinned = profile.RootElement.GetProperty("Balance").GetProperty("StandardsPath").GetString()
-                ?? throw new InvalidOperationException("DevWorld profile lacks Balance:StandardsPath.");
+                ?? throw new InvalidOperationException("Server/appsettings.json lacks Balance:StandardsPath.");
             if (!pinned.StartsWith(ContentRelativePath, StringComparison.Ordinal))
                 throw new InvalidOperationException($"Balance:StandardsPath '{pinned}' is not under {ContentRelativePath}.");
 
@@ -116,23 +117,5 @@ namespace Hedron.Tests.World
             return store.Load().Document;
         }
 
-        internal static string FindRepoRoot()
-        {
-            var dir = new DirectoryInfo(AppContext.BaseDirectory);
-            while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Hedron.sln")))
-                dir = dir.Parent;
-            return dir?.FullName ?? throw new InvalidOperationException("Hedron.sln not found above the test output.");
-        }
-
-        internal static void CopyDirectory(string source, string destination)
-        {
-            Directory.CreateDirectory(destination);
-            foreach (var file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
-            {
-                var target = Path.Combine(destination, Path.GetRelativePath(source, file));
-                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                File.Copy(file, target);
-            }
-        }
     }
 }

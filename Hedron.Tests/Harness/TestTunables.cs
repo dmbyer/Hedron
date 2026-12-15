@@ -12,7 +12,7 @@ namespace Hedron.Tests.Harness
     /// BandSpan 20, the Body-10 reference base scores), so the band step is the pre-5e <b>40</b>.
     /// Tests that pin <em>how</em> the oracle, the readouts, the fitter or the award path compute use
     /// these, so a calibration adoption or a stat-scale change (gap slice 5e) moves only the tests that
-    /// pin the <em>shipped</em> numbers — the compiled-defaults shape, the dev-world guards and the sim
+    /// pin the <em>shipped</em> numbers — the compiled-defaults shape, the game world guards and the sim
     /// pins — instead of churning every golden. Only the contribution ladder is inherited from
     /// <see cref="PowerBudgetTunables.Default"/> (a band-step fraction, scale-free).
     /// <para>
@@ -20,7 +20,7 @@ namespace Hedron.Tests.Harness
     /// (200 at the shipped scale). A test that folds the real <c>AscensionEffectContributor</c> at
     /// tier &gt; 0 while pricing through <see cref="Frozen"/> sees the two disagree by design. Tests
     /// that mean "a fresh character as shipped" build from <c>CharacterDefaultsOptions</c> and the
-    /// shipped tunables instead (see <c>DevWorldLadderTests</c>).
+    /// shipped tunables instead (see <c>GameWorldLadderTests</c>).
     /// </para>
     /// </summary>
     public static class TestTunables

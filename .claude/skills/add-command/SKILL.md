@@ -109,7 +109,7 @@ World entities carry **no** `PersistentEntity` — they are never in the SQLite 
 // ✅ admin room creation — YAML is the only durable form, no SaveEntityAsync
 var result = _roomBuilder.CreateRoom(context.InvokerEntityId, direction);
 await _eventBus.PublishAsync(new RoomCreatedByAdminEvent(...));
-await _roomContentWriter.WriteAsync(result.Template, ct); // writes data/content/rooms/<id>.yaml
+await _roomContentWriter.WriteAsync(result.Template, ct); // writes <content>/rooms/<id>.yaml
 // no SaveEntityAsync — the YAML file is the room's durable state
 ```
 
@@ -168,10 +168,10 @@ When a player picks up a world-spawn item, `ItemContextHandler` promotes the ite
 // ✅ blueprint-authoring command (mkitem): validate the room FIRST, then template → rule → YAML → events
 if (!_roomBuilder.TryGetAuthorableRoom(roomId, out _)) { /* error; nothing created */ return; }
 var result = _itemBuilder.CreateItem(name);                       // registers the template only
-await _itemContentWriter.WriteAsync(result.Template, ct);         // data/content/items/
+await _itemContentWriter.WriteAsync(result.Template, ct);         // <content>/items/
 var rule = _roomBuilder.AddSpawnRule(roomId, result.BlueprintId, 1,
     SpawnRuleLimits.DefaultRespawnDelaySeconds);                  // template + live component + SyncRoom (spawns it)
-await _roomContentWriter.WriteAsync(roomTemplate, ct);            // data/content/rooms/
+await _roomContentWriter.WriteAsync(roomTemplate, ct);            // <content>/rooms/
 // no SaveEntityAsync — world content is never persistent
 await _eventBus.PublishAsync(new ItemCreatedByAdminEvent(..., rule.Sync.SpawnedEntityIds[0], ...));
 await _eventBus.PublishAsync(new SpawnRuleAuthoredByAdminEvent(...));
@@ -202,3 +202,4 @@ See [INV-21](../../../docs/architecture/checklist.md) for the full invariant.
 - **No game-rule orchestration inside a command.** If the sequence involves conditional branching based on game state — "if skill check succeeds, publish X, else publish Y" — that logic belongs in a handler/system, not the command. *Exception (INV-8):* a command may publish multiple events when every event is an unconditional, direct consequence of the command's action with no game-rule branch between them. Test: "Would extracting this into a handler reveal game logic, or would the handler just mechanically re-publish?" If the latter, keep it in the command.
 - **No `IAdminAuthorizer.IsPrivileged` calls.** Declare `RequiredPrivileges`; the dispatcher checks it.
 - **No argument parsing by hand.** Declare `CommandArgumentSchema` and read via `context.Args.Get<T>(name)`.
+- **No world blueprint ids in engine code (INV-33).** Never hardcode a world room, mob, item or area id (`"room.hub.square"`, `"mob.b1.rat"`) in `Core/`, not even as a compiled default; take it from content (`world.yaml`, templates) or configuration. `ContentAgnosticEngineGuardTests` fails the build otherwise.

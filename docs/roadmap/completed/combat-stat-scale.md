@@ -1,6 +1,6 @@
 # Combat stat scale — Phase 5 gap slice 5e (completed)
 
-> Implemented on branch `claude/combat-stat-scale-impl-4dfef4`, 2026-12-13. Living docs: [`combat-system.md`](../../features/combat/combat-system.md), [`stat-system.md`](../../features/character-stats/stat-system.md), [`power-budget-system.md`](../../features/progression/power-budget-system.md), [conversion guide](../../features/world/world-content.md#converting-a-pre-5e-world).
+> Implemented on branch `claude/combat-stat-scale-impl-4dfef4`, 2026-12-13. Living docs: [`combat-system.md`](../../features/combat/combat-system.md), [`stat-system.md`](../../features/character-stats/stat-system.md), [`power-budget-system.md`](../../features/progression/power-budget-system.md), [conversion guide](#conversion-guide-pre-5e-worlds).
 
 ## Outcome
 
@@ -71,7 +71,7 @@ Pre-scale worlds are a hard break, with a hand-conversion guide.
 | Oracle anchors ×20 (Defense reference 50); weights AttackPower 33 / Defense 18; mob offset 1.7 | `Core/Systems/PowerBudgetTunables.cs` |
 | Dev-world mobs ×20 (boar Body 160); leather vest +2 Defense | `content/dev-world/mobs/mob.b1.*.yaml`, `items/item.b1.leather_vest.yaml` |
 | Frozen mechanism harness (pre-5e numbers, explicit) | `Hedron.Tests/Harness/TestTunables.cs` |
-| "Converting a pre-5e world" guide | [`world-content.md`](../../features/world/world-content.md#converting-a-pre-5e-world) |
+| "Converting a pre-5e world" guide | [below](#conversion-guide-pre-5e-worlds) (moved from `world-content.md`) |
 
 ## Tests shipped
 
@@ -190,3 +190,24 @@ All four are in-cell and their prices are unchanged.
   - persistence schema versioning (backlog).
 - **Harness gotcha recorded for future authors:** `new FakeRandom(1)` binds to the *seed* constructor. Script one value with `new FakeRandom(new[] { 1 })`.
 - **Unblocks** the B2/B3 numbers sign-off ([drop plan](../../implementation-plans/phase-5-content-drops.md)).
+
+## Conversion guide (pre-5e worlds)
+
+> Moved here from `features/world/world-content.md` on 2026-12-15 by the [single-game-world](single-game-world.md) slice: with one committed world, a breaking change now migrates the world in the same PR, so the living docs keep no conversion guides. Kept as history.
+
+
+Gap slice 5e (combat stat scale) multiplied every combat-relevant number by **20**, so one point of a score is fine enough for an in-cell item in every gear slot. It is a pure units change: fights, win rates, rest time and XP play out as before. It is also a **hard break** with no translation layer. A pre-5e world still boots, but its mobs and items read wildly out of cell on the Integrity page and in the audit. That is the signal to convert by hand.
+
+| Where | Multiply by 20 |
+|---|---|
+| mob templates | `maxHp`, `mind`, `body`, `spirit`, `attunement`, `maxMana`, `maxStamina`, `maxAstra` (a 0 still means "use the default") |
+| item templates | every `statBonuses[].magnitude`, then **re-fit to the slot rung**: ×20 puts the item exactly where it was, which for a +1/+2 stat item was over budget (use the fitter, or pick the whole-number bonus inside the editor's build-toward range) |
+| inline sim stat blocks | every stat field of an inline combatant (scenarios that name a `ReferenceBuild` or a mob template need nothing) |
+| the balance-standards YAML (an operator override) | `tunables.tierBaselineStep`, `tunables.bandSpan`, every `tunables.referenceBaseScores` entry, and each cell's `gearBonuses` |
+| config overrides | every stat field under `CharacterDefaults:`, and `Death:HpFloor` / `Death:BleedPerTick` |
+
+**Don't multiply** the oracle `weights`, `contributionLadder`, `scaleOffsets`, `gearSlotUnits`, the hunting ladder, `bandDriftTolerance`, XP amounts and thresholds, currency, prices, or any timing. Those are ratios, band steps or non-combat units.
+
+**Saved characters are reset, not converted.** Delete pre-5e saves. A save you keep loads at its stored old-scale stats, and there is no load guard.
+
+Then run the band-drift audit (Integrity page) and the conformance fitter. If your world overrides the weights, re-run `simulate --calibrate` too (the [`balance-tuning`](../../../.claude/skills/balance-tuning/SKILL.md) recipe).

@@ -1,6 +1,8 @@
 # Docker Migration Plan
 
 > Produced by a research sub-agent. Reviewed and accepted for Hedron. **Not yet implemented** — persistence-reform Stage A (which made `Persistence:DatabasePath` and the content path container-friendly) has shipped; this plan is parked in [`../roadmap/backlog.md`](../roadmap/backlog.md) until there is a deployment target. Only the dev/CI `Dockerfile.dev` exists today.
+>
+> **Predates the single-game-world decision (2026-12-15).** The game world is now committed under `content/world/` and would ship inside the image; the content volume below would only hold an override of `World:ContentDirectory`. Revisit the volume layout when this plan is picked up. Policy: [content ownership](../features/world/world-content.md#content-ownership--one-game-world).
 
 ---
 
@@ -27,7 +29,7 @@ Containerises the Hedron .NET 8 MUD server. The migration is non-breaking: confi
   },
   "World": {
     "ContentDirectory": "/app/data/content/",
-    "StartingRoomBlueprintId": "room.crossroads"
+    "StartingRoomBlueprintId": "room.hub.square"
   },
   "Admin": { "PrivilegedNames": ["admin"] },
   "Heartbeat": { "IntervalMs": 2000 },

@@ -23,12 +23,12 @@ using Xunit;
 namespace Hedron.Tests.World
 {
     /// <summary>
-    /// Tier 1 — system-unit tests for <see cref="DevWorldConformanceRules"/> over a hand-built
+    /// Tier 1 — system-unit tests for <see cref="GameWorldConformanceRules"/> over a hand-built
     /// <see cref="TemplateRegistry"/> (no disk, except the scenario rule's temp folder). Each rule
     /// gets one violating and one passing case, so a predicate that matches nothing (vacuously
     /// true) can't pass on real content unnoticed.
     /// </summary>
-    public sealed class DevWorldConformanceRulesTests
+    public sealed class GameWorldConformanceRulesTests
     {
         private readonly TemplateRegistry _registry = new(new EntityService());
         private RegistryPlacementSource Placement => new(_registry);
@@ -78,7 +78,7 @@ namespace Hedron.Tests.World
             Mob("mob.rat");
             Room("room.a", "area.a", ("mob.rat", 1));
 
-            Assert.NotEmpty(DevWorldConformanceRules.EveryHuntingAreaIsDesignated(_registry, Placement));
+            Assert.NotEmpty(GameWorldConformanceRules.EveryHuntingAreaIsDesignated(_registry, Placement));
         }
 
         [Fact]
@@ -87,7 +87,7 @@ namespace Hedron.Tests.World
             Mob("mob.rat");
             Room("room.void", null, ("mob.rat", 1));
 
-            Assert.NotEmpty(DevWorldConformanceRules.EveryHuntingAreaIsDesignated(_registry, Placement));
+            Assert.NotEmpty(GameWorldConformanceRules.EveryHuntingAreaIsDesignated(_registry, Placement));
         }
 
         [Fact]
@@ -100,7 +100,7 @@ namespace Hedron.Tests.World
             Room("room.store", "area.hub", ("mob.keeper", 1));
             Room("room.field", "area.field", ("mob.rat", 2));
 
-            Assert.Empty(DevWorldConformanceRules.EveryHuntingAreaIsDesignated(_registry, Placement));
+            Assert.Empty(GameWorldConformanceRules.EveryHuntingAreaIsDesignated(_registry, Placement));
         }
 
         // ── EveryHuntingMobIsBanded ──────────────────────────────────────────────
@@ -112,7 +112,7 @@ namespace Hedron.Tests.World
             Mob("mob.rat", band: 0);
             Room("room.field", "area.field", ("mob.rat", 1));
 
-            Assert.NotEmpty(DevWorldConformanceRules.EveryHuntingMobIsBanded(_registry, Placement));
+            Assert.NotEmpty(GameWorldConformanceRules.EveryHuntingMobIsBanded(_registry, Placement));
         }
 
         [Fact]
@@ -122,7 +122,7 @@ namespace Hedron.Tests.World
             Mob("mob.rat");
             Room("room.field", "area.field", ("mob.rat", 1));
 
-            Assert.Empty(DevWorldConformanceRules.EveryHuntingMobIsBanded(_registry, Placement));
+            Assert.Empty(GameWorldConformanceRules.EveryHuntingMobIsBanded(_registry, Placement));
         }
 
         // ── AtLeastOneDesignatedHuntingArea ──────────────────────────────────────
@@ -130,7 +130,7 @@ namespace Hedron.Tests.World
         [Fact]
         public void Empty_world_violates_non_vacuity()
         {
-            Assert.NotEmpty(DevWorldConformanceRules.AtLeastOneDesignatedHuntingArea(_registry, Placement, Tunables));
+            Assert.NotEmpty(GameWorldConformanceRules.AtLeastOneDesignatedHuntingArea(_registry, Placement, Tunables));
         }
 
         [Fact]
@@ -140,8 +140,8 @@ namespace Hedron.Tests.World
             Mob("mob.rat");
             Room("room.field", "area.field", ("mob.rat", 1));
 
-            Assert.Empty(DevWorldConformanceRules.AtLeastOneDesignatedHuntingArea(_registry, Placement, Tunables));
-            Assert.Equal(new[] { new PowerBand(0, 1) }, DevWorldConformanceRules.BandList(_registry, Placement, Tunables));
+            Assert.Empty(GameWorldConformanceRules.AtLeastOneDesignatedHuntingArea(_registry, Placement, Tunables));
+            Assert.Equal(new[] { new PowerBand(0, 1) }, GameWorldConformanceRules.BandList(_registry, Placement, Tunables));
         }
 
         // ── EachDesignatedHuntingAreaHasThreeMobsInCell ──────────────────────────
@@ -154,7 +154,7 @@ namespace Hedron.Tests.World
             Mob("mob.snake");
             Room("room.field", "area.field", ("mob.rat", 2), ("mob.snake", 1));
 
-            Assert.NotEmpty(DevWorldConformanceRules.EachDesignatedHuntingAreaHasThreeMobsInCell(_registry, Placement));
+            Assert.NotEmpty(GameWorldConformanceRules.EachDesignatedHuntingAreaHasThreeMobsInCell(_registry, Placement));
         }
 
         [Fact]
@@ -166,7 +166,7 @@ namespace Hedron.Tests.World
             Mob("mob.bear", band: 2);
             Room("room.field", "area.field", ("mob.rat", 1), ("mob.snake", 1), ("mob.bear", 1));
 
-            Assert.NotEmpty(DevWorldConformanceRules.EachDesignatedHuntingAreaHasThreeMobsInCell(_registry, Placement));
+            Assert.NotEmpty(GameWorldConformanceRules.EachDesignatedHuntingAreaHasThreeMobsInCell(_registry, Placement));
         }
 
         [Fact]
@@ -179,7 +179,7 @@ namespace Hedron.Tests.World
             Room("room.field.a", "area.field", ("mob.rat", 1), ("mob.snake", 1));
             Room("room.field.b", "area.field", ("mob.crow", 1), ("mob.rat", 1));
 
-            Assert.Empty(DevWorldConformanceRules.EachDesignatedHuntingAreaHasThreeMobsInCell(_registry, Placement));
+            Assert.Empty(GameWorldConformanceRules.EachDesignatedHuntingAreaHasThreeMobsInCell(_registry, Placement));
         }
 
         // ── EveryHuntingMobHasCoinLoot ───────────────────────────────────────────
@@ -191,7 +191,7 @@ namespace Hedron.Tests.World
             Mob("mob.rat", coinMin: 0, coinMax: 0);
             Room("room.field", "area.field", ("mob.rat", 1));
 
-            Assert.NotEmpty(DevWorldConformanceRules.EveryHuntingMobHasCoinLoot(_registry, Placement));
+            Assert.NotEmpty(GameWorldConformanceRules.EveryHuntingMobHasCoinLoot(_registry, Placement));
         }
 
         [Fact]
@@ -201,7 +201,7 @@ namespace Hedron.Tests.World
             Mob("mob.rat", coinMin: 5, coinMax: 2);
             Room("room.field", "area.field", ("mob.rat", 1));
 
-            Assert.NotEmpty(DevWorldConformanceRules.EveryHuntingMobHasCoinLoot(_registry, Placement));
+            Assert.NotEmpty(GameWorldConformanceRules.EveryHuntingMobHasCoinLoot(_registry, Placement));
         }
 
         [Fact]
@@ -211,7 +211,7 @@ namespace Hedron.Tests.World
             Mob("mob.rat", coinMin: 1, coinMax: 3);
             Room("room.field", "area.field", ("mob.rat", 1));
 
-            Assert.Empty(DevWorldConformanceRules.EveryHuntingMobHasCoinLoot(_registry, Placement));
+            Assert.Empty(GameWorldConformanceRules.EveryHuntingMobHasCoinLoot(_registry, Placement));
         }
 
         // ── CoinLootRisesByBand ──────────────────────────────────────────────────
@@ -226,7 +226,7 @@ namespace Hedron.Tests.World
             Room("room.b1", "area.b1", ("mob.rat", 1));
             Room("room.b2", "area.b2", ("mob.wolf", 1));
 
-            Assert.NotEmpty(DevWorldConformanceRules.CoinLootRisesByBand(_registry, Placement, Tunables));
+            Assert.NotEmpty(GameWorldConformanceRules.CoinLootRisesByBand(_registry, Placement, Tunables));
         }
 
         [Fact]
@@ -239,7 +239,7 @@ namespace Hedron.Tests.World
             Room("room.b1", "area.b1", ("mob.rat", 1));
             Room("room.b2", "area.b2", ("mob.wolf", 1));
 
-            Assert.Empty(DevWorldConformanceRules.CoinLootRisesByBand(_registry, Placement, Tunables));
+            Assert.Empty(GameWorldConformanceRules.CoinLootRisesByBand(_registry, Placement, Tunables));
         }
 
         // ── EveryFoundAndShopItemHasValue ────────────────────────────────────────
@@ -251,7 +251,7 @@ namespace Hedron.Tests.World
             Item("item.junk", value: 0);
             Room("room.field", "area.field", ("item.junk", 1));
 
-            Assert.NotEmpty(DevWorldConformanceRules.EveryFoundAndShopItemHasValue(_registry, Placement));
+            Assert.NotEmpty(GameWorldConformanceRules.EveryFoundAndShopItemHasValue(_registry, Placement));
         }
 
         [Fact]
@@ -260,7 +260,7 @@ namespace Hedron.Tests.World
             var keeper = Mob("mob.keeper", band: 0, coinMax: 0, protection: ProtectionFlags.Untargetable, shop: true);
             keeper.ShopBaseStock.Add(new ShopStockRow { BlueprintId = "item.nowhere", Quantity = 1 });
 
-            Assert.NotEmpty(DevWorldConformanceRules.EveryFoundAndShopItemHasValue(_registry, Placement));
+            Assert.NotEmpty(GameWorldConformanceRules.EveryFoundAndShopItemHasValue(_registry, Placement));
         }
 
         [Fact]
@@ -273,7 +273,7 @@ namespace Hedron.Tests.World
             var keeper = Mob("mob.keeper", band: 0, coinMax: 0, protection: ProtectionFlags.Untargetable, shop: true);
             keeper.ShopBaseStock.Add(new ShopStockRow { BlueprintId = "item.sword", Quantity = 1 });
 
-            Assert.Empty(DevWorldConformanceRules.EveryFoundAndShopItemHasValue(_registry, Placement));
+            Assert.Empty(GameWorldConformanceRules.EveryFoundAndShopItemHasValue(_registry, Placement));
         }
 
         // ── EveryPoweredItemIsBanded ─────────────────────────────────────────────
@@ -283,7 +283,7 @@ namespace Hedron.Tests.World
         {
             Item("item.stick", band: 0, powered: true);
 
-            Assert.NotEmpty(DevWorldConformanceRules.EveryPoweredItemIsBanded(_registry));
+            Assert.NotEmpty(GameWorldConformanceRules.EveryPoweredItemIsBanded(_registry));
         }
 
         [Fact]
@@ -292,7 +292,7 @@ namespace Hedron.Tests.World
             Item("item.stick", band: 1, powered: true);
             Item("item.junk");
 
-            Assert.Empty(DevWorldConformanceRules.EveryPoweredItemIsBanded(_registry));
+            Assert.Empty(GameWorldConformanceRules.EveryPoweredItemIsBanded(_registry));
         }
 
         // ── BandDriftAuditIsClean ────────────────────────────────────────────────
@@ -311,20 +311,20 @@ namespace Hedron.Tests.World
             item.StatBonuses.Add(new EquipmentStatBonus(ScoreId.AttackPower, 60));
             item.StatBonuses.Add(new EquipmentStatBonus(ScoreId.Defense, 40));
 
-            Assert.NotEmpty(DevWorldConformanceRules.BandDriftAuditIsClean(Audit()));
+            Assert.NotEmpty(GameWorldConformanceRules.BandDriftAuditIsClean(Audit()));
         }
 
         [Fact]
         public void Empty_registry_audits_clean()
         {
-            Assert.Empty(DevWorldConformanceRules.BandDriftAuditIsClean(Audit()));
+            Assert.Empty(GameWorldConformanceRules.BandDriftAuditIsClean(Audit()));
         }
 
         // ── EveryCommittedScenarioResolves ───────────────────────────────────────
 
         private static (ISimScenarioStore Store, string Dir) ScenarioFolder(string yaml)
         {
-            var dir = Path.Combine(Path.GetTempPath(), $"hedron-devworld-sim-{Guid.NewGuid():N}");
+            var dir = Path.Combine(Path.GetTempPath(), $"hedron-gameworld-sim-{Guid.NewGuid():N}");
             Directory.CreateDirectory(dir);
             File.WriteAllText(Path.Combine(dir, "scenario.yaml"), yaml);
             var store = new SimScenarioStore(
@@ -357,7 +357,7 @@ namespace Hedron.Tests.World
             var (store, dir) = ScenarioFolder(MobVsReference);
             try
             {
-                Assert.NotEmpty(DevWorldConformanceRules.EveryCommittedScenarioResolves(_registry, store, dir));
+                Assert.NotEmpty(GameWorldConformanceRules.EveryCommittedScenarioResolves(_registry, store, dir));
             }
             finally { Directory.Delete(dir, recursive: true); }
         }
@@ -368,7 +368,7 @@ namespace Hedron.Tests.World
             var (store, dir) = ScenarioFolder("kind: NotAKind\nname: broken\n");
             try
             {
-                Assert.NotEmpty(DevWorldConformanceRules.EveryCommittedScenarioResolves(_registry, store, dir));
+                Assert.NotEmpty(GameWorldConformanceRules.EveryCommittedScenarioResolves(_registry, store, dir));
             }
             finally { Directory.Delete(dir, recursive: true); }
         }
@@ -380,7 +380,7 @@ namespace Hedron.Tests.World
             var (store, dir) = ScenarioFolder(MobVsReference);
             try
             {
-                Assert.Empty(DevWorldConformanceRules.EveryCommittedScenarioResolves(_registry, store, dir));
+                Assert.Empty(GameWorldConformanceRules.EveryCommittedScenarioResolves(_registry, store, dir));
             }
             finally { Directory.Delete(dir, recursive: true); }
         }

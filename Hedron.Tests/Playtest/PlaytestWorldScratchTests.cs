@@ -46,16 +46,16 @@ namespace Hedron.Tests.Playtest
         }
     }
 
-    /// <summary>T25 — the committed dev-world baseline boots in a playtest world.</summary>
-    public sealed class PlaytestDevWorldSmokeTests
+    /// <summary>T25 — the committed game world baseline boots in a playtest world.</summary>
+    public sealed class PlaytestGameWorldSmokeTests
     {
         [Fact]
-        public async Task Dev_world_boots_and_a_bot_lands_in_its_starting_room()
+        public async Task Game_world_boots_and_a_bot_lands_in_its_starting_room()
         {
-            var source = Path.Combine(TestComposition.FindRepositoryRoot(), "content", "dev-world");
+            var source = TestComposition.GameWorldDirectory();
             var sourceHash = PlaytestFixtureContent.HashTree(source);
             var composer = new CapturingEngineComposer();
-            await using (var world = await PlaytestHarness.CreateAsync(PlaytestHarness.Options(source, label: "dev-world-smoke"), composer))
+            await using (var world = await PlaytestHarness.CreateAsync(PlaytestHarness.Options(source, label: "world-smoke"), composer))
             {
                 await world.AddBotAsync("Bota");
 

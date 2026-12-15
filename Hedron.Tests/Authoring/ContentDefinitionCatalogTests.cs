@@ -67,7 +67,7 @@ namespace Hedron.Tests.Authoring
             _tempDirs.Add(dir);
             contentDir = dir;
 
-            var options = Options.Create(new WorldOptions { ContentDirectory = dir });
+            var options = Options.Create(new WorldOptions { ContentDirectory = dir, StartingRoomBlueprintId = "room.crossroads" });
             var serializer = new YamlContentSerializer(new ITemplateDeserializer[]
             {
                 new AreaTemplateDeserializer(NullLogger<AreaTemplateDeserializer>.Instance),
@@ -1075,7 +1075,7 @@ namespace Hedron.Tests.Authoring
         {
             var (catalog, ecs) = NewCatalog();
 
-            // Default WorldOptions.StartingRoomBlueprintId is "room.crossroads".
+            // The catalog's configured fallback (NewCatalog) is "room.crossroads".
             var startingRoom = catalog.CreateNew(ContentKind.Room, "Crossroads", "room.crossroads");
             await catalog.CreateAsync(startingRoom);
 
@@ -1360,7 +1360,7 @@ namespace Hedron.Tests.Authoring
         {
             var (catalog, _) = NewCatalog();
             await catalog.CreateAsync(catalog.CreateNew(ContentKind.Room, "Hub", "room.hub"));
-            // Default WorldOptions.StartingRoomBlueprintId is "room.crossroads".
+            // The catalog's configured fallback (NewCatalog) is "room.crossroads".
             await catalog.CreateAsync(catalog.CreateNew(ContentKind.Room, "Crossroads", "room.crossroads"));
 
             var declared = catalog.Preview(new WorldManifest(1, "room.hub"));

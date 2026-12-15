@@ -16,15 +16,15 @@ using Hedron.Core.Systems;
 namespace Hedron.Tests.World
 {
     /// <summary>
-    /// The dev-world baseline content policy (Phase 5 content drops, D20) as named, pure predicates
+    /// The game world baseline content policy (Phase 5 content drops, D20) as named, pure predicates
     /// over loaded templates. Each returns its violations (empty = conforming). Policy, not an
-    /// engine rule: it describes what dev-world promises, so it lives beside the dev-world fixture
+    /// engine rule: it describes what game world promises, so it lives beside the game-world fixture
     /// tests. Everything is derived from content — hunting areas from what they place, the band
     /// list from designations — so later drops pass without editing the rules. "In designation" and
     /// "within drift" reuse the engine's own judgements (<see cref="AreaDesignation.Contains"/>,
     /// <see cref="IBalanceAuditSystem"/>); nothing here computes power.
     /// </summary>
-    internal static class DevWorldConformanceRules
+    internal static class GameWorldConformanceRules
     {
         /// <summary>A mob placed by a room spawn rule, with the room and area that place it.</summary>
         internal readonly record struct HuntingPlacement(string RoomBlueprintId, string? AreaBlueprintId, MobTemplate Mob);
@@ -263,7 +263,7 @@ namespace Hedron.Tests.World
                     if (combatant.Source != CombatantSourceKind.MobTemplate)
                         continue;
                     if (!registry.TryGet(combatant.MobBlueprintId ?? string.Empty, out var t) || t is not MobTemplate)
-                        violations.Add($"Scenario '{name}' names mob '{combatant.MobBlueprintId}', which is not a dev-world mob template.");
+                        violations.Add($"Scenario '{name}' names mob '{combatant.MobBlueprintId}', which is not a game-world mob template.");
                 }
             }
             return violations;

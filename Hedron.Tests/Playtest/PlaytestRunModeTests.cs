@@ -30,7 +30,7 @@ namespace Hedron.Tests.Playtest
         }
 
         private static string HubSmoke =>
-            Path.Combine(TestComposition.FindRepositoryRoot(), "content", "dev-world", "playtest", "hub-smoke.yaml");
+            Path.Combine(TestComposition.GameWorldDirectory(), "playtest", "hub-smoke.yaml");
 
         private Task<int> Run(params string[] args)
         {
@@ -42,11 +42,11 @@ namespace Hedron.Tests.Playtest
             return PlaytestRunMode.RunAsync(args, config, _out, _err);
         }
 
-        /// <summary>A scratch copy of dev-world with a scenario (and optional standards file) beside it.</summary>
+        /// <summary>A scratch copy of game world with a scenario (and optional standards file) beside it.</summary>
         private string ScratchWorldScenario(string plan, string? standardsYaml = null)
         {
             var world = Path.Combine(_temp, "world");
-            DevWorldContentFixture.CopyDirectory(Path.Combine(TestComposition.FindRepositoryRoot(), "content", "dev-world"), world);
+            TestComposition.CopyDirectory(TestComposition.GameWorldDirectory(), world);
             var standardsLine = "";
             if (standardsYaml is not null)
             {
@@ -141,7 +141,7 @@ namespace Hedron.Tests.Playtest
             File.Copy(HubSmoke, Path.Combine(dir, "hub-smoke.yaml"));
 
             Assert.Equal(0, await Run("playtest", "--list", "--dir", dir));
-            Assert.Contains("dev-world-hub-smoke", _out.ToString());
+            Assert.Contains("hub-smoke", _out.ToString());
         }
 
         [Fact]

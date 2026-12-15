@@ -6,7 +6,7 @@
 
 A player who types `help` sees every command available to them, grouped by category, followed by a **Topics** block. `help <thing>` explains a command (`help look`, or a prefix like `help lo`), an authored topic (`help combat`, `help getting started`), or an ability (`help kick`). `help skills`, `help spells` and `help abilities` also list every registered ability of that kind. `commands` is the terse verbs-only list. Both work while incapacitated, so a downed player can still read.
 
-Topics are short articles about how the game works. The engine ships generic ones (getting started, combat, death & respawn, shops & money, progression); a world can replace any of them with its own version or add new ones — an operator's lore, a local guide. Administrators see a one-line footer saying where a topic came from (`[engine topic]`, `[world topic]`, `[world topic — overrides engine]`), and author world topics in the editor's **Help topics** page.
+Topics are short articles about how the game works. The general how-to-play set (getting started, combat, death & respawn, shops & money, progression) ships with the binaries; the game world layers its own over them, replacing one by id or adding new ones (lore, local guides). Administrators see a one-line footer saying where a topic came from (`[engine topic]`, `[world topic]`, `[world topic — overrides engine]`), and author world topics in the editor's **Help topics** page.
 
 ## How it works
 

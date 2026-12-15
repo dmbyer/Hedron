@@ -10,18 +10,17 @@ using Xunit;
 namespace Hedron.Tests.Playtest
 {
     /// <summary>
-    /// Tier 7 — the playtest golden (Post. 14): the committed dev-world hub smoke completes with A1, A2 and
+    /// Tier 7 — the playtest golden (Post. 14): the committed game world hub smoke completes with A1, A2 and
     /// A5 achieved and every other criterion out of scope, inside the resolved-decision-1 time budget.
-    /// A failure here means a dev-world, engine or walker change broke the new-player path.
+    /// A failure here means a game world, engine or walker change broke the new-player path.
     /// </summary>
-    public sealed class DevWorldHubSmokeGolden
+    public sealed class GameWorldHubSmokeGolden
     {
         [Fact]
         public async Task Hub_smoke_completes_with_A1_A2_A5_achieved_inside_ten_seconds()
         {
-            var root = TestComposition.FindRepositoryRoot();
             var store = PlaytestRunnerTests.Store();
-            var scenario = store.Load(Path.Combine(root, "content", "dev-world", "playtest", "hub-smoke.yaml"));
+            var scenario = store.Load(Path.Combine(TestComposition.GameWorldDirectory(), "playtest", "hub-smoke.yaml"));
 
             var clock = Stopwatch.StartNew();
             var report = await PlaytestRunnerTests.Runner().RunAsync(

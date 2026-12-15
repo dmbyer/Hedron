@@ -14,7 +14,7 @@ The world model is blueprint-seeds-world: persisted entities (those carrying `Pe
 
 `LoadAndSpawnAsync` runs these phases in order:
 
-1. **`ReadCorpusAsync` (staged, fail-fast)** — scans every kind subdirectory and deserializes each `*.yaml` file by kind into a **staging list** — nothing is registered yet. A `ContentShapeException` (a legacy or malformed spawn shape — see [Converting a pre-slice-2 world](#converting-a-pre-slice-2-world)) is collected, prefixed `<kind>/<file>: `. If any were collected, `ContentLoadException` is thrown listing **every** offending file, so one boot attempt is the operator's whole conversion worklist. Other per-file failures (e.g. malformed YAML) keep the log-and-skip posture.
+1. **`ReadCorpusAsync` (staged, fail-fast)** — scans every kind subdirectory and deserializes each `*.yaml` file by kind into a **staging list** — nothing is registered yet. A `ContentShapeException` (a legacy or malformed spawn shape — see the [pre-slice-2 conversion guide](../../roadmap/completed/spawn-authoring.md#conversion-guide-pre-slice-2-worlds)) is collected, prefixed `<kind>/<file>: `. If any were collected, `ContentLoadException` is thrown listing **every** offending file, so one boot attempt lists every file to fix. Other per-file failures (e.g. malformed YAML) keep the log-and-skip posture.
 2. **Register** — the staged templates are registered in `ITemplateRegistry`.
 3. **`SpawnMissingEntities`** — for each registered **area and room** template with no live entity carrying that blueprint, calls `ITemplateRegistry.Spawn(blueprintId)`. Mob and item templates are never spawned here (no "limbo" entities). No per-entity events are published.
 4. **`LinkRoomExits`** — a second pass resolves each room's `Direction → blueprintId` exit map into live entity IDs, populating `RoomComponent.Exits`. Done after spawn because exits reference blueprints that may not exist yet at spawn time.
@@ -34,29 +34,30 @@ Some **definition families** re-derive whenever world content loads, without bei
 - **A refused reload runs none**, so a family keeps its previous snapshot — consistent with whole-or-nothing.
 - **Registrants:** help topics ([help-topics](../help/help-topics.md)), which read `<content>/help/`. The loader never reads `help/` as world content: it only scans the kind subdirectories (`areas/`, `rooms/`, `items/`, `mobs/`). Shaped for later: the world manifest's resolution, standards live-reload, YAML-backed Ability/Effect.
 
-### Content ownership — the engine ships no game world
+### Content ownership — one game world
 
-Hedron is an open-source **engine**. The repository never ships a playable game world: whoever runs a Hedron server — the maintainer included — authors and owns their own world content, and keeps it outside this repository.
+Hedron is **one game**: the engine plus its single committed world. The world lives at `content/world/` in this repository, lore and setting included, and it is what a plain `dotnet run --project Server` boots. The shipped base `appsettings.json` (Server and Web) names it explicitly; see [data locations](../../architecture/05-configuration.md#data-locations--one-rule).
 
 | Location | What it is | Committed? |
 |---|---|---|
-| `<Paths:DataDirectory>/content` (default `data/content/`) | **The operator's world.** The live game's rooms, areas, mobs, and items, authored with the in-game builder verbs, the Blazor editor, or the `generate` CLI. Version it in your own (private) repository or backup, or point `Paths:DataDirectory` at a folder outside the clone. | **No** — `/data/*` is gitignored |
-| `content/dev-world/` | **The generic development world — the primary playable baseline.** Generic, unbranded, lore-free content with functional names, grown as development proceeds. Acceptance tests, CI goldens, playtest automation and smoke-testing a fresh clone all run on it, and a slice demonstrating a mechanic adds to it. Boot it with the committed `DevWorld` environment profile. | Yes |
-| `content/help/` | **The engine help layer** — generic, lore-free `help <topic>` articles shipped with the binaries (an install artifact resolved against the Hedron root, not data). Engine-owned and never written by tooling; a world overrides or extends it in its own `help/` folder. Bodies stay qualitative about tunables. | Yes |
+| `content/world/` | **The game world**: `world.yaml`, the kind folders (areas, rooms, items, mobs), its sim scenarios (`sim/`, including the two `example-*.yaml` tooling examples), its playtest scenarios (`playtest/`), its balance standards (`balance/standards.yaml`, absent until authored, so the compiled defaults) and its README with the band targets. Acceptance tests, CI goldens, playtest automation and the editor all run on it. | Yes |
+| `content/help/` | General how-to-play `help <topic>` articles, shipped with the binaries (install-relative). Lore is allowed; bodies stay qualitative about tunables, because numbers drift. | Yes |
+| `content/world/help/` | World and lore help topics, layered over `content/help/` (a world topic overrides an engine one with the same id). See [help topics](../help/help-topics.md). | Yes |
 | `content/profiles/` | Example `generate` profiles (tooling examples, not a world). | Yes |
-| `content/dev-world/playtest/`, `content/dev-world/balance/standards.yaml` | The dev world's **own committed playtest scenarios and acceptance standards** (the standards file is absent until Phase 5 slice 9 authors it). The content loader reads only the kind subdirectories, so neither loads as templates; both stay generic like the rest of the fixture. | Yes (part of `content/dev-world/`) |
-| `<Paths:DataDirectory>/playtest/` (default `data/playtest/`) | Operator playtest scenarios (`scenarios/`) and every run's reports (`reports/`). | **No** — `/data/*` is gitignored |
-| `data/sim/scenarios/example-*.yaml` | The two shipped example simulation scenarios (an INV-18 tooling example). | Yes (the only un-ignored `data/` files) |
+| `<Paths:DataDirectory>` (default `data/`) | **Runtime state only**: the database (`hedron.db`), sim and playtest reports, editor scratch. | **No**: `/data/` is gitignored |
 
 Rules for contributors and agents:
 
-- **Never commit operator world content.** Don't move, copy, or un-ignore anything under `data/content/`, and don't widen the `/data/*` ignore rule.
-- **Keep `content/dev-world/` generic.** Use functional names and descriptions (`Training Yard`, `General Store`, `Wolf`) and no lore, setting, or narrative. It is the primary playable baseline and grows as development proceeds; there is no minimum-volume rule. Content a slice needs to demonstrate or test a mechanic goes here.
-- **Run against it explicitly.** `DOTNET_ENVIRONMENT=DevWorld` selects the committed profile, which points the host at `content/dev-world/`, gives it its own database (`data/dev-world.db`), reads sim scenarios from `content/dev-world/sim/` and pins the balance standards to `content/dev-world/balance/standards.yaml` (absent, so the compiled defaults) so its persisted players don't mix with your own world's, and it is graded the same everywhere. Data locations follow one rule ([`05-configuration.md`](../../architecture/05-configuration.md#data-locations--one-rule)). The in-game builder verbs and the editor write back into whichever directory is configured, so edits made while pointed at the dev world land in the committed fixture. That's intended when you are maintaining the fixture, and a mistake otherwise.
+- **Lore is allowed.** World content may carry setting, narrative and named places. Content absorbed from the former dev-world keeps its functional names until it is re-themed; writing style and lore rules are owned by the content-generation tooling.
+- **Breaking changes migrate the world in the same PR.** A change to the world-data format or its units converts `content/world/` in that PR, with its tests green. There are no hand-conversion guides; the old ones are history in [`spawn-authoring`](../../roadmap/completed/spawn-authoring.md#conversion-guide-pre-slice-2-worlds) and [`combat-stat-scale`](../../roadmap/completed/combat-stat-scale.md#conversion-guide-pre-5e-worlds). Saved characters are a separate concern (see the persisted-meaning entry in the [backlog](../../roadmap/backlog.md)).
+- **Smoke-test on the game world.** Agents and contributors run the plain hosts. The builder verbs (`dig`, `mkmob`, `set*`, `startroom`, …), the editor and `generate` write into whichever content directory is configured, by default the committed world, so a smoke test's edits show in `git diff`. Revert them, or commit them only when the change intends them.
+- **A different content directory** is still a configuration override (`World:ContentDirectory`, or `HEDRON_World__ContentDirectory`); it is plumbing, not a supported second world.
+
+**Why the engine stays content-agnostic.** The repository is coupled to one world; the engine is not. World content is renamed and re-themed as the game is written (the absorbed Band 1–2 content is about to be), and generated content grows it fast. Engine code that named a room, mob or item would break silently at every rename, so world facts reach `Core/` only through content (`world.yaml`, templates) or configuration. The rule and its guard are [INV-33](../../architecture/checklist.md).
 
 ### Content file shape
 
-All files are `*.yaml` under the content directory (`<Paths:DataDirectory>/content`, default `data/content/`; `World:ContentDirectory` overrides it):
+All files are `*.yaml` under the content directory (`World:ContentDirectory`: `content/world/` from the shipped base configuration; with no key set it derives to `<Paths:DataDirectory>/content`):
 
 | Kind | Path | Key fields |
 |---|---|---|
@@ -68,6 +69,8 @@ All files are `*.yaml` under the content directory (`<Paths:DataDirectory>/conte
 | help topic | `help/<id>.yaml` (optional) | `id`, `title`, `aliases`, `seeAlso`, `body` — the world's help layer, overriding or extending the engine's; not world content (read by the help-topic participant, never the loader) — see [help topics](../help/help-topics.md) |
 
 A reserved `schemaVersion: 1` key is logged on mismatch but not enforced.
+
+`x`/`y`/`z` (nullable `int`, omitted when unset) are optional authoring-side grid coordinates — the authored half of the backlogged runtime coordinate system (see [`../../roadmap/backlog.md`](../../roadmap/backlog.md)). East = X+1, North = Y+1, Up = Z+1. They are advisory: `RoomTemplate.Apply` attaches no coordinate-bearing runtime component this slice, and an exit may target a non-adjacent cell or another area without being an error. Authored and visualized by the visual grid area editor (`/area/{id}/grid`) — see [`../admin-authoring/content-tooling.md`](../admin-authoring/content-tooling.md).
 
 ### Spawn rules
 
@@ -82,39 +85,6 @@ spawnRules:
 ```
 
 A blank blueprint, malformed or duplicate id (including two id-less rules on one blueprint), out-of-range count or negative delay is a load error (`SpawnRuleValidation`); a rule naming an unknown or non-mob/item template is a warning and its slot stays empty. Runtime behavior: [`spawn-system.md`](spawn-system.md).
-
-### Converting a pre-slice-2 world
-
-Spawn-authoring was a **hard break**: there is no translation layer. These shapes are fail-fast load errors — boot aborts on both hosts, `reload`/Apply refuse as a whole, and the catalog editors can't load the file. Every message names the file, the blueprint and what to write instead; one boot attempt lists every file to convert.
-
-| Old shape | Hand conversion |
-|---|---|
-| spawn rule with `minCount` / `maxCount` | delete both keys; add `count:` (usually the old `maxCount`), and an explicit `id:` if two rules in the room share a blueprint |
-| mob `spawnRoomBlueprintId: room.X` (non-blank) | delete the key; add `- { blueprintId: <mob>, count: 1, respawnDelaySeconds: 300 }` to `rooms/room.X.yaml`'s `spawnRules` |
-| item `spawnRoomId: room.X` (non-blank) | same, in the item's room |
-| blank `spawnRoomBlueprintId: ''` / `spawnRoomId: ''` | nothing — ignored, and dropped on the next write |
-
-Before slice 2, a mob/item **without** a spawn room was still spawned once as an unplaced "limbo" entity, and a spawn-room mob without a matching rule never respawned; after conversion every world mob/item is placed by a rule and respawns. No committed content needed conversion.
-
-`x`/`y`/`z` (nullable `int`, omitted when unset) are optional authoring-side grid coordinates — the authored half of the backlogged runtime coordinate system (see [`../../roadmap/backlog.md`](../../roadmap/backlog.md)). East = X+1, North = Y+1, Up = Z+1. They are advisory: `RoomTemplate.Apply` attaches no coordinate-bearing runtime component this slice, and an exit may target a non-adjacent cell or another area without being an error. Authored and visualized by the visual grid area editor (`/area/{id}/grid`) — see [`../admin-authoring/content-tooling.md`](../admin-authoring/content-tooling.md).
-
-### Converting a pre-5e world
-
-Gap slice 5e (combat stat scale) multiplied every combat-relevant number by **20**, so one point of a score is fine enough for an in-cell item in every gear slot. It is a pure units change: fights, win rates, rest time and XP play out as before. It is also a **hard break** with no translation layer. A pre-5e world still boots, but its mobs and items read wildly out of cell on the Integrity page and in the audit. That is the signal to convert by hand.
-
-| Where | Multiply by 20 |
-|---|---|
-| mob templates | `maxHp`, `mind`, `body`, `spirit`, `attunement`, `maxMana`, `maxStamina`, `maxAstra` (a 0 still means "use the default") |
-| item templates | every `statBonuses[].magnitude`, then **re-fit to the slot rung**: ×20 puts the item exactly where it was, which for a +1/+2 stat item was over budget (use the fitter, or pick the whole-number bonus inside the editor's build-toward range) |
-| inline sim stat blocks | every stat field of an inline combatant (scenarios that name a `ReferenceBuild` or a mob template need nothing) |
-| the balance-standards YAML (an operator override) | `tunables.tierBaselineStep`, `tunables.bandSpan`, every `tunables.referenceBaseScores` entry, and each cell's `gearBonuses` |
-| config overrides | every stat field under `CharacterDefaults:`, and `Death:HpFloor` / `Death:BleedPerTick` |
-
-**Don't multiply** the oracle `weights`, `contributionLadder`, `scaleOffsets`, `gearSlotUnits`, the hunting ladder, `bandDriftTolerance`, XP amounts and thresholds, currency, prices, or any timing. Those are ratios, band steps or non-combat units.
-
-**Saved characters are reset, not converted.** Delete pre-5e saves. A save you keep loads at its stored old-scale stats, and there is no load guard.
-
-Then run the band-drift audit (Integrity page) and the conformance fitter. If your world overrides the weights, re-run `simulate --calibrate` too (the [`balance-tuning`](../../../.claude/skills/balance-tuning/SKILL.md) recipe).
 
 ### World manifest — `world.yaml`
 
@@ -157,7 +127,7 @@ Missing/empty `World:ContentDirectory` → warn and seed a single hardcoded `roo
 - **Shape errors fail fast; everything else is log-and-skip.** The fail-fast class is opt-in by exception type (`ContentShapeException`), so a stray malformed file doesn't take a server down while a legacy spawn shape — which would otherwise silently change world population — does. Staging the read before teardown is what makes reload refusal free (no half-built world).
 - **Reload concurrency (INV-31).** The staging set is a local of one `ReloadAsync` call (confined); the registry and world are mutated only after a clean read, on the caller's thread (session for `reload`, circuit for Apply).
 - **Silent startup spawn.** No per-entity events during `LoadAndSpawnAsync` — consistent with the persistence hydration contract.
-- **Config keys are Category 1 (operational).** `World:ContentDirectory` and `World:StartingRoomBlueprintId` are operator-controlled. The starting room is primarily a Category 2 world fact (`world.yaml`); `World:StartingRoomBlueprintId` is the operator **fallback** behind the manifest. See [`../../architecture/05-configuration.md`](../../architecture/05-configuration.md).
+- **Config keys are Category 1 (operational).** `World:ContentDirectory` and `World:StartingRoomBlueprintId` live in the shipped base `appsettings.json` (the committed world and `room.hub.square`); the compiled defaults are empty or derived, never a world id (INV-33). The starting room is primarily a Category 2 world fact (`world.yaml`); `World:StartingRoomBlueprintId` is the configured **fallback** behind the manifest. See [`../../architecture/05-configuration.md`](../../architecture/05-configuration.md).
 
 ## Extensibility
 
