@@ -10,19 +10,6 @@
         "Hedron.Web"
       ],
       "port": 5050
-    },
-    {
-      "name": "hedron-web-devworld",
-      "runtimeExecutable": "dotnet",
-      "runtimeArgs": [
-        "run",
-        "--project",
-        "Hedron.Web",
-        "--",
-        "--environment",
-        "DevWorld"
-      ],
-      "port": 5050
     }
   ]
 }

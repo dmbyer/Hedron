@@ -103,17 +103,31 @@ namespace Hedron.Tests.Composition
         [Fact]
         public void A_per_location_key_overrides_the_data_directory_and_resolves_against_the_root()
         {
-            // The DevWorld profile's shape, with a machine-level data directory also set: the
-            // explicit locations win, so the profile works without unsetting anything.
+            // The base config's shape, with a machine-level data directory also set: the explicit
+            // content location wins and stays in the checkout, while the unkeyed database follows
+            // the data directory.
+            var elsewhere = Path.Combine(Path.GetTempPath(), "hedron-world-elsewhere");
             var sp = Compose(new()
             {
-                ["Paths:DataDirectory"] = Path.Combine(Path.GetTempPath(), "hedron-world-elsewhere"),
-                ["World:ContentDirectory"] = "content/dev-world/",
-                ["Persistence:DatabasePath"] = "data/dev-world.db",
+                ["Paths:DataDirectory"] = elsewhere,
+                ["World:ContentDirectory"] = "content/world/",
             });
 
-            Assert.Equal(Path.GetFullPath(Path.Combine(_checkout, "content/dev-world/")), Get<WorldOptions>(sp).ContentDirectory);
-            Assert.Equal(Path.GetFullPath(Path.Combine(_checkout, "data/dev-world.db")), Get<PersistenceOptions>(sp).DatabasePath);
+            Assert.Equal(Path.GetFullPath(Path.Combine(_checkout, "content/world/")), Get<WorldOptions>(sp).ContentDirectory);
+            Assert.Equal(Path.Combine(elsewhere, "hedron.db"), Get<PersistenceOptions>(sp).DatabasePath);
+        }
+
+        [Fact]
+        public void A_relative_database_key_resolves_against_the_root_not_the_data_directory()
+        {
+            var elsewhere = Path.Combine(Path.GetTempPath(), "hedron-world-elsewhere");
+            var sp = Compose(new()
+            {
+                ["Paths:DataDirectory"] = elsewhere,
+                ["Persistence:DatabasePath"] = "data/other.db",
+            });
+
+            Assert.Equal(Path.GetFullPath(Path.Combine(_checkout, "data/other.db")), Get<PersistenceOptions>(sp).DatabasePath);
         }
 
         [Fact]
@@ -141,15 +155,15 @@ namespace Hedron.Tests.Composition
 
             Assert.Equal(Path.Combine(elsewhere, "playtest", "scenarios"), moved.ScenarioDirectory);
             Assert.Equal(Path.Combine(elsewhere, "playtest", "reports"), moved.ReportDirectory);
-            // The default world is the committed dev-world under the root; it never moves with the data directory.
+            // The default world is the committed game world under the root; it never moves with the data directory.
             Assert.Equal(Path.GetFullPath(Path.Combine(_checkout, PlaytestOptions.DefaultWorldPath)), moved.DefaultWorld);
 
             var overridden = Get<PlaytestOptions>(Compose(new()
             {
                 ["Paths:DataDirectory"] = elsewhere,
-                ["Playtest:ScenarioDirectory"] = "content/dev-world/playtest",
+                ["Playtest:ScenarioDirectory"] = "content/world/playtest",
             }));
-            Assert.Equal(Path.GetFullPath(Path.Combine(_checkout, "content/dev-world/playtest")), overridden.ScenarioDirectory);
+            Assert.Equal(Path.GetFullPath(Path.Combine(_checkout, "content/world/playtest")), overridden.ScenarioDirectory);
         }
 
         // ── help-topics T10: the engine help layer is install-relative ────────────
@@ -185,9 +199,9 @@ namespace Hedron.Tests.Composition
         [Fact]
         public void World_help_layer_follows_World_ContentDirectory()
         {
-            var help = Get<HelpOptions>(Compose(new() { ["World:ContentDirectory"] = "content/dev-world" }));
+            var help = Get<HelpOptions>(Compose(new() { ["World:ContentDirectory"] = "content/world" }));
 
-            Assert.Equal(Path.Combine(Path.GetFullPath(Path.Combine(_checkout, "content", "dev-world")), "help"), help.WorldTopicDirectory);
+            Assert.Equal(Path.Combine(Path.GetFullPath(Path.Combine(_checkout, "content", "world")), "help"), help.WorldTopicDirectory);
         }
     
         // ── Committed-content warning (balance-calibration WP3, Postcondition 24) ──
@@ -202,9 +216,9 @@ namespace Hedron.Tests.Composition
         }
 
         [Fact]
-        public void The_dev_world_standards_path_is_outside_the_data_directory()
+        public void The_game_world_standards_path_is_outside_the_data_directory()
         {
-            var settings = new Dictionary<string, string?> { ["Balance:StandardsPath"] = "content/dev-world/balance/standards.yaml" };
+            var settings = new Dictionary<string, string?> { ["Balance:StandardsPath"] = "content/world/balance/standards.yaml" };
             var config = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
             var sp = Compose(settings);
 

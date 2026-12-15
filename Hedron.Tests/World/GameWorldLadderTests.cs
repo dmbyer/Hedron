@@ -26,7 +26,7 @@ using Xunit;
 namespace Hedron.Tests.World
 {
     /// <summary>
-    /// Dev-world tier — the hunting ladder over the committed <c>content/dev-world/</c>
+    /// Game-world tier — the hunting ladder over the committed <c>content/world/</c>
     /// (balance-calibration WP4, R16 and R20), under the shipped compiled defaults:
     /// <list type="bullet">
     ///   <item>every committed reference-vs-mob scenario's <c>huntingLadder</c> verdict passes at
@@ -36,18 +36,18 @@ namespace Hedron.Tests.World
     /// </list>
     /// A retune or an adoption that pushes a B1 mob off its rung fails here, not in a playtest.
     /// </summary>
-    public sealed class DevWorldLadderTests : IClassFixture<DevWorldContentFixture>
+    public sealed class GameWorldLadderTests : IClassFixture<GameWorldContentFixture>
     {
-        private readonly DevWorldContentFixture _world;
+        private readonly GameWorldContentFixture _world;
 
-        public DevWorldLadderTests(DevWorldContentFixture world)
+        public GameWorldLadderTests(GameWorldContentFixture world)
         {
             _world = world;
         }
 
         public static IEnumerable<object[]> CommittedHunts()
         {
-            var directory = Path.Combine(DevWorldContentFixture.FindRepoRoot(), "content", "dev-world", "sim");
+            var directory = Path.Combine(TestComposition.GameWorldDirectory(), "sim");
             return Directory.GetFiles(directory, "*.yaml")
                 .Select(Path.GetFileName)
                 .Where(name => name!.Contains("combat"))
@@ -105,7 +105,7 @@ namespace Hedron.Tests.World
         /// <summary>
         /// A fresh character as shipped — built from <see cref="CharacterDefaultsOptions"/> and
         /// <see cref="DeathOptions"/>, not the old-scale <see cref="EntityBuilder"/> mechanism
-        /// defaults (gap slice 5e) — on a real stat stack over the dev-world oracle.
+        /// defaults (gap slice 5e) — on a real stat stack over the game world oracle.
         /// </summary>
         private (IRelativePowerSystem Relative, uint Player) FreshCharacter()
         {

@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Hedron.Server;
+using Hedron.Tests.Harness;
 using Microsoft.Extensions.Configuration;
 using Xunit;
 
@@ -172,8 +173,7 @@ namespace Hedron.Tests.Simulation
         [Fact]
         public async Task RunAsync_ExampleProgressionRateScenarioFile_ExitsZero()
         {
-            var repoRoot = FindRepoRoot();
-            var exampleScenario = Path.Combine(repoRoot, "data", "sim", "scenarios", "example-progression-rate.yaml");
+            var exampleScenario = Path.Combine(TestComposition.GameWorldDirectory(), "sim", "example-progression-rate.yaml");
             var reportDir = NewTempDir();
 
             var exit = await SimulateRunMode.RunAsync(
@@ -194,15 +194,6 @@ namespace Hedron.Tests.Simulation
             Assert.Equal(2, exit);
         }
 
-        private static string FindRepoRoot()
-        {
-            var dir = new DirectoryInfo(AppContext.BaseDirectory);
-            while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Hedron.sln")))
-                dir = dir.Parent;
-
-            return dir?.FullName
-                ?? throw new InvalidOperationException("could not locate repo root (Hedron.sln) from " + AppContext.BaseDirectory);
-        }
             // ── --calibrate / --all (balance-calibration WP2, Postconditions 20–22) ──
 
         [Fact]
@@ -258,10 +249,9 @@ namespace Hedron.Tests.Simulation
         [Fact]
         public async Task All_runs_every_scenario_skips_calibration_files_and_prints_the_cell_means()
         {
-            var repoRoot = FindRepoRoot();
             var scenarioDir = NewTempDir();
             File.Copy(
-                Path.Combine(repoRoot, "content", "dev-world", "sim", "b1-combat-rat.yaml"),
+                Path.Combine(TestComposition.GameWorldDirectory(), "sim", "b1-combat-rat.yaml"),
                 Path.Combine(scenarioDir, "b1-combat-rat.yaml"));
             File.WriteAllText(Path.Combine(scenarioDir, "ref-vs-ref.yaml"), ValidScenario);
             File.WriteAllText(Path.Combine(scenarioDir, "calibration.yaml"), """
@@ -285,7 +275,7 @@ namespace Hedron.Tests.Simulation
                 {
                     ["Simulation:ReportDirectory"] = reportDir,
                     ["Simulation:ScenarioDirectory"] = scenarioDir,
-                    ["World:ContentDirectory"] = Path.Combine(repoRoot, "content", "dev-world"),
+                    ["World:ContentDirectory"] = TestComposition.GameWorldDirectory(),
                 })
                 .Build();
             var output = new StringWriter();

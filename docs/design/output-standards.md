@@ -21,7 +21,7 @@ future structured client ([`client-tier.md`](client-tier.md)) too.
 - **World voice.** Room descriptions, item and mob names and descriptions, help-topic bodies: anything
   authored in content belongs to the operator who owns the world. The engine never rewrites authored
   text; it only frames it (where it goes, what precedes it). See
-  [content ownership](../features/world/world-content.md#content-ownership--the-engine-ships-no-game-world).
+  [content ownership](../features/world/world-content.md#content-ownership--one-game-world).
 - The web authoring UI.
 - Logs and console output.
 

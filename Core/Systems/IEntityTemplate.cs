@@ -13,7 +13,7 @@ namespace Hedron.Core.Systems
     /// </remarks>
     public interface IEntityTemplate
     {
-        /// <summary>Stable string id (e.g. <c>"room.crossroads"</c>, <c>"area.starter_road"</c>).</summary>
+        /// <summary>Stable string id (e.g. <c>"room.example"</c>, <c>"area.example"</c>).</summary>
         string BlueprintId { get; }
 
         /// <summary>Attaches the archetype's components to <paramref name="entity"/>.</summary>

@@ -43,9 +43,10 @@ public class Program
 
         builder.Configuration.AddEnvironmentVariables("HEDRON_");
 
-        // Blazor's static web assets are only auto-wired in Development; the DevWorld profile is a
-        // local build-output run too, so wire them explicitly there.
-        if (builder.Environment.IsEnvironment("DevWorld"))
+        // Blazor's static web assets are auto-wired only in Development. A plain `dotnet run` (no
+        // environment, so Production) runs from build output too; a published install has no
+        // runtime manifest, so this is a no-op there.
+        if (!builder.Environment.IsDevelopment())
             builder.WebHost.UseStaticWebAssets();
 
         // Shared engine DI (pure) + this host's trimmed hosted-service set (bootstraps only).

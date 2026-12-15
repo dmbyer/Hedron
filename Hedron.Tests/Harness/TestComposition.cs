@@ -23,6 +23,9 @@ namespace Hedron.Tests.Harness
             ["Paths:DataDirectory"] = Path.Combine(Path.GetTempPath(), "hedron-test-composition-unused"),
             ["Admin:PrivilegedNames:0"] = "admin",
             ["Heartbeat:IntervalMs"] = "2000",
+            // The shipped hosts' starter list (appsettings.json owns it; the compiled default is empty).
+            ["CharacterDefaults:StartingAbilities:0"] = "kick",
+            ["CharacterDefaults:StartingAbilities:1"] = "empower",
             ["Logging:LogLevel:Default"] = "Warning",
         };
 
@@ -50,6 +53,21 @@ namespace Hedron.Tests.Harness
             while (dir != null && !File.Exists(Path.Combine(dir.FullName, "Hedron.sln")))
                 dir = dir.Parent;
             return dir?.FullName ?? throw new InvalidOperationException("Could not locate Hedron.sln above the test binaries.");
+        }
+
+        /// <summary>The committed game world: <c>&lt;root&gt;/content/world</c>.</summary>
+        public static string GameWorldDirectory() => Path.Combine(FindRepositoryRoot(), "content", "world");
+
+        /// <summary>Recursively copies <paramref name="source"/> into <paramref name="destination"/>.</summary>
+        public static void CopyDirectory(string source, string destination)
+        {
+            Directory.CreateDirectory(destination);
+            foreach (var file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
+            {
+                var target = Path.Combine(destination, Path.GetRelativePath(source, file));
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                File.Copy(file, target);
+            }
         }
     }
 }

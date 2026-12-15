@@ -108,6 +108,22 @@ On-touch: `WorldContentReloadTests`, `WorldContentLoaderTests` (now "spawns only
 - **Code-review follow-ups (applied in-PR).** The architecture-reviewer code gate found the code clean and flagged doc drift (mob/item system docs, the systems catalog), all fixed; the third copy of "write room YAML + publish the rule event" was extracted into `SpawnRuleAuthoringOutcome` (INV-19); and the checklist's **INV-21** wording was amended to "template plus every live world instance (never `PersistentEntity`)" to match resolved decision 1.
 - **Builders return `-1`** for a blueprint that is not a template of their kind (the plan specified only the instance count).
 - **Empty `spawnRules:`** — removing the last rule leaves a null `spawnRules:` key in the room YAML (the writer emits nulls, like `exits`); harmless, reads as no rules.
-- **Operator worlds need conversion.** Any pre-slice world with non-blank spawn-room keys or `minCount`/`maxCount` rules will not boot until converted ([guide](../../features/world/world-content.md#converting-a-pre-slice-2-world)).
+- **Operator worlds need conversion.** Any pre-slice world with non-blank spawn-room keys or `minCount`/`maxCount` rules will not boot until converted ([guide](#conversion-guide-pre-slice-2-worlds)).
 - **Backlog:** "Seed shop tills on non-boot spawn" and "Command sub-action schema support: promote at the 3rd sub-action verb" added; the reload-teardown race recorded under "World-state threading model". No net new blueprint-scan site (the fan-outs replace the old first-match scans; `SpawnSystem`'s claim scan was deleted).
 - **Manual smokes** (telnet `spawnrule add` → kill → respawn; editor save → Server `reload`) were not run in this session; the flow tests cover the same paths in-process.
+
+## Conversion guide (pre-slice-2 worlds)
+
+> Moved here from `features/world/world-content.md` on 2026-12-15 by the [single-game-world](single-game-world.md) slice: with one committed world, a breaking change now migrates the world in the same PR, so the living docs keep no conversion guides. Kept as history.
+
+
+Spawn-authoring was a **hard break**: there is no translation layer. These shapes are fail-fast load errors — boot aborts on both hosts, `reload`/Apply refuse as a whole, and the catalog editors can't load the file. Every message names the file, the blueprint and what to write instead; one boot attempt lists every file to convert.
+
+| Old shape | Hand conversion |
+|---|---|
+| spawn rule with `minCount` / `maxCount` | delete both keys; add `count:` (usually the old `maxCount`), and an explicit `id:` if two rules in the room share a blueprint |
+| mob `spawnRoomBlueprintId: room.X` (non-blank) | delete the key; add `- { blueprintId: <mob>, count: 1, respawnDelaySeconds: 300 }` to `rooms/room.X.yaml`'s `spawnRules` |
+| item `spawnRoomId: room.X` (non-blank) | same, in the item's room |
+| blank `spawnRoomBlueprintId: ''` / `spawnRoomId: ''` | nothing — ignored, and dropped on the next write |
+
+Before slice 2, a mob/item **without** a spawn room was still spawned once as an unplaced "limbo" entity, and a spawn-room mob without a matching rule never respawned; after conversion every world mob/item is placed by a rule and respawns. No committed content needed conversion.

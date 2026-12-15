@@ -31,10 +31,10 @@ namespace Hedron.Tests.Composition
         [Fact]
         public void Environment_file_overrides_base_file()
         {
-            File.WriteAllText(Path.Combine(_dir, "appsettings.DevWorld.json"),
+            File.WriteAllText(Path.Combine(_dir, "appsettings.Probe.json"),
                 "{ \"RunModeProbe\": { \"Layered\": \"dev/\" } }");
 
-            var config = RunModeConfiguration.Build(_dir, "DevWorld");
+            var config = RunModeConfiguration.Build(_dir, "Probe");
 
             Assert.Equal("dev/", config["RunModeProbe:Layered"]);
             Assert.Equal("room.base", config["RunModeProbe:BaseOnly"]);
@@ -51,7 +51,7 @@ namespace Hedron.Tests.Composition
         [Fact]
         public void Null_environment_loads_the_base_file_only()
         {
-            File.WriteAllText(Path.Combine(_dir, "appsettings.DevWorld.json"),
+            File.WriteAllText(Path.Combine(_dir, "appsettings.Probe.json"),
                 "{ \"RunModeProbe\": { \"Layered\": \"dev/\" } }");
 
             var config = RunModeConfiguration.Build(_dir, null);
@@ -62,14 +62,14 @@ namespace Hedron.Tests.Composition
         [Fact]
         public void Host_sources_layer_command_line_over_build_output_json()
         {
-            File.WriteAllText(Path.Combine(_dir, "appsettings.DevWorld.json"),
+            File.WriteAllText(Path.Combine(_dir, "appsettings.Probe.json"),
                 "{ \"RunModeProbe\": { \"Layered\": \"dev/\", \"EnvOnly\": \"dev\" } }");
             var builder = new Microsoft.Extensions.Configuration.ConfigurationBuilder();
             // A stale source the host would otherwise inherit must be cleared.
             Microsoft.Extensions.Configuration.MemoryConfigurationBuilderExtensions.AddInMemoryCollection(
                 builder, new System.Collections.Generic.Dictionary<string, string?> { ["RunModeProbe:Stale"] = "x" });
 
-            RunModeConfiguration.ConfigureHost(builder, _dir, "DevWorld", new[] { "--RunModeProbe:Layered=cli/" });
+            RunModeConfiguration.ConfigureHost(builder, _dir, "Probe", new[] { "--RunModeProbe:Layered=cli/" });
             var config = builder.Build();
 
             Assert.Equal("cli/", config["RunModeProbe:Layered"]);

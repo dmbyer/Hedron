@@ -1,13 +1,11 @@
-# `content/` — engine fixtures and examples, not a game world
+# `content/` — the game world and its companions
 
-Hedron is an engine, so this repository ships **no playable game world**. Whoever runs a Hedron server authors and owns their own world under `Paths:DataDirectory` (default `data/`, which is gitignored), and versions it outside this repository.
-
-Everything committed here is generic development material:
+Hedron is one game. This folder holds its committed content:
 
 | Path | Purpose |
 |---|---|
-| [`dev-world/`](dev-world/) | The generic development world and primary playable baseline: lore-free content that acceptance tests, CI and playtest automation run on. Boot it with `DOTNET_ENVIRONMENT=DevWorld`. |
-| [`help/`](help/) | The **engine help layer**: generic, lore-free `help <topic>` articles (one `<id>.yaml` per topic) that ship with the binaries. Engine-owned, edited by hand in PRs, never written by tooling. A world overrides or adds topics in its own `<content>/help/`. Bodies stay qualitative about tunables (no numbers). See [help topics](../docs/features/help/help-topics.md). |
+| [`world/`](world/) | **The game world**: what a plain `dotnet run --project Server` boots, and what acceptance tests, CI goldens, playtest automation and the editor run on. Lore and setting are allowed. Its sim scenarios, playtest scenarios, balance standards and band targets live beside it. |
+| [`help/`](help/) | General how-to-play `help <topic>` articles (one `<id>.yaml` per topic), shipped with the binaries. `world/help/` layers world and lore topics over them. Bodies stay qualitative about tunables (no numbers). See [help topics](../docs/features/help/help-topics.md). |
 | [`profiles/`](profiles/) | Example profiles for the headless `generate` run mode. |
 
-The full policy (what may go in `dev-world/`, and how to point a host at it without mixing it with your own world) is in [content ownership](../docs/features/world/world-content.md#content-ownership--the-engine-ships-no-game-world).
+Runtime state (the database, run reports) lives under `data/`, which is gitignored. The full policy is in [content ownership](../docs/features/world/world-content.md#content-ownership--one-game-world).

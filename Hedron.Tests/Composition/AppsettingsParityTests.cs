@@ -1,7 +1,7 @@
 using System.IO;
 using Hedron.Core.Modules.Account;
 using Hedron.Core.Modules.Death;
-using Hedron.Tests.World;
+using Hedron.Tests.Harness;
 using Microsoft.Extensions.Configuration;
 using Xunit;
 
@@ -23,7 +23,7 @@ namespace Hedron.Tests.Composition
         };
 
         private static IConfiguration Load(string relativePath) => new ConfigurationBuilder()
-            .AddJsonFile(Path.Combine(DevWorldContentFixture.FindRepoRoot(), relativePath), optional: false)
+            .AddJsonFile(Path.Combine(TestComposition.FindRepositoryRoot(), relativePath), optional: false)
             .Build();
 
         [Theory]
@@ -39,9 +39,10 @@ namespace Hedron.Tests.Composition
             Assert.Equal(compiled.MaxMana, bound.MaxMana);
             Assert.Equal(compiled.MaxStamina, bound.MaxStamina);
             Assert.Equal(compiled.MaxAstra, bound.MaxAstra);
-            // StartingAbilities is not a stat-scale field and is out of this guard's scope: the
-            // configuration binder appends a bound array onto the initializer's, so it is not a
-            // field-for-field comparison.
+            // The binder appends a bound array onto the initializer's, so configuration owns the
+            // starter list and the compiled initializer is empty: the bound list is exact, never doubled.
+            Assert.Empty(compiled.StartingAbilities);
+            Assert.Equal(new[] { "kick", "empower" }, bound.StartingAbilities);
         }
 
         [Theory]

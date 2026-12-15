@@ -4,7 +4,7 @@ Primary entry point for Claude Code (and any agent) working in this repository. 
 
 ## What Hedron is
 
-C# MUD (Multi-User Dungeon) game engine targeting .NET 8. The Phase 1–3 salvage rebuild is complete — the [roadmap](docs/roadmap/plan.md) now tracks the content-baseline → MVP phases; any stray legacy code you encounter is superseded by the docs.
+Hedron is one game: a C# MUD (Multi-User Dungeon) on .NET 8, its engine plus its single committed world. The Phase 1–3 salvage rebuild is complete — the [roadmap](docs/roadmap/plan.md) now tracks the content-baseline → MVP phases; any stray legacy code you encounter is superseded by the docs.
 
 Project layout:
 
@@ -12,16 +12,15 @@ Project layout:
 - **Server** (`Server/`) — generic-host console app that runs the telnet listener, owns DI composition, and hosts the headless `generate`/`simulate` run modes
 - **Web** (`Hedron.Web/`) — Blazor Server content-authoring editor + loopback JSON authoring API (boots the engine via `Server`'s composition root)
 - **Tests** (`Hedron.Tests/`) — xUnit suite (system / handler / flow / persistence / architecture-guard tiers); **live** and enforced on every PR via CI (INV-25) — strategy in [`docs/architecture/07-testing.md`](docs/architecture/07-testing.md)
-- **Content** (`content/`) — committed generic content only: `dev-world/`, the primary playable baseline; `help/`, the engine's generic help topics (shipped with the binaries; a world overrides them in its own `help/`); and `generate` example profiles. Persistence (SQLite) lives in `Core/`; there is no separate `Data` project, and the standalone test bot (`Bot/`) was removed in Phase 1 and has not been rebuilt.
+- **Content** (`content/`) — `world/`, the game world (lore allowed; what the server boots by default); `help/`, general how-to-play help topics (shipped with the binaries; `world/help/` layers world and lore topics over them); and `generate` example profiles. Persistence (SQLite) lives in `Core/`; there is no separate `Data` project, and the standalone test bot (`Bot/`) was removed in Phase 1 and has not been rebuilt.
 
-**The repo ships no game world.** Operators (the maintainer included) author and own their world under `Paths:DataDirectory` (default `data/`, gitignored) and version it outside this repo. Never commit, move, or un-ignore operator content. Content a slice needs goes in `content/dev-world/`, kept generic (no lore or setting, functional names); engine help topics go in `content/help/`, generic and qualitative about tunables. Policy: [content ownership](docs/features/world/world-content.md#content-ownership--the-engine-ships-no-game-world).
+**One game world, committed.** Content a slice needs goes in `content/world/`; a breaking change to the world format migrates the world in the same PR. `data/` (gitignored) holds runtime state only. Help bodies stay qualitative about tunables. Policy: [content ownership](docs/features/world/world-content.md#content-ownership--one-game-world).
 
 ## Commands
 
 ```bash
 dotnet build Hedron.sln
-dotnet run --project Server
-DOTNET_ENVIRONMENT=DevWorld dotnet run --project Server   # agents: smoke-test on the dev-world baseline, never the operator's world
+dotnet run --project Server     # boots the committed game world; agents smoke-test here (builder/editor edits show in `git diff`)
 dotnet test Hedron.sln          # verification gate (INV-25) — live; enforced on every PR via CI
 ```
 
@@ -67,6 +66,7 @@ Read these in order the first time:
 11. **Verification discipline** — a slice that adds/changes a system, persistence shape, validation, or Main Flow ships tests for it (the implementation plan's **Test plan** section), per the rubric in [`docs/architecture/07-testing.md`](docs/architecture/07-testing.md); chance/time-dependent system logic resolves through an injected seam (`IRandom`, heartbeat timestamp), never `Random.Shared`/`DateTime.Now` (INV-25, INV-26). "Ship green" = build **and** `dotnet test` green.
 12. **Declared concurrency posture** — cross-thread state is guarded or confined; a slice adding a background initiator, web-host call path, or shared singleton state names which in its plan, and no new thread mutates live world components outside the established session/heartbeat paths (INV-31).
 13. **Agent perception = player perception** — every public property of an output message is player-visible or `[JsonIgnore]` (never an `*EntityId`); a fact a bot must branch on is a `NarrationMessage` subclass that renders on telnet exactly as its `PlainMessage` text (INV-32).
+14. **Content-agnostic engine** — `Core/` never names a world blueprint id; world facts arrive through content or configuration (INV-33).
 
 When adding a new feature:
 - New component → `Core/ECS/Components/<Feature>Component.cs` or `Core/Modules/<Feature>/Components/`

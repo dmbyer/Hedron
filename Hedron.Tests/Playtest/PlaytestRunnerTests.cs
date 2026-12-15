@@ -138,7 +138,7 @@ namespace Hedron.Tests.Playtest
                 Assert.True(Verdict(report, criterion).Passed, $"{criterion}: {Verdict(report, criterion).Reason}");
 
             // A3 needs an improvement (100 XP on one track); a walker without rest cannot grind that far
-            // (decision 8 records the same for dev-world), so it is measured not achieved here; U8 covers achieved.
+            // (decision 8 records the same for game world), so it is measured not achieved here; U8 covers achieved.
             Assert.False(Verdict(report, "A3").Passed);
             // The fixture has no band-2 mobs, so A7's ladder is incomplete; A8 waits on PT-3.
             Assert.Contains("band 2", Verdict(report, "A7").Reason);

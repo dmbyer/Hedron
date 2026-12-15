@@ -248,7 +248,7 @@ round-trips unchanged. The Standards page edits it in its own section, mapped th
    classifies each — a mob as a whole block, an item on the item contribution ladder — and returns
    every content past the drift tolerance plus one bucket count by computed `(Tier, Band)` (items at
    their contribution cell, mobs at their whole-block cell: the cell is the shared vocabulary) — a
-   free "how much content exists at power level X" report. Soft and advisory for authored content; its one CI use is the committed dev-world fixture `DevWorldConformanceTests.Band_drift_audit_is_clean`, B1 WP1 / gap slice 5d), which keeps every shipped mob and item in-cell with no allow-list (gap slice 5e cleared the B1 item debt) — never a reload gate, and never a gate on an operator's world. Authored `Band = 0` (unbanded) is excluded from the
+   free "how much content exists at power level X" report. Soft and advisory for authored content; its one CI use is the committed game-world fixture `GameWorldConformanceTests.Band_drift_audit_is_clean`, B1 WP1 / gap slice 5d), which keeps every shipped mob and item in-cell with no allow-list (gap slice 5e cleared the B1 item debt) — never a reload gate. Authored `Band = 0` (unbanded) is excluded from the
    drift list but still bucketed. The Integrity page also shows a **sibling check that is not this
    audit**: out-of-designation placements ([area designation](../world/area-model.md#area-designation)).
    That check compares authored tags with the area's designation and never calls the oracle, so the

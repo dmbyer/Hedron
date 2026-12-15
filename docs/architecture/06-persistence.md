@@ -112,7 +112,7 @@ Admin content creation (`dig`, `mkitem`, `mkmob`) does **not** call `SaveEntityA
 |---|---|---|
 | `Persistence:DatabasePath` | `data/hedron.db` | `HEDRON_PERSISTENCE__DATABASEPATH` |
 | `Persistence:FlushIntervalSeconds` | `60` | `HEDRON_PERSISTENCE__FLUSHINTERVALSECONDS` |
-| `World:ContentDirectory` | `data/content/` | `HEDRON_WORLD__CONTENTDIRECTORY` |
+| `World:ContentDirectory` | `content/world/` (base `appsettings.json`; derives to `<Paths:DataDirectory>/content` when unset) | `HEDRON_WORLD__CONTENTDIRECTORY` |
 
 Mount `data/` as a Docker volume to make both the database and content files durable across container restarts.
 
@@ -135,4 +135,4 @@ Do not use `[Persistent]` to control whether an entity persists. That is `Persis
 Two serializers, two audiences — they do not share code:
 
 - **`System.Text.Json`** — component snapshots. Machine round-trip. Used by `PersistenceSystem` via `IComponentSerializer`. Stored in the SQLite `data` column.
-- **`YamlDotNet`** — designer-authored content files under `data/content/`. Human-readable. Used by `WorldContentLoader`.
+- **`YamlDotNet`** — designer-authored content files under `content/world/` (the committed game world). Human-readable. Used by `WorldContentLoader`.

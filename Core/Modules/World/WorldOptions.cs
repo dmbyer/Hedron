@@ -16,9 +16,11 @@ namespace Hedron.Core.Modules.World
         public string ContentDirectory { get; set; } = "data/content/";
 
         /// <summary>
-        /// Blueprint ID of the room players are placed in when their saved room cannot be found.
-        /// Default: <c>room.crossroads</c>.
+        /// Blueprint ID of the room players are placed in when their saved room cannot be found: the
+        /// fallback behind the world manifest's <c>startingRoomId</c>, which wins. The value comes from
+        /// <c>appsettings.json</c>; the compiled default is empty because the engine never names a
+        /// world blueprint id (INV-33).
         /// </summary>
-        public string StartingRoomBlueprintId { get; set; } = "room.crossroads";
+        public string StartingRoomBlueprintId { get; set; } = "";
     }
 }

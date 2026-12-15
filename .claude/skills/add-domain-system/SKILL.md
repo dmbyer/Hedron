@@ -143,5 +143,6 @@ observed on the next read.
 - **Lateral/peer domain system call that couples sibling features.** Same-or-lower-level domain-on-domain calls are explicitly permitted (INV-1, `01-layers.md`). Prefer event-driven coordination instead when the callee's result needs to trigger downstream event chains that only a handler can properly publish — this is a design preference, not a blanket prohibition.
 - **System that inspects commands or sessions.** Those live in handlers, not systems.
 - **Static classes full of gameplay rules.** Those were the legacy shape. Convert to injectable classes.
+- **No world blueprint ids in engine code (INV-33).** Never hardcode a world room, mob, item or area id (`"room.hub.square"`, `"mob.b1.rat"`) in `Core/`, not even as a compiled default; take it from content (`world.yaml`, templates) or configuration. `ContentAgnosticEngineGuardTests` fails the build otherwise.
 
 See [docs/architecture/04-pitfalls.md](../../../docs/architecture/04-pitfalls.md) for services-raising-events and domain-leaking-to-core anti-patterns.

@@ -29,7 +29,7 @@ namespace Hedron.Core.Modules.Admin.Commands
         public CommandMatchingMode MatchingMode => CommandMatchingMode.Full;
         public string ShortDescription => "Teleport yourself to a room or player.";
         public string LongDescription => "Teleports you to the specified target. " +
-            "Target can be a room blueprint id (e.g. room.crossroads) or a player's display name.";
+            "Target can be a room blueprint id (e.g. room.example) or a player's display name.";
         public string Usage => "teleport <roomBlueprintId|playerName>";
         public IReadOnlyList<IAuthorizationRequirement> RequiredPrivileges { get; } =
             new IAuthorizationRequirement[] { new AdminRequirement() };

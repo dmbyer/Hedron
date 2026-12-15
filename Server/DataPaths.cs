@@ -16,11 +16,14 @@ namespace Hedron.Server;
 /// The single rule for where Hedron keeps its data. Every host and run mode composes through it,
 /// so a path means the same thing whatever the launcher or working directory.
 /// <list type="bullet">
-/// <item><c>Paths:DataDirectory</c> (default <c>data</c>) holds everything mutable:
-/// <c>content/</c>, <c>hedron.db</c>, <c>balance/standards.yaml</c>, <c>sim/reports</c>, <c>sim/scenarios</c>.</item>
+/// <item><c>Paths:DataDirectory</c> (default <c>data</c>) holds runtime state: <c>hedron.db</c>,
+/// <c>sim/reports</c>, <c>playtest/reports</c>. A location with no key set also derives from it
+/// (<c>content/</c>, <c>balance/standards.yaml</c>, <c>sim/scenarios</c>) — the code fallback for
+/// compositions that set no keys.</item>
 /// <item>A per-location key (<c>World:ContentDirectory</c>, <c>Persistence:DatabasePath</c>,
 /// <c>Balance:StandardsPath</c>, <c>Simulation:ReportDirectory</c>/<c>ScenarioDirectory</c>), when set,
-/// overrides that one location — e.g. the <c>DevWorld</c> profile points content at <c>content/dev-world/</c>.</item>
+/// overrides that one location — the shipped base <c>appsettings.json</c> points content, scenarios and
+/// standards at the committed game world, <c>content/world/</c>.</item>
 /// <item>A relative path resolves against the <b>Hedron root</b>: the source checkout (the folder holding
 /// <c>Hedron.sln</c>) when run from source, otherwise the install folder. Absolute paths and SQLite
 /// URIs (<c>:memory:</c>, <c>file:…</c>) are used as given.</item>
@@ -69,7 +72,7 @@ public static class DataPaths
     /// <summary>
     /// True when <paramref name="path"/> lies inside <paramref name="directory"/> (both resolved to
     /// full paths; case-insensitive, as on Windows). A path outside the data directory is an
-    /// operator-overridden location — under the <c>DevWorld</c> profile, a committed file — so the
+    /// overridden location — by default the committed game world, so a committed file — so the
     /// Standards page warns before writing there (balance-calibration, Postcondition 24).
     /// </summary>
     public static bool IsInside(string path, string directory)
@@ -120,7 +123,7 @@ public static class DataPaths
         {
             o.ReportDirectory = Location("Playtest:ReportDirectory", Path.Combine("playtest", "reports"));
             o.ScenarioDirectory = Location("Playtest:ScenarioDirectory", Path.Combine("playtest", "scenarios"));
-            // Install-relative, not data: the default world a scenario plays (committed dev-world).
+            // Install-relative, not data: the default world a scenario plays (the committed game world).
             var world = configuration["Playtest:DefaultWorld"];
             o.DefaultWorld = Resolve(root, string.IsNullOrWhiteSpace(world) ? PlaytestOptions.DefaultWorldPath : world);
         });

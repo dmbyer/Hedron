@@ -50,8 +50,15 @@ namespace Hedron.Tests.Web.Api
                 config.AddInMemoryCollection(new Dictionary<string, string?>
                 {
                     ["World:ContentDirectory"] = ContentDirectory,
-                    // Every other data location (standards, sim) derives from here — keep it off the checkout.
+                    // Unkeyed data locations derive from here — keep it off the checkout.
                     ["Paths:DataDirectory"] = Path.Combine(ContentDirectory, "data"),
+                    // The shipped base appsettings.json names these explicitly (the committed game
+                    // world), and an explicit key beats Paths:DataDirectory, so each is pinned here too.
+                    ["Simulation:ScenarioDirectory"] = Path.Combine(ContentDirectory, "data", "sim", "scenarios"),
+                    ["Simulation:ReportDirectory"] = Path.Combine(ContentDirectory, "data", "sim", "reports"),
+                    ["Playtest:ScenarioDirectory"] = Path.Combine(ContentDirectory, "data", "playtest", "scenarios"),
+                    ["Playtest:ReportDirectory"] = Path.Combine(ContentDirectory, "data", "playtest", "reports"),
+                    ["Balance:StandardsPath"] = Path.Combine(ContentDirectory, "data", "balance", "standards.yaml"),
                     // Nothing in the authoring host touches SQLite, but pin it away from the repo's
                     // database file so a mistake cannot reach it.
                     ["Persistence:DatabasePath"] = ":memory:",
@@ -96,6 +103,29 @@ namespace Hedron.Tests.Web.Api
             Assert.NotNull(configured);
             Assert.Equal(factory.ContentDirectory, configured!.Value.ContentDirectory);
             Assert.StartsWith(Path.GetTempPath(), factory.ContentDirectory);
+
+            // Every writable location the shipped base config names must be pinned to the temp dir.
+            // Playtest:DefaultWorld is deliberately excluded: it is install-relative and read-only,
+            // and the web host never runs a playtest, so it resolves inside the repository by design.
+            // HelpOptions.WorldTopicDirectory derives from the pinned content directory.
+            T Opt<T>() where T : class =>
+                ((Microsoft.Extensions.Options.IOptions<T>)factory.Services.GetService(typeof(Microsoft.Extensions.Options.IOptions<T>))!).Value;
+            var sim = Opt<Hedron.Core.Modules.Simulation.SimulationOptions>();
+            var playtest = Opt<Hedron.Core.Modules.Playtest.PlaytestOptions>();
+            var balance = Opt<Hedron.Core.Modules.BalanceInspection.BalanceOptions>();
+            var repo = Hedron.Tests.Harness.TestComposition.FindRepositoryRoot();
+            foreach (var location in new[]
+            {
+                configured.Value.ContentDirectory,
+                sim.ScenarioDirectory, sim.ReportDirectory,
+                playtest.ScenarioDirectory, playtest.ReportDirectory,
+                balance.StandardsPath,
+            })
+            {
+                Assert.StartsWith(Path.GetFullPath(factory.ContentDirectory), Path.GetFullPath(location));
+                Assert.False(Path.GetFullPath(location).StartsWith(Path.GetFullPath(repo), StringComparison.OrdinalIgnoreCase),
+                    $"'{location}' resolves inside the repository.");
+            }
         }
     }
 }

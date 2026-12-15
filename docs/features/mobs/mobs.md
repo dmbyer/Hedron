@@ -13,7 +13,7 @@ The mob model is intentionally narrow: identity data (`Name`, `Description`, `Ke
 The feature composes two lightweight pieces:
 
 - **`MobBuilderSystem`** — the domain system that creates ad-hoc mob entities and mutates their properties. Returns results; never publishes events or calls persistence (INV-5). Admin commands are the Initiators.
-- **`WorldContentLoader`** (extended) — loads `kind: mob` YAML files from `data/content/mobs/` at startup and reload, and registers `MobTemplate`s. It spawns no mob: room spawn rules are the single spawn truth, and `SpawnSystem` places and respawns every world mob (see [spawn-system](../world/spawn-system.md)).
+- **`WorldContentLoader`** (extended) — loads `kind: mob` YAML files from `<content>/mobs/` at startup and reload, and registers `MobTemplate`s. It spawns no mob: room spawn rules are the single spawn truth, and `SpawnSystem` places and respawns every world mob (see [spawn-system](../world/spawn-system.md)).
 
 `BroadcastSystem.SendRoomDescriptionAsync` queries entities with `MobDataComponent` in the room and populates `RoomDescriptionMessage.Mobs`; `TelnetOutputFormatter` renders each mob as `"<Name> is here."` below the items section.
 

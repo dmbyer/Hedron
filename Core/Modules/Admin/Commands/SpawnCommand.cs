@@ -36,7 +36,7 @@ namespace Hedron.Core.Modules.Admin.Commands
         public CommandArgumentSchema ArgumentSchema { get; } = new(new[]
         {
             new CommandArgument("blueprintId", typeof(string), CommandArgumentKind.Token,
-                Required: true, "The blueprint id to spawn (e.g. room.crossroads)."),
+                Required: true, "The blueprint id to spawn (e.g. room.example)."),
         });
 
         public SpawnCommand(ITemplateRegistry templateRegistry, EntityService entityService, IEventBus eventBus)

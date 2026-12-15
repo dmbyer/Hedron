@@ -23,21 +23,21 @@ playtest --list [--dir <directory>]
 | `1` | Engine failure (boot, run or report write) |
 | `2` | Usage error; invalid scenario; missing world directory or named standards file; invalid standards file; content the scenario names is missing or the wrong kind |
 
-- CLI paths (`--scenario`, `--content`, `--dir`) are cwd-relative. Paths **inside** a scenario resolve against the scenario file's directory, so `content/dev-world/playtest/hub-smoke.yaml` (with `world: ..`) runs from any cwd.
-- World source: `--content` > the scenario's `world:` > `Playtest:DefaultWorld` (`content/dev-world`, install-relative).
+- CLI paths (`--scenario`, `--content`, `--dir`) are cwd-relative. Paths **inside** a scenario resolve against the scenario file's directory, so `content/world/playtest/hub-smoke.yaml` (with `world: ..`) runs from any cwd.
+- World source: `--content` > the scenario's `world:` > `Playtest:DefaultWorld` (`content/world`, install-relative).
 - `--validate` loads, checks the standards file, boots and probes, without running or writing a report.
 - The run mode composes `Register` with **no hosted service** (`PlaytestRunMode.ConfigureServices`, guard G8); each world boots its own engine. Arguments go through the shared `RunModeArguments` parser (also used by `generate` and `simulate`).
 - Reports go to `Playtest:ReportDirectory` (`data/playtest/reports/`): `yyyyMMddTHHmmssZ-<name>-<seed>.json` plus `.summary.md`, written atomically; the console prints the summary.
 
 ```bash
-DOTNET_ENVIRONMENT=DevWorld dotnet run --project Server -- playtest --scenario content/dev-world/playtest/hub-smoke.yaml
+dotnet run --project Server -- playtest --scenario content/world/playtest/hub-smoke.yaml
 ```
 
 ## Scenario schema
 
 ```yaml
 schemaVersion: 1
-name: dev-world-hub-smoke
+name: hub-smoke
 world: ..                     # optional; relative to this file; default Playtest:DefaultWorld
 standards: ../balance/standards.yaml   # optional; relative to this file — see Standards source
 seed: 1
@@ -77,14 +77,14 @@ Loading is fail-fast and aggregated: one `InvalidOperationException` lists every
 
 ### Where scenarios live
 
-- **Committed world scenarios** live beside their world: `content/dev-world/playtest/*.yaml`. The content loader reads only the kind subdirectories, so `playtest/` never loads as templates.
+- **Committed world scenarios** live beside their world: `content/world/playtest/*.yaml`. The content loader reads only the kind subdirectories, so `playtest/` never loads as templates.
 - **Operator scenarios** live under `Playtest:ScenarioDirectory` (`data/playtest/scenarios/`, gitignored) or anywhere else; `--scenario` takes any path.
 
 ## Standards source
 
 **One standards file plays and grades a run:** the scenario's `standards:` when it names one, otherwise the world's own `<world>/balance/standards.yaml` (absent → compiled defaults, which state no expectations). The world boots on that file (the factory copies it into the scratch tree) and the grader reads the booted world's `IBalanceStandardsRegistry.PlaytestExpectations`. The configured `Balance:StandardsPath` is **never** consulted for a playtest run.
 
-So a scenario run against an operator world grades against `<world>/balance/standards.yaml`, not the operator's configured standards path. When the world keeps its standards elsewhere, name it: `standards: ../balance/standards.yaml` (relative to the scenario file). The run mode validates the file before boot; an invalid one exits `2` naming the file and every error.
+So a scenario run grades against `<world>/balance/standards.yaml`, not the host's configured standards path. When the world keeps its standards elsewhere, name it: `standards: ../balance/standards.yaml` (relative to the scenario file). The run mode validates the file before boot; an invalid one exits `2` naming the file and every error.
 
 The expectations live in the document's `playtestExpectations` section — thresholds only, never defaults:
 

@@ -1,6 +1,7 @@
 # Phase 5 — Content baseline → functional MVP (program)
 
 - **Status:** planned (requirements + architecture brief — awaiting `/new-plan` per slice)
+- **Single-world update (2026-12-15):** Hedron is one game; the dev-world was absorbed as the committed game world at `content/world/` (lore allowed, no separate launch profile). Decisions 2, 3 and 5 and R1–R2 are superseded by [single-game-world](../roadmap/completed/single-game-world.md); read "dev-world" below as that game world, and the acceptance (R26–R29) as the game on `content/world/`.
 - **Actors:** Player, Administrator (designer authoring the baseline), System (spawns, respawn, acceptance bots)
 - **Module:** program-level umbrella, decomposed into the slices in the [Architecture brief](#slice-decomposition). Code lands in existing modules:
   - `Core/Modules/World` (world manifest, area designation);
@@ -10,7 +11,7 @@
   - `Core/Modules/BalanceInspection` (audit check, `power` migration);
   - `Hedron.Web` (editors).
 
-  Content lands in `content/dev-world/` (the world) and a new committed engine help layer. Feature homes: [`world/`](../features/world/world.md), [`communication/`](../features/communication/communication.md), [`progression/`](../features/progression/progression.md), [`admin-authoring/`](../features/admin-authoring/admin-authoring.md).
+  Content lands in `content/world/` (the world) and a new committed engine help layer. Feature homes: [`world/`](../features/world/world.md), [`communication/`](../features/communication/communication.md), [`progression/`](../features/progression/progression.md), [`admin-authoring/`](../features/admin-authoring/admin-authoring.md).
 
 **Description.** The Phase 5 program from [`roadmap/plan.md`](../roadmap/plan.md#current-focus-phase-5--content-baseline--functional-mvp). It turns the engine into something a stranger can play end to end on committed content:
 - create a character;
@@ -18,7 +19,7 @@
 - hunt Tier-0 mobs whose danger rises across Bands 1→3;
 - earn XP and coin, buy and sell, and die and recover.
 
-The engine's built mechanics get exercised by authored content, and the functional-MVP acceptance session proves it, executed by bots. The **generic `content/dev-world/` fixture is the primary content** for this program and beyond. The operator's private world is outside Phase 5's definition of done. This file owns the MVP definition: scope, region targets, and acceptance criteria. The companion [playtest-automation program](playtest-automation-program.md) owns *how* the acceptance session is executed and graded, and gets its own `/refine` → `/advise` immediately after this one.
+The engine's built mechanics get exercised by authored content, and the functional-MVP acceptance session proves it, executed by bots. The **generic `content/world/` fixture is the primary content** for this program and beyond. The operator's private world is outside Phase 5's definition of done. This file owns the MVP definition: scope, region targets, and acceptance criteria. The companion [playtest-automation program](playtest-automation-program.md) owns *how* the acceptance session is executed and graded, and gets its own `/refine` → `/advise` immediately after this one.
 
 ## Requirements
 
@@ -37,7 +38,7 @@ The engine's built mechanics get exercised by authored content, and the function
 ### Scope
 
 **In scope:**
-- **Content-policy amendment** for `content/dev-world/`: generic and lore-free, but at full volume and the primary playable content (R1–R2).
+- **Content-policy amendment** for `content/world/`: generic and lore-free, but at full volume and the primary playable content (R1–R2).
 - **The baseline region in dev-world:** a safe hub plus three hunting areas, one per Tier-0 band, on the grid fabric (R3–R6).
 - **Banded mobs, currency loot, spawn slots, shop gear, and found-item spawns** for the sell loop (R7–R14).
 - **Onboarding:** an authored first-rooms path and a small authored `help <topic>` article layer (R17–R19).
@@ -62,8 +63,8 @@ The engine's built mechanics get exercised by authored content, and the function
 ### Behavioral requirements
 
 **A. Content policy**
-- **R1.** `content/dev-world/` remains **generic**: no lore, setting, or narrative, and functional names (`Training Yard`, `General Store`, `Band-2 Wolf`). Its **minimum-volume** and **"never the basis for a game"** clauses are lifted. It grows into, and is maintained as, the full playable baseline, and is expanded as development proceeds. The policy text in [`world-content.md`](../features/world/world-content.md#content-ownership--the-engine-ships-no-game-world), [CLAUDE.md](../../CLAUDE.md), and the [plan.md](../roadmap/plan.md) Phase 5 paragraph is amended in the program's first slice.
-- **R2.** Operator-world content rules are unchanged: never committed, never un-ignored. The operator's world is simply not part of Phase 5's definition of done.
+- **R1.** *Superseded 2026-12-15 → [single-game-world](../roadmap/completed/single-game-world.md).* `content/world/` remains **generic**: no lore, setting, or narrative, and functional names (`Training Yard`, `General Store`, `Band-2 Wolf`). Its **minimum-volume** and **"never the basis for a game"** clauses are lifted. It grows into, and is maintained as, the full playable baseline, and is expanded as development proceeds. The policy text in [`world-content.md`](../features/world/world-content.md#content-ownership--one-game-world), [CLAUDE.md](../../CLAUDE.md), and the [plan.md](../roadmap/plan.md) Phase 5 paragraph is amended in the program's first slice.
+- **R2.** *Superseded 2026-12-15 → [single-game-world](../roadmap/completed/single-game-world.md).* Operator-world content rules are unchanged: never committed, never un-ignored. The operator's world is simply not part of Phase 5's definition of done.
 
 **B. Region**
 - **R3.** A **hub area** that is **safe by construction** contains the **starting room**, where new characters land; the **default respawn point**; the shop(s) (R11); and the onboarding path (R17). "Safe by construction" means: no hostile spawns, `pvp: false`, no mob initiates combat (R10), and hub shopkeepers carry the existing `untargetable` mob protection. There is no safe-room flag. The engine has none; the earlier `isSafe` wording came from a doc error, which slice 1 corrects.
@@ -137,7 +138,7 @@ The engine's built mechanics get exercised by authored content, and the function
 - **Help topic articles** need an authoring and inspection path, in content form and editable without a recompile (R19).
 - **Acceptance thresholds** are authored on the existing Standards page / standards document (R25).
 - **`consider`** has nothing new to author: it is derived from the oracle. Whether its label cut-points are designer-tunable is an open question below.
-- **Running against dev-world** stays documented and explicit (an override of `World:ContentDirectory` plus its own database). See the open question on defaults.
+- **Running against the game world** needs no setting: the base configuration points at `content/world/` (single-game-world).
 
 ### Grounding notes
 
@@ -169,8 +170,8 @@ The engine's built mechanics get exercised by authored content, and the function
 *(Confirmed by the user during intake. Do not relitigate downstream.)*
 
 1. **Structure:** this file is the Phase 5 umbrella that owns the MVP definition. The playtest harness stays a separate program, refined right after, consuming this file's acceptance criteria. Rejected: one combined intake; a content-only intake with loose acceptance.
-2. **Test world:** acceptance is tested and validated **against the dev-world fixture only**. Dev-world is the primary content until much later in development, created now and expanded as development proceeds. Rejected: the operator world as the test world; both worlds.
-3. **Content policy:** dev-world stays **generic and lore-free, at full volume**. Rejected: neutral-flavor prose; splitting into a separate `content/baseline-world/`.
+2. *Superseded 2026-12-15 → [single-game-world](../roadmap/completed/single-game-world.md).* **Test world:** acceptance is tested and validated **against the dev-world fixture only**. Dev-world is the primary content until much later in development, created now and expanded as development proceeds. Rejected: the operator world as the test world; both worlds.
+3. *Superseded 2026-12-15 → [single-game-world](../roadmap/completed/single-game-world.md).* **Content policy:** dev-world stays **generic and lore-free, at full volume**. Rejected: neutral-flavor prose; splitting into a separate `content/baseline-world/`.
 4. **Tier range:** **Tier 0, Bands 1–3**. Tier 1, a player-facing ascension trigger and the calibration fix go to Phase 6. Rejected: Tier 0–1 with player ascension; Tier 0–1 admin-gated.
 5. **Onboarding:** an **authored first-rooms path plus authored help topics**. Rejected: content-only; a scripted tutorial zone.
 6. **Sell loop:** **room-spawned found items**. Rejected: pulling in minimal mob drops; sell-back only.
@@ -333,7 +334,7 @@ Each gap slice runs the full per-slice loop (`/new-plan` → spec gate → build
 2. **`consider` scale:** one shared scale with anti-grind; *trivial* is the anti-grind floor. Rejected: a danger-only scale.
 3. **Power basis:** **effective power for both** `consider` and anti-grind. The handler gathers it, the system stays stat-free, and the change is accepted as a deliberate balance change with re-pins. Rejected: raw power for both (labels never move); a split basis.
 4. **Spawning:** room spawn rules keyed by rule, with count, authored through the editor and admin verbs; area pools stay in Phase 6 (Stage B). Rejected: pulling pools forward.
-5. **Launch:** the world declares its starting room through a `world.yaml` manifest; a dev-world launch profile; the default content directory is **unchanged**. Rejected: a launch profile only; flipping the default. *(This resolves the requirements seed's "default content directory" question.)*
+5. *Superseded 2026-12-15 → [single-game-world](../roadmap/completed/single-game-world.md).* **Launch:** the world declares its starting room through a `world.yaml` manifest; a dev-world launch profile; the default content directory is **unchanged**. Rejected: a launch profile only; flipping the default. *(This resolves the requirements seed's "default content directory" question.)*
 6. **Progression gating model:** gated by challenge. Outgrown content advances a character or skill more slowly, down to zero, through the effective-power anti-grind ratio. There are **no repeat-count or time-window penalties**. Diminishing returns from repetition alone are not a goal.
 7. **Anti-grind on skills:** the ability-use and damage-taken rules apply the anti-grind ratio whenever the trigger names an opponent. No-opponent uses keep today's behaviour (only per-rank chance decay). Approved as a deliberate balance change in slice 5.
 8. **XP-cost curve:** the flat per-improvement cost stays for now. Whether steps should cost more is decided from evidence during balance closure, not up front.
