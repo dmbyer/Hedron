@@ -290,6 +290,13 @@ The interleave did not happen: Phase 5 slices 1–5, 5b–5e and drops B1–B2 s
 5. ✅ **Implement PT-2** (2026-12-14): WP1 → WP2 → WP3, code-mode review approved with nits (applied), plan disintegrated into [`features/playtest/playtest-run.md`](../features/playtest/playtest-run.md) and [`completed/playtest-run-mode.md`](../roadmap/completed/playtest-run-mode.md). Merge pending.
 5a. ✅ **Single-game-world reversal** (2026-12-15, [record](../roadmap/completed/single-game-world.md)): the dev-world becomes the committed game world at `content/world/`.
 5b. ⬜ **Content-generation skill** `/refine` (writing preferences, lore, theme, review and approval), so content generation runs alongside development.
+   - 🔵 `/refine` → `/advise` → `/new-plan` done 2026-12-16: [`content-writing-skill.md`](content-writing-skill.md). WP1–WP2 (standard, skill, driver, world bible, area briefs) can start now.
+   - 5b-i. ⬜ **Ordinal-targeting gap slice** (Core command framework): a prerequisite for the content-writing re-theme (WP3), because shared keywords must stay targetable. The maintainer has decided three behaviors (2026-12-16; [details](content-writing-skill.md#ordinal-targeting-prerequisite-maintainer-decision-2026-12-16)):
+     - listings stack instances of the **same blueprint** (by identity, not by name, as they do today);
+     - `N.keyword` targets the Nth match in display order;
+     - a bare keyword matches the **first** match, instead of failing as ambiguous.
+
+     It runs its own `/refine` → `/advise` → `/new-plan` loop.
 6. ⬜ **Plan PT-3** (`scripted-bots`, slimmed per the single-world update above): `/refine` → `/advise` if needed → `/new-plan` → spec review. This may overlap step 5. Its precondition: the combat-audience fix (a PT-1 WP3 backlog deliverable) lands before its multi-bot sweeps.
 7. ⬜ **Implement PT-3**, merge.
 8. ⬜ **Content drop B3** (Phase 5 slices 6–8, [drop plan](phase-5-content-drops.md) D21–D27), now checked by the bots as it is authored.

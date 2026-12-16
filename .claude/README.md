@@ -25,6 +25,9 @@ Invoke via model-selected skill triggers or directly in prompts. Each one docume
 | [`implement-plan`](skills/implement-plan/SKILL.md) | Implementing a full use case end-to-end |
 | [`sync-roadmap`](skills/sync-roadmap/SKILL.md) | Updating plan.md, done.md, and completed/ after a slice merges; disintegrating the shipped plan into the living docs |
 | [`manage-docs`](skills/manage-docs/SKILL.md) | Creating/updating/moving any docs — the taxonomy, the templates, the disintegrate-on-ship lifecycle, link discipline |
+| [`write-world-prose`](skills/write-world-prose/SKILL.md) | Writing or re-theming world prose (room/area/mob/item names, descriptions, keywords) to the [world prose standard](../docs/design/world-prose-standards.md); the world-bible interview and area briefs; draft → per-item approval → apply via the builder verbs. Layers an optional user-level `personal-writing-style` skill (never committed) |
+
+**Shared scripts.** [`skills/write-world-prose/apply/HedronTelnet.psm1`](skills/write-world-prose/apply/HedronTelnet.psm1) is the telnet session module for any scripted agent walk against a local Server (login, send/expect, room-view parse, redacted transcript); use it rather than writing a throwaway client. Its [README](skills/write-world-prose/apply/README.md) covers the local-dev admin account and the apply procedure.
 
 ## Subagents (`agents/`)
 
@@ -43,6 +46,7 @@ Launched via the `Agent` tool with `subagent_type` set to the agent's name.
 | `/advise <description>` | Principal-architect intake: frame a feature's seams + future-proofing, seed its implementation plan |
 | `/new-plan <description>` | Spawn the implementation-planner on your idea |
 | `/check-layers [scope]` | Run architecture review on the current branch |
+| `/write-prose <mode> [args]` | World prose agent: `interview`, `brief <areaId>`, `re-theme <areaId> [override]` or `write <areaId> …` |
 
 ## Hooks (`hooks/`, registered in `settings.json`)
 

@@ -16,6 +16,14 @@ dotnet run --project Server -- generate --profile <path>
 
 The builder verbs (`dig`, `mkmob`, `set*`, `startroom`, …), the editor and `generate` write their changes into this committed directory, so they show in `git diff`. Commit them when you mean to change the world; revert them otherwise.
 
+## Style files (`style/`)
+
+The world's prose choices, as markdown for authors and the [`write-world-prose`](../../.claude/skills/write-world-prose/SKILL.md) skill (`/write-prose`):
+- `world.md`, the world style guide: setting, tone, lexicon and naming conventions;
+- `areas/<areaId>.md`, one brief per area: biome, motifs, landmarks and danger cue. Its YAML front matter lists the area's `important` and `onboarding` room ids.
+
+The craft rules every world follows are in the [world prose standard](../../docs/design/world-prose-standards.md). The world loader never reads this folder. World prose is changed only through the builder verbs or the editor, never by editing YAML by hand; the skill's apply driver scripts the builder verbs.
+
 ## Sim scenarios (`sim/`)
 
 Committed simulation scenarios over this world's own mobs (plus the two `example-*.yaml` reference-build tooling examples), in the `SimScenarioStore` YAML format. The base configuration sets `Simulation:ScenarioDirectory` to this folder, so the editor's Simulation page lists and saves here and `simulate --scenario content/world/sim/<file>.yaml` runs them headless. Convention per band: one `Combat` scenario per hunting mob (the cell's reference build vs. the mob, `melee-only` both sides) plus one `ProgressionRate` scenario. The world loader never reads this folder; reports stay under `data/` (gitignored).

@@ -182,6 +182,55 @@ Mitigation shipped in the slice: the content browser's **Refresh from disk** act
 
 Keyboard-first authoring (autofocus, Enter-to-save, Esc-to-cancel) is implemented **ad hoc in each of the four content editors** — `AreaEditor`, `RoomEditor`, `ItemEditor`, `MobEditor` each carry their own `OnFormKeyDown` + `_focusPending` pair, as does the "Save & create next" button wiring. That is four copies of the same shell — **past INV-19's "repeating a hand-rolled pattern ≥3 times" trigger**, answered here as acknowledged debt rather than extracted, because the client-tier gate ([`../design/client-tier.md`](../design/client-tier.md)) could moot a Blazor-specific form shell entirely. (An earlier draft of this entry claimed the bar was "≥3 *distinct* patterns" and that four instances of one pattern therefore did not reach it. That is wrong — the checklist wins, and distinctness is not part of the rule.) **Extract a shared form-shell component at a fifth editor, or as soon as the gate resolves toward Blazor** (`Hedron.Web/Components/Shared/`) — owning focus, the keyboard contract, and the save/save-next/cancel action row, with each editor supplying its fields. A React port would build its own shell, which is the whole reason to wait.
 
+### 🔵 Widen the authoring JSON API to rooms, areas and items (deferred from content-writing-skill, 2026-12-16)
+
+**What exists.** The loopback authoring API ([authoring-api-surface](completed/authoring-api-surface.md)) writes only **mobs**. It was deliberately narrow, serving one consumer, the client-tier bakeoff page. Areas and rooms are read-only listings, and items have no route.
+
+**Why it's wanted.** The content-writing skill (`.claude/skills/write-world-prose/`) has to apply batches of approved prose (names, descriptions, keywords) across all four kinds. For now it drives the builder verbs over telnet. That works, and it honours D19 and INV-21. But it is one command per field, and it needs an admin session that teleports into each room.
+
+**The proposed widening.** The seam is already generic, so each kind needs only:
+- a `*DefinitionDto` and an `IContentDefinitionMapper<TDto>`;
+- a `MapWritableKind<TDto>` call;
+- OpenAPI regeneration and integration tests in the per-test temp content directory.
+
+No new authoring rule is needed, since the catalog keeps validation and YAML shape.
+
+**Caveat.** The API writes YAML on the web host's catalog only. The live Server still applies the change on `reload` (see "Apply to live" above).
+
+**Trigger.** Pick this up when the telnet apply driver becomes real friction (a large re-theme or generation batch), or when the client-tier gate resolves toward a JSON-backed editor, which would need these routes anyway.
+
+### 🔵 CI prose guard over the game world (deferred from content-writing-skill, 2026-12-16)
+
+**What exists.** The [world prose standard](../design/world-prose-standards.md) (hard rules H1–H8 and the [onboarding exemption](../design/world-prose-standards.md#onboarding-exemption)) is enforced only by the [`write-world-prose`](../../.claude/skills/write-world-prose/SKILL.md) skill's self-check before it presents a draft. The maintainer deferred a CI guard on 2026-12-16. Prose edited by hand in the editor or with the builder verbs is never checked.
+
+**What the guard would check.** The mechanically checkable subset, as a `content/world` fixture test alongside `GameWorldConformanceTests`:
+- room description word ceilings, per class, read from each area brief's front matter (normal, `important`, `onboarding`);
+- banned phrases, such as "you feel" and "you see";
+- ASCII art and symbol runs;
+- room names that are duplicated within an area, or longer than four words;
+- prose that names a compass direction the room has no exit for.
+
+Voicing and show-don't-tell stay a matter for review.
+
+**Shaped for this.** The area briefs carry their `important` and `onboarding` room lists as YAML front matter precisely so that this guard can read them.
+
+**Trigger.** Pick this up once the first re-theme lands and drift shows up in practice, or when a second author (or bulk generation) starts writing prose outside the skill.
+
+### 🔵 Re-theme the Band 1–2 blueprint ids (deferred from content-writing-skill, 2026-12-16)
+
+**Supersedes** the [single-game-world](completed/single-game-world.md) note that the content skill would "rename every Band 1–2 id". The [`write-world-prose`](../../.claude/skills/write-world-prose/SKILL.md) skill re-themes the prose and **keeps the ids** (maintainer decision, 2026-12-16), so ids like `room.b1.center` and `mob.b2.wolf` stay functional while names and descriptions change.
+
+**What the rename touches.** Renaming them to themed ids is a separate slice because, beyond the YAML, it reaches:
+- the sim scenarios under `content/world/sim/`;
+- the playtest scenarios, including the `hub-smoke.yaml` golden;
+- `world.yaml`'s starting room;
+- the conformance and ladder fixture tests, and pinned goldens;
+- saved characters' `LocationComponent.RoomBlueprintId` (see the live-world rename entry below).
+
+The offline editor's YAML-only rename covers the content references. Scenario, test and config references need a sweep.
+
+**Trigger.** Do it once the world's setting has settled (after the first re-theme), and before bulk content builds on the functional ids. B3 is a natural boundary: author it with themed ids from the start, and rename B1–B2 to match.
+
 ### 🔵 Live-world / persistent blueprint-id rename (deferred from blueprint-id-editing)
 
 The blueprint-id-editing slice ([`completed/blueprint-id-editing.md`](completed/blueprint-id-editing.md)) ships **YAML-only** rename in the offline editor: it rewrites every YAML reference to the old id, and the live world adopts the new ids on the next `reload`. References that live **outside** YAML are deliberately **warned, not rewritten** — `LocationComponent.RoomBlueprintId` (persistent player/item state, SQLite) and `World:StartingRoomBlueprintId` (`appsettings.json`). A player saved in a renamed room falls back to the starting room via `CharacterHydrationHandler`'s existing unresolvable-`RoomBlueprintId` recovery; the config must be hand-updated. This matches the editor's YAML-only posture (INV-22/23) and delete's existing behavior.

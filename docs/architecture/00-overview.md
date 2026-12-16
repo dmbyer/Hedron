@@ -89,6 +89,8 @@ Rows marked *(target)* describe locations that are rebuilt as part of Phase 2. T
 | [../design/gameplay-model.md](../design/gameplay-model.md) | Forward design north-star for gameplay systems (Aspects, Abilities, Effects, Scaling, Progression) — feeds the roadmap; draft, not yet built |
 | [../design/power-model.md](../design/power-model.md) | The power oracle's snapshot-only extensibility rule — how future power inputs fold in without a domain import |
 | [../design/balance.md](../design/balance.md) | Balance catalog: every tunable knob by home, observability surfaces, and the maintenance contract |
+| [../design/output-standards.md](../design/output-standards.md) | Output standard: the shape, order and voice of everything the engine says to a player (message archetypes, lexicon, known deviations) |
+| [../design/world-prose-standards.md](../design/world-prose-standards.md) | World prose standard: how authored room, area, mob and item prose is written (hard rules H1–H8, onboarding exemption, names and keywords) |
 | [../design/client-tier.md](../design/client-tier.md) | The open Blazor-vs-React + SignalR client-tier decision, its evidence base, and the Phase 5 → 6 gate that settles it |
 | [../roadmap/plan.md](../roadmap/plan.md) | Strategy, end goal, phase summary, current focus |
 | [../roadmap/done.md](../roadmap/done.md) | Short ledger of completed phases / slices |

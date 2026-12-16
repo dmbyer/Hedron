@@ -21,7 +21,8 @@ future structured client ([`client-tier.md`](client-tier.md)) too.
 - **World voice.** Room descriptions, item and mob names and descriptions, help-topic bodies: anything
   authored in content belongs to the operator who owns the world. The engine never rewrites authored
   text; it only frames it (where it goes, what precedes it). See
-  [content ownership](../features/world/world-content.md#content-ownership--one-game-world).
+  [content ownership](../features/world/world-content.md#content-ownership--one-game-world). How
+  world prose is written is the sibling standard [`world-prose-standards.md`](world-prose-standards.md).
 - The web authoring UI.
 - Logs and console output.
 
@@ -403,6 +404,10 @@ anything new you find.
   damage-numbers preference exists yet.
 - **Combat bystanders see every swing** rather than only the room-changing beats (D5).
 - **Room view order** is exits → players → items → mobs; target is exits → items → players → mobs.
+- **Mob names start a room-view line uncapitalized.** The room view prints the authored name as
+  given ("a field rat is here."); the Case rule wants "A field rat is here.". Authors keep names
+  lowercase and article-led ([world prose names](world-prose-standards.md#names-and-keywords)), so
+  the fix is the engine capitalizing the first letter.
 - **Readout headers vary**: `Progression` and `Power:` are bare words rather than the A6/A7 styles.
 - **Speech** renders `Ann says: hello`; target is `Ann says, 'hello'`.
 - **Refusal phrasing is inlined** at each call site rather than drawn from one source.
