@@ -4,6 +4,7 @@ using Hedron.Core.Modules.Abilities.Systems;
 using Hedron.Core.Output;
 using Hedron.Core.Sessions;
 using Microsoft.Extensions.Logging;
+using Hedron.Core.Systems.Selection;
 
 namespace Hedron.Core.Modules.Abilities.Commands
 {
@@ -47,7 +48,10 @@ namespace Hedron.Core.Modules.Abilities.Commands
                 return;
             }
 
-            await _pipeline.InvokeAsync(actorId, abilityId, def, rawTail, output, nameof(SkillInvocationCommand))
+            // A bare skill verb has no argument schema; its raw tail is the target, parsed by the
+            // same grammar every entity-target argument uses.
+            var target = string.IsNullOrWhiteSpace(rawTail) ? null : TargetSpec.Parse(rawTail);
+            await _pipeline.InvokeAsync(actorId, abilityId, def, target, output, nameof(SkillInvocationCommand))
                 .ConfigureAwait(false);
         }
     }

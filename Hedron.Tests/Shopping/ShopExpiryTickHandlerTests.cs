@@ -51,8 +51,8 @@ namespace Hedron.Tests.Shopping
             var clock = new FakeClock();
             var opt = options ?? DefaultOptions;
             var walletSystem = new WalletSystem(ecs);
-            var itemSystem = new ItemSystem(ecs);
-            var shopSystem = new ShopSystem(ecs, walletSystem, itemSystem, clock, Options.Create(opt));
+            var itemSystem = TestSelection.Items(ecs);
+            var shopSystem = new ShopSystem(ecs, walletSystem, itemSystem, clock, Options.Create(opt), TestSelection.Rooms(ecs), new Hedron.Core.Systems.Selection.PerceptionSystem());
 
             var handler = new ShopExpiryTickHandler(ecs, shopSystem, clock, Options.Create(opt));
             return (handler, ecs, clock);

@@ -4,6 +4,7 @@ using Hedron.Core.ECS;
 using Hedron.Core.ECS.Components;
 using Hedron.Core.Modules.Items.Systems;
 using Hedron.Tests.Harness;
+using Hedron.Core.Systems.Selection;
 using Xunit;
 
 namespace Hedron.Tests.Items
@@ -20,7 +21,7 @@ namespace Hedron.Tests.Items
         private static (EquipmentSystem system, EntityService ecs) Build()
         {
             var ecs = new EntityService();
-            return (new EquipmentSystem(ecs), ecs);
+            return (TestSelection.Equipment(ecs), ecs);
         }
 
         /// <summary>
@@ -466,7 +467,7 @@ namespace Hedron.Tests.Items
             var itemId = MakeWearableInInventory(ecs, characterId, "longsword", new[] { WornSlot.MainHand });
             sys.EquipItem(characterId, itemId);
 
-            var found = sys.TryFindEquippedItem(characterId, "long", out var result);
+            var found = sys.TryFindEquippedItem(characterId, characterId, TargetSpec.Parse("long"), out var result);
 
             Assert.True(found);
             Assert.Equal(itemId, result);
@@ -483,7 +484,7 @@ namespace Hedron.Tests.Items
                 keywords: new[] { "helm", "battle" });
             sys.EquipItem(characterId, itemId);
 
-            var found = sys.TryFindEquippedItem(characterId, "bat", out var result);
+            var found = sys.TryFindEquippedItem(characterId, characterId, TargetSpec.Parse("bat"), out var result);
 
             Assert.True(found);
             Assert.Equal(itemId, result);
@@ -497,7 +498,7 @@ namespace Hedron.Tests.Items
             var itemId = MakeWearableInInventory(ecs, characterId, "IronBoots", new[] { WornSlot.Feet });
             sys.EquipItem(characterId, itemId);
 
-            var found = sys.TryFindEquippedItem(characterId, "ironboots", out var result);
+            var found = sys.TryFindEquippedItem(characterId, characterId, TargetSpec.Parse("ironboots"), out var result);
 
             Assert.True(found);
             Assert.Equal(itemId, result);
@@ -511,7 +512,7 @@ namespace Hedron.Tests.Items
             var itemId = MakeWearableInInventory(ecs, characterId, "helm", new[] { WornSlot.Head });
             sys.EquipItem(characterId, itemId);
 
-            var found = sys.TryFindEquippedItem(characterId, "boots", out _);
+            var found = sys.TryFindEquippedItem(characterId, characterId, TargetSpec.Parse("boots"), out _);
 
             Assert.False(found);
         }
@@ -524,7 +525,7 @@ namespace Hedron.Tests.Items
             // Item is in inventory but not equipped.
             MakeWearableInInventory(ecs, characterId, "gloves", new[] { WornSlot.Head });
 
-            var found = sys.TryFindEquippedItem(characterId, "gloves", out _);
+            var found = sys.TryFindEquippedItem(characterId, characterId, TargetSpec.Parse("gloves"), out _);
 
             Assert.False(found);
         }
@@ -536,7 +537,7 @@ namespace Hedron.Tests.Items
             var bare = ecs.CreateEntity();
             ecs.AddComponent(bare.Id, new InventoryComponent());
 
-            var found = sys.TryFindEquippedItem(bare.Id, "anything", out _);
+            var found = sys.TryFindEquippedItem(bare.Id, bare.Id, TargetSpec.Parse("anything"), out _);
 
             Assert.False(found);
         }
@@ -576,6 +577,49 @@ namespace Hedron.Tests.Items
                     $"INV-5: EquipmentSystem field '{field.Name}' is IEventBus — " +
                     "systems must never hold or publish to the event bus");
             }
+        }
+    
+        // ── Ordinal targeting: slot order + TargetSpec finder (P5) ────────────────
+
+        private static uint Wear(EntityService ecs, uint character, string name, params WornSlot[] slots)
+        {
+            var item = ecs.CreateEntity().Id;
+            var data = new ItemDataComponent { Name = name };
+            data.Keywords.Add("ring");
+            ecs.AddComponent(item, data);
+            foreach (var slot in slots) ecs.Get<EquipmentComponent>(character).Slots[slot] = item;
+            return item;
+        }
+
+        [Fact]
+        public void GetEquippedInOrder_follows_slot_enum_order_and_counts_a_multi_slot_item_once()
+        {
+            var (sys, ecs) = Build();
+            var character = MakeCharacter(ecs);
+            var finger2 = Wear(ecs, character, "a copper ring", WornSlot.Finger2);
+            var greatsword = Wear(ecs, character, "a greatsword", WornSlot.OffHand, WornSlot.MainHand);
+            var finger = Wear(ecs, character, "a gold ring", WornSlot.Finger);
+
+            Assert.Equal(new[] { greatsword, finger, finger2 }, sys.GetEquippedInOrder(character, character));
+        }
+
+        [Fact]
+        public void TryFindEquippedItem_counts_slot_order_and_skips_unperceived()
+        {
+            var ecs = new EntityService();
+            var perception = new HidingPerception();
+            var sys = TestSelection.Equipment(ecs, perception);
+            var character = MakeCharacter(ecs);
+            var gold = Wear(ecs, character, "a gold ring", WornSlot.Finger);
+            var copper = Wear(ecs, character, "a copper ring", WornSlot.Finger2);
+
+            Assert.True(sys.TryFindEquippedItem(character, character, TargetSpec.Parse("2.ring"), out var second));
+            Assert.Equal(copper, second);
+
+            perception.Hide(gold);
+            Assert.True(sys.TryFindEquippedItem(character, character, TargetSpec.Parse("ring"), out var first));
+            Assert.Equal(copper, first);
+            Assert.False(sys.TryFindEquippedItem(character, character, TargetSpec.Parse("2.ring"), out _));
         }
     }
 }

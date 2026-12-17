@@ -6,6 +6,7 @@ using Hedron.Core.Commands.Authorization;
 using Hedron.Core.Modules.Abilities.Resolvers;
 using Hedron.Core.Modules.Abilities.Systems;
 using Hedron.Core.Output;
+using Hedron.Core.Systems.Selection;
 
 namespace Hedron.Core.Modules.Abilities.Commands
 {
@@ -49,8 +50,8 @@ namespace Hedron.Core.Modules.Abilities.Commands
             {
                 new CommandArgument("spell", typeof(string), CommandArgumentKind.Token,
                     Required: true, "Name or id of the spell to cast.", _spellResolver),
-                new CommandArgument("target", typeof(string), CommandArgumentKind.RestOfLine,
-                    Required: false, "Optional target name or keyword."),
+                new CommandArgument("target", typeof(TargetSpec), CommandArgumentKind.RestOfLine,
+                    Required: false, "Optional target name or keyword (2.rat for the second)."),
             });
         }
 
@@ -70,14 +71,14 @@ namespace Hedron.Core.Modules.Abilities.Commands
                 return; // should not happen
 
             // 3. Get optional target token.
-            context.Args.TryGet<string>("target", out var targetToken);
+            context.Args.TryGet<TargetSpec>("target", out var target);
 
             // 4. Delegate to the shared pipeline.
             await _pipeline.InvokeAsync(
                 context.InvokerEntityId,
                 spellId!,
                 def,
-                targetToken,
+                target,
                 context.Output,
                 nameof(CastCommand))
                 .ConfigureAwait(false);

@@ -50,6 +50,9 @@ namespace Hedron.Tests.Playtest
         private static Observation Refusal(string kind) =>
             Obs(new { type = "commandRefusal", verb = "kill", kind, text = "x", severity = "info" });
 
+        private static Observation Considered(string target = "A rat") =>
+            Obs(new { type = "considerNarration", targetName = target, label = "even", text = "x", severity = "system" });
+
         private static string? Line(BotDecision decision) => (decision as BotDecision.Command)?.Line;
 
         private static BotDecision Next(IBotPolicyRun run, params Observation[] observations) => run.Next(observations);
@@ -74,15 +77,51 @@ namespace Hedron.Tests.Playtest
         }
 
         [Fact]
-        public void Hunt_considers_once_then_kills_and_waits_while_engaged()
+        public void Hunt_considers_then_kills_waits_while_engaged_and_probes_again_after_a_kill()
         {
             var run = Start(Phase(WalkerPhaseKind.Hunt, target: "mob.fx.rat", kills: 2));
 
             Assert.Equal("consider rat", Line(Next(run)));
-            Assert.Equal("kill rat", Line(Next(run)));
+            Assert.Equal("kill rat", Line(Next(run, Considered())));
             Assert.IsType<BotDecision.Wait>(Next(run, Combat("engaged", Me, "a rat")));
             Assert.IsType<BotDecision.Wait>(Next(run, Combat("hit", Me, "a rat")));
-            Assert.Equal("kill rat", Line(Next(run, Combat("slain", Me, "a rat"))));
+            Assert.Equal("consider rat", Line(Next(run, Combat("slain", Me, "a rat"))));
+        }
+
+        // ── P14: the consider probe ────────────────────────────────────────────
+
+        [Fact]
+        public void Hunt_probes_past_a_protected_mob_and_another_mob_then_kills_the_confirmed_ordinal()
+        {
+            var run = Start(Phase(WalkerPhaseKind.Hunt, target: "mob.fx.rat"));
+
+            Assert.Equal("consider rat", Line(Next(run)));
+            Assert.Equal("consider 2.rat", Line(Next(run, Refusal("targetProtected"))));
+            Assert.Equal("consider 3.rat", Line(Next(run, Considered("A field rat"))));
+            Assert.Equal("kill 3.rat", Line(Next(run, Considered("A rat"))));
+            Assert.Equal("kill 3.rat", Line(Next(run)));
+        }
+
+        [Fact]
+        public void Hunt_restarts_the_probe_at_one_after_targetNotFound()
+        {
+            var run = Start(Phase(WalkerPhaseKind.Hunt, target: "mob.fx.rat"));
+            Next(run);
+            Assert.Equal("consider 2.rat", Line(Next(run, Considered("A field rat"))));
+
+            Assert.IsType<BotDecision.Wait>(Next(run, Refusal("targetNotFound")));
+            Assert.Equal("consider rat", Line(Next(run)));
+        }
+
+        [Fact]
+        public void Hunt_restarts_the_probe_after_a_counted_kill()
+        {
+            var run = Start(Phase(WalkerPhaseKind.Hunt, target: "mob.fx.rat", kills: 2));
+            Next(run);
+            Next(run, Refusal("targetProtected"));
+            Assert.Equal("kill 2.rat", Line(Next(run, Considered())));
+
+            Assert.Equal("consider rat", Line(Next(run, Combat("slain", Me, "a rat"))));
         }
 
         [Fact]
@@ -103,21 +142,21 @@ namespace Hedron.Tests.Playtest
         {
             var run = Start(Phase(WalkerPhaseKind.Hunt, target: "mob.fx.rat", kills: 1));
             Next(run);
-            Next(run);
+            Next(run, Considered());
 
             Assert.Equal("kill rat", Line(Next(run, Combat("slain", Me, "a wasp"))));
             Assert.IsType<BotDecision.Done>(Next(run, Combat("slain", Me, "A rat")));
         }
 
         [Fact]
-        public void Hunt_waits_one_step_after_targetNotFound_then_kills_again()
+        public void Hunt_waits_one_step_after_a_kill_finds_nothing_then_probes_again()
         {
             var run = Start(Phase(WalkerPhaseKind.Hunt, target: "mob.fx.rat"));
             Next(run);
-            Next(run);
+            Assert.Equal("kill rat", Line(Next(run, Considered())));
 
             Assert.IsType<BotDecision.Wait>(Next(run, Refusal("targetNotFound")));
-            Assert.Equal("kill rat", Line(Next(run)));
+            Assert.Equal("consider rat", Line(Next(run)));
         }
 
         [Fact]
@@ -149,9 +188,9 @@ namespace Hedron.Tests.Playtest
         {
             var run = Start(Phase(WalkerPhaseKind.SeekDeath, target: "mob.fx.rat"));
             Next(run);
-            Next(run);
+            Next(run, Considered());
 
-            Assert.Equal("kill rat", Line(Next(run, Combat("slain", Me, "a rat"))));
+            Assert.Equal("consider rat", Line(Next(run, Combat("slain", Me, "a rat"))));
             Assert.IsType<BotDecision.Wait>(Next(run, Death("incapacitated")));
             Assert.IsType<BotDecision.Wait>(Next(run, Death("died")));
             Assert.IsType<BotDecision.Done>(Next(run, Death("respawned")));

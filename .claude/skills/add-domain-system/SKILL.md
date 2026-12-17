@@ -55,6 +55,15 @@ Then the handler calls the pure resolver, decides what to do with the result, an
 
 The key constraint is the same in both cases: **the system never publishes events or calls persistence** (INV-5, INV-22). Those stay in the command (Initiator). In particular, systems must never inject or call `IPersistenceSystem` — persistence lifecycle is owned by `EntityService` and the periodic flush timer.
 
+## Listings and finders read one ordered view
+
+When a system lists entities a player can target (a room, an inventory, a shop, later a container), the listing and the finder that resolves `N.keyword` against it must read **the same view**, or they drift and `2.rat` stops meaning the second rat the player sees:
+
+- Build the view once: the entities in the place → filter through `IPerceptionSystem.CanPerceive(observer, id)` → order (room contents by entity id ascending; held collections by list order) → `EntityStacker.Stack(ordered, key)` (default key `StackKeys.Default`: blueprint + displayed name; players and blueprint-less entities never stack). Return the `StackRow<uint>` rows for the listing.
+- The finder takes `(uint observer, …, TargetSpec spec, out uint id)` — **never a raw `string`** (`TargetingGuardTests`) — and calls `OrdinalSelector.TrySelect(EntityStacker.Expand(rows), spec, id => EntityMatchText.Of(ecs, id), out id)`.
+- A finder answers *which entity*, never *whether the command accepts it*: eligibility (untargetable, unwearable, unaffordable) is a separate method the command calls, so an ineligible pick is refused rather than skipped.
+- The helpers live in `Core/Systems/Selection/` (core tier). Precedents: `RoomContentsSystem`, `IItemSystem.GetInventoryRows`, `IShopSystem.GetListing(observer, shop)`, `ILookSystem`.
+
 ## Reading the command namespace (`IVerbRegistry`)
 
 A domain system may read **command metadata** through `IVerbRegistry` — names, aliases, descriptions,

@@ -117,7 +117,7 @@ The run ends `completed` when every bot is done, or `budgetExhausted` after `max
 | Phase | Emits | Ends when |
 |---|---|---|
 | `onboard`, `walk` | each step's `do` with its `expect` | the last step is emitted (unmet expectations are graded from facts) |
-| `hunt` | `consider <kw>` once, then `kill <kw>`; waits while engaged or down; waits one step after `targetNotFound` | `kills` slain lines with the bot as actor and the mob as target; or a respawn (no route back) |
+| `hunt` | consider-probes ordinals — `consider kw`, then `consider 2.kw`, `3.kw`… past a `targetProtected` refusal or a `considerNarration` naming another mob — until a `considerNarration` names the target, then `kill` that ordinal (`kill kw` / `kill N.kw`); waits while engaged or down; after `targetNotFound` waits one step and probes again from 1; a counted kill also restarts the probe | `kills` slain lines with the bot as actor and the mob as target; or a respawn (no route back) |
 | `seekDeath` | as `hunt` | a `deathNarration respawned` |
 | `collect` | `get <kw>`, retrying | `itemNarration pickedUp` |
 | `sell` | `sell <kw>` once | `shopTransaction sold`, or a refusal |

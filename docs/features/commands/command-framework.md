@@ -59,17 +59,45 @@ Each command declares a `CommandArgumentSchema`: an ordered list of `CommandArgu
 | `RestOfLine` | Everything from current position to end-of-line |
 | `Quantified` | Leading count + token (deferred; not used in slice 3) |
 
-Type coercion supports `string`, `int`, `uint`, and any `enum`. Enum coercion uses prefix matching (`n` → `North`). `Token string` arguments that declare a non-null `IArgumentResolver` have prefix matching applied against the candidate list — the interface and parser call-site ship in slice 3a; concrete implementations (`ItemInRoomResolver`, `ItemInInventoryResolver`) ship in slice 6. No-arg commands use `CommandArgumentSchema.Empty`.
+Type coercion supports `string`, `int`, `uint`, any `enum`, and `TargetSpec`. Enum coercion uses prefix matching (`n` → `North`). A `TargetSpec` argument (a `Token` or a `RestOfLine`) binds the typed target syntax — `2.rat` → ordinal 2, keyword `rat` — and never runs a resolver; see [Targeting](#targeting). `Token string` arguments that declare a non-null `IArgumentResolver` have prefix matching applied against the candidate list; that path is for **non-entity names only** (today `KnownSpellResolver`). No-arg commands use `CommandArgumentSchema.Empty`.
 
 See [`Core/Commands/CommandArgumentParser.cs`](../../../Core/Commands/CommandArgumentParser.cs) · [`Core/Commands/CommandArgumentSchema.cs`](../../../Core/Commands/CommandArgumentSchema.cs).
 
-### Resolver model
+### Resolver model (non-entity names)
+
+`IArgumentResolver` resolves a **name that is not an entity in the world** — a spell (`KnownSpellResolver`). Entity targets never use it: they are `TargetSpec` arguments resolved by the command ([Targeting](#targeting)), and `TargetingGuardTests` fails on any other resolver.
 
 `IArgumentResolver.GetCandidates(context)` returns `IReadOnlyList<ResolvedCandidate>?` where each `ResolvedCandidate(string MatchString, string CanonicalValue)` allows keyword aliases to map to a canonical value. The parser deduplicates by `CanonicalValue` after prefix matching so multiple keyword aliases for the same entity do not produce false ambiguity.
 
 `CommandArgumentResolverContext` carries `ISession`, `InvokerEntityId`, `IServiceProvider`. It is constructed inside the parser before `CommandContext` exists, so resolvers fetch room/inventory context via `IServiceProvider`.
 
 See [`Core/Commands/IArgumentResolver.cs`](../../../Core/Commands/IArgumentResolver.cs).
+
+### Targeting
+
+How a command finds the entity a player names (`kill rat`, `get 2.sword`, `look 3.rat`). Shipped by the ordinal-targeting slice; record: [completed/ordinal-targeting.md](../../roadmap/completed/ordinal-targeting.md). Player help: `help targeting`.
+
+**Three questions, three homes.**
+
+| Question | Owner | Shared across commands? |
+|---|---|---|
+| **Syntax** — what did the player type? (`2.sword` → ordinal 2, keyword `sword`) | the parser, binding a `TargetSpec(Keyword, Ordinal)` | yes — one grammar |
+| **Perception + order** — what can *this observer* see in this place, in what order, stacked how? | each domain's ordered view, through the shared `OrdinalSelector` and `EntityStacker` (`Core/Systems/Selection/`) | yes — the same view feeds the listing *and* the ordinal |
+| **Eligibility** — will *this command* accept the picked entity? (untargetable, not wearable, unaffordable…) | the command, calling its domain system | no — per command, per domain |
+
+**The parser owns syntax only; commands own semantics.** `TargetSpec.Parse` reads a leading run of digits and a dot as the ordinal (`2.rat`); anything else is a keyword with ordinal 1. It cannot fail as "ambiguous": a bare keyword means the first match. `0.rat`, an ordinal past the last match, and an empty keyword (`2.`) are ordinary misses that get the command's existing not-found text. Each command resolves its targets through its domain finder — `IItemSystem.TryFindItemInRoom/InInventory`, `IEquipmentSystem.TryFindEquippedItem`, `IRoomContentsSystem.TryFindMob/Player/Item`, `IShopSystem.TryFindStockItem`, `ILookSystem.TryFindTarget` — passing the invoker as the observer. That keeps multi-argument and dependent targets (`put 2.sword in 3.bag`, resolving the bag first) ordinary command code rather than parser machinery. Skill verbs bypass the schema and call the same `TargetSpec.Parse` on their raw tail.
+
+**Ordinals index what the observer perceives, never what the command accepts.** A hidden entity takes no ordinal for an observer who can't see it (it isn't in their listing either). An ineligible entity still takes its ordinal and the command **refuses** it ("…is not something you can fight."), never silently skipping to the next match. So two commands over the same candidate set mean the same entity by the same ordinal (`kill 2.rat` and `consider 2.rat` both count room mobs), eligibility never renumbers anything, and an ordinal never leaks a hidden presence. Commands whose candidate sets differ can count differently: `look` counts players → mobs → room items → carried → worn, so `look 2.rat` and `kill 2.rat` agree only when no player matches `rat` ahead of the mobs. A command that searches several places concatenates their views in its search order and counts straight through (`power`: inventory → room items → room mobs).
+
+**Listing and targeting read one ordered view.** Stacking reorders instances (rat#1, field rat#2, rat#3 lists as `(x2) a rat`, `a field rat`, so ordinals run 1, 3, 2). The listing and the finder both consume the same per-domain view and the selector counts its **expanded** instance order, so `2.rat` is always the second rat the player's own list shows. Stack key: `BlueprintId` + displayed name (a shop row also keys on price and shelf); players and blueprint-less entities never stack ([stack rule](../../design/output-standards.md#stacks-and-ordinals)).
+
+**The order rule.** Room contents: entity id ascending (stable spawn order). Held collections (inventory, shop stock): their list order. Equipment: `WornSlot` enum order, the order the `equipment` readout uses; an item worn in several slots counts once, at its first slot. Matching is a case-insensitive prefix of the entity's name or any keyword (a player's display name); each instance counts once however many of its words match.
+
+**Finding a mob is not a combat rule.** Room lookup lives in the core-tier `IRoomContentsSystem`; combat keeps only the eligibility rule (`ICombatSystem.CanBeAttacked`). The shopkeeper `buy`/`sell`/`list` deal with is chosen by one shared rule, `IShopSystem.TryFindShopkeeper` (the first perceived `ShopComponent` mob in room-view order).
+
+**Perception is state, never a per-view roll.** Every view passes each entity through one choke point, `IPerceptionSystem.CanPerceive(observer, entity)` — true for everything today. When stealth, darkness or invisibility arrive ([backlog](../../roadmap/backlog.md)), a skill check must set lasting state ("has noticed X") that the check reads, never roll on each `look`; otherwise the line a player read and the entity `2.rat` hits could differ between two commands.
+
+**Guard.** `TargetingGuardTests` (architecture tier) fails on a `Player`-category (or `power`) `string` argument outside its (command, argument) allowlist of non-entity names, on a `TryFind*` finder that takes a raw `string`, and on any `IArgumentResolver` other than the non-entity ones.
 
 ### Privilege gate
 
@@ -102,7 +130,7 @@ See [`Core/Commands/Events/CommandExecutedEvent.cs`](../../../Core/Commands/Even
 
 ### AbilityInvocationPipeline
 
-An **initiator-tier shared helper** called exclusively by `CastCommand` and `SkillInvocationCommand`. It handles target resolution (Self / explicit token / in-combat opponent / `"whom?"` prompt), combat entry for offensive abilities, `IAbilitySystem.Activate`, event publication, and `ICombatSystem.ResolveAbilityStrike` for offensive abilities. Holds no domain logic — all decisions are delegated to systems.
+An **initiator-tier shared helper** called exclusively by `CastCommand` and `SkillInvocationCommand`. It handles target resolution (Self / explicit `TargetSpec` via `IRoomContentsSystem.TryFindMob` / in-combat opponent / `"whom?"` prompt), combat entry for offensive abilities, `IAbilitySystem.Activate`, event publication, and `ICombatSystem.ResolveAbilityStrike` for offensive abilities. Holds no domain logic — all decisions are delegated to systems.
 
 See [`Core/Modules/Abilities/Commands/AbilityInvocationPipeline.cs`](../../../Core/Modules/Abilities/Commands/AbilityInvocationPipeline.cs).
 

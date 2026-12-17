@@ -27,7 +27,7 @@ An item entity carries:
 - **Room items**: entities with both `ItemDataComponent` and `LocationComponent.RoomEntityId == roomId`.
 - **Inventory items**: entity ids in `InventoryComponent.ItemEntityIds` on the holder (no `LocationComponent`).
 
-`GetItemsInRoom` and `GetItemsInInventory` are the list accessors. `TryFindItemInRoom` / `TryFindItemInInventory` perform linear prefix-match against `Name` and each keyword; first match wins.
+`GetItemsInRoom` and `GetItemsInInventory` are the list accessors. `GetInventoryRows(observer, holder)` is the stacked `inventory` view (carried order; same blueprint + name stack). `TryFindItemInRoom(observer, room, spec)` delegates to `IRoomContentsSystem` (entity-id order); `TryFindItemInInventory(observer, holder, spec)` selects over the expanded inventory rows. Both match a keyword prefix against `Name` and each keyword and count the Nth match ([Targeting](../commands/command-framework.md#targeting)).
 
 ### MoveToInventory and DropToRoom
 
@@ -35,9 +35,9 @@ An item entity carries:
 
 `DropToRoom(itemEntityId, holderEntityId, roomEntityId)` — removes item id from `InventoryComponent`, attaches `LocationComponent { RoomEntityId, RoomBlueprintId }`. `DropCommand` saves only the player entity; the item is intentionally **not** saved (drop-and-vanish policy, see [items.md](items.md)).
 
-### Argument resolvers
+### Targeting
 
-`ItemInRoomResolver` and `ItemInInventoryResolver` implement `IArgumentResolver`, each returning `ResolvedCandidate(MatchString, CanonicalValue)` — one for the item name and one per keyword. The parser deduplicates by `CanonicalValue` after prefix-match so aliases collapse to one result.
+Item commands declare a `TargetSpec` argument (no resolver) and call the finders above with the invoker as observer. The listing a player reads and the finder read the same ordered view, so `2.sword` is the second sword `inventory` (or the room view) shows. An ineligible pick — unwearable, valueless — is refused, never skipped ([Targeting](../commands/command-framework.md#targeting)).
 
 ### Persistence lifecycle (pickup and drop)
 
@@ -61,21 +61,21 @@ Every `Set*` is **blueprint-keyed** (INV-21): it updates the in-memory `ItemTemp
 
 The seam self-documents in code — describe behaviour here, not signatures:
 
-- [`IItemSystem.cs`](../../../Core/Modules/Items/Systems/IItemSystem.cs) — `GetItemsInRoom` / `GetItemsInInventory` / `TryFindItemInRoom` / `TryFindItemInInventory` / `MoveToInventory` / `DropToRoom`. Pure: returns results, never touches the bus or persistence.
+- [`IItemSystem.cs`](../../../Core/Modules/Items/Systems/IItemSystem.cs) — `GetItemsInRoom` / `GetItemsInInventory` / `GetInventoryRows` / `TryFindItemInRoom` / `TryFindItemInInventory` / `MoveToInventory` / `DropToRoom`. Pure: returns results, never touches the bus or persistence.
 - [`IItemBuilderSystem.cs`](../../../Core/Modules/Items/Systems/IItemBuilderSystem.cs) — `CreateItem`, `SetItemName`, `SetItemDescription`, `SetItemKeywords`, `SetItemType`, `SetItemSlots`, `SetItemStatBonus`, `ClearItemStatBonuses`. Returns `ItemCreationResult`; never touches the bus or persistence.
 - [`ItemDataComponent.cs`](../../../Core/ECS/Components/ItemDataComponent.cs) · [`InventoryComponent.cs`](../../../Core/ECS/Components/InventoryComponent.cs) — the `[Persistent]` data stores.
 
 ## Considerations
 
 - **`InventoryComponent` migration guard.** `CharacterHydrationHandler` attaches an empty `InventoryComponent` to characters persisted before slice 6. The component is persisted on the character's next save-on-change event, not immediately.
-- **`IArgumentResolver` deduplication.** Two different keyword matches on the same item are not ambiguous — they share `CanonicalValue`. Two different items sharing a keyword *are* ambiguous by design.
+- **Shared keywords are not ambiguous.** Two items sharing a keyword are told apart by ordinal (`2.sword`); one item matching on several words counts once.
 - **Placement is by room spawn rule.** An item template carries no spawn location; a room's `spawnRules` places it and `SpawnSystem` respawns it after pickup. A non-blank legacy `spawnRoomId` is a fail-fast load error; a blank one is ignored.
 - **`setitem slot` writes YAML (INV-5).** After `IItemBuilderSystem.SetItemSlots` mutates ECS and template state, `SetitemCommand` writes the YAML file via `IItemContentWriter` to keep disk and in-memory state in sync. Without this, a reload drops the slot assignment.
 
 ## Extensibility
 
 - **Items persist where dropped.** Requires: save item entity on drop. Additive change, no model change.
-- **Containers, stacking, weight.** `ItemType.Container` and `ItemType.Consumable` are data; behavior is deferred to later slices.
+- **Containers, weight.** Listing stacks exist (`(xN)` rows); a stackable *quantity* on one entity does not. `ItemType.Container` and `ItemType.Consumable` are data; behavior is deferred to later slices.
 
 ## Related
 

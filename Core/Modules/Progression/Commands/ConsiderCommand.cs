@@ -11,6 +11,7 @@ using Hedron.Core.Modules.Items.Systems;
 using Hedron.Core.Modules.Progression.Events;
 using Hedron.Core.Modules.Progression.Systems;
 using Hedron.Core.Output;
+using Hedron.Core.Systems.Selection;
 
 namespace Hedron.Core.Modules.Progression.Commands
 {
@@ -20,8 +21,11 @@ namespace Hedron.Core.Modules.Progression.Commands
     /// Read-only and free: no state change, no round, resource or cooldown; usable in combat.
     ///
     /// <para>
-    /// Targets mirror <c>kill</c>: Combat's room lookup (mobs only, prefix match) and its
-    /// <see cref="ICombatSystem.CanBeAttacked"/> protection gate. The ratio → label rule is
+    /// Targets mirror <c>kill</c>: the room's mob view (<see cref="IRoomContentsSystem.TryFindMob"/>,
+    /// so <c>consider 2.rat</c> and <c>kill 2.rat</c> name the same rat) and Combat's
+    /// <see cref="ICombatSystem.CanBeAttacked"/> protection gate — an ineligible pick is refused,
+    /// never skipped. Refusals are typed <see cref="CommandRefusalMessage"/>s so a bot can tell a
+    /// protected pick from a miss (INV-32). The ratio → label rule is
     /// <see cref="IRelativePowerSystem"/>'s; this command owns only the label → phrase table
     /// (presentation). Publishes <see cref="MobConsideredEvent"/> only when a label is shown.
     /// </para>
@@ -33,6 +37,7 @@ namespace Hedron.Core.Modules.Progression.Commands
 
         private readonly IRelativePowerSystem _relativePower;
         private readonly ICombatSystem _combatSystem;
+        private readonly IRoomContentsSystem _roomContents;
         private readonly IItemSystem _itemSystem;
         private readonly EntityService _entityService;
         private readonly IEventBus _eventBus;
@@ -54,19 +59,21 @@ namespace Hedron.Core.Modules.Progression.Commands
             Array.Empty<IAuthorizationRequirement>();
         public CommandArgumentSchema ArgumentSchema { get; } = new(new[]
         {
-            new CommandArgument("target", typeof(string), CommandArgumentKind.RestOfLine,
-                Required: false, "Name or keyword of the creature to size up."),
+            new CommandArgument("target", typeof(TargetSpec), CommandArgumentKind.RestOfLine,
+                Required: false, "Name or keyword of the creature to size up (2.rat for the second)."),
         });
 
         public ConsiderCommand(
             IRelativePowerSystem relativePower,
             ICombatSystem combatSystem,
+            IRoomContentsSystem roomContents,
             IItemSystem itemSystem,
             EntityService entityService,
             IEventBus eventBus)
         {
             _relativePower = relativePower;
             _combatSystem = combatSystem;
+            _roomContents = roomContents;
             _itemSystem = itemSystem;
             _entityService = entityService;
             _eventBus = eventBus;
@@ -74,30 +81,31 @@ namespace Hedron.Core.Modules.Progression.Commands
 
         public async Task ExecuteAsync(CommandContext context)
         {
-            context.Args.TryGet<string>("target", out var target);
-            target = target?.Trim() ?? string.Empty;
             var invoker = context.InvokerEntityId;
 
-            if (target.Length == 0)
+            if (!context.Args.TryGet<TargetSpec>("target", out var target))
             {
-                await Write(context, "Consider whom?").ConfigureAwait(false);
+                await Refuse(context, RefusalKind.MissingArgument, "Consider whom?").ConfigureAwait(false);
                 return;
             }
 
-            if (string.Equals(target, "self", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(target, "me", StringComparison.OrdinalIgnoreCase))
+            if (target.Ordinal == 1 &&
+                (string.Equals(target.Keyword, "self", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(target.Keyword, "me", StringComparison.OrdinalIgnoreCase)))
             {
-                await Write(context, CreaturesOnly).ConfigureAwait(false);
+                await Refuse(context, RefusalKind.TargetNotFound, CreaturesOnly).ConfigureAwait(false);
                 return;
             }
 
             _entityService.TryGet<LocationComponent>(invoker, out var location);
 
-            if (location == null || !_combatSystem.TryFindTargetInRoom(location.RoomEntityId, target, out var mobId))
+            if (location == null || !_roomContents.TryFindMob(invoker, location.RoomEntityId, target, out var mobId))
             {
-                var isItem = _itemSystem.TryFindItemInInventory(invoker, target, out _) ||
-                             (location != null && _itemSystem.TryFindItemInRoom(location.RoomEntityId, target, out _));
-                await Write(context, isItem ? CreaturesOnly : NotHere).ConfigureAwait(false);
+                // The creature sequence had no match either way; the same spec over room items →
+                // inventory only chooses the wording.
+                var isItem = (location != null && _itemSystem.TryFindItemInRoom(invoker, location.RoomEntityId, target, out _)) ||
+                             _itemSystem.TryFindItemInInventory(invoker, invoker, target, out _);
+                await Refuse(context, RefusalKind.TargetNotFound, isItem ? CreaturesOnly : NotHere).ConfigureAwait(false);
                 return;
             }
 
@@ -105,7 +113,7 @@ namespace Hedron.Core.Modules.Progression.Commands
 
             if (!_combatSystem.CanBeAttacked(mobId))
             {
-                await Write(context, $"{name} is not something you can fight.").ConfigureAwait(false);
+                await Refuse(context, RefusalKind.TargetProtected, $"{name} is not something you can fight.").ConfigureAwait(false);
                 return;
             }
 
@@ -145,7 +153,7 @@ namespace Hedron.Core.Modules.Progression.Commands
             return char.ToUpperInvariant(name[0]) + name.Substring(1);
         }
 
-        private static Task Write(CommandContext context, string text) =>
-            context.Output.WriteAsync(new PlainMessage(text, OutputSeverity.System, OutputCategory.System));
+        private Task Refuse(CommandContext context, RefusalKind kind, string text) =>
+            context.RefuseAsync(new CommandRefusalMessage(Name, kind, text, OutputSeverity.System));
     }
 }

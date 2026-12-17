@@ -26,6 +26,7 @@ using Hedron.Tests.Harness;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Xunit;
+using Hedron.Core.Systems.Selection;
 
 namespace Hedron.Tests.Protection
 {
@@ -284,12 +285,12 @@ namespace Hedron.Tests.Protection
 
             ecs.AddComponent(mobId, new ProtectionComponent { Flags = ProtectionFlags.Untargetable });
 
-            var cmd = new KillCommand(combatSystem, entityStateService, ecs, bus,
+            var cmd = new KillCommand(combatSystem, TestSelection.Rooms(ecs), entityStateService, ecs, bus,
                 NullLogger<KillCommand>.Instance);
 
             var output = new RecordingOutput();
             var writer = output.WriterFor(playerId);
-            var args = MakeArgs(new Dictionary<string, object?> { ["target"] = "shopkeeper" });
+            var args = MakeArgs(new Dictionary<string, object?> { ["target"] = TargetSpec.Parse("shopkeeper") });
             var context = new CommandContext(
                 new StubSession(playerId), playerId, args, writer,
                 Services: null!);
@@ -338,11 +339,11 @@ namespace Hedron.Tests.Protection
                 .InRoom(roomId)
                 .Build();
 
-            var cmd = new KillCommand(combatSystem, entityStateService, ecs, bus,
+            var cmd = new KillCommand(combatSystem, TestSelection.Rooms(ecs), entityStateService, ecs, bus,
                 NullLogger<KillCommand>.Instance);
 
             var output = new RecordingOutput();
-            var args = MakeArgs(new Dictionary<string, object?> { ["target"] = "goblin" });
+            var args = MakeArgs(new Dictionary<string, object?> { ["target"] = TargetSpec.Parse("goblin") });
             var context = new CommandContext(
                 new StubSession(playerId), playerId, args, output.WriterFor(playerId),
                 Services: null!);

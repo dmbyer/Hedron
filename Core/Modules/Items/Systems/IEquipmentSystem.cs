@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Hedron.Core.Systems.Selection;
 
 namespace Hedron.Core.Modules.Items.Systems
 {
@@ -15,10 +16,19 @@ namespace Hedron.Core.Modules.Items.Systems
         IReadOnlyList<uint> GetEquippedItems(uint characterEntityId);
 
         /// <summary>
-        /// Finds a worn item on <paramref name="characterEntityId"/> whose name or keyword
-        /// prefix-matches <paramref name="token"/>. Returns <c>false</c> if no match.
+        /// The items <paramref name="characterEntityId"/> wears, in <see cref="WornSlot"/> enum
+        /// order (the <c>equipment</c> readout's order), filtered to what
+        /// <paramref name="observerEntityId"/> perceives. An item worn in several slots appears
+        /// once, at its first slot.
         /// </summary>
-        bool TryFindEquippedItem(uint characterEntityId, string token, out uint itemEntityId);
+        IReadOnlyList<uint> GetEquippedInOrder(uint observerEntityId, uint characterEntityId);
+
+        /// <summary>
+        /// Picks the worn item <paramref name="spec"/> names, counting
+        /// <see cref="GetEquippedInOrder"/>. Returns <c>false</c> on a miss.
+        /// </summary>
+        bool TryFindEquippedItem(uint observerEntityId, uint characterEntityId, TargetSpec spec, out uint itemEntityId);
+
 
         /// <summary>
         /// Moves <paramref name="itemEntityId"/> from <paramref name="characterEntityId"/>'s inventory

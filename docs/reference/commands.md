@@ -42,9 +42,9 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Aliases:** `c`
 **MatchingMode:** `Partial`
 **Location:** `Core/Modules/Abilities/Commands/CastCommand.cs`
-**Description:** Invokes a known Active Spell. Spell argument is resolved via `KnownSpellResolver` (prefix-matched against known Active Spells by id and display name). Delegates the full invocation pipeline to `AbilityInvocationPipeline`: target resolution (Self → actor, explicit token → `TryFindTargetInRoom`, in-combat → current opponent, offensive + no token → "{spell} whom?" prompt), combat entry for offensive spells not already fighting, `IAbilitySystem.Activate` with `resolveOffensiveExternally: true` for offensive spells, event publication, and `ICombatSystem.ResolveAbilityStrike` for offensive spells. On no spell match: "You don't know that spell."
+**Description:** Invokes a known Active Spell. Spell argument is resolved via `KnownSpellResolver` (prefix-matched against known Active Spells by id and display name). Delegates the full invocation pipeline to `AbilityInvocationPipeline`: target resolution (Self → actor, explicit `TargetSpec` → `IRoomContentsSystem.TryFindMob` then `CanBeAttacked`, in-combat → current opponent, offensive + no token → "{spell} whom?" prompt), combat entry for offensive spells not already fighting, `IAbilitySystem.Activate` with `resolveOffensiveExternally: true` for offensive spells, event publication, and `ICombatSystem.ResolveAbilityStrike` for offensive spells. On no spell match: "You don't know that spell."
 **Usage:** `cast <spell> [target]`
-**Schema:** `Token string "spell"` (required, `KnownSpellResolver`), `RestOfLine string "target"` (optional)
+**Schema:** `Token string "spell"` (required, `KnownSpellResolver`), `RestOfLine TargetSpec "target"` (optional; `cast <spell> 2.rat`)
 **Dependencies:** `IAbilityRegistry`, `KnownSpellResolver`, `AbilityInvocationPipeline`
 **Events:** `CombatStartedEvent` (offensive, opens combat), `AbilityActivatedEvent`, `EffectAppliedEvent` (per applied effect), `AbilityStrikeResolvedEvent` (offensive only)
 
@@ -108,10 +108,10 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Aliases:** none  
 **MatchingMode:** `Partial`  
 **Location:** `Core/Modules/Items/Commands/DropCommand.cs`  
-**Description:** Drops a named item from the player's inventory to the ground in the current room. Argument is resolved via `ItemInInventoryResolver` (prefix-matched against carried item names and keywords). On no match: "You aren't carrying that." `IItemSystem.DropToRoom` mutates ECS state; the player entity is saved immediately; the item entity is **not** saved (drop-and-vanish policy — see [`../features/items/item-inventory-system.md`](../features/items/item-inventory-system.md)). Broadcasts drop messages to the room via `ItemInteractionHandler`.  
+**Description:** Drops a named item from the player's inventory to the ground in the current room. The `TargetSpec` resolves through `IItemSystem.TryFindItemInInventory(invoker, invoker, spec)` over the carried order the `inventory` readout shows (an ordinal picks the Nth match: [Targeting](../features/commands/command-framework.md#targeting)). On no match: "You aren't carrying that." `IItemSystem.DropToRoom` mutates ECS state; the player entity is saved immediately; the item entity is **not** saved (drop-and-vanish policy — see [`../features/items/item-inventory-system.md`](../features/items/item-inventory-system.md)). Broadcasts drop messages to the room via `ItemInteractionHandler`.  
 **Usage:** `drop <item>`  
-**Schema:** `Token string "item"` (required, `ItemInInventoryResolver`)  
-**Dependencies:** `IItemSystem`, `EntityService`, `IEventBus`, `IPersistenceSystem`, `ItemInInventoryResolver`  
+**Schema:** `Token TargetSpec "item"` (required)  
+**Dependencies:** `IItemSystem`, `EntityService`, `IEventBus`  
 **Events:** `ItemDroppedEvent`
 
 ---
@@ -161,11 +161,11 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Aliases:** none  
 **MatchingMode:** `Partial`  
 **Location:** `Core/Modules/Items/Commands/GetCommand.cs`  
-**Description:** Picks up a named item from the ground in the current room and adds it to the player's inventory. Argument is resolved via `ItemInRoomResolver` (prefix-matched against room item names and keywords). On no match after resolver: "You don't see that here." (handles race condition where item was taken between resolve and pickup). `IItemSystem.MoveToInventory` mutates ECS state (removes `LocationComponent` from item, appends to `InventoryComponent`); both item and player entities are saved immediately. Broadcasts pickup messages to the room via `ItemInteractionHandler`.  
+**Description:** Picks up a named item from the ground in the current room and adds it to the player's inventory. The `TargetSpec` resolves through `IItemSystem.TryFindItemInRoom(invoker, room, spec)` over the room view's item order (an ordinal picks the Nth match: [Targeting](../features/commands/command-framework.md#targeting)). On no match: "You don't see that here." `IItemSystem.MoveToInventory` mutates ECS state (removes `LocationComponent` from item, appends to `InventoryComponent`); both item and player entities are saved immediately. Broadcasts pickup messages to the room via `ItemInteractionHandler`.  
 **Usage:** `get <item>`  
 **Typed output:** refusals are `CommandRefusalMessage` (`NoLocation`, `MissingArgument`, `TargetNotFound`), written through `RefuseAsync`, so the dispatch reports `CommandOutcome.Rejected`.  
-**Schema:** `Token string "item"` (required, `ItemInRoomResolver`)  
-**Dependencies:** `IItemSystem`, `EntityService`, `IEventBus`, `IPersistenceSystem`, `ItemInRoomResolver`  
+**Schema:** `Token TargetSpec "item"` (required)  
+**Dependencies:** `IItemSystem`, `EntityService`, `IEventBus`  
 **Events:** `ItemPickedUpEvent`
 
 ---
@@ -188,7 +188,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Aliases:** `inv`, `i`  
 **MatchingMode:** `Partial`  
 **Location:** `Core/Modules/Items/Commands/InventoryCommand.cs`  
-**Description:** Lists the names of all items the player is currently carrying. If inventory is empty, writes "You are carrying nothing." Otherwise writes an `InventoryListMessage` (rendered as `"You are carrying:"` header + item list). No events fired.  
+**Description:** Lists what the player is carrying, in carried order, identical items stacked (`IItemSystem.GetInventoryRows`): an `InventoryListMessage` of `ListingRow(Name, Count)` rows, rendered as `"You are carrying:"` + one line per row with a leading `(xN)` for a stack. This is the order `drop`/`wear`/`sell` ordinals count. If inventory is empty, writes "You are carrying nothing." No events fired.  
 **Usage:** `inventory`  
 **Schema:** no arguments  
 **Dependencies:** `IItemSystem`, `EntityService`  
@@ -201,11 +201,11 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Aliases:** `k`  
 **MatchingMode:** `Partial`  
 **Location:** `Core/Modules/Combat/Commands/KillCommand.cs`  
-**Description:** Initiates melee combat with a mob in the current room. Guards: if already `InCombat` writes "You are already fighting!" and returns. Resolves target via `ICombatSystem.TryFindTargetInRoom` (prefix-match against `MobDataComponent.Name` and `Keywords`); on no match writes "You don't see that here." Calls `IEntityStateService.TryEnterState(InCombat)` on both player and mob; on blocked player transition writes the fail reason. Calls `ICombatSystem.StartCombat` to attach `CombatStateComponent` on both. Publishes `CombatStartedEvent`; output via `CombatHandler`.  
+**Description:** Initiates melee combat with a mob in the current room. Guards: if already `InCombat` writes "You are already fighting!" and returns. Resolves the `TargetSpec` via `IRoomContentsSystem.TryFindMob` over the room view's mob order (an ordinal picks the Nth match: [Targeting](../features/commands/command-framework.md#targeting)); on no match writes "You don't see that here."; a pick failing `ICombatSystem.CanBeAttacked` is refused (never skipped to the next match). Calls `IEntityStateService.TryEnterState(InCombat)` on both player and mob; on blocked player transition writes the fail reason. Calls `ICombatSystem.StartCombat` to attach `CombatStateComponent` on both. Publishes `CombatStartedEvent`; output via `CombatHandler`.  
 **Usage:** `kill <target>`  
 **Typed output:** refusals are `CommandRefusalMessage` (`MissingArgument`, `AlreadyInCombat`, `TargetNotFound`, `TargetProtected`, `StateBlocked`), written through `RefuseAsync`, so the dispatch reports `CommandOutcome.Rejected`.  
-**Schema:** `RestOfLine string "target"` (required)  
-**Dependencies:** `ICombatSystem`, `IEntityStateService`, `EntityService`, `IEventBus`, `ILogger<KillCommand>`  
+**Schema:** `RestOfLine TargetSpec "target"` (required)  
+**Dependencies:** `ICombatSystem`, `IRoomContentsSystem`, `IEntityStateService`, `EntityService`, `IEventBus`, `ILogger<KillCommand>`  
 **Events:** `CombatStartedEvent`
 
 ---
@@ -215,11 +215,11 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Aliases:** `con` (an exact alias, so it wins over prefix resolution; `conf`/`config` still reach `config`)  
 **MatchingMode:** `Partial`  
 **Location:** `Core/Modules/Progression/Commands/ConsiderCommand.cs`  
-**Description:** Sizes up a mob in the current room and prints **one** descriptive line saying how dangerous it is relative to the invoker — never a number, ratio, tier or band. Targets mirror `kill`: `ICombatSystem.TryFindTargetInRoom` (mobs only, prefix match on name then keywords, no ordinals). No argument → "Consider whom?"; `self`/`me`, or a token matching an item in inventory or the room (`IItemSystem`) → "You can only size up creatures."; any other miss, including another player's name → "You don't see that here."; a mob failing `ICombatSystem.CanBeAttacked` (untargetable, e.g. a hub shopkeeper) → "\<Name\> is not something you can fight." with no label. Otherwise `IRelativePowerSystem.Relate(invoker, mob)` labels the reading — *trivial* from the effective-power ratio (the anti-grind floor), every other label from the **rung distance** (band steps target − invoker plus the mob scale's offset; easy < 1 ≤ even < 2 ≤ dangerous < 3 ≤ deadly, so the label means a hunting-ladder outcome) — and the command prints that label's fixed phrase (trivial "…would be no challenge at all." · easy "…should be easy prey." · even "…looks like an even fight." · dangerous "…looks dangerous." · deadly "…would almost certainly kill you."); an unreadable reading prints "You can't tell how dangerous \<Name\> is.". `<Name>` is `MobDataComponent.Name` with its first character upper-cased. Read-only and free: no state change, round, resource or cooldown; usable in combat. Output is `PlainMessage`.  
+**Description:** Sizes up a mob in the current room and prints **one** descriptive line saying how dangerous it is relative to the invoker — never a number, ratio, tier or band. Targets mirror `kill`: `IRoomContentsSystem.TryFindMob` over the room view's mob order (`consider 2.rat` is the rat `kill 2.rat` attacks). No argument → "Consider whom?"; `self`/`me`, or a miss whose same `TargetSpec` matches a room item or a carried item (`IItemSystem`) → "You can only size up creatures."; any other miss, including another player's name → "You don't see that here."; a mob failing `ICombatSystem.CanBeAttacked` (untargetable, e.g. a hub shopkeeper) → "\<Name\> is not something you can fight." with no label. Otherwise `IRelativePowerSystem.Relate(invoker, mob)` labels the reading — *trivial* from the effective-power ratio (the anti-grind floor), every other label from the **rung distance** (band steps target − invoker plus the mob scale's offset; easy < 1 ≤ even < 2 ≤ dangerous < 3 ≤ deadly, so the label means a hunting-ladder outcome) — and the command prints that label's fixed phrase (trivial "…would be no challenge at all." · easy "…should be easy prey." · even "…looks like an even fight." · dangerous "…looks dangerous." · deadly "…would almost certainly kill you."); an unreadable reading prints "You can't tell how dangerous \<Name\> is.". `<Name>` is `MobDataComponent.Name` with its first character upper-cased. Read-only and free: no state change, round, resource or cooldown; usable in combat.  
 **Usage:** `consider <target>`  
-**Typed output:** the label line is a `ConsiderNarrationMessage` (`TargetName`, `Label`; `null` when unreadable); its refusals are still `PlainMessage`.  
-**Schema:** `RestOfLine string "target"` (optional, so it can answer "Consider whom?")  
-**Dependencies:** `IRelativePowerSystem`, `ICombatSystem`, `IItemSystem`, `EntityService`, `IEventBus`  
+**Typed output:** the label line is a `ConsiderNarrationMessage` (`TargetName`, `Label`; `null` when unreadable). Refusals are `CommandRefusalMessage` written through `RefuseAsync` (dispatch outcome `Rejected`): `MissingArgument` ("Consider whom?"), `TargetNotFound` (both "You can only size up creatures." and "You don't see that here."), `TargetProtected` (untargetable). The playtest walker's consider probe branches on these kinds.  
+**Schema:** `RestOfLine TargetSpec "target"` (optional, so it can answer "Consider whom?")  
+**Dependencies:** `IRelativePowerSystem`, `ICombatSystem`, `IRoomContentsSystem`, `IItemSystem`, `EntityService`, `IEventBus`  
 **Events:** `MobConsideredEvent(PlayerEntityId, MobBlueprintId, DangerLabel)` — published **only on a successful label**; never on a refusal, not-found, untargetable target or unreadable reading  
 **UsableWhileIncapacitated:** `false` (default)
 
@@ -230,10 +230,10 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Aliases:** `l`  
 **MatchingMode:** `Partial`  
 **Location:** `Core/Modules/World/Commands/LookCommand.cs`  
-**Description:** With no argument, displays the current room description, visible exits, other players present, and items on the ground (via `IBroadcastSystem.SendRoomDescriptionAsync`). With a target argument, prefix-matches first against items in the current room, then falls back to items in the player's inventory (both by name and keywords); shows the item's name and description. Writes "You don't see that here." on no match in either location.  
+**Description:** With no argument, displays the current room description, visible exits, other players present, and items on the ground (via `IBroadcastSystem.SendRoomDescriptionAsync`). The room view lists exits → other players → mobs → items, identical mobs and items stacked with a leading `(xN)`. With a target argument, `ILookSystem.TryFindTarget` counts one sequence — players → mobs → room items → carried → worn (an ordinal picks the Nth match: [Targeting](../features/commands/command-framework.md#targeting)) — and prints the target's name and description, or "You see nothing special about {name}." when it has none (a player always). Writes "You don't see that here." on a miss.  
 **Usage:** `look [target]`  
-**Schema:** `RestOfLine string "target"` (optional)  
-**Dependencies:** `EntityService`, `IBroadcastSystem`, `IItemSystem`  
+**Schema:** `RestOfLine TargetSpec "target"` (optional)  
+**Dependencies:** `EntityService`, `IBroadcastSystem`, `ILookSystem`  
 **Events:** none
 
 ---
@@ -256,10 +256,10 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Aliases:** none  
 **MatchingMode:** `Partial`  
 **Location:** `Core/Modules/Items/Commands/RemoveCommand.cs`  
-**Description:** Takes off a worn or wielded item and returns it to the player's inventory. Argument is resolved via `ItemInEquipmentResolver` (prefix-matched against worn item names and keywords). On no match: "You aren't wearing that." `IEquipmentSystem.RemoveItem` clears the slot(s) in `EquipmentComponent` and appends the item id to `InventoryComponent`; player entity is saved immediately. Broadcasts remove messages to the room via `EquipmentInteractionHandler`.  
+**Description:** Takes off a worn or wielded item and returns it to the player's inventory. The `TargetSpec` resolves through `IEquipmentSystem.TryFindEquippedItem(invoker, invoker, spec)` in `WornSlot` order, the order the `equipment` readout uses (an ordinal picks the Nth match: [Targeting](../features/commands/command-framework.md#targeting)). On no match: "You aren't wearing that." `IEquipmentSystem.RemoveItem` clears the slot(s) in `EquipmentComponent` and appends the item id to `InventoryComponent`; player entity is saved immediately. Broadcasts remove messages to the room via `EquipmentInteractionHandler`.  
 **Usage:** `remove <item>`  
-**Schema:** `Token string "item"` (required, `ItemInEquipmentResolver`)  
-**Dependencies:** `IEquipmentSystem`, `IEventBus`, `IPersistenceSystem`, `ItemInEquipmentResolver`  
+**Schema:** `Token TargetSpec "item"` (required)  
+**Dependencies:** `IEquipmentSystem`, `IEventBus`, `IPersistenceSystem`  
 **Events:** `ItemUnequippedEvent`
 
 ---
@@ -282,11 +282,11 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Aliases:** none  
 **MatchingMode:** `Partial`  
 **Location:** `Core/Modules/Shopping/Commands/ListCommand.cs`  
-**Description:** Browses a shopkeeper's wares — base stock and the buy-back shelf together — showing each item's name and compute-on-read buy price (via `CurrencyFormatter`); acquired (buy-back) rows are flagged. The shopkeeper may be named (resolved by the shared `MobInRoomResolver`) or defaults to the one shop in the room. No state mutation. (Distinct from the admin `listents` entity inspector.)  
+**Description:** Browses a shopkeeper's wares — base stock and the buy-back shelf together — showing each item's name and compute-on-read buy price (via `CurrencyFormatter`); acquired (buy-back) rows are flagged, and identical rows (same blueprint, name, price and shelf) stack with a leading `(xN)` (`IShopSystem.GetListing(observer, shop)`) — the order `buy` ordinals count. The shopkeeper may be named (`IRoomContentsSystem.TryFindMob`; a pick without a shop gets the `NoShopkeeper` refusal) or, on no argument or a miss, defaults to the room's first shopkeeper (`IShopSystem.TryFindShopkeeper`). No state mutation. (Distinct from the admin `listents` entity inspector.)  
 **Usage:** `list [shopkeeper]`  
 **Typed output:** a `ShopListingMessage` (one `ShopListingLine` per row); refusals are `CommandRefusalMessage` (`NoLocation`, `NoShopkeeper`), written through `RefuseAsync`, so the dispatch reports `CommandOutcome.Rejected`.  
-**Schema:** `Token string "shopkeeper"` (optional, `MobInRoomResolver`)  
-**Dependencies:** `IShopSystem`, `EntityService`, `ICurrencyRegistry`, `MobInRoomResolver`  
+**Schema:** `Token TargetSpec "shopkeeper"` (optional)  
+**Dependencies:** `IShopSystem`, `EntityService`, `ICurrencyRegistry`, `IRoomContentsSystem`  
 **Events:** none
 
 ---
@@ -296,10 +296,10 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Aliases:** none  
 **MatchingMode:** `Partial`  
 **Location:** `Core/Modules/Shopping/Commands/BuyCommand.cs`  
-**Description:** Buys a named item from the shopkeeper in the current room — works for both base stock and buy-back-shelf items (same verb). Resolves the implicit shopkeeper and the item (`IItemSystem.TryFindItemInInventory` against the shop), calls `IShopSystem.TryResolveBuy` (price + affordability), and on success does `IWalletSystem.Transfer(player → till)` + `IItemSystem.MoveBetweenInventories(shop → player)` and publishes `ItemBoughtEvent`. Insufficient funds → refusal, no mutation. All pricing/affordability rules live in `IShopSystem` (INV-8).  
+**Description:** Buys a named item from the shopkeeper in the current room — works for both base stock and buy-back-shelf items (same verb). Resolves the room's shopkeeper (`IShopSystem.TryFindShopkeeper`) and the item (`IShopSystem.TryFindStockItem` over the `list` order (an ordinal picks the Nth match: [Targeting](../features/commands/command-framework.md#targeting)); an unaffordable pick is refused, never swapped for a cheaper match), calls `IShopSystem.TryResolveBuy` (price + affordability), and on success does `IWalletSystem.Transfer(player → till)` + `IItemSystem.MoveBetweenInventories(shop → player)` and publishes `ItemBoughtEvent`. Insufficient funds → refusal, no mutation. All pricing/affordability rules live in `IShopSystem` (INV-8).  
 **Usage:** `buy <item>`  
 **Typed output:** refusals are `CommandRefusalMessage` (`NoLocation`, `MissingArgument`, `NoShopkeeper`, `NotStocked`, `Declined`), written through `RefuseAsync`, so the dispatch reports `CommandOutcome.Rejected`.  
-**Schema:** `Token string "item"` (required)  
+**Schema:** `Token TargetSpec "item"` (required)  
 **Dependencies:** `IShopSystem`, `IItemSystem`, `IWalletSystem`, `EntityService`, `IEventBus`  
 **Events:** `ItemBoughtEvent`
 
@@ -310,10 +310,10 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Aliases:** none  
 **MatchingMode:** `Partial`  
 **Location:** `Core/Modules/Shopping/Commands/SellCommand.cs`  
-**Description:** Sells a named item from the player's inventory to the shopkeeper in the room. Calls `IShopSystem.TryResolveSell` (price = `Value × SellRatio`; rejects `Value == 0`; checks the till can afford; returns the clock-derived `ExpiresAt`), then `IWalletSystem.Transfer(till → player)` + `IItemSystem.MoveBetweenInventories(player → shop)`, stamps `ShopStockComponent { Acquired, ExpiresAt }`, and publishes `ItemSoldEvent`. Dry till or valueless item → refusal, no mutation.  
+**Description:** Sells a named item from the player's inventory (`IItemSystem.TryFindItemInInventory`, carried order (an ordinal picks the Nth match: [Targeting](../features/commands/command-framework.md#targeting))) to the room's shopkeeper (`IShopSystem.TryFindShopkeeper`). Calls `IShopSystem.TryResolveSell` (price = `Value × SellRatio`; rejects `Value == 0`; checks the till can afford; returns the clock-derived `ExpiresAt`), then `IWalletSystem.Transfer(till → player)` + `IItemSystem.MoveBetweenInventories(player → shop)`, stamps `ShopStockComponent { Acquired, ExpiresAt }`, and publishes `ItemSoldEvent`. Dry till or valueless item → refusal, no mutation.  
 **Usage:** `sell <item>`  
 **Typed output:** refusals are `CommandRefusalMessage` (`NoLocation`, `MissingArgument`, `NoShopkeeper`, `NotCarrying`, `Declined`), written through `RefuseAsync`, so the dispatch reports `CommandOutcome.Rejected`.  
-**Schema:** `Token string "item"` (required)  
+**Schema:** `Token TargetSpec "item"` (required)  
 **Dependencies:** `IShopSystem`, `IItemSystem`, `IWalletSystem`, `EntityService`, `IEventBus`  
 **Events:** `ItemSoldEvent`
 
@@ -417,11 +417,11 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Aliases:** none  
 **MatchingMode:** `Partial`  
 **Location:** `Core/Modules/Items/Commands/WearCommand.cs`  
-**Description:** Puts on a wearable or wieldable item from the player's inventory. Argument is resolved via `ItemInInventoryResolver`. Validates the item has `ItemDataComponent.WornSlots` populated; if not, writes "You can't wear that." `IEquipmentSystem.EquipItem` handles the full slot lifecycle: implicitly removes any item occupying the target slot(s) (silently, no event), then moves the new item from `InventoryComponent` into `EquipmentComponent.Slots`. Player entity is saved immediately. Broadcasts wear messages via `EquipmentInteractionHandler`.  
+**Description:** Puts on a wearable or wieldable item from the player's inventory. The `TargetSpec` resolves through `IItemSystem.TryFindItemInInventory` over the carried order (an ordinal picks the Nth match: [Targeting](../features/commands/command-framework.md#targeting)); an unwearable pick is refused, never skipped. Validates the item has `ItemDataComponent.WornSlots` populated; if not, writes "You can't wear that." `IEquipmentSystem.EquipItem` handles the full slot lifecycle: implicitly removes any item occupying the target slot(s) (silently, no event), then moves the new item from `InventoryComponent` into `EquipmentComponent.Slots`. Player entity is saved immediately. Broadcasts wear messages via `EquipmentInteractionHandler`.  
 **Usage:** `wear <item>`  
 **Typed output:** refusals are `CommandRefusalMessage` (`MissingArgument`, `NotCarrying`, `NotWearable`), written through `RefuseAsync`, so the dispatch reports `CommandOutcome.Rejected`.  
-**Schema:** `Token string "item"` (required, `ItemInInventoryResolver`)  
-**Dependencies:** `IItemSystem`, `IEquipmentSystem`, `IEventBus`, `IPersistenceSystem`, `ItemInInventoryResolver`  
+**Schema:** `Token TargetSpec "item"` (required)  
+**Dependencies:** `IItemSystem`, `IEquipmentSystem`, `IEventBus`, `IPersistenceSystem`  
 **Events:** `ItemEquippedEvent`
 
 ---
@@ -667,12 +667,12 @@ All admin commands require `AdminRequirement`. The dispatcher enforces this via 
 **Location:** `Core/Modules/Abilities/Commands/UseAbilityCommand.cs`
 **Description:** Admin testing affordance. Invokes the full ability activation pipeline for the invoker (or an optional target entity). Delegates to `IAbilitySystem.Activate`; returns structured failure reasons (unknown ability, not known, not activatable, state blocked, on cooldown, insufficient resources). On `Activated`: publishes `AbilityActivatedEvent` and one `EffectAppliedEvent` per applied non-null effect.
 **Usage:** `useability <abilityId> [target]`
-**Schema:** `Token string "abilityId"` (required), `Token string "target"` (optional — character name or entity id)
-**Dependencies:** `IAbilitySystem`, `EntityService`, `IEventBus`, `ISessionManager`
+**Schema:** `Token string "abilityId"` (required), `Token string "target"` (optional — character name, entity id, or a mob keyword with an optional ordinal resolved through `IRoomContentsSystem.TryFindMob`)
+**Dependencies:** `IAbilitySystem`, `EntityService`, `IEventBus`, `ISessionManager`, `IRoomContentsSystem`
 **Events:** `AbilityActivatedEvent`, `EffectAppliedEvent` (per applied effect)
 **RequiredPrivileges:** `AdminRequirement`
 
-> **Internal: `SkillInvocationCommand`** (NOT a discoverable `ICommand`). Called by `CommandDispatcher` Phase 3 after `IAbilityVerbResolver` confirms a unique Active Skill match. Delegates to `AbilityInvocationPipeline` for the full target-resolution → combat-entry → Activate → event-publish → strike chain. Location: `Core/Modules/Abilities/Commands/SkillInvocationCommand.cs`.
+> **Internal: `SkillInvocationCommand`** (NOT a discoverable `ICommand`). Called by `CommandDispatcher` Phase 3 after `IAbilityVerbResolver` confirms a unique Active Skill match. Its raw tail goes through `TargetSpec.Parse`, so `kick 2.rat` targets the second rat. Delegates to `AbilityInvocationPipeline` for the full target-resolution → combat-entry → Activate → event-publish → strike chain. Location: `Core/Modules/Abilities/Commands/SkillInvocationCommand.cs`.
 
 ---
 
@@ -784,8 +784,8 @@ All admin commands require `AdminRequirement`. The dispatcher enforces this via 
 **Location:** `Core/Modules/BalanceInspection/Commands/PowerCommand.cs`  
 **Description:** Resolves a runtime-in-world target — self (default, or `self`/`me`), an item in the invoker's inventory/room, or a mob in the invoker's room — to a score snapshot, then prints the target's computed power scalar and classified `(Tier, Band)` via `IPowerBudgetSystem` — self on the character scale, a mob on the **mob scale** (`PowerScale.Mob`, the hunting offset; balance-calibration), the same reading the audit and the mob editor show. Live targets (self and mob) are measured through `IRelativePowerSystem.GetEffectivePower` — every `ScoreId` via `IStatSystem.Get`, folding worn gear/abilities/progression/tier, with tier = the mob's authored `Tier` (0 for self, whose tier is contributor-folded) — the same read `consider` and anti-grind use. An item is a *part*, read through `IItemPowerReadoutSystem` as a **contribution**: its own power with no tier baseline and in band steps, and its cell on the item contribution ladder (`  Contribution : +66 power (+0.08 band)` / `  Item cell    : 0/1  (authored: 0/1, matches)`; power-contribution-budget). For a tagged target, echoes the authored `(Tier, Band)` alongside the computed one (`MISMATCH` on any difference). **A mob target adds a relation line** from `IRelativePowerSystem.Relate(invoker, mob)`: `  vs you : ratio 1.42 (+1.10 band steps) → dangerous` (the ratio to two decimals, the band-step distance — target minus invoker effective power in band steps — and the label `consider` would show the invoker), or `  vs you : unreadable` when either side has no `AttributesComponent`. Self and item targets print no relation line. Blueprint-id/template resolution is deferred to the Blazor editor readout.  
 **Usage:** `power [target]`  
-**Schema:** `RestOfLine string "target"` (optional — omit for self)  
-**Dependencies:** `IPowerBudgetSystem`, `IRelativePowerSystem`, `IItemSystem`, `IItemPowerReadoutSystem`, `ICombatSystem`, `EntityService`  
+**Schema:** `RestOfLine TargetSpec "target"` (optional — omit for self; `self`/`me` too). Other targets count one sequence — carried → room items → room mobs — so `power 2.sword` is the second match in that order.  
+**Dependencies:** `IPowerBudgetSystem`, `IRelativePowerSystem`, `IItemSystem`, `IItemPowerReadoutSystem`, `IRoomContentsSystem`, `EntityService`  
 **Events:** none  
 **RequiredPrivileges:** `AdminRequirement`
 

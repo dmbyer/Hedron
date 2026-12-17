@@ -8,6 +8,7 @@ using Hedron.Core.Modules.Economy.Systems;
 using Hedron.Core.Modules.Items.Systems;
 using Hedron.Core.Modules.Shopping.Components;
 using Hedron.Core.Systems;
+using Hedron.Core.Systems.Selection;
 using Microsoft.Extensions.Options;
 
 namespace Hedron.Core.Modules.Shopping.Systems
@@ -25,33 +26,86 @@ namespace Hedron.Core.Modules.Shopping.Systems
         private readonly IItemSystem _itemSystem;
         private readonly IClock _clock;
         private readonly ShopOptions _options;
+        private readonly IRoomContentsSystem _roomContents;
+        private readonly IPerceptionSystem _perception;
 
         public ShopSystem(
             EntityService ecs,
             IWalletSystem walletSystem,
             IItemSystem itemSystem,
             IClock clock,
-            IOptions<ShopOptions> options)
+            IOptions<ShopOptions> options,
+            IRoomContentsSystem roomContents,
+            IPerceptionSystem perception)
         {
             _ecs = ecs;
             _walletSystem = walletSystem;
             _itemSystem = itemSystem;
             _clock = clock;
             _options = options.Value;
+            _roomContents = roomContents;
+            _perception = perception;
         }
+
+        // ── Shopkeeper + stacked listing (ordinal targeting) ─────────────────────
+
+        public bool TryFindShopkeeper(uint observerEntityId, uint roomEntityId, out uint shopEntityId)
+        {
+            foreach (var mobId in EntityStacker.Expand(_roomContents.GetMobs(observerEntityId, roomEntityId)))
+            {
+                if (!_ecs.HasComponent<ShopComponent>(mobId)) continue;
+                shopEntityId = mobId;
+                return true;
+            }
+            shopEntityId = default;
+            return false;
+        }
+
+        public ShopListing GetListing(uint observerEntityId, uint shopEntityId)
+        {
+            var currency = _ecs.TryGet<ShopComponent>(shopEntityId, out var shop) ? shop.AcceptedCurrency : CurrencyId.Coin;
+            var rows = new List<ShopListingRow>();
+            foreach (var stack in StackedStock(observerEntityId, shopEntityId))
+                rows.Add(stack.First with { Count = stack.Count });
+            return new ShopListing(shopEntityId, currency, rows);
+        }
+
+        public bool TryFindStockItem(uint observerEntityId, uint shopEntityId, TargetSpec spec, out uint itemEntityId)
+        {
+            var found = OrdinalSelector.TrySelect(
+                EntityStacker.Expand(StackedStock(observerEntityId, shopEntityId)),
+                spec,
+                row => EntityMatchText.Of(_ecs, row.ItemEntityId),
+                out var row);
+            itemEntityId = found ? row.ItemEntityId : default;
+            return found;
+        }
+
+        /// <summary>
+        /// The perceived stock in list order, stacked only when blueprint, name, price and shelf
+        /// all match — one count never hides two prices (R12).
+        /// </summary>
+        private IReadOnlyList<StackRow<ShopListingRow>> StackedStock(uint observerEntityId, uint shopEntityId) =>
+            EntityStacker.Stack(
+                StockRows(shopEntityId, id => _perception.CanPerceive(observerEntityId, id)),
+                row => StackKeys.Default(_ecs, row.ItemEntityId) is { } key
+                    ? (key, row.BuyPrice, row.IsAcquired)
+                    : null);
 
         // ── GetListing ────────────────────────────────────────────────────────────
 
-        public ShopListing GetListing(uint shopEntityId)
+        /// <summary>One unstacked row per stocked item, in inventory (list) order.</summary>
+        private List<ShopListingRow> StockRows(uint shopEntityId, Func<uint, bool> include)
         {
+            var rows = new List<ShopListingRow>();
             if (!_ecs.TryGet<ShopComponent>(shopEntityId, out var shop))
-                return new ShopListing(shopEntityId, CurrencyId.Coin, Array.Empty<ShopListingRow>());
+                return rows;
 
             var currency = shop!.AcceptedCurrency;
-            var rows = new List<ShopListingRow>();
 
             foreach (var itemId in _itemSystem.GetItemsInInventory(shopEntityId))
             {
+                if (!include(itemId)) continue;
                 if (!_ecs.TryGet<ItemDataComponent>(itemId, out var data)) continue;
 
                 var isAcquired = _ecs.TryGet<ShopStockComponent>(itemId, out var stock)
@@ -65,7 +119,7 @@ namespace Hedron.Core.Modules.Shopping.Systems
                 rows.Add(new ShopListingRow(itemId, data!.Name, price, currency, isAcquired));
             }
 
-            return new ShopListing(shopEntityId, currency, rows);
+            return rows;
         }
 
         // ── TryResolveBuy ─────────────────────────────────────────────────────────

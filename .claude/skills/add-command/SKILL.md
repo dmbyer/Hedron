@@ -14,6 +14,7 @@ Authoritative rules: [`docs/features/commands/command-framework.md`](../../../do
 ```csharp
 public sealed class DrinkCommand : ICommand
 {
+    private readonly IItemSystem _items;
     private readonly IPotionSystem _potions;
     private readonly IEventBus _eventBus;
 
@@ -23,39 +24,51 @@ public sealed class DrinkCommand : ICommand
     public CommandMatchingMode MatchingMode => CommandMatchingMode.Partial; // Partial for player; Full for admin
     public string ShortDescription => "Drink a potion from your inventory.";
     public string LongDescription => "Consumes a potion by name from your inventory, applying its effect immediately.";
-    public string Usage => "drink <itemName>";
+    public string Usage => "drink <item>";
     public IReadOnlyList<IAuthorizationRequirement> RequiredPrivileges { get; } =
         Array.Empty<IAuthorizationRequirement>(); // empty = public
     public CommandArgumentSchema ArgumentSchema { get; } = new(new[]
     {
-        new CommandArgument("itemName", typeof(string), CommandArgumentKind.Token,
-            Required: true, "Name of the potion to drink."),
+        // An entity target is a TargetSpec (`2.potion` = the second match), never a raw string.
+        new CommandArgument("item", typeof(TargetSpec), CommandArgumentKind.Token,
+            Required: true, "Name or keyword of the potion to drink (2.potion for the second)."),
     });
 
-    public DrinkCommand(IPotionSystem potions, IEventBus eventBus)
+    public DrinkCommand(IItemSystem items, IPotionSystem potions, IEventBus eventBus)
     {
+        _items = items;
         _potions = potions;
         _eventBus = eventBus;
     }
 
     public async Task ExecuteAsync(CommandContext context)
     {
-        var itemName = context.Args.Get<string>("itemName");
+        var me = context.InvokerEntityId;
+        var target = context.Args.Get<TargetSpec>("item");
 
-        var result = _potions.Drink(context.InvokerEntityId, itemName);
+        // 1. Find: the domain finder counts the observer's ordered view (the `inventory` order).
+        if (!_items.TryFindItemInInventory(me, me, target, out var itemId))
+        {
+            await context.RefuseAsync(new CommandRefusalMessage(
+                Name, RefusalKind.NotCarrying, "You aren't carrying that.", OutputSeverity.System)).ConfigureAwait(false);
+            return;
+        }
+
+        // 2. Eligibility: this command's own rule, through its domain system. Refuse — never skip
+        //    to the next match.
+        var result = _potions.Drink(me, itemId);
         if (!result.Success)
         {
-            await context.Output.WriteAsync(
-                new PlainMessage(result.ErrorMessage ?? "You aren't carrying that.", OutputSeverity.Confirmation, OutputCategory.System))
-                .ConfigureAwait(false);
+            await context.RefuseAsync(new CommandRefusalMessage(
+                Name, RefusalKind.Declined, result.ErrorMessage ?? "You can't drink that.", OutputSeverity.System)).ConfigureAwait(false);
             return;
         }
 
         await context.Output.WriteAsync(
-            new PlainMessage($"You drink the {itemName}.", OutputSeverity.Confirmation, OutputCategory.System))
+            new PlainMessage($"You drink {result.ItemName}.", OutputSeverity.Confirmation, OutputCategory.System))
             .ConfigureAwait(false);
 
-        await _eventBus.PublishAsync(new PotionConsumedEvent(context.InvokerEntityId, result.ItemId))
+        await _eventBus.PublishAsync(new PotionConsumedEvent(me, itemId))
             .ConfigureAwait(false);
     }
 }
@@ -68,9 +81,11 @@ public sealed class DrinkCommand : ICommand
 1. **File location:** `Core/Modules/<Feature>/Commands/<X>Command.cs` (feature-owned) or `Core/Commands/<X>Command.cs` (cross-cutting like `look` or `who`).
 2. **Implement `ICommand`** — all eight interface members. Use `CommandArgumentSchema.Empty` for no-arg commands.
 3. **Argument kinds:**
-   - `Token` — single whitespace-delimited token (or double-quoted group). Works for strings, ints, uints, and enums.
-   - `RestOfLine` — everything after previous tokens. Use for `say`, `tell`, multi-word freeform input.
+   - `Token` — single whitespace-delimited token (or double-quoted group). Works for strings, ints, uints, enums and `TargetSpec`.
+   - `RestOfLine` — everything after previous tokens. Use for `say`, `tell`, multi-word freeform input, and for a target whose keyword may be several words (`kill a field rat`) — a `TargetSpec` `RestOfLine` keeps the spaces.
    - `Quantified` — leading count + token. Deferred; not yet used.
+   - **Entity targets** (anything in the world a player names — an item, mob, player, shopkeeper) are **always** `typeof(TargetSpec)`. The parser binds syntax only (`2.rat` → keyword `rat`, ordinal 2; bare `rat` → ordinal 1) and never fails as ambiguous. The command then (a) **finds** through its domain finder — `IItemSystem.TryFindItemInRoom/InInventory`, `IEquipmentSystem.TryFindEquippedItem`, `IRoomContentsSystem.TryFindMob/Player/Item`, `IShopSystem.TryFindStockItem`, `ILookSystem.TryFindTarget` — passing the invoker as the observer, sending its existing not-found refusal on a miss; and (b) applies **its own eligibility** through its domain system (`ICombatSystem.CanBeAttacked`, `IEquipmentSystem.GetWornSlots`, …), **refusing an ineligible pick, never skipping** to the next match. A command that searches several places concatenates their views in its search order as one sequence. Rules and rationale: [command-framework.md — Targeting](../../../docs/features/commands/command-framework.md#targeting).
+   - `IArgumentResolver` is for **non-entity names only** (a spell name: `KnownSpellResolver`). Never write an entity resolver. `TargetingGuardTests` fails on a `Player`-category (or `power`) `string` argument that is not on its **(command, argument)** allowlist — `(say, message)`, `(help, topic)`, `(cast, spell)`, `(config, name)`, `(config, state)` — on a raw-`string` `TryFind*` finder, and on any entity resolver. Add a genuinely non-entity string argument to that allowlist in the same PR.
 4. **Matching mode:**
    - Player command: `MatchingMode => CommandMatchingMode.Partial` — prefix resolution enabled (e.g. `dr` → `drink`).
    - Admin command: `MatchingMode => CommandMatchingMode.Full` — exact match required; prevents accidental prefix dispatch of destructive verbs.

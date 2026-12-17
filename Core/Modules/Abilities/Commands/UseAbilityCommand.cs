@@ -10,10 +10,10 @@ using Hedron.Core.Events;
 using Hedron.Core.Modules.Abilities.Events;
 using Hedron.Core.Modules.Abilities.Systems;
 using Hedron.Core.Modules.Account.Components;
-using Hedron.Core.Modules.Combat.Systems;
 using Hedron.Core.Modules.Effects.Events;
 using Hedron.Core.Output;
 using Hedron.Core.Sessions;
+using Hedron.Core.Systems.Selection;
 
 namespace Hedron.Core.Modules.Abilities.Commands
 {
@@ -23,7 +23,7 @@ namespace Hedron.Core.Modules.Abilities.Commands
         private readonly EntityService _entityService;
         private readonly IEventBus _eventBus;
         private readonly ISessionManager _sessionManager;
-        private readonly ICombatSystem _combatSystem;
+        private readonly IRoomContentsSystem _roomContents;
 
         public string Name => "useability";
         public IReadOnlyList<string> Aliases { get; } = Array.Empty<string>();
@@ -49,13 +49,13 @@ namespace Hedron.Core.Modules.Abilities.Commands
             EntityService entityService,
             IEventBus eventBus,
             ISessionManager sessionManager,
-            ICombatSystem combatSystem)
+            IRoomContentsSystem roomContents)
         {
             _abilitySystem = abilitySystem;
             _entityService = entityService;
             _eventBus = eventBus;
             _sessionManager = sessionManager;
-            _combatSystem = combatSystem;
+            _roomContents = roomContents;
         }
 
         public async Task ExecuteAsync(CommandContext context)
@@ -190,9 +190,9 @@ namespace Hedron.Core.Modules.Abilities.Commands
                     return session.PlayerEntityId;
             }
 
-            // 2. Mob keyword in the invoker's current room (prefix-matched).
+            // 2. Mob keyword in the invoker's current room (prefix-matched; 2.rat = the second).
             if (_entityService.TryGet<LocationComponent>(invokerEntityId, out var loc) &&
-                _combatSystem.TryFindTargetInRoom(loc.RoomEntityId, target, out var mobEntityId))
+                _roomContents.TryFindMob(invokerEntityId, loc.RoomEntityId, TargetSpec.Parse(target), out var mobEntityId))
                 return mobEntityId;
 
             // 3. Numeric entity id fallback.

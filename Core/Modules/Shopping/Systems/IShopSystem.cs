@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Hedron.Core.Systems.Selection;
 
 namespace Hedron.Core.Modules.Shopping.Systems
 {
@@ -18,11 +19,25 @@ namespace Hedron.Core.Modules.Shopping.Systems
     public interface IShopSystem
     {
         /// <summary>
-        /// Returns the full shop listing for <paramref name="shopEntityId"/>: base-stock rows
-        /// (Provenance = Base) followed by acquired rows (Provenance = Acquired), each with a
-        /// compute-on-read buy price. No state mutation.
+        /// The <c>list</c> readout for <paramref name="observerEntityId"/>: perceived stock in list
+        /// order (base stock, then the buy-back shelf), each row priced on read (base at
+        /// <c>Value × BuyRatio</c>, buy-back at <c>Value × SellRatio</c>), identical rows (blueprint + name + price + shelf) merged with a
+        /// <see cref="ShopListingRow.Count"/>. <see cref="TryFindStockItem"/> counts its expanded order.
         /// </summary>
-        ShopListing GetListing(uint shopEntityId);
+        ShopListing GetListing(uint observerEntityId, uint shopEntityId);
+
+        /// <summary>
+        /// Picks the stocked item <paramref name="spec"/> names, counting the expanded order of
+        /// <see cref="GetListing(uint, uint)"/>. Returns <c>false</c> on a miss.
+        /// </summary>
+        bool TryFindStockItem(uint observerEntityId, uint shopEntityId, TargetSpec spec, out uint itemEntityId);
+
+        /// <summary>
+        /// The room's shopkeeper for <paramref name="observerEntityId"/>: the first perceived mob,
+        /// in room-view order, that carries a <c>ShopComponent</c>. The one home for the
+        /// "first shopkeeper in the room" rule <c>buy</c>, <c>sell</c> and <c>list</c> share.
+        /// </summary>
+        bool TryFindShopkeeper(uint observerEntityId, uint roomEntityId, out uint shopEntityId);
 
         /// <summary>
         /// Validates whether <paramref name="playerEntityId"/> can buy <paramref name="itemEntityId"/>

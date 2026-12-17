@@ -13,6 +13,7 @@ using Hedron.Core.Modules.Effects.Events;
 using Hedron.Core.Modules.EntityState.Systems;
 using Hedron.Core.Output;
 using Microsoft.Extensions.Logging;
+using Hedron.Core.Systems.Selection;
 
 namespace Hedron.Core.Modules.Abilities.Commands
 {
@@ -30,6 +31,7 @@ namespace Hedron.Core.Modules.Abilities.Commands
     {
         private readonly IAbilitySystem _abilitySystem;
         private readonly ICombatSystem _combatSystem;
+        private readonly IRoomContentsSystem _roomContents;
         private readonly IEntityStateService _entityStateService;
         private readonly EntityService _entityService;
         private readonly IEventBus _eventBus;
@@ -38,6 +40,7 @@ namespace Hedron.Core.Modules.Abilities.Commands
         public AbilityInvocationPipeline(
             IAbilitySystem abilitySystem,
             ICombatSystem combatSystem,
+            IRoomContentsSystem roomContents,
             IEntityStateService entityStateService,
             EntityService entityService,
             IEventBus eventBus,
@@ -45,6 +48,7 @@ namespace Hedron.Core.Modules.Abilities.Commands
         {
             _abilitySystem = abilitySystem ?? throw new ArgumentNullException(nameof(abilitySystem));
             _combatSystem = combatSystem ?? throw new ArgumentNullException(nameof(combatSystem));
+            _roomContents = roomContents ?? throw new ArgumentNullException(nameof(roomContents));
             _entityStateService = entityStateService ?? throw new ArgumentNullException(nameof(entityStateService));
             _entityService = entityService ?? throw new ArgumentNullException(nameof(entityService));
             _eventBus = eventBus ?? throw new ArgumentNullException(nameof(eventBus));
@@ -57,14 +61,14 @@ namespace Hedron.Core.Modules.Abilities.Commands
         /// <param name="actorId">Entity invoking the ability.</param>
         /// <param name="abilityId">Ability identifier (already validated as known to the actor).</param>
         /// <param name="def">Resolved ability definition.</param>
-        /// <param name="rawTargetToken">Raw target token from input (may be null or whitespace).</param>
+        /// <param name="target">The parsed target (<c>2.rat</c>), or <c>null</c> when none was typed.</param>
         /// <param name="output">Writer for user-facing messages.</param>
         /// <param name="loggerContext">Caller type name for warning messages.</param>
         public async Task InvokeAsync(
             uint actorId,
             string abilityId,
             AbilityDefinition def,
-            string? rawTargetToken,
+            TargetSpec? target,
             IOutputWriter output,
             string loggerContext)
         {
@@ -72,7 +76,7 @@ namespace Hedron.Core.Modules.Abilities.Commands
             bool wasInCombat = _entityStateService.IsInState(actorId, EntityStateFlags.InCombat);
 
             // 1. State-aware target resolution.
-            uint? resolvedTarget = await ResolveTargetAsync(actorId, def, rawTargetToken, isOffensive, output)
+            uint? resolvedTarget = await ResolveTargetAsync(actorId, def, target, isOffensive, output)
                 .ConfigureAwait(false);
 
             if (resolvedTarget == null && def.Targeting == Targeting.Target && isOffensive)
@@ -159,7 +163,7 @@ namespace Hedron.Core.Modules.Abilities.Commands
         private async Task<uint?> ResolveTargetAsync(
             uint actorId,
             AbilityDefinition def,
-            string? rawToken,
+            TargetSpec? target,
             bool isOffensive,
             IOutputWriter output)
         {
@@ -167,13 +171,11 @@ namespace Hedron.Core.Modules.Abilities.Commands
                 return actorId; // ignore any token
 
             // Targeting.Target:
-            string? token = string.IsNullOrWhiteSpace(rawToken) ? null : rawToken!.Trim();
-
-            if (token != null)
+            if (target != null)
             {
-                // Explicit target: prefix-match mob keywords in the room.
+                // Explicit target: the room's mob view (2.rat = the second rat in the room view).
                 if (!_entityService.TryGet<LocationComponent>(actorId, out var loc)) return null;
-                if (!_combatSystem.TryFindTargetInRoom(loc.RoomEntityId, token, out var mobId))
+                if (!_roomContents.TryFindMob(actorId, loc.RoomEntityId, target, out var mobId))
                 {
                     await output.WriteAsync(new PlainMessage("You don't see that here.", OutputSeverity.System, OutputCategory.System))
                         .ConfigureAwait(false);

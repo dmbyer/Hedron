@@ -1,6 +1,6 @@
 # Output Standards — what the player reads
 
-> **Status: adopted target standard (decisions D1–D10 resolved 2026-12-12).** A cross-cutting forward
+> **Status: adopted target standard (decisions D1–D10 resolved 2026-12-12; D6 amended 2026-12-17).** A cross-cutting forward
 > design model (see [`09-documentation.md`](../architecture/09-documentation.md)): it defines the
 > *target* shape, order and voice of everything the engine says to a player, so a slice designs its
 > output first and builds back to it. The code does not fully match it yet — see
@@ -156,7 +156,9 @@ You are carrying nothing.
 
 Rules: an empty readout is one sentence, not a header with nothing under it. Labels are player words
 (`Respawn`, not `RespawnRoomBlueprintId`). `consider` is a one-line readout: "A rat should be easy
-prey."
+prey." A possession list follows the [stack rule](#stacks-and-ordinals) (`(x2) a rusty sword`).
+`look <target>` is a two-line readout, the name then its description; a target with no description
+reads "You see nothing special about {name}." (the constant `LookCommand.NothingSpecial`).
 
 ### A7 — List
 
@@ -167,25 +169,34 @@ aligned) → footer hint if the list has a follow-up verb. Actor only.
 ```
 > list
 === For sale ===
-  a torch                5 copper
+  (x3) a torch           5 copper
   a rusty sword         20 copper
 Type 'buy <item>' to purchase.
 ```
 
+Rows follow the [stack rule](#stacks-and-ordinals); a shop row stacks only copies at the same price
+on the same shelf.
+
 ### A8 — Room view
 
-**Facts in order:** blank line → room name → description (authored, verbatim) → exits → items →
-characters (players, then mobs) *(D6)*. Who's here is what the player acts on, so it sits last,
-closest to the prompt. Shown on `look`, on arrival, and on connect.
+**Facts in order:** blank line → room name → description (authored, verbatim) → exits →
+characters (players, then mobs) → items *(D6, amended 2026-12-17)*. Who's here leads, right after
+the way out: characters are what a player reacts to first, and players outrank mobs. Shown on
+`look`, on arrival, and on connect.
+
+**One row per line.** Every character and every item is its own sentence line (Principle 1), never a
+comma list. Copies of the same thing share one line with a leading count, `(x2) A rat is here.`
+(the [stack rule](#stacks-and-ordinals)). A row's first letter is capitalized, since authored names
+are lowercase and article-led.
 
 ```
 
 Hub Square
 <authored description>
 Exits: north, south
-A rusty sword lies here.
 Ann is here.
-A rat is here.
+(x2) A rat is here.
+A rusty sword lies here.
 ```
 
 ### A9 — Communication
@@ -212,6 +223,23 @@ Ann has entered the world.
 
 Appended once after every flush; never written by a command. **Facts in order:** state label (if
 any) → pools. Owned by [`prompt.md`](../features/output/prompt.md).
+
+### Stacks and ordinals
+
+Applies to every list a player can target into: the room view (A8), possession readouts (A6) and
+shop lists (A7).
+
+- **Stack rule.** Several instances of the *same thing* — same blueprint and displayed name; a shop
+  list also requires the same price and shelf — show once with a leading `(xN)`, N ≥ 2. A single
+  instance renders as normal. Things that only share a name never stack, and players never stack.
+- **Position.** A stacked line sits where its first instance would, and the list keeps its order:
+  room contents in a stable world order, held things in the order they are carried or stocked,
+  worn things in slot order.
+- **Ordinals count instances, not lines.** `2.rat` is the second rat the player sees, so a `(x3)`
+  line takes three positions. The agent view carries the same rows as `{ name, count }`.
+
+How commands resolve `N.keyword` against these lists:
+[command-framework.md — Targeting](../features/commands/command-framework.md#targeting).
 
 ## Perspective
 
@@ -403,11 +431,8 @@ anything new you find.
 - **Combat shows raw damage** ("You hit a rat for 7 damage.") instead of the damage-verb scale; no
   damage-numbers preference exists yet.
 - **Combat bystanders see every swing** rather than only the room-changing beats (D5).
-- **Room view order** is exits → players → items → mobs; target is exits → items → players → mobs.
-- **Mob names start a room-view line uncapitalized.** The room view prints the authored name as
-  given ("a field rat is here."); the Case rule wants "A field rat is here.". Authors keep names
-  lowercase and article-led ([world prose names](world-prose-standards.md#names-and-keywords)), so
-  the fix is the engine capitalizing the first letter.
+- **Shop list layout** is `Items for sale:` / `name — price` rather than the A7 `=== For sale ===`
+  aligned columns.
 - **Readout headers vary**: `Progression` and `Power:` are bare words rather than the A6/A7 styles.
 - **Speech** renders `Ann says: hello`; target is `Ann says, 'hello'`.
 - **Refusal phrasing is inlined** at each call site rather than drawn from one source.
@@ -428,7 +453,7 @@ Resolved by the designer on 2026-12-12; each is now a rule above. Kept here as t
 | D3 | Refusal color | Uncolored; red only for parse errors | Red then means "the game didn't understand you"; refusals stay in the fiction |
 | D4 | Damage in combat narration | Damage-verb scale by share of max HP; numbers behind a player preference | Character in the verb (ROM as a guide, our own verbs); numbers for players who want them |
 | D5 | Combat round order | Own attacks → attacks on you → others; bystanders see only room-changing beats | A round reads from the player's point of view; spectators aren't flooded |
-| D6 | Room view order | Exits → items → characters (players, then mobs) | What you act on sits closest to the prompt |
+| D6 | Room view order | Exits → characters (players, then mobs) → items, one row per line *(amended 2026-12-17; was exits → items → characters)* | Who's here is what a player reacts to first, so characters lead and stay together, players before mobs; one fact per line (Principle 1) keeps every row scannable and gives a stack its own `(xN)` line |
 | D7 | Headers | Sheets `[ Name ]`; lists `=== Title ===`; possessions as a sentence | Header style signals the kind of view |
 | D8 | Speech | `Ann says, 'hello'` | Reads as prose; MUD-familiar |
 | D9 | Flavor budget | Plain for routine; flavor for combat, death, progression, first arrival | Succinct for the bulk of text, character where it matters |

@@ -95,17 +95,22 @@ namespace Hedron.Core.Output
                 : "none";
             sb.Append($"Exits: {exitList}");
 
+            // Output-standards A8 / D6: characters (players, then mobs) before items, one row per
+            // line as a sentence; a stack leads with (xN).
             foreach (var occupant in m.OccupantNames)
                 sb.AppendLine().Append($"{occupant} is here.");
 
-            if (m.Items.Count > 0)
-                sb.AppendLine().Append($"Items: {string.Join(", ", m.Items)}");
-
             foreach (var mob in m.Mobs)
-                sb.AppendLine().Append($"{mob} is here.");
+                sb.AppendLine().Append($"{ListingRow.StackPrefix(mob.Count)}{Capitalize(mob.Name)} is here.");
+
+            foreach (var item in m.Items)
+                sb.AppendLine().Append($"{ListingRow.StackPrefix(item.Count)}{Capitalize(item.Name)} lies here.");
 
             return sb.ToString();
         }
+
+        private static string Capitalize(string text) =>
+            string.IsNullOrEmpty(text) ? text : char.ToUpperInvariant(text[0]) + text[1..];
 
         private string FormatMovement(MovementMessage m, bool color)
         {
@@ -190,8 +195,8 @@ namespace Hedron.Core.Output
         {
             var sb = new StringBuilder();
             sb.AppendLine(ApplyColor("<system>You are carrying:</system>", color));
-            foreach (var name in m.ItemNames)
-                sb.AppendLine($"  {name}");
+            foreach (var row in m.Items)
+                sb.AppendLine($"  {ListingRow.StackPrefix(row.Count)}{row.Name}");
             return sb.ToString().TrimEnd();
         }
 

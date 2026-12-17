@@ -11,12 +11,14 @@ using Hedron.Core.Modules.EntityState.Systems;
 using Hedron.Core.Output;
 using Hedron.Tests.Harness;
 using Xunit;
+using Hedron.Core.Systems.Selection;
 
 namespace Hedron.Tests.Playtest
 {
     /// <summary>
-    /// PT-1 T28(a) — table-driven characterization of all 24 <see cref="CommandRefusalMessage"/>
-    /// sites (kill 5, flee 1, buy 5, sell 5, list 2, wear 3, get 3). Each row arranges the refusal
+    /// PT-1 T28(a) — table-driven characterization of all 28 <see cref="CommandRefusalMessage"/>
+    /// sites (kill 5, flee 1, buy 5, sell 5, list 2, wear 3, get 3, and consider 4 — typed by
+    /// ordinal targeting, P13, so the walker can tell a protected pick from a miss). Each row arranges the refusal
     /// condition in a playtest world (bot command lines, setup lines, or a state tweak through the
     /// inspection seam), then runs the command directly — past the dispatcher's own argument and
     /// incapacitation gates, which would otherwise answer first — and pins the verb, the
@@ -75,6 +77,11 @@ namespace Hedron.Tests.Playtest
             new("get", RefusalKind.NoLocation, Err, "You have no location.", "pebble", StripLocation: true),
             new("get", RefusalKind.MissingArgument, Sys, "Get what?"),
             new("get", RefusalKind.TargetNotFound, Sys, "You don't see that here.", "sword"),
+            // consider (4) — the pre-conversion PlainMessage text, unchanged
+            new("consider", RefusalKind.MissingArgument, Sys, "Consider whom?"),
+            new("consider", RefusalKind.TargetNotFound, Sys, "You don't see that here.", "dragon"),
+            new("consider", RefusalKind.TargetNotFound, Sys, "You can only size up creatures.", "pebble"),
+            new("consider", RefusalKind.TargetProtected, Sys, "The keeper is not something you can fight.", "keeper"),
         };
 
         public static TheoryData<Row> AllRows()
@@ -85,11 +92,11 @@ namespace Hedron.Tests.Playtest
         }
 
         [Fact]
-        public void The_table_covers_all_24_refusal_sites()
+        public void The_table_covers_all_28_refusal_sites()
         {
-            Assert.Equal(24, Rows.Length);
+            Assert.Equal(28, Rows.Length);
             Assert.Equal(
-                new Dictionary<string, int> { ["kill"] = 5, ["flee"] = 1, ["buy"] = 5, ["sell"] = 5, ["list"] = 2, ["wear"] = 3, ["get"] = 3 },
+                new Dictionary<string, int> { ["kill"] = 5, ["flee"] = 1, ["buy"] = 5, ["sell"] = 5, ["list"] = 2, ["wear"] = 3, ["get"] = 3, ["consider"] = 4 },
                 Rows.GroupBy(r => r.Verb).ToDictionary(g => g.Key, g => g.Count()));
         }
 
@@ -136,7 +143,8 @@ namespace Hedron.Tests.Playtest
         {
             var values = new Dictionary<string, object?>();
             if (value != null)
-                values[verb switch { "kill" => "target", "list" => "shopkeeper", _ => "item" }] = value;
+                values[verb switch { "kill" or "consider" => "target", "list" => "shopkeeper", _ => "item" }] =
+                    TargetSpec.Parse(value);
             var ctor = typeof(ParsedArguments).GetConstructor(
                 BindingFlags.NonPublic | BindingFlags.Instance, binder: null,
                 types: new[] { typeof(IReadOnlyDictionary<string, object?>) }, modifiers: null)!;

@@ -129,6 +129,10 @@ public static partial class CompositionRoot
         // Systems
         services.AddSingleton<IRandom, SystemRandom>();
         services.AddSingleton<IClock, SystemClock>();
+        // Selection substrate — the observer-scoped ordered views every listing and finder read
+        // (ordinal targeting). Core tier: BroadcastSystem reads the room-contents view (INV-2).
+        services.AddSingleton<Hedron.Core.Systems.Selection.IPerceptionSystem, Hedron.Core.Systems.Selection.PerceptionSystem>();
+        services.AddSingleton<Hedron.Core.Systems.Selection.IRoomContentsSystem, Hedron.Core.Systems.Selection.RoomContentsSystem>();
         services.AddSingleton<IBroadcastSystem, BroadcastSystem>();
         services.AddSingleton<IMovementSystem, MovementSystem>();
 

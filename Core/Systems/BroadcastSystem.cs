@@ -6,6 +6,7 @@ using Hedron.Core.ECS;
 using Hedron.Core.ECS.Components;
 using Hedron.Core.Output;
 using Hedron.Core.Sessions;
+using Hedron.Core.Systems.Selection;
 
 namespace Hedron.Core.Systems
 {
@@ -19,15 +20,18 @@ namespace Hedron.Core.Systems
         private readonly EntityService _entityService;
         private readonly ISessionManager _sessionManager;
         private readonly IOutputWriterFactory _writerFactory;
+        private readonly IRoomContentsSystem _roomContents;
 
         public BroadcastSystem(
             EntityService entityService,
             ISessionManager sessionManager,
-            IOutputWriterFactory writerFactory)
+            IOutputWriterFactory writerFactory,
+            IRoomContentsSystem roomContents)
         {
             _entityService = entityService;
             _sessionManager = sessionManager;
             _writerFactory = writerFactory;
+            _roomContents = roomContents;
         }
 
         public async Task SendToRoomAsync(
@@ -74,34 +78,26 @@ namespace Hedron.Core.Systems
             foreach (var kvp in room.Exits)
                 exits[kvp.Key] = kvp.Key.ToString().ToLower();
 
+            // The room view is the observer's ordered, stacked view — the same one every room
+            // finder counts, so `2.rat` is the second rat this listing shows (ordinal targeting).
             var occupants = new List<string>();
-            foreach (var (entityId, loc) in _entityService.GetAllComponents<LocationComponent>())
-            {
-                if (loc.RoomEntityId != roomEntityId || entityId == playerEntityId) continue;
-                if (_entityService.TryGet<PlayerComponent>(entityId, out var occupant))
-                    occupants.Add(occupant.DisplayName);
-            }
-
-            var items = new List<string>();
-            foreach (var (entityId, itemData) in _entityService.GetAllComponents<ItemDataComponent>())
-            {
-                if (_entityService.TryGet<LocationComponent>(entityId, out var itemLoc) &&
-                    itemLoc.RoomEntityId == roomEntityId)
-                    items.Add(itemData.Name);
-            }
-
-            var mobs = new List<string>();
-            foreach (var (entityId, mobData) in _entityService.GetAllComponents<MobDataComponent>())
-            {
-                if (_entityService.TryGet<LocationComponent>(entityId, out var mobLoc) &&
-                    mobLoc.RoomEntityId == roomEntityId)
-                    mobs.Add(mobData.Name);
-            }
+            foreach (var row in _roomContents.GetPlayers(playerEntityId, roomEntityId))
+                occupants.Add(EntityMatchText.NameOf(_entityService, row.First));
+            var mobs = Rows(_roomContents.GetMobs(playerEntityId, roomEntityId));
+            var items = Rows(_roomContents.GetItems(playerEntityId, roomEntityId));
 
             var msg = new RoomDescriptionMessage(
                 roomEntityId, room.Name, room.Description, exits, occupants, items, mobs);
 
             await _writerFactory.Create(session).WriteAsync(msg).ConfigureAwait(false);
+        }
+
+        private List<ListingRow> Rows(IReadOnlyList<StackRow<uint>> rows)
+        {
+            var result = new List<ListingRow>(rows.Count);
+            foreach (var row in rows)
+                result.Add(new ListingRow(EntityMatchText.NameOf(_entityService, row.First), row.Count));
+            return result;
         }
     }
 }

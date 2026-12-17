@@ -5,7 +5,7 @@ using Hedron.Core.Output;
 namespace Hedron.Core.Modules.Shopping
 {
     /// <summary>One row of a shop listing: what it is, what it costs, and whether it is on the buy-back shelf.</summary>
-    public sealed record ShopListingLine(string ItemName, long Price, CurrencyId Currency, bool IsBuyBack);
+    public sealed record ShopListingLine(string ItemName, long Price, CurrencyId Currency, bool IsBuyBack, int Count = 1);
 
     /// <summary>
     /// A shopkeeper's listing as <c>list</c> shows it. Empty <see cref="Lines"/> is the

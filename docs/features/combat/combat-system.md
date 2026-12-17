@@ -8,9 +8,9 @@
 
 ## How it works
 
-### Target lookup
+### Target eligibility
 
-`TryFindTargetInRoom(roomEntityId, token)` prefix-matches `token` against `MobDataComponent.Name` and `Keywords` for every entity with `MobDataComponent` in the given room. First match wins.
+Finding the mob is not a combat rule: `kill`, `consider` and the ability pipeline resolve a `TargetSpec` (`kill 2.rat`) through the core-tier `IRoomContentsSystem.TryFindMob` over the observer's room view ([Targeting](../commands/command-framework.md#targeting)). Combat owns only the eligibility rule, `CanBeAttacked(targetEntityId)` — false for a `ProtectionComponent`-`Untargetable` mob — and an ineligible pick is refused, never skipped to the next match.
 
 ### Combat state lifecycle
 
@@ -38,7 +38,7 @@ After raw damage is computed, `IAspectSystem.Affinity(attackerId)` returns the a
 
 ## Interface
 
-- [`ICombatSystem.cs`](../../../Core/Modules/Combat/Systems/ICombatSystem.cs) — `TryFindTargetInRoom`, `StartCombat`, `EndCombat`, `ExecuteRound`, `ResolveAbilityStrike`. Pure: returns `CombatRoundResult`; never touches the bus or persistence.
+- [`ICombatSystem.cs`](../../../Core/Modules/Combat/Systems/ICombatSystem.cs) — `CanBeAttacked`, `StartCombat`, `EndCombat`, `ExecuteRound`, `ResolveAbilityStrike`. Pure: returns `CombatRoundResult`; never touches the bus or persistence.
 
 ## Considerations
 
@@ -59,7 +59,6 @@ After raw damage is computed, `IAspectSystem.Affinity(attackerId)` returns the a
 - **Armor / weapon stat contribution** — landed via `ItemDataComponent.StatBonuses` + `EquipmentEffectContributor` (INV-24); combat reads `IStatSystem.Get(AttackPower|Defense)`, which folds the worn-gear bonuses. New weapon/armor types are pure data — no combat code change.
 - **Weapon types / dual-wielding** — distinct weapon stat profiles are authored bonus rows; `OffHand` already exists for a second wielded item when a dual-wield use-case lands.
 - **Group combat** — `CombatStateComponent` is a one-to-one opponent reference. Group combat requires either a list reference or multiple components; combat tick deduplication logic changes accordingly.
-- **`MobInRoomResolver`** was extracted to the shared `Core/Modules/Mobs/Resolvers/` home in slice 12-c and is now bound as the optional `shopkeeper` argument resolver on the shopping `list` command (its one active consumer). `KillCommand` and `AbilityInvocationPipeline` still resolve room mobs via the inline `ICombatSystem.TryFindTargetInRoom` path; migrating both onto the resolver — which genuinely crosses the INV-19 ≥3-consumer threshold — is [backlogged](../../roadmap/backlog.md). It remains registered in `CombatModule` to preserve DI composition order.
 
 ## Related
 

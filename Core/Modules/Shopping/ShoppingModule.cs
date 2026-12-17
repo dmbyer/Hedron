@@ -19,7 +19,6 @@ namespace Hedron.Core.Modules.Shopping
     /// trade-verb commands (<c>list</c>, <c>buy</c>, <c>sell</c>).
     /// WP-3 registers <see cref="ShopRestockTickHandler"/> and <see cref="ShopExpiryTickHandler"/>
     /// (both subscribed to <c>HeartbeatTickEvent</c> in <c>Server/Program.cs</c>).
-    /// WP-3 also extracts <c>MobInRoomResolver</c> to <c>Core/Modules/Mobs/Resolvers/</c> (INV-19).
     /// </para>
     ///
     /// <para>

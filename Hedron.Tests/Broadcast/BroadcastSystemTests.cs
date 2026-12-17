@@ -27,6 +27,9 @@ namespace Hedron.Tests.Broadcast
     ///   - SendToAllAsync: delivers to every registered session regardless of room.
     ///   - SendToAllAsync: reaches zero entities when no sessions registered.
     ///   - INV-5: BroadcastSystem holds no IEventBus field.
+    ///   - SendRoomDescriptionAsync (ordinal targeting, on-touch ratchet): occupants exclude the viewer;
+    ///     mob and item rows come from IRoomContentsSystem stacked with their counts; an entity the
+    ///     viewer cannot perceive is absent from the rows.
     /// </summary>
     public sealed class BroadcastSystemTests
     {
@@ -68,12 +71,12 @@ namespace Hedron.Tests.Broadcast
         /// Builds a fresh system with its three dependencies.
         /// </summary>
         private static (BroadcastSystem system, EntityService ecs,
-            StubSessionManager sessions, RecordingOutput output) Build()
+            StubSessionManager sessions, RecordingOutput output) Build(Hedron.Core.Systems.Selection.IPerceptionSystem? perception = null)
         {
             var ecs = new EntityService();
             var sessions = new StubSessionManager();
             var output = new RecordingOutput();
-            var system = new BroadcastSystem(ecs, sessions, output);
+            var system = new BroadcastSystem(ecs, sessions, output, TestSelection.Rooms(ecs, perception));
             return (system, ecs, sessions, output);
         }
 
@@ -446,6 +449,60 @@ namespace Hedron.Tests.Broadcast
                     $"INV-5: BroadcastSystem field '{field.Name}' is IEventBus — " +
                     "systems must never hold or publish to the event bus.");
             }
+        }
+    
+        // ── SendRoomDescriptionAsync — the stacked room view ─────────────────────
+
+        private static uint Spawn<TData>(EntityService ecs, uint room, TData data, string blueprint)
+            where TData : class, IComponent
+        {
+            var id = ecs.CreateEntity().Id;
+            ecs.AddComponent(id, data);
+            ecs.AddComponent(id, new BlueprintComponent { BlueprintId = blueprint });
+            ecs.AddComponent(id, new LocationComponent { RoomEntityId = room });
+            return id;
+        }
+
+        private static RoomDescriptionMessage RoomViewOf(RecordingOutput output) =>
+            Assert.IsType<RoomDescriptionMessage>(Assert.Single(output.All).Message);
+
+        [Fact]
+        public async Task SendRoomDescriptionAsync_lists_other_players_and_stacked_mob_and_item_rows()
+        {
+            var (system, ecs, sessions, output) = Build();
+            var room = MakeRoom(ecs);
+            var viewer = MakeConnectedPlayer(ecs, sessions, room, "Viewer");
+            MakeConnectedPlayer(ecs, sessions, room, "Ann");
+            Spawn(ecs, room, new MobDataComponent { Name = "a field rat" }, "field_rat");
+            Spawn(ecs, room, new MobDataComponent { Name = "a rat" }, "rat");
+            Spawn(ecs, room, new MobDataComponent { Name = "a field rat" }, "field_rat");
+            Spawn(ecs, room, new ItemDataComponent { Name = "a rusty sword" }, "sword");
+            Spawn(ecs, room, new ItemDataComponent { Name = "a rusty sword" }, "sword");
+
+            await system.SendRoomDescriptionAsync(viewer, room);
+
+            var view = RoomViewOf(output);
+            Assert.Equal(new[] { "Ann" }, view.OccupantNames);
+            Assert.Equal(new[] { new ListingRow("a field rat", 2), new ListingRow("a rat", 1) }, view.Mobs);
+            Assert.Equal(new[] { new ListingRow("a rusty sword", 2) }, view.Items);
+        }
+
+        [Fact]
+        public async Task SendRoomDescriptionAsync_leaves_out_what_the_viewer_cannot_perceive()
+        {
+            var perception = new HidingPerception();
+            var (system, ecs, sessions, output) = Build(perception);
+            var room = MakeRoom(ecs);
+            var viewer = MakeConnectedPlayer(ecs, sessions, room, "Viewer");
+            perception.Hide(Spawn(ecs, room, new MobDataComponent { Name = "a rat" }, "rat"));
+            Spawn(ecs, room, new MobDataComponent { Name = "a rat" }, "rat");
+            perception.Hide(Spawn(ecs, room, new ItemDataComponent { Name = "a gem" }, "gem"));
+
+            await system.SendRoomDescriptionAsync(viewer, room);
+
+            var view = RoomViewOf(output);
+            Assert.Equal(new[] { new ListingRow("a rat", 1) }, view.Mobs);
+            Assert.Empty(view.Items);
         }
     }
 }

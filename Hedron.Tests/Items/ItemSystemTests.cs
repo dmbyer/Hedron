@@ -3,6 +3,8 @@ using Hedron.Core.ECS;
 using Hedron.Core.ECS.Components;
 using Hedron.Core.Modules.Items.Systems;
 using Hedron.Tests.Harness;
+using System.Linq;
+using Hedron.Core.Systems.Selection;
 using Xunit;
 
 namespace Hedron.Tests.Items
@@ -22,7 +24,7 @@ namespace Hedron.Tests.Items
         private static (ItemSystem system, EntityService ecs) Build()
         {
             var ecs = new EntityService();
-            return (new ItemSystem(ecs), ecs);
+            return (TestSelection.Items(ecs), ecs);
         }
 
         /// <summary>
@@ -185,7 +187,7 @@ namespace Hedron.Tests.Items
             var roomId = 100u;
             var itemId = MakeItemInRoom(ecs, roomId, name: "longsword");
 
-            var found = sys.TryFindItemInRoom(roomId, "long", out var result);
+            var found = sys.TryFindItemInRoom(0u, roomId, TargetSpec.Parse("long"), out var result);
 
             Assert.True(found);
             Assert.Equal(itemId, result);
@@ -198,7 +200,7 @@ namespace Hedron.Tests.Items
             var roomId = 100u;
             var itemId = MakeItemInRoom(ecs, roomId, name: "sword");
 
-            var found = sys.TryFindItemInRoom(roomId, "sword", out var result);
+            var found = sys.TryFindItemInRoom(0u, roomId, TargetSpec.Parse("sword"), out var result);
 
             Assert.True(found);
             Assert.Equal(itemId, result);
@@ -211,7 +213,7 @@ namespace Hedron.Tests.Items
             var roomId = 100u;
             var itemId = MakeItemInRoom(ecs, roomId, name: "a glowing orb", keywords: new[] { "orb", "glowing" });
 
-            var found = sys.TryFindItemInRoom(roomId, "glow", out var result);
+            var found = sys.TryFindItemInRoom(0u, roomId, TargetSpec.Parse("glow"), out var result);
 
             Assert.True(found);
             Assert.Equal(itemId, result);
@@ -224,7 +226,7 @@ namespace Hedron.Tests.Items
             var roomId = 100u;
             var itemId = MakeItemInRoom(ecs, roomId, name: "IronShield");
 
-            var found = sys.TryFindItemInRoom(roomId, "ironshield", out var result);
+            var found = sys.TryFindItemInRoom(0u, roomId, TargetSpec.Parse("ironshield"), out var result);
 
             Assert.True(found);
             Assert.Equal(itemId, result);
@@ -237,7 +239,7 @@ namespace Hedron.Tests.Items
             var roomId = 100u;
             MakeItemInRoom(ecs, roomId, name: "sword");
 
-            var found = sys.TryFindItemInRoom(roomId, "potion", out _);
+            var found = sys.TryFindItemInRoom(0u, roomId, TargetSpec.Parse("potion"), out _);
 
             Assert.False(found);
         }
@@ -250,7 +252,7 @@ namespace Hedron.Tests.Items
             var roomB = 200u;
             MakeItemInRoom(ecs, roomA, name: "sword");
 
-            var found = sys.TryFindItemInRoom(roomB, "sword", out _);
+            var found = sys.TryFindItemInRoom(0u, roomB, TargetSpec.Parse("sword"), out _);
 
             Assert.False(found);
         }
@@ -267,7 +269,7 @@ namespace Hedron.Tests.Items
             ecs.AddComponent(item.Id, new ItemDataComponent { Name = "dagger" });
             ecs.Get<InventoryComponent>(player).ItemEntityIds.Add(item.Id);
 
-            var found = sys.TryFindItemInRoom(roomId, "dagger", out _);
+            var found = sys.TryFindItemInRoom(0u, roomId, TargetSpec.Parse("dagger"), out _);
 
             Assert.False(found);
         }
@@ -283,7 +285,7 @@ namespace Hedron.Tests.Items
             ecs.AddComponent(item.Id, new ItemDataComponent { Name = "healing potion", Keywords = { "potion", "healing" } });
             ecs.Get<InventoryComponent>(player).ItemEntityIds.Add(item.Id);
 
-            var found = sys.TryFindItemInInventory(player, "heal", out var result);
+            var found = sys.TryFindItemInInventory(player, player, TargetSpec.Parse("heal"), out var result);
 
             Assert.True(found);
             Assert.Equal(item.Id, result);
@@ -298,7 +300,7 @@ namespace Hedron.Tests.Items
             ecs.AddComponent(item.Id, new ItemDataComponent { Name = "healing potion", Keywords = { "potion" } });
             ecs.Get<InventoryComponent>(player).ItemEntityIds.Add(item.Id);
 
-            var found = sys.TryFindItemInInventory(player, "pot", out var result);
+            var found = sys.TryFindItemInInventory(player, player, TargetSpec.Parse("pot"), out var result);
 
             Assert.True(found);
             Assert.Equal(item.Id, result);
@@ -310,7 +312,7 @@ namespace Hedron.Tests.Items
             var (sys, ecs) = Build();
             var player = MakePlayer(ecs);
 
-            var found = sys.TryFindItemInInventory(player, "sword", out _);
+            var found = sys.TryFindItemInInventory(player, player, TargetSpec.Parse("sword"), out _);
 
             Assert.False(found);
         }
@@ -324,7 +326,7 @@ namespace Hedron.Tests.Items
             MakeItemInRoom(ecs, roomId, name: "sword");
 
             // Player carries nothing — the sword is on the ground.
-            var found = sys.TryFindItemInInventory(player, "sword", out _);
+            var found = sys.TryFindItemInInventory(player, player, TargetSpec.Parse("sword"), out _);
 
             Assert.False(found);
         }
@@ -335,7 +337,7 @@ namespace Hedron.Tests.Items
             var (sys, ecs) = Build();
             var noInv = new EntityBuilder(ecs).AsPlayer().Build();
 
-            var found = sys.TryFindItemInInventory(noInv, "anything", out _);
+            var found = sys.TryFindItemInInventory(noInv, noInv, TargetSpec.Parse("anything"), out _);
 
             Assert.False(found);
         }
@@ -578,6 +580,78 @@ namespace Hedron.Tests.Items
                     $"INV-5: ItemSystem field '{field.Name}' is IEventBus — " +
                     "systems must never hold or publish to the event bus");
             }
+        }
+    
+        // ── Ordinal targeting: inventory rows + TargetSpec finders (P4/P5) ─────────
+
+        private static uint Carry(EntityService ecs, uint holder, string name, string? blueprintId, params string[] keywords)
+        {
+            var item = ecs.CreateEntity().Id;
+            var data = new ItemDataComponent { Name = name };
+            data.Keywords.AddRange(keywords);
+            ecs.AddComponent(item, data);
+            if (blueprintId != null) ecs.AddComponent(item, new BlueprintComponent { BlueprintId = blueprintId });
+            ecs.Get<InventoryComponent>(holder).ItemEntityIds.Add(item);
+            return item;
+        }
+
+        [Fact]
+        public void GetInventoryRows_stacks_in_list_order()
+        {
+            var (sys, ecs) = Build();
+            var player = MakePlayer(ecs);
+            var sword1 = Carry(ecs, player, "a rusty sword", "sword");
+            var torch = Carry(ecs, player, "a torch", "torch");
+            var sword2 = Carry(ecs, player, "a rusty sword", "sword");
+
+            var rows = sys.GetInventoryRows(player, player);
+
+            Assert.Equal(new[] { sword1, torch }, rows.Select(r => r.First));
+            Assert.Equal(new[] { sword1, sword2 }, rows[0].Members);
+        }
+
+        [Fact]
+        public void TryFindItemInInventory_counts_stacked_order()
+        {
+            var (sys, ecs) = Build();
+            var player = MakePlayer(ecs);
+            Carry(ecs, player, "a rusty sword", "sword", "sword");
+            var dagger = Carry(ecs, player, "a sword-breaker", "breaker", "sword");
+            var sword2 = Carry(ecs, player, "a rusty sword", "sword", "sword");
+
+            Assert.True(sys.TryFindItemInInventory(player, player, TargetSpec.Parse("2.sword"), out var second));
+            Assert.True(sys.TryFindItemInInventory(player, player, TargetSpec.Parse("3.sword"), out var third));
+            Assert.False(sys.TryFindItemInInventory(player, player, TargetSpec.Parse("4.sword"), out _));
+            Assert.Equal((sword2, dagger), (second, third));
+        }
+
+        [Fact]
+        public void TryFindItemInRoom_counts_the_room_view_order()
+        {
+            var (sys, ecs) = Build();
+            var first = MakeItemInRoom(ecs, 1u, "a rusty sword", new[] { "sword" }, blueprintId: "sword");
+            MakeItemInRoom(ecs, 1u, "a longsword", new[] { "sword" }, blueprintId: "longsword");
+            var third = MakeItemInRoom(ecs, 1u, "a rusty sword", new[] { "sword" }, blueprintId: "sword");
+
+            Assert.True(sys.TryFindItemInRoom(99u, 1u, TargetSpec.Parse("2.sword"), out var picked));
+            Assert.Equal(third, picked);
+            Assert.True(sys.TryFindItemInRoom(99u, 1u, TargetSpec.Parse("sword"), out var bare));
+            Assert.Equal(first, bare);
+        }
+
+        [Fact]
+        public void An_unperceived_carried_item_is_missing_and_takes_no_ordinal()
+        {
+            var ecs = new EntityService();
+            var perception = new HidingPerception();
+            var sys = TestSelection.Items(ecs, perception);
+            var player = MakePlayer(ecs);
+            var hidden = Carry(ecs, player, "a rusty sword", "sword", "sword");
+            var visible = Carry(ecs, player, "a rusty sword", "sword", "sword");
+            perception.Hide(hidden);
+
+            Assert.Equal(new[] { visible }, sys.GetInventoryRows(player, player).Single().Members);
+            Assert.False(sys.TryFindItemInInventory(player, player, TargetSpec.Parse("2.sword"), out _));
         }
     }
 }

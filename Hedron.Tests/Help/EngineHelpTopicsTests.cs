@@ -17,7 +17,8 @@ namespace Hedron.Tests.Help
     /// T11 — flow tier over committed content: the real <c>content/help/</c> engine layer builds
     /// against the real composed verb set with zero diagnostics, holds the R11 topics, and keeps
     /// every body free of digits (the qualitative-tunables rule: a number in an engine article is
-    /// almost always a tunable that could drift from per-server configuration).
+    /// almost always a tunable that could drift from per-server configuration). Ordinal and stack
+    /// syntax is not a tunable, so `2.rat`-style ordinals and `(x3)` stack counts are allowed.
     /// </summary>
     public sealed class EngineHelpTopicsTests
     {
@@ -73,6 +74,7 @@ namespace Hedron.Tests.Help
             Assert.Equal("Death & respawn", set.Get("death").Title);
             Assert.Equal("Shops & money", set.Get("shops").Title);
             Assert.Equal("Progression", set.Get("progression").Title);
+            Assert.Equal("Targeting", set.Get("targeting").Title);
             Assert.All(set.Ordered, t => Assert.Equal(HelpTopicOrigin.Engine, t.Origin));
         }
 
@@ -80,12 +82,28 @@ namespace Hedron.Tests.Help
         public void Engine_topic_bodies_contain_no_digits()
         {
             var offenders = BuildEngineLayer().Set.Ordered
-                .Where(t => t.Body.Any(char.IsDigit))
+                .Where(t => WithoutTargetingSyntax(t.Body).Any(char.IsDigit))
                 .Select(t => t.Id)
                 .ToList();
 
             Assert.True(offenders.Count == 0,
                 "engine help bodies must stay qualitative about tunables (no digits): " + string.Join(", ", offenders));
         }
+
+        [Theory]
+        [InlineData("targeting")]
+        [InlineData("ordinals")]
+        [InlineData("ordinal")]
+        [InlineData("stack")]
+        [InlineData("stacks")]
+        public void Targeting_topic_resolves_by_id_and_aliases(string name)
+        {
+            Assert.True(BuildEngineLayer().Set.TryResolve(name, out var topic));
+            Assert.Equal("targeting", topic.Id);
+        }
+
+        /// <summary>The body without ordinal syntax (<c>2.rat</c>) and stack counts (<c>(x3)</c>) — syntax, not tunables.</summary>
+        private static string WithoutTargetingSyntax(string body) =>
+            System.Text.RegularExpressions.Regex.Replace(body, @"\b\d+\.(?=\w)|\(x\d+\)", string.Empty);
     }
 }

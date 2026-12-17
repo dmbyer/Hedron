@@ -13,6 +13,8 @@ using Hedron.Core.Modules.Shopping.Events;
 using Hedron.Core.Modules.Shopping.Systems;
 using Hedron.Core.Output;
 
+using Hedron.Core.Systems.Selection;
+
 namespace Hedron.Core.Modules.Shopping.Commands
 {
     /// <summary>
@@ -69,8 +71,8 @@ namespace Hedron.Core.Modules.Shopping.Commands
 
             ArgumentSchema = new CommandArgumentSchema(new[]
             {
-                new CommandArgument("item", typeof(string), CommandArgumentKind.Token,
-                    Required: true, "Name or keyword of the item to sell."),
+                new CommandArgument("item", typeof(TargetSpec), CommandArgumentKind.Token,
+                    Required: true, "Name or keyword of the item to sell (2.sword for the second)."),
             });
         }
 
@@ -86,7 +88,7 @@ namespace Hedron.Core.Modules.Shopping.Commands
 
             var roomEntityId = location!.RoomEntityId;
 
-            if (!context.Args.TryGet<string>("item", out var itemToken) || string.IsNullOrWhiteSpace(itemToken))
+            if (!context.Args.TryGet<TargetSpec>("item", out var target))
             {
                 await context.RefuseAsync(
                     new CommandRefusalMessage(Name, RefusalKind.MissingArgument, "Sell what?", OutputSeverity.System))
@@ -94,9 +96,8 @@ namespace Hedron.Core.Modules.Shopping.Commands
                 return;
             }
 
-            // Resolve the shopkeeper — first ShopComponent mob in the room.
-            var shopEntityId = FindShopkeeperInRoom(roomEntityId);
-            if (shopEntityId == 0)
+            // Resolve the shopkeeper — the room's first perceived ShopComponent mob (shared rule).
+            if (!_shopSystem.TryFindShopkeeper(context.InvokerEntityId, roomEntityId, out var shopEntityId))
             {
                 await context.RefuseAsync(
                     new CommandRefusalMessage(Name, RefusalKind.NoShopkeeper, "There is no shopkeeper here.", OutputSeverity.System))
@@ -105,7 +106,7 @@ namespace Hedron.Core.Modules.Shopping.Commands
             }
 
             // Resolve the item from the player's inventory.
-            if (!_itemSystem.TryFindItemInInventory(context.InvokerEntityId, itemToken!, out var itemEntityId))
+            if (!_itemSystem.TryFindItemInInventory(context.InvokerEntityId, context.InvokerEntityId, target, out var itemEntityId))
             {
                 await context.RefuseAsync(
                     new CommandRefusalMessage(Name, RefusalKind.NotCarrying, "You aren't carrying that.", OutputSeverity.System))
@@ -139,19 +140,6 @@ namespace Hedron.Core.Modules.Shopping.Commands
                 context.InvokerEntityId, shopEntityId, itemEntityId, roomEntityId,
                 result.Price, result.Currency))
                 .ConfigureAwait(false);
-        }
-
-        // ── Private helpers ──────────────────────────────────────────────────────
-
-        private uint FindShopkeeperInRoom(uint roomEntityId)
-        {
-            foreach (var (entityId, _) in _entityService.GetAllComponents<ShopComponent>())
-            {
-                if (_entityService.TryGet<LocationComponent>(entityId, out var mobLoc)
-                    && mobLoc!.RoomEntityId == roomEntityId)
-                    return entityId;
-            }
-            return 0u;
         }
     }
 }

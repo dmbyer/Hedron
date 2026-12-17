@@ -28,6 +28,7 @@ namespace Hedron.Tests.Output
             new ShopTransactionMessage(ShopTransactionKind.Bought, NarrationPerspective.Self, "Bota", "stick", 10, CurrencyId.Coin, "You buy stick for 10 copper."),
             new ShopListingMessage(new[] { new ShopListingLine("stick", 10, CurrencyId.Coin, false) }, "Items for sale:\n  stick — 10 copper"),
             new ShopListingMessage(Array.Empty<ShopListingLine>(), "The shop has nothing for sale."),
+            new ShopListingMessage(new[] { new ShopListingLine("a torch", 5, CurrencyId.Coin, false, 3) }, "Items for sale:\n  (x3) a torch — 5 copper"),
             new ItemNarrationMessage(ItemNarrationKind.Worn, NarrationPerspective.Others, "Bota", "stick", "Bota wears stick."),
             new ConsiderNarrationMessage("Wolf", RelativePowerLabel.Dangerous, "Wolf looks dangerous."),
             new ConsiderNarrationMessage("Wisp", null, "You can't tell how dangerous Wisp is."),

@@ -39,9 +39,11 @@ namespace Hedron.Core.Modules.Items.Commands
 
         public async Task ExecuteAsync(CommandContext context)
         {
-            var itemIds = _itemSystem.GetItemsInInventory(context.InvokerEntityId);
+            // Stacked rows in carried order — the order `drop 2.sword` counts.
+            var me = context.InvokerEntityId;
+            var rows = _itemSystem.GetInventoryRows(me, me);
 
-            if (itemIds.Count == 0)
+            if (rows.Count == 0)
             {
                 await context.Output.WriteAsync(
                     new PlainMessage("You are carrying nothing.", OutputSeverity.System, OutputCategory.System))
@@ -49,14 +51,14 @@ namespace Hedron.Core.Modules.Items.Commands
                 return;
             }
 
-            var names = new List<string>(itemIds.Count);
-            foreach (var itemId in itemIds)
+            var listing = new List<ListingRow>(rows.Count);
+            foreach (var row in rows)
             {
-                if (_entityService.TryGet<ItemDataComponent>(itemId, out var data))
-                    names.Add(data.Name);
+                if (_entityService.TryGet<ItemDataComponent>(row.First, out var data))
+                    listing.Add(new ListingRow(data.Name, row.Count));
             }
 
-            await context.Output.WriteAsync(new InventoryListMessage(names))
+            await context.Output.WriteAsync(new InventoryListMessage(listing))
                 .ConfigureAwait(false);
         }
     }

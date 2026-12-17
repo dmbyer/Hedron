@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using Hedron.Core.Commands;
+using Hedron.Core.Systems.Selection;
 using Xunit;
 
 namespace Hedron.Tests.Commands
@@ -91,6 +93,69 @@ namespace Hedron.Tests.Commands
         public void Missing_required_rest_of_line_fails()
         {
             var result = new CommandArgumentParser().Parse(BuilderVerb, "mob.b1.rat name", default);
+
+            Assert.IsType<ParseResult.Failure>(result);
+        }
+    
+        // ── Ordinal targeting: TargetSpec arguments (P1/P2) ────────────────────────
+
+        private sealed class TwoNamesResolver : IArgumentResolver
+        {
+            public IReadOnlyList<ResolvedCandidate>? GetCandidates(CommandArgumentResolverContext context) => new[]
+            {
+                new ResolvedCandidate("rat", "a rat"),
+                new ResolvedCandidate("rat", "a field rat"),
+            };
+        }
+
+        [Fact]
+        public void TargetSpec_token_binds_the_ordinal_and_leaves_the_rest()
+        {
+            var schema = new CommandArgumentSchema(new[]
+            {
+                new CommandArgument("item", typeof(TargetSpec), CommandArgumentKind.Token, Required: true, HelpText: null),
+                new CommandArgument("tail", typeof(string), CommandArgumentKind.RestOfLine, Required: false, HelpText: null),
+            });
+
+            var args = ParseOk(schema, "2.sword now");
+
+            Assert.Equal(new TargetSpec("sword", 2), args.Get<TargetSpec>("item"));
+            Assert.Equal("now", args.Get<string>("tail"));
+        }
+
+        [Fact]
+        public void TargetSpec_rest_of_line_keeps_a_multi_word_keyword()
+        {
+            var schema = new CommandArgumentSchema(new[]
+            {
+                new CommandArgument("target", typeof(TargetSpec), CommandArgumentKind.RestOfLine, Required: true, HelpText: null),
+            });
+
+            Assert.Equal(new TargetSpec("field rat", 2), ParseOk(schema, "2.field rat").Get<TargetSpec>("target"));
+        }
+
+        [Fact]
+        public void A_TargetSpec_keyword_matching_two_names_is_never_ambiguous()
+        {
+            var schema = new CommandArgumentSchema(new[]
+            {
+                new CommandArgument("item", typeof(TargetSpec), CommandArgumentKind.Token, Required: true, HelpText: null,
+                    Resolver: new TwoNamesResolver()),
+            });
+
+            Assert.Equal(new TargetSpec("rat"), ParseOk(schema, "rat").Get<TargetSpec>("item"));
+        }
+
+        [Fact]
+        public void A_non_entity_string_resolver_keeps_its_ambiguity_rule()
+        {
+            var schema = new CommandArgumentSchema(new[]
+            {
+                new CommandArgument("spell", typeof(string), CommandArgumentKind.Token, Required: true, HelpText: null,
+                    Resolver: new TwoNamesResolver()),
+            });
+
+            var result = new CommandArgumentParser().Parse(schema, "rat", default);
 
             Assert.IsType<ParseResult.Failure>(result);
         }
