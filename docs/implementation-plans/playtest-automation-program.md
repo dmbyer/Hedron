@@ -297,6 +297,7 @@ The interleave did not happen: Phase 5 slices 1–5, 5b–5e and drops B1–B2 s
      - a bare keyword matches the **first** match, instead of failing as ambiguous.
 
      It runs its own `/refine` → `/advise` → `/new-plan` loop.
+     - 🔵 `/refine` done 2026-12-16: [`ordinal-targeting.md`](ordinal-targeting.md) (instance-counted ordinals across every in-world target via one shared rule; `(xN)` stacks in room, inventory and shop lists; `look` reaches mobs and players). `/advise` done 2026-12-16: parser binds a `TargetSpec`, commands resolve through observer-scoped ordered views and refuse ineligible picks. Next: `/new-plan`.
 6. ⬜ **Plan PT-3** (`scripted-bots`, slimmed per the single-world update above): `/refine` → `/advise` if needed → `/new-plan` → spec review. This may overlap step 5. Its precondition: the combat-audience fix (a PT-1 WP3 backlog deliverable) lands before its multi-bot sweeps.
 7. ⬜ **Implement PT-3**, merge.
 8. ⬜ **Content drop B3** (Phase 5 slices 6–8, [drop plan](phase-5-content-drops.md) D21–D27), now checked by the bots as it is authored.

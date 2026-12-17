@@ -1,6 +1,6 @@
 # Output Standards — what the player reads
 
-> **Status: adopted target standard (decisions D1–D10 resolved 2026-12-12).** A cross-cutting forward
+> **Status: adopted target standard (decisions D1–D10 resolved 2026-12-12; D6 amended 2026-12-17).** A cross-cutting forward
 > design model (see [`09-documentation.md`](../architecture/09-documentation.md)): it defines the
 > *target* shape, order and voice of everything the engine says to a player, so a slice designs its
 > output first and builds back to it. The code does not fully match it yet — see
@@ -174,18 +174,23 @@ Type 'buy <item>' to purchase.
 
 ### A8 — Room view
 
-**Facts in order:** blank line → room name → description (authored, verbatim) → exits → items →
-characters (players, then mobs) *(D6)*. Who's here is what the player acts on, so it sits last,
-closest to the prompt. Shown on `look`, on arrival, and on connect.
+**Facts in order:** blank line → room name → description (authored, verbatim) → exits →
+characters (players, then mobs) → items *(D6, amended 2026-12-17)*. Who's here leads, right after
+the way out: characters are what a player reacts to first, and players outrank mobs. Shown on
+`look`, on arrival, and on connect.
+
+**One row per line.** Every character and every item is its own sentence line (Principle 1), never a
+comma list. Copies of the same thing share one line with a leading count, `(x2) A rat is here.`
+(the stack rule).
 
 ```
 
 Hub Square
 <authored description>
 Exits: north, south
-A rusty sword lies here.
 Ann is here.
-A rat is here.
+(x2) A rat is here.
+A rusty sword lies here.
 ```
 
 ### A9 — Communication
@@ -403,7 +408,9 @@ anything new you find.
 - **Combat shows raw damage** ("You hit a rat for 7 damage.") instead of the damage-verb scale; no
   damage-numbers preference exists yet.
 - **Combat bystanders see every swing** rather than only the room-changing beats (D5).
-- **Room view order** is exits → players → items → mobs; target is exits → items → players → mobs.
+- **Room view order and item line.** Built: exits → players → `Items: a, b` (one comma line) → mobs.
+  Target: exits → players → mobs → items, one `<Name> lies here.` line per item row (D6, amended
+  2026-12-17). Retired by the [ordinal-targeting](../implementation-plans/ordinal-targeting.md) slice.
 - **Mob names start a room-view line uncapitalized.** The room view prints the authored name as
   given ("a field rat is here."); the Case rule wants "A field rat is here.". Authors keep names
   lowercase and article-led ([world prose names](world-prose-standards.md#names-and-keywords)), so
@@ -428,7 +435,7 @@ Resolved by the designer on 2026-12-12; each is now a rule above. Kept here as t
 | D3 | Refusal color | Uncolored; red only for parse errors | Red then means "the game didn't understand you"; refusals stay in the fiction |
 | D4 | Damage in combat narration | Damage-verb scale by share of max HP; numbers behind a player preference | Character in the verb (ROM as a guide, our own verbs); numbers for players who want them |
 | D5 | Combat round order | Own attacks → attacks on you → others; bystanders see only room-changing beats | A round reads from the player's point of view; spectators aren't flooded |
-| D6 | Room view order | Exits → items → characters (players, then mobs) | What you act on sits closest to the prompt |
+| D6 | Room view order | Exits → characters (players, then mobs) → items, one row per line *(amended 2026-12-17; was exits → items → characters)* | Who's here is what a player reacts to first, so characters lead and stay together, players before mobs; one fact per line (Principle 1) keeps every row scannable and gives a stack its own `(xN)` line |
 | D7 | Headers | Sheets `[ Name ]`; lists `=== Title ===`; possessions as a sentence | Header style signals the kind of view |
 | D8 | Speech | `Ann says, 'hello'` | Reads as prose; MUD-familiar |
 | D9 | Flavor budget | Plain for routine; flavor for combat, death, progression, first arrival | Succinct for the bulk of text, character where it matters |
