@@ -47,6 +47,8 @@ A growing codebase accretes overlapping docs: the same rule restated in three fi
 | What components/systems/handlers/etc. *exist* | `reference/` (implemented) | links to the row |
 | An idealized/planned API not yet built | `reference/<catalog>-planned.md`, clearly labeled | links, never implies it exists |
 | A cross-cutting forward design model (spans many future slices) | `design/<model>.md`, a clearly-labeled draft | links; graduates to `features/` / `architecture/` as spines land |
+| How world prose is written (voicing, brevity, accessibility rules H1–H8) | `design/world-prose-standards.md` | cites H-ids; the `write-world-prose` skill links, never restates |
+| One world's prose choices (setting, lexicon, area briefs) | `content/world/style/` | the skill reads it; no engine code does |
 | Desired behavior (in-flight) | `implementation-plans/<slug>.md` (transient; deleted on ship) | links while in-flight |
 | A shipped slice's history & design decisions | `roadmap/completed/<slice>.md` | links if rationale is relevant |
 | Direction / status / ledger | `roadmap/` | links to it |
