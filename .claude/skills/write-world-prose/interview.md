@@ -72,6 +72,13 @@ onboarding: [room.b1.entrance]
 ## Danger cue
 ## Neighbors
 ## Aspect flavor
+## Creatures and finds
+## Onboarding notes        (only if the area has onboarding rooms)
 ```
+
+Write briefs as author-facing reference: say why the area is the way it is, state its constraints
+exactly, and leave one deliberate open hook. A personal-style layer may shape a brief's voice
+fully, since briefs aren't player prose; the hard rules bind what the brief asks the room prose to
+do.
 
 Boundary rooms are worked out from the exits, so they are never listed in the front matter.
