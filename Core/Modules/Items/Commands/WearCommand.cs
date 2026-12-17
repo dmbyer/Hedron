@@ -6,10 +6,10 @@ using Hedron.Core.Commands.Authorization;
 using Hedron.Core.ECS;
 using Hedron.Core.Events;
 using Hedron.Core.Modules.Items.Events;
-using Hedron.Core.Modules.Items.Resolvers;
 using Hedron.Core.Modules.Items.Systems;
 using Hedron.Core.Output;
 using Hedron.Core.Systems;
+using Hedron.Core.Systems.Selection;
 
 namespace Hedron.Core.Modules.Items.Commands
 {
@@ -39,8 +39,7 @@ namespace Hedron.Core.Modules.Items.Commands
             IItemSystem itemSystem,
             IEquipmentSystem equipmentSystem,
             IEventBus eventBus,
-            IPersistenceSystem persistence,
-            ItemInInventoryResolver resolver)
+            IPersistenceSystem persistence)
         {
             _itemSystem = itemSystem;
             _equipmentSystem = equipmentSystem;
@@ -49,14 +48,14 @@ namespace Hedron.Core.Modules.Items.Commands
 
             ArgumentSchema = new CommandArgumentSchema(new[]
             {
-                new CommandArgument("item", typeof(string), CommandArgumentKind.Token,
-                    Required: true, "Name or keyword of the item to wear.", resolver),
+                new CommandArgument("item", typeof(TargetSpec), CommandArgumentKind.Token,
+                    Required: true, "Name or keyword of the item to wear."),
             });
         }
 
         public async Task ExecuteAsync(CommandContext context)
         {
-            if (!context.Args.TryGet<string>("item", out var canonicalName) || canonicalName.Length == 0)
+            if (!context.Args.TryGet<TargetSpec>("item", out var target))
             {
                 await context.RefuseAsync(
                     new CommandRefusalMessage(Name, RefusalKind.MissingArgument, "Wear what?", OutputSeverity.System))
@@ -64,7 +63,7 @@ namespace Hedron.Core.Modules.Items.Commands
                 return;
             }
 
-            if (!_itemSystem.TryFindItemInInventory(context.InvokerEntityId, canonicalName, out var itemEntityId))
+            if (!_itemSystem.TryFindItemInInventory(context.InvokerEntityId, context.InvokerEntityId, target, out var itemEntityId))
             {
                 await context.RefuseAsync(
                     new CommandRefusalMessage(Name, RefusalKind.NotCarrying, "You aren't carrying that.", OutputSeverity.System))

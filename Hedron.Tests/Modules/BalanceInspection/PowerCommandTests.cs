@@ -21,6 +21,7 @@ using Hedron.Core.Output;
 using Hedron.Core.Systems;
 using Hedron.Tests.Harness;
 using Xunit;
+using Hedron.Core.Systems.Selection;
 
 namespace Hedron.Tests.Modules.BalanceInspection
 {
@@ -56,36 +57,7 @@ namespace Hedron.Tests.Modules.BalanceInspection
             public int GetMaxHp(uint entityId) => Get(entityId, ScoreId.HpMax);
         }
 
-        /// <summary>Minimal stub — only <see cref="TryFindTargetInRoom"/> is exercised by PowerCommand.</summary>
-        private sealed class StubCombatSystem : ICombatSystem
-        {
-            private readonly EntityService _ecs;
-
-            public StubCombatSystem(EntityService ecs) => _ecs = ecs;
-
-            public bool TryFindTargetInRoom(uint roomEntityId, string token, out uint mobEntityId)
-            {
-                foreach (var (entityId, mob) in _ecs.GetAllComponents<MobDataComponent>())
-                {
-                    if (_ecs.TryGet<LocationComponent>(entityId, out var loc) &&
-                        loc.RoomEntityId == roomEntityId &&
-                        mob.Name.StartsWith(token, StringComparison.OrdinalIgnoreCase))
-                    {
-                        mobEntityId = entityId;
-                        return true;
-                    }
-                }
-                mobEntityId = default;
-                return false;
-            }
-
-            public bool CanBeAttacked(uint targetEntityId) => throw new NotImplementedException();
-            public void StartCombat(uint attackerEntityId, uint defenderEntityId) => throw new NotImplementedException();
-            public void EndCombat(uint attackerEntityId, uint defenderEntityId) => throw new NotImplementedException();
-            public CombatRoundResult ExecuteRound(uint attackerEntityId, uint defenderEntityId) => throw new NotImplementedException();
-            public CombatRoundResult ResolveAbilityStrike(uint attackerEntityId, uint defenderEntityId, int basePower, AspectComposition? composition = null) => throw new NotImplementedException();
-        }
-
+        /// <summary>Test world for PowerCommand: targets resolve through the real <c>IRoomContentsSystem</c> and <c>IItemSystem</c>.</summary>
         private sealed class TestWorld
         {
             public EntityService Ecs { get; } = new();
@@ -95,15 +67,14 @@ namespace Hedron.Tests.Modules.BalanceInspection
 
             public TestWorld(PowerBudgetTunables? tunables = null)
             {
-                var itemSystem = new ItemSystem(Ecs);
-                var combatSystem = new StubCombatSystem(Ecs);
+                var itemSystem = TestSelection.Items(Ecs);
                 var powerBudget = new PowerBudgetSystem(tunables ?? TestTunables.Frozen);
                 var itemReadout = new ItemPowerReadoutSystem(
                     powerBudget,
                     new ItemPowerProjectionSystem(),
                     new BalanceStandardsRegistry(TestTunables.FrozenDocument));
                 RelativePower = new RelativePowerSystem(Ecs, Stats, powerBudget);
-                Command = new PowerCommand(powerBudget, RelativePower, itemSystem, itemReadout, combatSystem, Ecs);
+                Command = new PowerCommand(powerBudget, RelativePower, itemSystem, itemReadout, TestSelection.Rooms(Ecs), Ecs);
             }
         }
 
@@ -116,8 +87,8 @@ namespace Hedron.Tests.Modules.BalanceInspection
                 modifiers: null)!;
 
             var values = new Dictionary<string, object?>();
-            if (target is not null)
-                values["target"] = target;
+            if (!string.IsNullOrWhiteSpace(target))
+                values["target"] = TargetSpec.Parse(target);
 
             return (ParsedArguments)ctor.Invoke(new object[] { values });
         }

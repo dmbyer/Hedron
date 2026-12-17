@@ -40,36 +40,6 @@ namespace Hedron.Core.Modules.Combat.Systems
             return true;
         }
 
-        public bool TryFindTargetInRoom(uint roomEntityId, string token, out uint mobEntityId)
-        {
-            var lower = token.ToLowerInvariant();
-
-            foreach (var (entityId, mob) in _entityService.GetAllComponents<MobDataComponent>())
-            {
-                if (!_entityService.TryGet<LocationComponent>(entityId, out var loc) ||
-                    loc.RoomEntityId != roomEntityId)
-                    continue;
-
-                if (mob.Name.StartsWith(lower, System.StringComparison.OrdinalIgnoreCase))
-                {
-                    mobEntityId = entityId;
-                    return true;
-                }
-
-                foreach (var keyword in mob.Keywords)
-                {
-                    if (keyword.StartsWith(lower, System.StringComparison.OrdinalIgnoreCase))
-                    {
-                        mobEntityId = entityId;
-                        return true;
-                    }
-                }
-            }
-
-            mobEntityId = 0;
-            return false;
-        }
-
         public void StartCombat(uint attackerEntityId, uint defenderEntityId)
         {
             _entityService.AddComponent(attackerEntityId, new CombatStateComponent { OpponentEntityId = defenderEntityId });

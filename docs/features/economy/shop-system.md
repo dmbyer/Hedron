@@ -18,7 +18,9 @@ Stock is **real item entities**, not a catalog of blueprints. Each shop-held ite
 
 | Method | Decision |
 |---|---|
-| `GetListing(shop)` | base + acquired rows, each with a **compute-on-read** price |
+| `GetListing(observer, shop)` | base + acquired rows in list order, each with a **compute-on-read** price; identical rows (blueprint + name + price + shelf) stack with a `Count` |
+| `TryFindStockItem(observer, shop, spec)` | the Nth matching stock item, counted over the listing's expanded order (`buy 2.sword`) |
+| `TryFindShopkeeper(observer, room)` | the one "which shopkeeper" rule: the first perceived `ShopComponent` mob in room-view order |
 | `TryResolveBuy(player, shop, item)` | price + affordability (`IWalletSystem.CanAfford`); does not mutate |
 | `TryResolveSell(player, shop, item)` | price + `Value > 0` + till-affordability + the clock-derived `ExpiresAt` for the sell stamp; does not mutate |
 | `PlanRestock(shop)` | per base-stock row, the `authored − liveBaseCount` shortfall (top-up) |
@@ -27,7 +29,7 @@ Stock is **real item entities**, not a catalog of blueprints. Each shop-held ite
 
 **Prices are never stored.** Buy price = `Value × ShopOptions.BuyRatio`; sell price = `Value × ShopOptions.SellRatio`; **buy-back price = what the shop paid the player** (fair mistake-protection), not `Value × BuyRatio`. All derive from each item's `ItemDataComponent.Value` ([slice 12a](../items/items.md)) on read, so nothing recomputes when value changes.
 
-**Buy/sell are atomic `Transfer`s.** The thin command (Initiator, INV-8) resolves the shopkeeper (the implicit `ShopComponent` mob in the room; `list` may name one via `MobInRoomResolver`) and the item (`IItemSystem.TryFindItemInInventory`), calls the `IShopSystem` decision, then on success performs `IWalletSystem.Transfer` (`player → till` on buy, `till → player` on sell) + `IItemSystem.MoveBetweenInventories`, and publishes `ItemBoughtEvent`/`ItemSoldEvent`. The runtime path is the [Shopping journey (flow-30)](../../architecture/flows/flow-30-shopping.md).
+**Buy/sell are atomic `Transfer`s.** The thin command (Initiator, INV-8) resolves the shopkeeper (`IShopSystem.TryFindShopkeeper`; `list` may name one, resolved through `IRoomContentsSystem.TryFindMob`) and the item (`buy`: `TryFindStockItem` over the `list` order; `sell`: `IItemSystem.TryFindItemInInventory` over carried order — [Targeting](../commands/command-framework.md#targeting)), calls the `IShopSystem` decision, then on success performs `IWalletSystem.Transfer` (`player → till` on buy, `till → player` on sell) + `IItemSystem.MoveBetweenInventories`, and publishes `ItemBoughtEvent`/`ItemSoldEvent`. The runtime path is the [Shopping journey (flow-30)](../../architecture/flows/flow-30-shopping.md).
 
 **`MoveBetweenInventories`** is a new shared `IItemSystem` seam (the existing `MoveToInventory` is ground→inventory only). It removes the id from the source holder's `InventoryComponent` and appends to the destination's, touching no `LocationComponent` and no `BlueprintComponent` (INV-21). It is the reusable inventory↔inventory primitive deferred player-trade / banking / give-to-NPC also need (≥3 consumers, INV-19), so it lives on the item seam, not inside Shopping.
 

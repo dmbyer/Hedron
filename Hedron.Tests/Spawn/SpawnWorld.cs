@@ -106,7 +106,7 @@ namespace Hedron.Tests.Spawn
             Loader = LoaderWithLogger(NullLogger<WorldContentLoader>.Instance, participants);
 
             Spawn = new SpawnSystem(Ecs, Registry, Clock, NullLogger<SpawnSystem>.Instance);
-            var shopSystem = new ShopSystem(Ecs, new WalletSystem(Ecs), new ItemSystem(Ecs), Clock, Options.Create(new ShopOptions()));
+            var shopSystem = new ShopSystem(Ecs, new WalletSystem(Ecs), TestSelection.Items(Ecs), Clock, Options.Create(new ShopOptions()), TestSelection.Rooms(Ecs), new Hedron.Core.Systems.Selection.PerceptionSystem());
             var shopkeepers = new ShopkeeperSpawnHandler(Ecs, Registry, shopSystem, NullLogger<ShopkeeperSpawnHandler>.Instance);
             Bus.Subscribe<WorldContentReadyEvent>(Spawn);
             Bus.Subscribe<WorldContentReadyEvent>(shopkeepers);

@@ -37,6 +37,7 @@ using Hedron.Tests.Harness;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Xunit;
+using Hedron.Core.Systems.Selection;
 
 namespace Hedron.Tests.Progression
 {
@@ -108,7 +109,7 @@ namespace Hedron.Tests.Progression
                 var abilities = new AbilitySystem(
                     Ecs, new AbilityRegistry(), effects, new Hedron.Core.Modules.Effects.EffectRegistry(), attributes, EntityState);
                 Pipeline = new AbilityInvocationPipeline(
-                    abilities, Combat, EntityState, Ecs, Bus, NullLogger<AbilityInvocationPipeline>.Instance);
+                    abilities, Combat, TestSelection.Rooms(Ecs), EntityState, Ecs, Bus, NullLogger<AbilityInvocationPipeline>.Instance);
                 var strikeHandler = new AbilityStrikeHandler(Ecs, Broadcast, new AbilityRegistry(), Bus);
 
                 Bus.Subscribe<Hedron.Core.Modules.Time.Events.HeartbeatTickEvent>(tickHandler);
@@ -311,7 +312,7 @@ namespace Hedron.Tests.Progression
 
             var output = new RecordingOutput();
             await world.Pipeline.InvokeAsync(
-                playerId, "kick", new AbilityRegistry().Get("kick"), "rat", output.WriterFor(playerId), "test");
+                playerId, "kick", new AbilityRegistry().Get("kick"), TargetSpec.Parse("rat"), output.WriterFor(playerId), "test");
 
             Assert.False(world.Ecs.HasComponent<MobDataComponent>(mobId), "the kick must have killed and destroyed the mob");
             var activated = Assert.Single(world.Bus.Published.OfType<Hedron.Core.Modules.Abilities.Events.AbilityActivatedEvent>());

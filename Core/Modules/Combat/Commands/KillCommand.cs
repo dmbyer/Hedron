@@ -10,6 +10,7 @@ using Hedron.Core.Modules.Combat.Events;
 using Hedron.Core.Modules.Combat.Systems;
 using Hedron.Core.Modules.EntityState.Systems;
 using Hedron.Core.Output;
+using Hedron.Core.Systems.Selection;
 using Microsoft.Extensions.Logging;
 
 namespace Hedron.Core.Modules.Combat.Commands
@@ -20,6 +21,7 @@ namespace Hedron.Core.Modules.Combat.Commands
     public sealed class KillCommand : ICommand
     {
         private readonly ICombatSystem _combatSystem;
+        private readonly IRoomContentsSystem _roomContents;
         private readonly IEntityStateService _entityStateService;
         private readonly EntityService _entityService;
         private readonly IEventBus _eventBus;
@@ -36,18 +38,20 @@ namespace Hedron.Core.Modules.Combat.Commands
             Array.Empty<IAuthorizationRequirement>();
         public CommandArgumentSchema ArgumentSchema { get; } = new CommandArgumentSchema(new[]
         {
-            new CommandArgument("target", typeof(string), CommandArgumentKind.RestOfLine,
-                Required: true, "Name or keyword of the mob to attack.", null),
+            new CommandArgument("target", typeof(TargetSpec), CommandArgumentKind.RestOfLine,
+                Required: true, "Name or keyword of the mob to attack (2.rat for the second).", null),
         });
 
         public KillCommand(
             ICombatSystem combatSystem,
+            IRoomContentsSystem roomContents,
             IEntityStateService entityStateService,
             EntityService entityService,
             IEventBus eventBus,
             ILogger<KillCommand> logger)
         {
             _combatSystem = combatSystem;
+            _roomContents = roomContents;
             _entityStateService = entityStateService;
             _entityService = entityService;
             _eventBus = eventBus;
@@ -56,7 +60,7 @@ namespace Hedron.Core.Modules.Combat.Commands
 
         public async Task ExecuteAsync(CommandContext context)
         {
-            if (!context.Args.TryGet<string>("target", out var target) || string.IsNullOrWhiteSpace(target))
+            if (!context.Args.TryGet<TargetSpec>("target", out var target))
             {
                 await context.RefuseAsync(new CommandRefusalMessage(Name, RefusalKind.MissingArgument, "Kill what?", OutputSeverity.System))
                     .ConfigureAwait(false);
@@ -73,14 +77,15 @@ namespace Hedron.Core.Modules.Combat.Commands
             if (!_entityService.TryGet<LocationComponent>(context.InvokerEntityId, out var location))
                 return;
 
-            if (!_combatSystem.TryFindTargetInRoom(location.RoomEntityId, target, out var mobEntityId))
+            if (!_roomContents.TryFindMob(context.InvokerEntityId, location.RoomEntityId, target, out var mobEntityId))
             {
                 await context.RefuseAsync(new CommandRefusalMessage(Name, RefusalKind.TargetNotFound, "You don't see that here.", OutputSeverity.System))
                     .ConfigureAwait(false);
                 return;
             }
 
-            // Gate A — protection check: refuse BEFORE any state transition or StartCombat.
+            // Gate A — protection check: refuse BEFORE any state transition or StartCombat. An
+            // ineligible pick is refused, never skipped to the next match (ordinal targeting).
             if (!_combatSystem.CanBeAttacked(mobEntityId))
             {
                 if (!_entityService.TryGet<ECS.Components.MobDataComponent>(mobEntityId, out var mobData))

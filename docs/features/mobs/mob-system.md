@@ -50,7 +50,7 @@ The seam self-documents in code — describe behaviour here, not signatures:
 - **`MobDataComponent` is cross-cutting.** Placed under `Core/ECS/Components/` so future modules (combat, AI, dialogue) can query mob names without a domain dependency on `Core/Modules/Mobs/`. Mirrors `ItemDataComponent`.
 - **`BlueprintComponent` is retained on live mob entities.** Unlike items (which clear `BlueprintComponent` on pickup — INV-21), mobs have no pickup transition. The INV-21 obligation (clear `BlueprintComponent` from the dead entity before re-spawning) is tracked in [`../../roadmap/backlog.md`](../../roadmap/backlog.md).
 - **Event publication ordering.** `MkMobCommand` and `SetMobCommand` write YAML first, save entity second, publish event last — matching the crash-safety ordering precedent in `SessionEntry.CreateCharacterAsync` (character save before account save). This ensures the template file exists on disk before any crash window opens.
-- **Mob display.** `BroadcastSystem.SendRoomDescriptionAsync` queries `MobDataComponent` entities in the room and populates `RoomDescriptionMessage.Mobs`. `TelnetOutputFormatter` renders one line per mob: `"<Name> is here."`. Identical-name mobs are not stacked — stacking is acknowledged debt.
+- **Mob display.** `BroadcastSystem.SendRoomDescriptionAsync` reads the observer's `IRoomContentsSystem.GetMobs` view and populates `RoomDescriptionMessage.Mobs` with `ListingRow(Name, Count)` rows: mobs of the same blueprint and name stack. `TelnetOutputFormatter` renders one line per row, capitalized, with a leading `(xN)` for a stack: `"(x2) A field rat is here."` Mobs that only share a name never stack.
 - **`look <mob>` is out of scope.** Inspecting a specific mob by keyword belongs with `kill <mob>` argument resolution in the combat slice.
 - **No `InventoryComponent`/`EquipmentComponent` on mobs.** Added when the combat/death slice requires them.
 
@@ -65,4 +65,4 @@ The seam self-documents in code — describe behaviour here, not signatures:
 - [`mobs.md`](mobs.md) — holistic feature view, player-facing surfaces, and the combat-target surface.
 - [`../../reference/systems.md`](../../reference/systems.md) · [`../../reference/components.md`](../../reference/components.md) — `MobBuilderSystem` / `MobContentWriter` and `MobDataComponent` catalog rows.
 - [`../../roadmap/completed/slice-8-mobs.md`](../../roadmap/completed/slice-8-mobs.md) — as-built record and notable design decisions.
-- **Combat** — [`../combat/combat.md`](../combat/combat.md) and [`../combat/combat-system.md`](../combat/combat-system.md) — `TryFindTargetInRoom` uses `MobDataComponent.Name`/`Keywords` for target resolution.
+- **Combat** — [`../combat/combat.md`](../combat/combat.md) and [`../combat/combat-system.md`](../combat/combat-system.md) — `IRoomContentsSystem.TryFindMob` uses `MobDataComponent.Name`/`Keywords` for target resolution; combat owns only `CanBeAttacked`.

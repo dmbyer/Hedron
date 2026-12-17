@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Hedron.Core.Systems.Selection;
 
 namespace Hedron.Core.Modules.Items.Systems
 {
@@ -15,16 +16,27 @@ namespace Hedron.Core.Modules.Items.Systems
         IReadOnlyList<uint> GetItemsInInventory(uint holderEntityId);
 
         /// <summary>
-        /// Finds the first item in <paramref name="roomEntityId"/> whose name or any keyword
-        /// prefix-matches <paramref name="token"/>. Returns <c>false</c> if no match.
+        /// Picks the item <paramref name="spec"/> names among the room items
+        /// <paramref name="observerEntityId"/> perceives, counting the room view's expanded order
+        /// (<see cref="IRoomContentsSystem.GetItems"/>). Returns <c>false</c> on a miss.
         /// </summary>
-        bool TryFindItemInRoom(uint roomEntityId, string token, out uint itemEntityId);
+        bool TryFindItemInRoom(uint observerEntityId, uint roomEntityId, TargetSpec spec, out uint itemEntityId);
 
         /// <summary>
-        /// Finds the first item in <paramref name="holderEntityId"/>'s inventory whose name or
-        /// any keyword prefix-matches <paramref name="token"/>. Returns <c>false</c> if no match.
+        /// The <c>inventory</c> listing: <paramref name="holderEntityId"/>'s carried items that
+        /// <paramref name="observerEntityId"/> perceives, in list order, stacked by blueprint +
+        /// displayed name. <see cref="TryFindItemInInventory(uint, uint, TargetSpec, out uint)"/>
+        /// counts its expanded order.
         /// </summary>
-        bool TryFindItemInInventory(uint holderEntityId, string token, out uint itemEntityId);
+        IReadOnlyList<StackRow<uint>> GetInventoryRows(uint observerEntityId, uint holderEntityId);
+
+        /// <summary>
+        /// Picks the carried item <paramref name="spec"/> names, counting the expanded order of
+        /// <see cref="GetInventoryRows"/>. Returns <c>false</c> on a miss.
+        /// </summary>
+        bool TryFindItemInInventory(uint observerEntityId, uint holderEntityId, TargetSpec spec, out uint itemEntityId);
+
+
 
         /// <summary>
         /// Moves <paramref name="itemEntityId"/> from the ground into <paramref name="holderEntityId"/>'s

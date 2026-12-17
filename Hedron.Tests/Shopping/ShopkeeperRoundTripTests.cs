@@ -105,9 +105,9 @@ namespace Hedron.Tests.Shopping
             var shopSystem = new ShopSystem(
                 ecs,
                 new WalletSystem(ecs),
-                new ItemSystem(ecs),
+                TestSelection.Items(ecs),
                 new FakeClock(),
-                Options.Create(options ?? new ShopOptions()));
+                Options.Create(options ?? new ShopOptions()), TestSelection.Rooms(ecs), new Hedron.Core.Systems.Selection.PerceptionSystem());
 
             var handler = new ShopkeeperSpawnHandler(
                 ecs,

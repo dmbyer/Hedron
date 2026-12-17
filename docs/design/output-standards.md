@@ -156,7 +156,9 @@ You are carrying nothing.
 
 Rules: an empty readout is one sentence, not a header with nothing under it. Labels are player words
 (`Respawn`, not `RespawnRoomBlueprintId`). `consider` is a one-line readout: "A rat should be easy
-prey."
+prey." A possession list follows the [stack rule](#stacks-and-ordinals) (`(x2) a rusty sword`).
+`look <target>` is a two-line readout, the name then its description; a target with no description
+reads "You see nothing special about {name}." (the constant `LookCommand.NothingSpecial`).
 
 ### A7 — List
 
@@ -167,10 +169,13 @@ aligned) → footer hint if the list has a follow-up verb. Actor only.
 ```
 > list
 === For sale ===
-  a torch                5 copper
+  (x3) a torch           5 copper
   a rusty sword         20 copper
 Type 'buy <item>' to purchase.
 ```
+
+Rows follow the [stack rule](#stacks-and-ordinals); a shop row stacks only copies at the same price
+on the same shelf.
 
 ### A8 — Room view
 
@@ -181,7 +186,8 @@ the way out: characters are what a player reacts to first, and players outrank m
 
 **One row per line.** Every character and every item is its own sentence line (Principle 1), never a
 comma list. Copies of the same thing share one line with a leading count, `(x2) A rat is here.`
-(the stack rule).
+(the [stack rule](#stacks-and-ordinals)). A row's first letter is capitalized, since authored names
+are lowercase and article-led.
 
 ```
 
@@ -217,6 +223,23 @@ Ann has entered the world.
 
 Appended once after every flush; never written by a command. **Facts in order:** state label (if
 any) → pools. Owned by [`prompt.md`](../features/output/prompt.md).
+
+### Stacks and ordinals
+
+Applies to every list a player can target into: the room view (A8), possession readouts (A6) and
+shop lists (A7).
+
+- **Stack rule.** Several instances of the *same thing* — same blueprint and displayed name; a shop
+  list also requires the same price and shelf — show once with a leading `(xN)`, N ≥ 2. A single
+  instance renders as normal. Things that only share a name never stack, and players never stack.
+- **Position.** A stacked line sits where its first instance would, and the list keeps its order:
+  room contents in a stable world order, held things in the order they are carried or stocked,
+  worn things in slot order.
+- **Ordinals count instances, not lines.** `2.rat` is the second rat the player sees, so a `(x3)`
+  line takes three positions. The agent view carries the same rows as `{ name, count }`.
+
+How commands resolve `N.keyword` against these lists:
+[command-framework.md — Targeting](../features/commands/command-framework.md#targeting).
 
 ## Perspective
 
@@ -408,13 +431,8 @@ anything new you find.
 - **Combat shows raw damage** ("You hit a rat for 7 damage.") instead of the damage-verb scale; no
   damage-numbers preference exists yet.
 - **Combat bystanders see every swing** rather than only the room-changing beats (D5).
-- **Room view order and item line.** Built: exits → players → `Items: a, b` (one comma line) → mobs.
-  Target: exits → players → mobs → items, one `<Name> lies here.` line per item row (D6, amended
-  2026-12-17). Retired by the [ordinal-targeting](../implementation-plans/ordinal-targeting.md) slice.
-- **Mob names start a room-view line uncapitalized.** The room view prints the authored name as
-  given ("a field rat is here."); the Case rule wants "A field rat is here.". Authors keep names
-  lowercase and article-led ([world prose names](world-prose-standards.md#names-and-keywords)), so
-  the fix is the engine capitalizing the first letter.
+- **Shop list layout** is `Items for sale:` / `name — price` rather than the A7 `=== For sale ===`
+  aligned columns.
 - **Readout headers vary**: `Progression` and `Power:` are bare words rather than the A6/A7 styles.
 - **Speech** renders `Ann says: hello`; target is `Ann says, 'hello'`.
 - **Refusal phrasing is inlined** at each call site rather than drawn from one source.

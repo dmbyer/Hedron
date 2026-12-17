@@ -2,17 +2,41 @@ using System;
 using System.Collections.Generic;
 using Hedron.Core.ECS;
 using Hedron.Core.ECS.Components;
+using Hedron.Core.Systems.Selection;
 
 namespace Hedron.Core.Modules.Items.Systems
 {
     public sealed class ItemSystem : IItemSystem
     {
         private readonly EntityService _entityService;
+        private readonly IRoomContentsSystem _roomContents;
+        private readonly IPerceptionSystem _perception;
 
-        public ItemSystem(EntityService entityService)
+        public ItemSystem(EntityService entityService, IRoomContentsSystem roomContents, IPerceptionSystem perception)
         {
             _entityService = entityService;
+            _roomContents = roomContents;
+            _perception = perception;
         }
+
+        public bool TryFindItemInRoom(uint observerEntityId, uint roomEntityId, TargetSpec spec, out uint itemEntityId) =>
+            _roomContents.TryFindItem(observerEntityId, roomEntityId, spec, out itemEntityId);
+
+        public IReadOnlyList<StackRow<uint>> GetInventoryRows(uint observerEntityId, uint holderEntityId)
+        {
+            var perceived = new List<uint>();
+            foreach (var id in GetItemsInInventory(holderEntityId))
+                if (_perception.CanPerceive(observerEntityId, id))
+                    perceived.Add(id);
+            return EntityStacker.Stack(perceived, id => StackKeys.Default(_entityService, id));
+        }
+
+        public bool TryFindItemInInventory(uint observerEntityId, uint holderEntityId, TargetSpec spec, out uint itemEntityId) =>
+            OrdinalSelector.TrySelect(
+                EntityStacker.Expand(GetInventoryRows(observerEntityId, holderEntityId)),
+                spec,
+                id => EntityMatchText.Of(_entityService, id),
+                out itemEntityId);
 
         public IReadOnlyList<uint> GetItemsInRoom(uint roomEntityId)
         {
@@ -31,54 +55,6 @@ namespace Hedron.Core.Modules.Items.Systems
             if (!_entityService.TryGet<InventoryComponent>(holderEntityId, out var inv))
                 return Array.Empty<uint>();
             return inv.ItemEntityIds.AsReadOnly();
-        }
-
-        public bool TryFindItemInRoom(uint roomEntityId, string token, out uint itemEntityId)
-        {
-            foreach (var entityId in GetItemsInRoom(roomEntityId))
-            {
-                if (!_entityService.TryGet<ItemDataComponent>(entityId, out var data)) continue;
-
-                if (PrefixMatches(data.Name, token))
-                {
-                    itemEntityId = entityId;
-                    return true;
-                }
-                foreach (var keyword in data.Keywords)
-                {
-                    if (PrefixMatches(keyword, token))
-                    {
-                        itemEntityId = entityId;
-                        return true;
-                    }
-                }
-            }
-            itemEntityId = default;
-            return false;
-        }
-
-        public bool TryFindItemInInventory(uint holderEntityId, string token, out uint itemEntityId)
-        {
-            foreach (var entityId in GetItemsInInventory(holderEntityId))
-            {
-                if (!_entityService.TryGet<ItemDataComponent>(entityId, out var data)) continue;
-
-                if (PrefixMatches(data.Name, token))
-                {
-                    itemEntityId = entityId;
-                    return true;
-                }
-                foreach (var keyword in data.Keywords)
-                {
-                    if (PrefixMatches(keyword, token))
-                    {
-                        itemEntityId = entityId;
-                        return true;
-                    }
-                }
-            }
-            itemEntityId = default;
-            return false;
         }
 
         public void MoveToInventory(uint itemEntityId, uint holderEntityId)
@@ -122,8 +98,5 @@ namespace Hedron.Core.Modules.Items.Systems
             if (_entityService.TryGet<InventoryComponent>(toHolderEntityId, out var toInv))
                 toInv.ItemEntityIds.Add(itemEntityId);
         }
-
-        private static bool PrefixMatches(string candidate, string token) =>
-            candidate.StartsWith(token, StringComparison.OrdinalIgnoreCase);
     }
 }

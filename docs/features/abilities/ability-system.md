@@ -68,7 +68,7 @@ The player path is handled by `AbilityInvocationPipeline` (shared by `CastComman
 
 | Step | Detail |
 |---|---|
-| Target resolution | `Self` → actor; explicit token → `MobInRoomResolver`; `InCombat` + no token → `CombatStateComponent.OpponentEntityId`; offensive + no token + not in combat → "{ability} whom?" prompt |
+| Target resolution | `Self` → actor; explicit `TargetSpec` (`cast <spell> 2.rat`, `kick 2.rat` — a bare skill verb's tail goes through `TargetSpec.Parse`) → `IRoomContentsSystem.TryFindMob`, then `ICombatSystem.CanBeAttacked` (refused, never skipped); `InCombat` + no token → `CombatStateComponent.OpponentEntityId`; offensive + no token + not in combat → "{ability} whom?" prompt |
 | Combat entry | If offensive and actor not already fighting the target: `TryEnterState(InCombat)` on both, `StartCombat`, publish `CombatStartedEvent` |
 | Activation | `IAbilitySystem.Activate(actor, abilityId, target, resolveOffensiveExternally: true)` |
 | Offensive strike | `ICombatSystem.ResolveAbilityStrike(actor, target, OffensivePower)` — defense-mitigated; result returned via `AbilityStrikeResolvedEvent` to `AbilityStrikeHandler` |

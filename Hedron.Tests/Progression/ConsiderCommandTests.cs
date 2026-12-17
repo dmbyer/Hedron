@@ -28,6 +28,7 @@ using Hedron.Core.Systems;
 using Hedron.Tests.Harness;
 using Microsoft.Extensions.Options;
 using Xunit;
+using Hedron.Core.Systems.Selection;
 
 namespace Hedron.Tests.Progression
 {
@@ -41,7 +42,8 @@ namespace Hedron.Tests.Progression
     /// (Post 3, SR4), the refusal / not-found / untargetable / unreadable lines (Post 6), and the
     /// read-only, event-on-success-only contract (Post 7, resolved decision 8). Output is
     /// <see cref="ConsiderNarrationMessage"/> on the two label sites (the phrase line and the "can't tell" line,
-    /// <c>Label</c> = <c>null</c>); the four argument/target refusals stay <see cref="PlainMessage"/> (PT-1 T34).
+    /// <c>Label</c> = <c>null</c>); the argument/target refusals are typed <see cref="CommandRefusalMessage"/>s with
+    /// their original text (ordinal-targeting P13), so the walker can tell a protected pick from a miss.
     /// </summary>
     public sealed class ConsiderCommandTests
     {
@@ -64,7 +66,7 @@ namespace Hedron.Tests.Progression
                 var combat = new CombatSystem(Ecs, stats, attributes, new AspectSystem(Ecs), new FakeRandom(1));
                 RelativePower = new RelativePowerSystem(Ecs, stats, new PowerBudgetSystem(TestTunables.Frozen));
                 EntityState = new EntityStateService(Ecs);
-                Command = new ConsiderCommand(RelativePower, combat, new ItemSystem(Ecs), Ecs, Bus);
+                Command = new ConsiderCommand(RelativePower, combat, TestSelection.Rooms(Ecs), TestSelection.Items(Ecs), Ecs, Bus);
             }
 
             /// <summary>Fresh character: default attributes and pools — 386 effective power.</summary>
@@ -91,6 +93,7 @@ namespace Hedron.Tests.Progression
                     .Select(m => m switch
                     {
                         PlainMessage p => p.Text,
+                        CommandRefusalMessage r => r.Text,
                         NarrationMessage n => n.Text,
                         _ => throw new Xunit.Sdk.XunitException($"Unexpected message type {m.GetType().Name}"),
                     })
@@ -109,7 +112,7 @@ namespace Hedron.Tests.Progression
                 types: new[] { typeof(IReadOnlyDictionary<string, object?>) },
                 modifiers: null)!;
             var values = new Dictionary<string, object?>();
-            if (target is not null) values["target"] = target;
+            if (!string.IsNullOrWhiteSpace(target)) values["target"] = TargetSpec.Parse(target);
             return (ParsedArguments)ctor.Invoke(new object[] { values });
         }
 
@@ -217,7 +220,8 @@ namespace Hedron.Tests.Progression
             var lines = await world.Consider(player, "shop");
 
             Assert.Equal("Shopkeeper is not something you can fight.", Assert.Single(lines));
-            Assert.IsType<PlainMessage>(Assert.Single(world.LastMessages)); // refusals stay PlainMessage (on-touch)
+            Assert.Equal(RefusalKind.TargetProtected,
+                Assert.IsType<CommandRefusalMessage>(Assert.Single(world.LastMessages)).Kind); // P13: typed
             Assert.Empty(world.Bus.Published);
         }
 
@@ -249,6 +253,8 @@ namespace Hedron.Tests.Progression
                 world.Ecs.AddComponent(item, new LocationComponent { RoomEntityId = RoomId, RoomBlueprintId = "1" });
 
             Assert.Equal("You can only size up creatures.", Assert.Single(await world.Consider(player, "lantern")));
+            Assert.Equal(RefusalKind.TargetNotFound,
+                Assert.IsType<CommandRefusalMessage>(Assert.Single(world.LastMessages)).Kind);
             Assert.Empty(world.Bus.Published);
         }
 
@@ -261,6 +267,8 @@ namespace Hedron.Tests.Progression
             world.Ecs.Get<Hedron.Core.Modules.Account.Components.CharacterComponent>(other).CharacterName = "Bob";
 
             Assert.Equal("You don't see that here.", Assert.Single(await world.Consider(player, "dragon")));
+            Assert.Equal(RefusalKind.TargetNotFound,
+                Assert.IsType<CommandRefusalMessage>(Assert.Single(world.LastMessages)).Kind);
             Assert.Equal("You don't see that here.", Assert.Single(await world.Consider(player, "Bob")));
             Assert.Empty(world.Bus.Published);
         }
@@ -274,7 +282,8 @@ namespace Hedron.Tests.Progression
             var player = world.Player();
 
             Assert.Equal("Consider whom?", Assert.Single(await world.Consider(player, target)));
-            Assert.IsType<PlainMessage>(Assert.Single(world.LastMessages));
+            Assert.Equal(RefusalKind.MissingArgument,
+                Assert.IsType<CommandRefusalMessage>(Assert.Single(world.LastMessages)).Kind);
             Assert.Empty(world.Bus.Published);
         }
 
@@ -330,7 +339,7 @@ namespace Hedron.Tests.Progression
         [Fact]
         public void Declares_the_con_alias_public_partial_and_not_usable_while_incapacitated()
         {
-            ICommand cmd = new ConsiderCommand(null!, null!, null!, null!, null!);
+            ICommand cmd = new ConsiderCommand(null!, null!, null!, null!, null!, null!);
             Assert.Equal("consider", cmd.Name);
             Assert.Equal(new[] { "con" }, cmd.Aliases);
             Assert.Equal(CommandMatchingMode.Partial, cmd.MatchingMode);

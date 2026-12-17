@@ -52,7 +52,7 @@ The contribution is **derived on read, never stored** (the [contributor seam](..
 
 The seam self-documents in code — describe behaviour here, not signatures:
 
-- [`IEquipmentSystem.cs`](../../../Core/Modules/Items/Systems/IEquipmentSystem.cs) — `GetWornSlots` / `GetEquippedItems` / `TryFindEquippedItem` / `EquipItem` / `RemoveItem` / `RemoveFromSlot`. Pure: returns results, never touches the bus or persistence.
+- [`IEquipmentSystem.cs`](../../../Core/Modules/Items/Systems/IEquipmentSystem.cs) — `GetWornSlots` / `GetEquippedItems` / `GetEquippedInOrder(observer, character)` / `TryFindEquippedItem(observer, character, TargetSpec)` (in `WornSlot` order, an item in several slots counted once at its first — the order `remove 2.ring` counts) / `EquipItem` / `RemoveItem` / `RemoveFromSlot`. Pure: returns results, never touches the bus or persistence.
 - [`EquipmentComponent.cs`](../../../Core/ECS/Components/EquipmentComponent.cs) — the `[Persistent]`, cross-cutting slot dictionary.
 
 ## Considerations

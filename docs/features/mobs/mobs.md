@@ -44,7 +44,7 @@ The two axes are independent so a future entity can have one without the other (
 
 `MobDataComponent` is the hook combat and ability features use to find and engage a mob:
 
-- `ICombatSystem.TryFindTargetInRoom(roomEntityId, token)` prefix-matches `token` against `MobDataComponent.Name` and `Keywords` for every entity in the room carrying `MobDataComponent`. First match wins.
+- `IRoomContentsSystem.TryFindMob(observer, room, TargetSpec)` matches a keyword prefix against `MobDataComponent.Name` and `Keywords` over the room's mobs in entity-id order; `2.rat` is the second match ([Targeting](../commands/command-framework.md#targeting)). Keywords need not be unique.
 - `LocationComponent.RoomEntityId` on a mob entity is the room it occupies — the same field that tracks player location.
 - On mob death, `CombatMobDeathHandler` captures `MobDataComponent.Name` from the payload **before** destruction so the kill narrative renders correctly. See [`../combat/combat.md`](../combat/combat.md).
 

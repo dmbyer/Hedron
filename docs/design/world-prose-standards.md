@@ -122,7 +122,8 @@ draft says so.
   - each is a single lowercase word (the builder verbs split keywords on spaces);
   - the **first keyword is the head noun of the name**, so a player can guess it from the name;
   - keywords **need not be unique**. Entities that share a keyword are told apart by ordinal
-    targeting (`2.wolf`), which the ordinal-targeting gap slice adds to the engine.
+    targeting (`2.wolf`), and copies of one blueprint stack in every list
+    ([stacks and ordinals](output-standards.md#stacks-and-ordinals)).
 - **Area names:** title case, like room names.
 
 ## Character set

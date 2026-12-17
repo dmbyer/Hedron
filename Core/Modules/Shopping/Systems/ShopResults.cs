@@ -8,14 +8,18 @@ namespace Hedron.Core.Modules.Shopping.Systems
 
     /// <summary>
     /// A single row in the shop listing returned by <see cref="IShopSystem.GetListing"/>.
-    /// Price is computed-on-read from <c>ItemDataComponent.Value</c> × ratio.
+    /// Price is computed-on-read from <c>ItemDataComponent.Value</c> × ratio. In a stacked
+    /// listing (<see cref="IShopSystem.GetListing(uint, uint)"/>) a row stands for
+    /// <see cref="Count"/> identical items (same blueprint, name, price and shelf) and
+    /// <see cref="ItemEntityId"/> is the first of them.
     /// </summary>
     public sealed record ShopListingRow(
         uint ItemEntityId,
         string Name,
         long BuyPrice,
         CurrencyId Currency,
-        bool IsAcquired);
+        bool IsAcquired,
+        int Count = 1);
 
     /// <summary>
     /// The complete listing for a shop: base stock rows followed by acquired (buy-back) rows.

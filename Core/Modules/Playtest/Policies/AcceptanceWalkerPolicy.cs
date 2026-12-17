@@ -84,7 +84,8 @@ namespace Hedron.Core.Modules.Playtest.Policies
                 return new BotDecision.Command(step.Do, step.Expect);
             }
 
-            // hunt / seekDeath: consider once, then kill; wait while engaged or down.
+            // hunt / seekDeath: probe with consider until an ordinal names the target (P14), then kill
+            // that ordinal; wait while engaged or down.
             private BotDecision? Fight(WalkerPhase phase, List<ObservationView> views, bool untilRespawn)
             {
                 foreach (var o in views)
@@ -102,7 +103,10 @@ namespace Hedron.Core.Modules.Playtest.Policies
                             case "slain":
                                 _state.Engaged = false;
                                 if (o.Names("actorName", _me) && IsTarget(o, phase.Target))
+                                {
                                     _state.Kills++;
+                                    _state.RestartProbe(); // the ordinals shift when a mob dies
+                                }
                                 break;
                             case "fled":
                                 _state.Engaged = false;
@@ -126,10 +130,29 @@ namespace Hedron.Core.Modules.Playtest.Policies
                             return null; // seekDeath: achieved; hunt: the walker does not route back.
                         }
                     }
+                    else if (o.Is("considerNarration") && _state.Probing)
+                    {
+                        // The probed ordinal answered. The target's name locks it; another mob's moves on.
+                        _state.Probing = false;
+                        if (IsTarget(o, phase.Target))
+                            _state.TargetOrdinal = _state.ProbeOrdinal;
+                        else
+                            _state.ProbeOrdinal++;
+                    }
                     else if (o.Is("commandRefusal"))
                     {
                         if (o.Kind == "targetNotFound")
+                        {
+                            // Nothing at this ordinal (or the target left): wait, then probe again from 1.
                             _state.WaitOne = true;
+                            _state.RestartProbe();
+                        }
+                        else if (o.Kind == "targetProtected" && _state.Probing)
+                        {
+                            // A protected mob shares the keyword: skip past it.
+                            _state.Probing = false;
+                            _state.ProbeOrdinal++;
+                        }
                         else if (o.Kind == "alreadyInCombat")
                             _state.Engaged = true;
                     }
@@ -139,11 +162,6 @@ namespace Hedron.Core.Modules.Playtest.Policies
                     return null;
 
                 var keyword = Keyword(phase.Target);
-                if (!_state.Considered)
-                {
-                    _state.Considered = true;
-                    return new BotDecision.Command($"consider {keyword}");
-                }
                 // Down clears only when the phase ends on respawn: a bot that stabilises without dying
                 // waits out the phase budget (acceptable for PT-2; no recovery narration exists yet).
                 if (_state.Engaged || _state.Down)
@@ -153,7 +171,12 @@ namespace Hedron.Core.Modules.Playtest.Policies
                     _state.WaitOne = false;
                     return BotDecision.WaitStep;
                 }
-                return new BotDecision.Command($"kill {keyword}");
+                if (_state.TargetOrdinal is not { } ordinal)
+                {
+                    _state.Probing = true;
+                    return new BotDecision.Command($"consider {Ordinal(_state.ProbeOrdinal, keyword)}");
+                }
+                return new BotDecision.Command($"kill {Ordinal(ordinal, keyword)}");
             }
 
             // collect: get the item until it is picked up; retries after a refusal.
@@ -209,7 +232,13 @@ namespace Hedron.Core.Modules.Playtest.Policies
             private BotDecision? WaitPhase(WalkerPhase phase) =>
                 _state.Decisions <= phase.Ticks ? BotDecision.WaitStep : null;
 
-            /// <summary>A slain line counts toward the phase only when its target is the phase's mob (by probed name).</summary>
+            /// <summary><c>kw</c> for the first match, otherwise <c>N.kw</c> (the player's ordinal syntax).</summary>
+            private static string Ordinal(int n, string keyword) => n == 1 ? keyword : $"{n}.{keyword}";
+
+            /// <summary>
+            /// A slain line (or a consider answer) is about the phase's mob when its <c>targetName</c>
+            /// is the probed template's name; with no probed name, any mob counts.
+            /// </summary>
             private bool IsTarget(ObservationView o, string? blueprintId) =>
                 blueprintId is null
                 || !_resolved.TryGetValue(blueprintId, out var probe)
@@ -232,11 +261,26 @@ namespace Hedron.Core.Modules.Playtest.Policies
                 public int Decisions;
                 public int Step;
                 public int Kills;
-                public bool Considered;
                 public bool Engaged;
                 public bool Down;
                 public bool WaitOne;
                 public bool Bought;
+
+                /// <summary>The ordinal the next consider probe asks about (hunt / seekDeath, P14).</summary>
+                public int ProbeOrdinal = 1;
+
+                /// <summary>The ordinal a consider answer confirmed as the target; null while probing.</summary>
+                public int? TargetOrdinal;
+
+                /// <summary>A probe was sent and its answer has not been read yet.</summary>
+                public bool Probing;
+
+                public void RestartProbe()
+                {
+                    ProbeOrdinal = 1;
+                    TargetOrdinal = null;
+                    Probing = false;
+                }
             }
         }
     }

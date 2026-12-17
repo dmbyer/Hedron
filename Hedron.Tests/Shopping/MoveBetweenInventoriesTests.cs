@@ -3,6 +3,8 @@ using Hedron.Core.ECS.Components;
 using Hedron.Core.Modules.Items.Systems;
 using Xunit;
 
+using Hedron.Tests.Harness;
+
 namespace Hedron.Tests.Shopping
 {
     /// <summary>
@@ -23,7 +25,7 @@ namespace Hedron.Tests.Shopping
         private static (ItemSystem system, EntityService ecs) Build()
         {
             var ecs = new EntityService();
-            return (new ItemSystem(ecs), ecs);
+            return (TestSelection.Items(ecs), ecs);
         }
 
         private static uint MakeHolder(EntityService ecs)

@@ -11,6 +11,7 @@ using Hedron.Core.Modules.Shopping.Components;
 using Hedron.Core.Modules.Shopping.Systems;
 using Hedron.Tests.Harness;
 using Microsoft.Extensions.Options;
+using Hedron.Core.Systems.Selection;
 using Xunit;
 
 namespace Hedron.Tests.Shopping
@@ -49,13 +50,13 @@ namespace Hedron.Tests.Shopping
             var ecs = new EntityService();
             var clock = new FakeClock();
             var walletSystem = new WalletSystem(ecs);
-            var itemSystem = new ItemSystem(ecs);
+            var itemSystem = TestSelection.Items(ecs);
             var system = new ShopSystem(
                 ecs,
                 walletSystem,
                 itemSystem,
                 clock,
-                Options.Create(options ?? DefaultOptions));
+                Options.Create(options ?? DefaultOptions), TestSelection.Rooms(ecs), new Hedron.Core.Systems.Selection.PerceptionSystem());
             return (system, ecs, clock, walletSystem);
         }
 
@@ -433,7 +434,7 @@ namespace Hedron.Tests.Shopping
             MakeShopItem(ecs, shopId, value: 100, name: "sword");
             MakeShopItem(ecs, shopId, value: 50, name: "potion", provenance: StockProvenance.Acquired);
 
-            var listing = sys.GetListing(shopId);
+            var listing = sys.GetListing(observerEntityId: 1, shopId);
 
             Assert.Equal(2, listing.Rows.Count);
         }
@@ -445,7 +446,7 @@ namespace Hedron.Tests.Shopping
             var shopId = MakeShop(ecs);
             MakeShopItem(ecs, shopId, value: 50, name: "helm", provenance: StockProvenance.Acquired);
 
-            var listing = sys.GetListing(shopId);
+            var listing = sys.GetListing(observerEntityId: 1, shopId);
 
             Assert.True(listing.Rows.Single().IsAcquired);
         }
@@ -457,7 +458,7 @@ namespace Hedron.Tests.Shopping
             var shopId = MakeShop(ecs);
             MakeShopItem(ecs, shopId, value: 100, name: "sword");
 
-            var listing = sys.GetListing(shopId);
+            var listing = sys.GetListing(observerEntityId: 1, shopId);
 
             Assert.Equal(200L, listing.Rows.Single().BuyPrice);
         }
@@ -469,9 +470,85 @@ namespace Hedron.Tests.Shopping
             var shopId = MakeShop(ecs);
             MakeShopItem(ecs, shopId, value: 100, name: "ring", provenance: StockProvenance.Acquired);
 
-            var listing = sys.GetListing(shopId);
+            var listing = sys.GetListing(observerEntityId: 1, shopId);
 
             Assert.Equal(50L, listing.Rows.Single().BuyPrice); // buy-back = SellRatio × Value
+        }
+
+        // ── Ordinal targeting: stacked listing, stock finder, shopkeeper (P4/P5/R12) ──
+
+        private static ShopSystem BuildWith(EntityService ecs, IPerceptionSystem perception) =>
+            new(ecs, new WalletSystem(ecs), TestSelection.Items(ecs, perception), new FakeClock(),
+                Options.Create(DefaultOptions), TestSelection.Rooms(ecs, perception), perception);
+
+        /// <summary>The worked example: 3 torches, a base rusty sword, a buy-back rusty sword.</summary>
+        private static (uint Shop, uint Sword, uint BuyBack) StockSample(EntityService ecs)
+        {
+            var shop = MakeShop(ecs);
+            for (var i = 0; i < 3; i++) MakeShopItem(ecs, shop, value: 5, name: "a torch", blueprintId: "torch");
+            var sword = MakeShopItem(ecs, shop, value: 10, name: "a rusty sword", blueprintId: "rusty_sword");
+            var buyBack = MakeShopItem(ecs, shop, value: 10, name: "a rusty sword", blueprintId: "rusty_sword",
+                provenance: StockProvenance.Acquired);
+            ecs.Get<ItemDataComponent>(sword).Keywords.Add("sword");
+            ecs.Get<ItemDataComponent>(buyBack).Keywords.Add("sword");
+            return (shop, sword, buyBack);
+        }
+
+        [Fact]
+        public void Stacked_listing_merges_identical_rows_only()
+        {
+            var (sys, ecs, _, _) = Build();
+            var (shop, sword, buyBack) = StockSample(ecs);
+
+            var rows = sys.GetListing(observerEntityId: 1, shop).Rows;
+
+            Assert.Equal(new[] { 3, 1, 1 }, rows.Select(r => r.Count));
+            Assert.Equal(sword, rows[1].ItemEntityId);
+            Assert.Equal(buyBack, rows[2].ItemEntityId); // different price and shelf → own row
+        }
+
+        [Fact]
+        public void TryFindStockItem_counts_expanded_listing_order()
+        {
+            var (sys, ecs, _, _) = Build();
+            var (shop, sword, buyBack) = StockSample(ecs);
+
+            Assert.True(sys.TryFindStockItem(1, shop, TargetSpec.Parse("sword"), out var first));
+            Assert.True(sys.TryFindStockItem(1, shop, TargetSpec.Parse("2.sword"), out var second));
+            Assert.False(sys.TryFindStockItem(1, shop, TargetSpec.Parse("3.sword"), out _));
+            Assert.Equal((sword, buyBack), (first, second));
+        }
+
+        [Fact]
+        public void An_unperceived_stock_item_is_missing_and_takes_no_ordinal()
+        {
+            var ecs = new EntityService();
+            var perception = new HidingPerception();
+            var sys = BuildWith(ecs, perception);
+            var (shop, sword, buyBack) = StockSample(ecs);
+            perception.Hide(sword);
+
+            Assert.DoesNotContain(sys.GetListing(1, shop).Rows, r => r.ItemEntityId == sword);
+            Assert.True(sys.TryFindStockItem(1, shop, TargetSpec.Parse("sword"), out var first));
+            Assert.Equal(buyBack, first);
+            Assert.False(sys.TryFindStockItem(1, shop, TargetSpec.Parse("2.sword"), out _));
+        }
+
+        [Fact]
+        public void TryFindShopkeeper_picks_the_first_shop_mob_in_room_view_order()
+        {
+            var (sys, ecs, _, _) = Build();
+            var bystander = ecs.CreateEntity().Id;
+            ecs.AddComponent(bystander, new MobDataComponent { Name = "a guard" });
+            ecs.AddComponent(bystander, new LocationComponent { RoomEntityId = 1u });
+            var first = MakeShop(ecs);
+            ecs.AddComponent(first, new MobDataComponent { Name = "a smith" });
+            var second = MakeShop(ecs);
+            ecs.AddComponent(second, new MobDataComponent { Name = "a grocer" });
+
+            Assert.True(sys.TryFindShopkeeper(99u, 1u, out var picked));
+            Assert.Equal(first, picked);
+            Assert.False(sys.TryFindShopkeeper(99u, 2u, out _));
         }
     }
 }

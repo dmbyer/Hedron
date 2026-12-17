@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Hedron.Core.ECS;
 using Hedron.Core.ECS.Components;
+using Hedron.Core.Systems.Selection;
 
 namespace Hedron.Core.Modules.Items.Systems
 {
@@ -9,10 +10,35 @@ namespace Hedron.Core.Modules.Items.Systems
     {
         private readonly EntityService _entityService;
 
-        public EquipmentSystem(EntityService entityService)
+        private readonly IPerceptionSystem _perception;
+
+        public EquipmentSystem(EntityService entityService, IPerceptionSystem perception)
         {
             _entityService = entityService;
+            _perception = perception;
         }
+
+        public IReadOnlyList<uint> GetEquippedInOrder(uint observerEntityId, uint characterEntityId)
+        {
+            if (!_entityService.TryGet<EquipmentComponent>(characterEntityId, out var eq))
+                return Array.Empty<uint>();
+
+            var ordered = new List<uint>();
+            foreach (var slot in Enum.GetValues<WornSlot>())
+            {
+                if (!eq.Slots.TryGetValue(slot, out var id) || ordered.Contains(id)) continue;
+                if (!_perception.CanPerceive(observerEntityId, id)) continue;
+                ordered.Add(id);
+            }
+            return ordered;
+        }
+
+        public bool TryFindEquippedItem(uint observerEntityId, uint characterEntityId, TargetSpec spec, out uint itemEntityId) =>
+            OrdinalSelector.TrySelect(
+                GetEquippedInOrder(observerEntityId, characterEntityId),
+                spec,
+                id => EntityMatchText.Of(_entityService, id),
+                out itemEntityId);
 
         public IReadOnlyList<WornSlot> GetWornSlots(uint itemEntityId)
         {
@@ -27,30 +53,6 @@ namespace Hedron.Core.Modules.Items.Systems
             if (!_entityService.TryGet<EquipmentComponent>(characterEntityId, out var eq))
                 return Array.Empty<uint>();
             return new List<uint>(eq.Slots.Values);
-        }
-
-        public bool TryFindEquippedItem(uint characterEntityId, string token, out uint itemEntityId)
-        {
-            foreach (var id in GetEquippedItems(characterEntityId))
-            {
-                if (!_entityService.TryGet<ItemDataComponent>(id, out var data)) continue;
-
-                if (PrefixMatches(data.Name, token))
-                {
-                    itemEntityId = id;
-                    return true;
-                }
-                foreach (var keyword in data.Keywords)
-                {
-                    if (PrefixMatches(keyword, token))
-                    {
-                        itemEntityId = id;
-                        return true;
-                    }
-                }
-            }
-            itemEntityId = default;
-            return false;
         }
 
         public void EquipItem(uint characterEntityId, uint itemEntityId)
@@ -108,8 +110,5 @@ namespace Hedron.Core.Modules.Items.Systems
                     inv.ItemEntityIds.Add(existingId);
             }
         }
-
-        private static bool PrefixMatches(string candidate, string token) =>
-            candidate.StartsWith(token, StringComparison.OrdinalIgnoreCase);
     }
 }

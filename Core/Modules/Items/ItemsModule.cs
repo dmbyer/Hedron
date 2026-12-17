@@ -1,7 +1,6 @@
 using Hedron.Core.Commands;
 using Hedron.Core.Modules.Items.Commands;
 using Hedron.Core.Modules.Items.Handlers;
-using Hedron.Core.Modules.Items.Resolvers;
 using Hedron.Core.Modules.Items.Systems;
 using Hedron.Core.Modules.Effects.Systems;
 using Hedron.Core.Systems;
@@ -27,11 +26,6 @@ namespace Hedron.Core.Modules.Items
 
             // Worn-gear stat contributions fold into the effect modifier pipeline (INV-24).
             services.AddSingleton<IEffectContributor, EquipmentEffectContributor>();
-
-            // Resolvers — stateless singletons, injected into commands via constructor
-            services.AddSingleton<ItemInRoomResolver>();
-            services.AddSingleton<ItemInInventoryResolver>();
-            services.AddSingleton<ItemInEquipmentResolver>();
 
             // Admin commands
             services.AddSingleton<ICommand, MkitemCommand>();

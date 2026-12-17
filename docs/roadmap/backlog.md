@@ -140,14 +140,6 @@ Slice 11-c ([`../implementation-plans/resource-regeneration.md`](../features/cha
 
 Acknowledged debt from the admin-area-authoring slice ([`completed/admin-area-authoring.md`](completed/admin-area-authoring.md)). `ListEntitiesCommand` (the admin `listents` verb) hand-rolls `StringBuilder`-based tabular output (header + rows, 15-char description truncation). Two admin commands now share this pattern (`AreaCommand` produces a similar structured listing; `ListEntitiesCommand` is the second). At the third consumer, extract a shared `TableBuilder` or `ColumnFormatter` helper (INV-19: ≥3-consumer threshold). Until then the inline implementation is intentional.
 
-### 🔵 Migrate combat + ability targeting onto `MobInRoomResolver` (deferred from shopping, slice 12c)
-
-The shopping slice (12c) relocated `MobInRoomResolver` to the shared `Core/Modules/Mobs/Resolvers/` home and wired the shopping `list` command to it as the optional `shopkeeper` argument resolver — but that is currently its **only** active consumer. `KillCommand` and `AbilityInvocationPipeline`/`UseAbilityCommand` still resolve room mobs through the inline `ICombatSystem.TryFindTargetInRoom` path; the shopping `buy`/`sell` verbs resolve the implicit shopkeeper directly (no named argument, so a resolver doesn't fit them). So the INV-19 "≥3-consumer" threshold the original slice plan cited is **not yet genuinely crossed** — the relocation is ahead of need but harmless (one real consumer, shared home).
-
-The deferred work: migrate `KillCommand` and the ability-targeting pipeline from inline `TryFindTargetInRoom` to `MobInRoomResolver` (binding it as their target argument resolver), at which point the resolver has three genuine consumers and the extraction is fully justified. Lands when combat/ability command-argument resolution is next touched, or sooner if a third explicit mob-targeting argument appears. See [`completed/`](completed/) shopping record and [`../features/combat/combat-system.md`](../features/combat/combat-system.md).
-
-**Update (ordinal-targeting, 2026-12-16): superseded on ship.** The [ordinal-targeting](../implementation-plans/ordinal-targeting.md) slice moves the room-mob lookup out of `ICombatSystem.TryFindTargetInRoom` into a shared room-contents view and retires `MobInRoomResolver` along with the other entity resolvers: every command (kill, consider, power, the ability pipeline, `list`) takes a parsed `TargetSpec` instead. Remove this entry when that slice ships.
-
 ### 🔵 Atomic multi-file content cascade (acknowledged debt from content-reference-integrity slice)
 
 The content-editor reference-integrity slice ([`completed/content-editor-integrity.md`](completed/content-editor-integrity.md)) ships **best-effort** cascade-clear on delete: deleting a referenced definition rewrites every referrer's YAML, then deletes the target file, each write atomic on its own (tmp → rename) but the *set* not transactional. If a rewrite mid-cascade fails (disk error, permissions), earlier rewrites have already landed — leaving a partially-cascaded state. Acceptable for v1: the operation is offline, single-author, loopback-only, and the integrity/health page surfaces any resulting broken link on the next sweep. The full fix — a transactional cascade (stage all edits, commit-or-rollback the set) — lands if/when the editor gains multi-author/concurrent use or the content set grows large enough that a partial cascade is hard to recover by hand.
@@ -268,11 +260,11 @@ Resolved. The wearable-equipment-expansion slice added 9 `WornSlot` values — `
 
 Deferred from slice 6 (`items-and-inventory.md`). `ItemType` enum lands as data on `ItemDataComponent` in slice 6, but no special matching behavior uses it. A future `ItemTypeArgumentResolver` could resolve `"sword"` → all entities of `ItemType.Weapon` with keyword "sword". Requires clarifying whether sub-type matching is a command-level concern (different resolvers per command) or a global upgrade to `IArgumentResolver`. Revisit when content needs it or when the keyword-matching miss rate in play-testing becomes notable.
 
-**Update (ordinal-targeting, 2026-12-16).** The [ordinal-targeting](../implementation-plans/ordinal-targeting.md) slice answers the "where" question: entity targets become a parsed `TargetSpec` resolved by one shared `OrdinalSelector` over per-domain ordered views, and entity `IArgumentResolver`s retire. Subtype matching lands as an alternative match predicate inside that selector, not as a new resolver or targeting path.
+**Update (ordinal-targeting, 2026-12-16).** The [ordinal-targeting](completed/ordinal-targeting.md) slice (shipped 2026-12-17) answered the "where" question: entity targets are a parsed `TargetSpec` resolved by one shared `OrdinalSelector` over per-domain ordered views, and entity `IArgumentResolver`s retire. Subtype matching lands as an alternative match predicate inside that selector, not as a new resolver or targeting path.
 
 ### 🔵 Container targeting grammar — `put X in Y`, `get X from Y` (shaped for later by ordinal-targeting, 2026-12-16)
 
-**What exists after ordinal-targeting.** Every entity target is a `TargetSpec` (ordinal + keyword) that a command resolves through its domain's ordered, observer-scoped view ([plan](../implementation-plans/ordinal-targeting.md#architecture-brief)). A command with several targets resolves them one after another in its own code, so `put 2.sword in 3.bag` needs no parser machinery: find the sword in inventory, find the bag in inventory or room, then apply eligibility.
+**What exists after ordinal-targeting.** Every entity target is a `TargetSpec` (ordinal + keyword) that a command resolves through its domain's ordered, observer-scoped view ([plan](completed/ordinal-targeting.md)). A command with several targets resolves them one after another in its own code, so `put 2.sword in 3.bag` needs no parser machinery: find the sword in inventory, find the bag in inventory or room, then apply eligibility.
 
 **What's deferred.**
 - **Literal words in the grammar** (`in`, `from`, `into`): the parser has no literal-token argument kind today.
@@ -287,7 +279,7 @@ Deferred from slice 6 (`items-and-inventory.md`). `ItemType` enum lands as data 
 
 ### 🔵 Perception rules — hiding, stealth, darkness, invisibility (shaped for later by ordinal-targeting, 2026-12-16)
 
-**What exists after ordinal-targeting.** Every listing and every target lookup reads an **observer-scoped** view that passes each entity through one `CanPerceive(observer, entity)` check, which returns true for everything. An entity the observer can't perceive is absent from their listing **and** takes no ordinal, so `2.rat` never reaches, or leaks, a hidden rat ([plan design notes](../implementation-plans/ordinal-targeting.md#design-notes)).
+**What exists after ordinal-targeting.** Every listing and every target lookup reads an **observer-scoped** view that passes each entity through one `CanPerceive(observer, entity)` check, which returns true for everything. An entity the observer can't perceive is absent from their listing **and** takes no ordinal, so `2.rat` never reaches, or leaks, a hidden rat ([plan design notes](completed/ordinal-targeting.md)).
 
 **The deferred work.** Real perception rules enter that check as **contributors pulled on read** (INV-24 shape), never as flags materialized on the view: hidden/sneaking mobs and players, unlit rooms without a light source, invisibility and detect-invisible effects, secret exits. Siblings on the [feature horizon](../design/feature-horizon.md): darkness and light, movement modes (sneak), hidden secrets.
 
@@ -297,7 +289,7 @@ Deferred from slice 6 (`items-and-inventory.md`). `ItemType` enum lands as data 
 
 ### 🔵 Playtest walker: ordinal targeting for item phases (deferred from ordinal-targeting, 2026-12-17)
 
-**What exists after ordinal-targeting.** The acceptance walker ([`playtest-run.md`](../features/playtest/playtest-run.md#acceptance-walker)) reaches its probed **mob** when a keyword is shared: it steps `consider 1.kw`, `2.kw`, … until the `ConsiderNarrationMessage` names the mob, then types `kill N.kw` ([plan](../implementation-plans/ordinal-targeting.md), resolved decision 5).
+**What exists after ordinal-targeting.** The acceptance walker ([`playtest-run.md`](../features/playtest/playtest-run.md#acceptance-walker)) reaches its probed **mob** when a keyword is shared: it steps `consider 1.kw`, `2.kw`, … until the `ConsiderNarrationMessage` names the mob, then types `kill N.kw` ([plan](completed/ordinal-targeting.md), resolved decision 5).
 
 **The gap.** Its item phases (`collect`, `sell`, `buy`, `wear`) still type the bare first keyword. When an item keyword is shared, in the room, the inventory or the shop list, they act on the **first** match, which may not be the probed item. A miss isn't silent: the pickup, sale or wear narration names the wrong item, and the phase's success check, which keys on names, doesn't pass.
 

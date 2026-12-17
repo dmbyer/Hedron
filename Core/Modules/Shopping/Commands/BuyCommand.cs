@@ -12,6 +12,8 @@ using Hedron.Core.Modules.Shopping.Events;
 using Hedron.Core.Modules.Shopping.Systems;
 using Hedron.Core.Output;
 
+using Hedron.Core.Systems.Selection;
+
 namespace Hedron.Core.Modules.Shopping.Commands
 {
     /// <summary>
@@ -68,8 +70,8 @@ namespace Hedron.Core.Modules.Shopping.Commands
 
             ArgumentSchema = new CommandArgumentSchema(new[]
             {
-                new CommandArgument("item", typeof(string), CommandArgumentKind.Token,
-                    Required: true, "Name or keyword of the item to buy."),
+                new CommandArgument("item", typeof(TargetSpec), CommandArgumentKind.Token,
+                    Required: true, "Name or keyword of the item to buy (2.sword for the second)."),
             });
         }
 
@@ -85,7 +87,7 @@ namespace Hedron.Core.Modules.Shopping.Commands
 
             var roomEntityId = location!.RoomEntityId;
 
-            if (!context.Args.TryGet<string>("item", out var itemToken) || string.IsNullOrWhiteSpace(itemToken))
+            if (!context.Args.TryGet<TargetSpec>("item", out var target))
             {
                 await context.RefuseAsync(
                     new CommandRefusalMessage(Name, RefusalKind.MissingArgument, "Buy what?", OutputSeverity.System))
@@ -93,9 +95,8 @@ namespace Hedron.Core.Modules.Shopping.Commands
                 return;
             }
 
-            // Resolve the shopkeeper — first ShopComponent mob in the room.
-            var shopEntityId = FindShopkeeperInRoom(roomEntityId);
-            if (shopEntityId == 0)
+            // Resolve the shopkeeper — the room's first perceived ShopComponent mob (shared rule).
+            if (!_shopSystem.TryFindShopkeeper(context.InvokerEntityId, roomEntityId, out var shopEntityId))
             {
                 await context.RefuseAsync(
                     new CommandRefusalMessage(Name, RefusalKind.NoShopkeeper, "There is no shopkeeper here.", OutputSeverity.System))
@@ -103,8 +104,9 @@ namespace Hedron.Core.Modules.Shopping.Commands
                 return;
             }
 
-            // Resolve the item from the shopkeeper's inventory.
-            if (!_itemSystem.TryFindItemInInventory(shopEntityId, itemToken!, out var itemEntityId))
+            // Resolve the item over the stacked listing's order, so `buy 2.sword` is the second
+            // sword a player counts in `list`.
+            if (!_shopSystem.TryFindStockItem(context.InvokerEntityId, shopEntityId, target, out var itemEntityId))
             {
                 await context.RefuseAsync(
                     new CommandRefusalMessage(Name, RefusalKind.NotStocked, "The shopkeeper does not have that.", OutputSeverity.System))
@@ -112,7 +114,8 @@ namespace Hedron.Core.Modules.Shopping.Commands
                 return;
             }
 
-            // Validate the purchase (pricing, affordability) — pure, no mutation.
+            // Validate the purchase (pricing, affordability) — pure, no mutation. A pick the player
+            // can't buy is refused, never swapped for the next match.
             var result = _shopSystem.TryResolveBuy(context.InvokerEntityId, shopEntityId, itemEntityId);
             if (!result.Success)
             {
@@ -131,19 +134,6 @@ namespace Hedron.Core.Modules.Shopping.Commands
                 context.InvokerEntityId, shopEntityId, itemEntityId, roomEntityId,
                 result.Price, result.Currency))
                 .ConfigureAwait(false);
-        }
-
-        // ── Private helpers ──────────────────────────────────────────────────────
-
-        private uint FindShopkeeperInRoom(uint roomEntityId)
-        {
-            foreach (var (entityId, _) in _entityService.GetAllComponents<Hedron.Core.Modules.Shopping.Components.ShopComponent>())
-            {
-                if (_entityService.TryGet<LocationComponent>(entityId, out var mobLoc)
-                    && mobLoc!.RoomEntityId == roomEntityId)
-                    return entityId;
-            }
-            return 0u;
         }
     }
 }

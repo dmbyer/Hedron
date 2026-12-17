@@ -1,6 +1,6 @@
 # Content-writing skill — world prose agent
 
-- **Status:** `partial` (requirements seed from `/refine`, 2026-12-16; architecture brief from `/advise`, 2026-12-16; full plan from `/new-plan`, 2026-12-16; spec review 2026-12-16: approve with nits, all applied. **WP1 done 2026-12-16:** standard, skill, command, driver, field guard, doc touches and `CommandArgumentParserTests`. Exit criteria met: dry run; live idempotence smoke 9/9 with `git diff content/world` empty, on both the register and authenticate paths; failure-path and refusal checks; field guard positive and negative cases; `dotnet test` 2567 green. **WP2 done 2026-12-16:** world-bible interview; `content/world/style/world.md` (C1) and the Faenhold, East Fields and Greywood briefs (C2) approved, with the maintainer's personal style layered into the briefs; `dotnet test` green with `style/` present. Next: WP3, which waits on the ordinal-targeting slice)
+- **Status:** `partial` (requirements seed from `/refine`, 2026-12-16; architecture brief from `/advise`, 2026-12-16; full plan from `/new-plan`, 2026-12-16; spec review 2026-12-16: approve with nits, all applied. **WP1 done 2026-12-16:** standard, skill, command, driver, field guard, doc touches and `CommandArgumentParserTests`. Exit criteria met: dry run; live idempotence smoke 9/9 with `git diff content/world` empty, on both the register and authenticate paths; failure-path and refusal checks; field guard positive and negative cases; `dotnet test` 2567 green. **WP2 done 2026-12-16:** world-bible interview; `content/world/style/world.md` (C1) and the Faenhold, East Fields and Greywood briefs (C2) approved, with the maintainer's personal style layered into the briefs; `dotnet test` green with `style/` present. Next: WP3 — its ordinal-targeting prerequisite is implemented (2026-12-17, [record](../roadmap/completed/ordinal-targeting.md)); WP3 starts once that branch merges)
 - **Actors:** Author (the maintainer or another content author), Writing agent (Claude running the skill), Player (reads the prose), Screen-reader player
 - **Module:** **none in `Core/`.** This is a tooling, docs and content slice with three homes:
   - the rules in `docs/design/world-prose-standards.md`;
@@ -219,7 +219,7 @@ Room, area, mob and item **prose changes**. No engine-composed line changes, and
             flat where something heavy passes. The air smells of crushed clover
             and, faintly, of musk.                           ← 35–45 words, ≥2 senses, static (H2, H5, H7)
 [you]  A8   Exits: east, south                               ← engine; the prose never contradicts it (H3)
-[you]  A8   Items: an old bone                               ← item name now article-led (H5)
+[you]  A8   An old bone lies here.                           ← item name now article-led (H5)
 [you]  A8   a field rat is here.                             ← mob name as authored (see deviation below)
 ```
 
@@ -354,7 +354,7 @@ Three packages. WP1 is pure tooling and a sub-agent can do all of it. WP2 is an 
   - Update display-name references in the in-flight plans `phase-5-content-drops.md` and `playtest-automation-program.md`.
   - Fold any skill or driver friction found while dogfooding back into WP1's files.
 - **Files.** `content/world/{rooms,areas,mobs,items}/*.yaml` (via the driver only), `content/world/README.md`, `content/world/playtest/hub-smoke.yaml` (comments only), in-flight plans, `.claude/skills/write-world-prose/**` (refinements).
-- **Dependencies.** WP2, **and the ordinal-targeting gap slice merged** (maintainer decision, 2026-12-16; see [below](#ordinal-targeting-prerequisite-maintainer-decision-2026-12-16)). WP1 and WP2 don't wait for it.
+- **Dependencies.** WP2, **and the ordinal-targeting gap slice merged** (maintainer decision, 2026-12-16; see [below](#ordinal-targeting-prerequisite-maintainer-decision-2026-12-16)). That slice is implemented ([record](../roadmap/completed/ordinal-targeting.md)): shared keywords are targetable by `N.keyword` and listings stack by blueprint. WP1 and WP2 didn't wait for it.
 - **Out of scope:**
   - Id renames.
   - Help bodies.

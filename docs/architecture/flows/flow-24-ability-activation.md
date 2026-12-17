@@ -108,12 +108,13 @@ sequenceDiagram
     participant Cmd as CastCommand / SkillInvocationCommand
     participant P as AbilityInvocationPipeline
     participant ESS as IEntityStateService
+    participant RC as IRoomContentsSystem
     participant CS as ICombatSystem
     participant AS as IAbilitySystem
     participant Bus as IEventBus
 
-    Cmd->>P: InvokeAsync(actorId, abilityId, def, "goblin", output, context)
-    note over P: MobInRoomResolver resolves goblinId
+    Cmd->>P: InvokeAsync(actorId, abilityId, def, TargetSpec("goblin"), output, context)
+    P->>RC: TryFindMob(actorId, room, spec) → goblinId
     P->>ESS: IsInState(actorId, InCombat) → false
     P->>CS: CanBeAttacked(goblinId) [Gate A]
     alt Untargetable
@@ -134,7 +135,7 @@ sequenceDiagram
 **Steps.**
 
 1. `CastCommand` / `SkillInvocationCommand` delegates to `AbilityInvocationPipeline`.
-2. Explicit target token → `MobInRoomResolver` (or `ICombatSystem.TryFindTargetInRoom`) resolves the mob. No match → "You don't see that here."
+2. Explicit target → a `TargetSpec` (`cast <spell> 2.goblin` binds it through the schema; a bare skill verb's raw tail goes through `TargetSpec.Parse`, so `kick 2.goblin` works) → `IRoomContentsSystem.TryFindMob` resolves the Nth mob in room-view order ([Targeting](../../features/commands/command-framework.md#targeting)). No match → "You don't see that here." An untargetable pick is refused at Gate A, never skipped.
 3. `IAbilitySystem.IsOffensive(abilityId)` → true + actor not `InCombat` → combat-entry path:
    - `ICombatSystem.CanBeAttacked(goblinId)` (**Gate A — protection check**): if the target carries `ProtectionFlags.Untargetable`, write "X is protected and cannot be attacked." and return — no cost spent, no `TryEnterState`, no `StartCombat`, no `CombatStartedEvent`.
    - `TryEnterState(actorId, InCombat)` — blocked → write `failReason`, abort (no cost spent, INV-5).

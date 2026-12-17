@@ -80,11 +80,13 @@ See [`Core/Output/IPromptSource.cs`](../../../Core/Output/IPromptSource.cs).
 | `HelpTopicMessage(Id, Title, Body, SeeAlso)` | Help | `help <topic>` |
 | `HelpTopicIndexMessage(Topics)` / `HelpTopicIndexEntry(Id, Title)` | Help | bare `help` (the Topics block, only when topics exist) |
 | `HelpTopicOriginMessage(Origin)` | Help | `help <topic>`, **administrators only** — a separate message so origin never reaches player output or a serializing formatter |
-| `RoomDescriptionMessage(RoomEntityId, Name, Description, Exits, OccupantNames)` | Info | `look`, movement arrival, on-connect |
+| `RoomDescriptionMessage(RoomEntityId, Name, Description, Exits, OccupantNames, Items, Mobs)` | Info | `look`, movement arrival, on-connect — `Items`/`Mobs` are stacked `ListingRow` lists |
+| `InventoryListMessage(Items)` | Info | `inventory` — stacked `ListingRow` rows in carried order |
+| `ListingRow(Name, Count = 1)` | — | One stacked listing line (room view, `inventory`; `ShopListingLine` carries the same `Count`). Agent JSON `{ name, count }`; telnet prefixes `(xN) ` when `Count ≥ 2` via the one helper `ListingRow.StackPrefix` ([stack rule](../../design/output-standards.md#stacks-and-ordinals)) |
 | `MovementMessage(Kind, Direction, ActorName)` | Info | `MoveCommand` failure path |
 | `PromptMessage(StateLabel, Pools)` | System | Appended by `SessionOutputBuffer.FlushAsync()` when `IPromptSource` returns non-null |
 | `NarrationMessage(Text, Severity, Category)` (abstract) | configurable | Base of the typed narration family — see [output.md](output.md#surfaces) for the subclasses and the ratchet rule |
-| `CommandRefusalMessage(Verb, Kind, Text, Severity, Category = System)` | System | Typed refusals of `kill`, `flee`, `buy`, `sell`, `list`, `wear`, `get` |
+| `CommandRefusalMessage(Verb, Kind, Text, Severity, Category = System)` | System | Typed refusals of `kill`, `flee`, `buy`, `sell`, `list`, `wear`, `get`, `consider` |
 
 **Planned — not yet built (ship with their gameplay slices):**
 - `PlayerInformationMessage` — character stats display
@@ -124,7 +126,8 @@ Nesting and hex colors are not supported. Escaping a literal `<` is not defined 
 
 - **`PlainMessage`** — severity `Error` wraps in `<error>...</error>`; severity `System` wraps in `<system>...</system>`; Chat/Confirmation renders plain.
 - **`NarrationMessage`** (every subclass) — rendered exactly as `PlainMessage(Text, Severity, Category)`; the typed facts are ignored by telnet.
-- **`RoomDescriptionMessage`** — room name in `<room-name>`, each exit key in `<direction>`. Description and occupants are plain.
+- **`RoomDescriptionMessage`** — room name in `<room-name>`, each exit key in `<direction>`. Then one line per row in the order exits → players (`<Name> is here.`) → mobs (`<Name> is here.`) → items (`<Name> lies here.`), mob and item lines capitalized and a stack prefixed `(xN) ` (output-standards A8/D6). Description and rows are plain.
+- **`InventoryListMessage`** — `You are carrying:` in `<system>`, then `  (xN) name` / `  name` per row.
 - **`MovementMessage(Blocked)`** — "You cannot go that way." in `<system>`.
 - **`HelpIndexMessage`** — section headers in `<system>`, verb names in `<room-name>` (padded before colorizing to preserve column alignment).
 - **`HelpEntryMessage`** — verb/alias header in `<room-name>`.

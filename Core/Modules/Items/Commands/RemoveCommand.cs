@@ -6,10 +6,10 @@ using Hedron.Core.Commands.Authorization;
 using Hedron.Core.ECS;
 using Hedron.Core.Events;
 using Hedron.Core.Modules.Items.Events;
-using Hedron.Core.Modules.Items.Resolvers;
 using Hedron.Core.Modules.Items.Systems;
 using Hedron.Core.Output;
 using Hedron.Core.Systems;
+using Hedron.Core.Systems.Selection;
 
 namespace Hedron.Core.Modules.Items.Commands
 {
@@ -37,8 +37,7 @@ namespace Hedron.Core.Modules.Items.Commands
         public RemoveCommand(
             IEquipmentSystem equipmentSystem,
             IEventBus eventBus,
-            IPersistenceSystem persistence,
-            ItemInEquipmentResolver resolver)
+            IPersistenceSystem persistence)
         {
             _equipmentSystem = equipmentSystem;
             _eventBus = eventBus;
@@ -46,14 +45,14 @@ namespace Hedron.Core.Modules.Items.Commands
 
             ArgumentSchema = new CommandArgumentSchema(new[]
             {
-                new CommandArgument("item", typeof(string), CommandArgumentKind.Token,
-                    Required: true, "Name or keyword of the worn item to remove.", resolver),
+                new CommandArgument("item", typeof(TargetSpec), CommandArgumentKind.Token,
+                    Required: true, "Name or keyword of the worn item to remove."),
             });
         }
 
         public async Task ExecuteAsync(CommandContext context)
         {
-            if (!context.Args.TryGet<string>("item", out var canonicalName) || canonicalName.Length == 0)
+            if (!context.Args.TryGet<TargetSpec>("item", out var target))
             {
                 await context.Output.WriteAsync(
                     new PlainMessage("Remove what?", OutputSeverity.System, OutputCategory.System))
@@ -61,7 +60,7 @@ namespace Hedron.Core.Modules.Items.Commands
                 return;
             }
 
-            if (!_equipmentSystem.TryFindEquippedItem(context.InvokerEntityId, canonicalName, out var itemEntityId))
+            if (!_equipmentSystem.TryFindEquippedItem(context.InvokerEntityId, context.InvokerEntityId, target, out var itemEntityId))
             {
                 await context.Output.WriteAsync(
                     new PlainMessage("You aren't wearing that.", OutputSeverity.System, OutputCategory.System))

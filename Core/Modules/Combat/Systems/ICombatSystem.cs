@@ -21,7 +21,6 @@ namespace Hedron.Core.Modules.Combat.Systems
         /// </summary>
         bool CanBeAttacked(uint targetEntityId);
 
-        bool TryFindTargetInRoom(uint roomEntityId, string token, out uint mobEntityId);
         void StartCombat(uint attackerEntityId, uint defenderEntityId);
         void EndCombat(uint attackerEntityId, uint defenderEntityId);
 

@@ -12,7 +12,7 @@ From a player's seat: `get <item>` picks up from the room, `drop <item>` sets it
 
 The feature composes two cooperating subsystems:
 
-- **`IItemSystem`** — query and mutation for item entities: find items in a room or inventory, prefix-match by name/keyword, move items between ground and inventory. Pure ECS mutations; no events.
+- **`IItemSystem`** — query and mutation for item entities: list items in a room or inventory (stacked inventory rows), resolve a `TargetSpec` against the room or a holder's inventory, move items between ground and inventory. Pure ECS mutations; no events.
 - **`IEquipmentSystem`** — query and mutation for equipment slots: find worn items, equip (with implicit silent displacement of any existing slot occupant), remove back to inventory. Pure ECS mutations; no events.
 
 Commands are the Initiators: they call the appropriate system, publish a past-tense event, then save the player entity. Handlers (priority 80) subscribe for broadcast fan-out only.
@@ -21,7 +21,7 @@ Commands are the Initiators: they call the appropriate system, publish a past-te
 
 **Drop-and-vanish persistence policy.** `DropCommand` saves only the player, not the item. The item's last persisted state has no `LocationComponent` (saved during pickup), so it appears nowhere on restart. World items are re-placed by their room spawn rule (`SpawnSystem` refills each slot at boot). If items persisting where dropped is needed, a future slice saves the item on drop. See [completed/slice-6-items-and-inventory.md](../../roadmap/completed/slice-6-items-and-inventory.md) for the full rationale.
 
-**Argument resolution.** `ItemInRoomResolver` and `ItemInInventoryResolver` implement `IArgumentResolver`, returning `ResolvedCandidate(MatchString, CanonicalValue)` pairs for each item name and keyword. The parser deduplicates by `CanonicalValue` after prefix-matching so typing "sword" when both "a short sword" (name) and "sword" (keyword) match yields one canonical result, not ambiguity.
+**Targeting.** Item commands take a `TargetSpec` and resolve it through the item finders over the player's own ordered view — the room view's item order for `get`, carried order for `drop`/`wear`/`sell`, slot order for `remove` ([Targeting](../commands/command-framework.md#targeting)). A bare keyword is the first match and `2.sword` the second; an item counts once however many of its words match. Copies of one blueprint stack in `inventory` and the room view as `(x2) a rusty sword`, and ordinals count instances, so `get 2.sword` picks the second of the stack.
 
 **Equipment — slot lifecycle.** `ItemDataComponent.WornSlots` declares the slots an item occupies (`MainHand`, `OffHand`, `Head`, `Chest`, `Feet`). `EquipItem` owns the implicit-remove loop: for each declared slot that is already occupied, it silently displaces the existing item back to inventory before placing the new one. `WearCommand` calls only `EquipItem(playerEntityId, itemEntityId)` — the per-slot iteration is the system's job (INV-8). Displacement is silent — no event fires for the displaced item, only `ItemEquippedEvent` for the new one.
 

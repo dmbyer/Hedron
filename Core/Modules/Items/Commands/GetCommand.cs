@@ -7,10 +7,10 @@ using Hedron.Core.ECS;
 using Hedron.Core.ECS.Components;
 using Hedron.Core.Events;
 using Hedron.Core.Modules.Items.Events;
-using Hedron.Core.Modules.Items.Resolvers;
 using Hedron.Core.Modules.Items.Systems;
 using Hedron.Core.Output;
 using Hedron.Core.Systems;
+using Hedron.Core.Systems.Selection;
 
 namespace Hedron.Core.Modules.Items.Commands
 {
@@ -38,8 +38,7 @@ namespace Hedron.Core.Modules.Items.Commands
         public GetCommand(
             IItemSystem itemSystem,
             EntityService entityService,
-            IEventBus eventBus,
-            ItemInRoomResolver resolver)
+            IEventBus eventBus)
         {
             _itemSystem = itemSystem;
             _entityService = entityService;
@@ -47,8 +46,8 @@ namespace Hedron.Core.Modules.Items.Commands
 
             ArgumentSchema = new CommandArgumentSchema(new[]
             {
-                new CommandArgument("item", typeof(string), CommandArgumentKind.Token,
-                    Required: true, "Name or keyword of the item to pick up.", resolver),
+                new CommandArgument("item", typeof(TargetSpec), CommandArgumentKind.Token,
+                    Required: true, "Name or keyword of the item to pick up."),
             });
         }
 
@@ -62,7 +61,7 @@ namespace Hedron.Core.Modules.Items.Commands
                 return;
             }
 
-            if (!context.Args.TryGet<string>("item", out var canonicalName) || canonicalName.Length == 0)
+            if (!context.Args.TryGet<TargetSpec>("item", out var target))
             {
                 await context.RefuseAsync(
                     new CommandRefusalMessage(Name, RefusalKind.MissingArgument, "Get what?", OutputSeverity.System))
@@ -70,7 +69,7 @@ namespace Hedron.Core.Modules.Items.Commands
                 return;
             }
 
-            if (!_itemSystem.TryFindItemInRoom(location.RoomEntityId, canonicalName, out var itemEntityId))
+            if (!_itemSystem.TryFindItemInRoom(context.InvokerEntityId, location.RoomEntityId, target, out var itemEntityId))
             {
                 await context.RefuseAsync(
                     new CommandRefusalMessage(Name, RefusalKind.TargetNotFound, "You don't see that here.", OutputSeverity.System))

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Hedron.Core.Commands;
 using Hedron.Core.Commands.Authorization;
@@ -11,6 +12,7 @@ using Hedron.Core.Modules.Items.Systems;
 using Hedron.Core.Modules.Progression.Systems;
 using Hedron.Core.Output;
 using Hedron.Core.Systems;
+using Hedron.Core.Systems.Selection;
 
 namespace Hedron.Core.Modules.BalanceInspection.Commands
 {
@@ -36,7 +38,7 @@ namespace Hedron.Core.Modules.BalanceInspection.Commands
         private readonly IRelativePowerSystem _relativePower;
         private readonly IItemSystem _itemSystem;
         private readonly IItemPowerReadoutSystem _itemReadout;
-        private readonly ICombatSystem _combatSystem;
+        private readonly IRoomContentsSystem _roomContents;
         private readonly EntityService _entityService;
 
         public string Name => "power";
@@ -56,8 +58,8 @@ namespace Hedron.Core.Modules.BalanceInspection.Commands
             new IAuthorizationRequirement[] { new AdminRequirement() };
         public CommandArgumentSchema ArgumentSchema { get; } = new(new[]
         {
-            new CommandArgument("target", typeof(string), CommandArgumentKind.RestOfLine,
-                Required: false, "Name/keyword of the item or mob to inspect (omit for yourself)."),
+            new CommandArgument("target", typeof(TargetSpec), CommandArgumentKind.RestOfLine,
+                Required: false, "Name/keyword of the item or mob to inspect (omit for yourself; 2.rat for the second)."),
         });
 
         public PowerCommand(
@@ -65,51 +67,58 @@ namespace Hedron.Core.Modules.BalanceInspection.Commands
             IRelativePowerSystem relativePower,
             IItemSystem itemSystem,
             IItemPowerReadoutSystem itemReadout,
-            ICombatSystem combatSystem,
+            IRoomContentsSystem roomContents,
             EntityService entityService)
         {
             _powerBudget = powerBudget;
             _relativePower = relativePower;
             _itemSystem = itemSystem;
             _itemReadout = itemReadout;
-            _combatSystem = combatSystem;
+            _roomContents = roomContents;
             _entityService = entityService;
         }
 
         public async Task ExecuteAsync(CommandContext context)
         {
-            context.Args.TryGet<string>("target", out var target);
-            target = target?.Trim() ?? string.Empty;
-
-            if (target.Length == 0 || string.Equals(target, "self", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(target, "me", StringComparison.OrdinalIgnoreCase))
+            if (!context.Args.TryGet<TargetSpec>("target", out var target) ||
+                (target.Ordinal == 1 &&
+                 (string.Equals(target.Keyword, "self", StringComparison.OrdinalIgnoreCase) ||
+                  string.Equals(target.Keyword, "me", StringComparison.OrdinalIgnoreCase))))
             {
                 await WriteReadout(context, "You", _relativePower.GetEffectivePower(context.InvokerEntityId),
                     PowerScale.Character, authoredTier: null, authoredBand: null).ConfigureAwait(false);
                 return;
             }
 
-            _entityService.TryGet<LocationComponent>(context.InvokerEntityId, out var location);
+            // One ordinal sequence in power's own search order: inventory → room items → room mobs.
+            // INV-8 exception (docs/roadmap/completed/ordinal-targeting.md): the concatenation is
+            // mechanical, has one consumer and belongs to an admin inspection verb. Promote it to a
+            // finder if a second command needs this sequence.
+            var invoker = context.InvokerEntityId;
+            _entityService.TryGet<LocationComponent>(invoker, out var location);
+            var sequence = EntityStacker.Expand(_itemSystem.GetInventoryRows(invoker, invoker));
+            if (location != null)
+                sequence = sequence
+                    .Concat(EntityStacker.Expand(_roomContents.GetItems(invoker, location.RoomEntityId)))
+                    .Concat(EntityStacker.Expand(_roomContents.GetMobs(invoker, location.RoomEntityId)));
 
-            if (_itemSystem.TryFindItemInInventory(context.InvokerEntityId, target, out var invItemId) ||
-                (location != null && _itemSystem.TryFindItemInRoom(location.RoomEntityId, target, out invItemId)))
+            if (OrdinalSelector.TrySelect(sequence, target, id => EntityMatchText.Of(_entityService, id), out var picked))
             {
-                var item = _entityService.Get<ItemDataComponent>(invItemId);
-                var readout = _itemReadout.Read(item);
-                await context.Output.WriteAsync(new PowerReadoutMessage(
-                        item.Name, readout.Contribution.Power, readout.Contribution.Cell,
-                        readout.AuthoredTier, readout.AuthoredBand,
-                        BandSteps: readout.Contribution.BandSteps))
-                    .ConfigureAwait(false);
-                return;
-            }
+                if (_entityService.TryGet<ItemDataComponent>(picked, out var item))
+                {
+                    var readout = _itemReadout.Read(item);
+                    await context.Output.WriteAsync(new PowerReadoutMessage(
+                            item.Name, readout.Contribution.Power, readout.Contribution.Cell,
+                            readout.AuthoredTier, readout.AuthoredBand,
+                            BandSteps: readout.Contribution.BandSteps))
+                        .ConfigureAwait(false);
+                    return;
+                }
 
-            if (location != null && _combatSystem.TryFindTargetInRoom(location.RoomEntityId, target, out var mobId))
-            {
-                var mob = _entityService.Get<MobDataComponent>(mobId);
-                var relation = _relativePower.Relate(context.InvokerEntityId, mobId);
+                var mob = _entityService.Get<MobDataComponent>(picked);
+                var relation = _relativePower.Relate(invoker, picked);
                 // A mob is read on the mob scale (the hunting offset), like the audit and the editor.
-                await WriteReadout(context, mob.Name, _relativePower.GetEffectivePower(mobId),
+                await WriteReadout(context, mob.Name, _relativePower.GetEffectivePower(picked),
                     PowerScale.Mob, mob.Tier, mob.Band, relation).ConfigureAwait(false);
                 return;
             }

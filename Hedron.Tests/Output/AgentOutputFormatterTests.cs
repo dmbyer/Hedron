@@ -58,6 +58,31 @@ namespace Hedron.Tests.Output
             Assert.False(string.IsNullOrEmpty(json.GetProperty("error").GetString()));
         }
 
+        // ── Ordinal targeting: stacked listing rows carry a count (P11, INV-32) ──
+
+        [Fact]
+        public void Room_and_inventory_rows_carry_name_and_count_and_no_entity_id()
+        {
+            var room = _formatter.Format(new RoomDescriptionMessage(
+                42, "Hub", "A square.", new Dictionary<Hedron.Core.Direction, string>(), new[] { "Ann" },
+                new[] { new ListingRow("a rusty sword", 2) },
+                new[] { new ListingRow("a field rat", 2), new ListingRow("a rat") }), Session);
+            var inventory = _formatter.Format(new InventoryListMessage(
+                new[] { new ListingRow("a rusty sword", 2), new ListingRow("a torch") }), Session);
+
+            var roomJson = Parse(room);
+            var mob = roomJson.GetProperty("mobs")[0];
+            Assert.Equal("a field rat", mob.GetProperty("name").GetString());
+            Assert.Equal(2, mob.GetProperty("count").GetInt32());
+            Assert.Equal(1, roomJson.GetProperty("mobs")[1].GetProperty("count").GetInt32());
+            Assert.Equal(2, roomJson.GetProperty("items")[0].GetProperty("count").GetInt32());
+            var carried = Parse(inventory).GetProperty("items")[0];
+            Assert.Equal("a rusty sword", carried.GetProperty("name").GetString());
+            Assert.Equal(2, carried.GetProperty("count").GetInt32());
+            Assert.DoesNotContain("EntityId", room, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("stackPrefix", room);
+        }
+
         [Fact]
         public void Discriminator_strips_the_Message_suffix_and_camelCases()
         {

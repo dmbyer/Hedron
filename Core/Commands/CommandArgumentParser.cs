@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Hedron.Core.Systems.Selection;
 
 namespace Hedron.Core.Commands
 {
     /// <summary>
     /// Default argument parser: single-pass, whitespace + double-quoted tokenization,
-    /// enum-prefix matching. For <see cref="CommandArgumentKind.Token"/> string arguments
+    /// enum-prefix matching. A <see cref="TargetSpec"/> argument (an entity target, Token or
+    /// RestOfLine) binds <see cref="TargetSpec.Parse"/> — syntax only. For <see cref="CommandArgumentKind.Token"/> string arguments
     /// that declare a non-null <see cref="IArgumentResolver"/>, the resolver is invoked and
     /// prefix matching is applied against the candidate list. Candidates are deduplicated by
     /// <see cref="ResolvedCandidate.CanonicalValue"/> so keyword aliases do not produce false ambiguity.
@@ -55,7 +57,8 @@ namespace Hedron.Core.Commands
                                 return new ParseResult.Failure($"Missing required argument '{arg.Name}'.");
                             break;
                         }
-                        values[arg.Name] = rawTail[pos..].TrimEnd();
+                        var rest = rawTail[pos..].TrimEnd();
+                        values[arg.Name] = arg.ClrType == typeof(TargetSpec) ? TargetSpec.Parse(rest) : rest;
                         pos = rawTail.Length;
                         break;
                     }
@@ -133,6 +136,9 @@ namespace Hedron.Core.Commands
                 return token;
             }
 
+            // Entity targets: syntax only — no resolver, so no ambiguity failure. The command picks
+            // the instance through its domain finder (ordinal targeting).
+            if (clrType == typeof(TargetSpec)) return TargetSpec.Parse(token);
             if (clrType == typeof(int)) return int.TryParse(token, out var i) ? (object)i : null;
             if (clrType == typeof(uint)) return uint.TryParse(token, out var u) ? (object)u : null;
             if (clrType.IsEnum) return TryParseEnumPrefix(token, clrType);
