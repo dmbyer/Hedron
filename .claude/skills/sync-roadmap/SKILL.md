@@ -39,7 +39,7 @@ Create it from `templates/completed-record.md` (in the [`manage-docs`](../manage
 | **Outcome** | 2–3 sentence plain-English summary of what shipped |
 | **Behavior digest** | The plan's durable Pre/Postconditions + Main-flow summary (the as-specified snapshot) |
 | **Shipped pieces** | Table of every new/changed surface with its location |
-| **Tests shipped** | Tests added (tier + target) per the plan's Test plan; note on-touch backfill; confirm `dotnet test` green (INV-25) |
+| **Tests shipped** | Tests added (tier + target) per the plan's Test plan; note on-touch backfill; the Bot check outcome (scenario added, re-pinned or run, with its verdicts, or `none`); confirm `dotnet test` green (INV-25) |
 | **Decisions** | Non-obvious design rationale — absorbs the plan's Design Notes; deferred items named. The durable home for shipped-slice "why" |
 | **Deviations / Follow-ups** | Delta between plan and as-built (`None` if clean); what later slices can build on; debt parked in `backlog.md` |
 

@@ -101,7 +101,7 @@ Apply through the builder verbs with the committed driver. Procedure, safety rul
 3. `apply.ps1 -Plan <apply.json>`. It must exit 0, with every row `ok` in `<plan>.result.json`.
 4. Stop the Server host.
 5. `FieldGuard.ps1` must pass: nothing changed but `name`, `description` and `keywords`.
-6. `dotnet test Hedron.sln` must be green. Boot the Server once more to confirm a clean load.
+6. `dotnet test Hedron.sln` must be green. It includes the playtest golden: the walker targets a mob by its **first keyword**, so a changed first keyword on a mob or item that a `content/world/playtest/*.yaml` scenario names can turn it red. Re-pin per the **playtest-coverage** skill; never revert approved prose to make it pass. Boot the Server once more to confirm a clean load.
 
 If a field can't be set by any builder verb, **log the gap and report the item as unapplied**. Never
 work around it by editing YAML.

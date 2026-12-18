@@ -132,6 +132,33 @@ Its companion is a **process-level** test, `PlaytestCliDeterminismTests`: it lau
 - Telnet / socket I/O, the `Server` host lifetime, and third-party libraries (YamlDotNet, `System.Text.Json`, SQLite internals).
 - Exact log / console strings.
 
+## Bot checks — when a change gets a playtest
+
+A bot check is separate from Tiers 1–6. It tests a **player's path through the real world**: whether a newcomer can still walk, fight, sell, buy and recover. It does not test a system's decision. Bots are slow and coarse, so **most slices need none**. Add a check only where it is *valuable* (it would catch what the tiers can't), *necessary* (the slice changes something a committed scenario walks) or *requested* (the maintainer asks). Every plan's Test plan states its level in one line (INV-25), and `none` is a fine answer with a reason.
+
+| Level | What it means | Gate |
+|---|---|---|
+| **none** | The default: no scenario is touched or run. | — |
+| **keep green** | The Tier 7 golden already runs in `dotnet test`. The slice changes something a committed scenario walks, so the same PR updates the scenario. Re-pin the route or seed only; never tune content to make it pass. | per-PR (the golden) |
+| **run and read** | Run the relevant committed scenario (from PT-3, a sweep) and quote its verdicts in the PR. | advisory; never blocks a merge |
+| **add or extend** | Add or extend a committed scenario in `content/world/playtest/`, with the `playtestExpectations` it grades against. It becomes a Tier 7 golden only when a loop criterion (A1–A8) must not regress, and then it asserts verdicts only, within the golden budget. | advisory, or per-PR if a golden |
+
+**Triggers:**
+
+| The slice… | Level |
+|---|---|
+| changes what a committed scenario walks: a room id or exit on its route, a target mob or item id **or its first keyword** (the walker targets by it), a shop's stock, the start room | **keep green** |
+| converts or adds a typed message a bot branches on (INV-32), or changes the walker's phases | **keep green**, plus Tier 1–3 tests of the policy |
+| is a content drop or opens a new band or area | **add or extend**: a scenario that reaches the new band, its band expectations, then a **run and read** sweep (PT-3 onward) |
+| changes the new-player loop's mechanics: session entry, movement, combat, death and respawn, `consider`, shop buy/sell/wear, XP and improvement | **run and read** the scenario that walks it |
+| tunes balance the new-player path feels, or edits `playtestExpectations` | **run and read** (the [`balance-tuning`](../../.claude/skills/balance-tuning/SKILL.md) recipe) |
+| changes the harness itself (`Core/Modules/Playtest/`) | Tier 1–3 tests and the golden; determinism stays pinned |
+| is requested by the maintainer | as requested |
+
+**No bot check** for: admin and builder verbs, the editor and authoring API, persistence shapes, refactors with no player-visible change, prose edits that keep ids and keywords, and mechanics one system decides that Tiers 1–3 already pin.
+
+Bot checks never replace the tiers above, and their metrics are never asserted. Only criterion verdicts are pinned, because metrics move with tuning (Tier 7). The how-to (authoring, running and reading scenarios) is the [`playtest-coverage`](../../.claude/skills/playtest-coverage/SKILL.md) skill.
+
 ## Coverage posture
 
 **No global line-coverage percentage.** Percentage targets reward testing trivia and punish honest "skip" calls. Hedron measures **behavioral coverage** instead:
@@ -177,7 +204,7 @@ Chance- and time-dependent decisions inside a system resolve through an injected
 
 ## How testing plugs into the SDLC
 
-- **Plan** — the use-case doc gains a **Test plan / Verification** section (a first-class concern, parallel to Content tooling impact): which systems/flows/persistence shapes get tests, at which tier, what each asserts, and what is skipped with a rubric-backed reason.
+- **Plan** — the use-case doc gains a **Test plan / Verification** section (a first-class concern, parallel to Content tooling impact): which systems/flows/persistence shapes get tests, at which tier, what each asserts, and what is skipped with a rubric-backed reason; plus one **Bot check** line naming its [level](#bot-checks--when-a-change-gets-a-playtest).
 - **Spec-review gate** — confirms the Test plan is honest and complete given the Postconditions.
 - **Implement** — write the tests named in the Test plan; run `dotnet test`.
 - **Code-review gate** — confirms the named tests are present and the suite is green (INV-25), and greps for ambient nondeterminism (INV-26). The reviewer checks test *presence and pass*, not test *logic quality*.

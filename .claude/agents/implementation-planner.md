@@ -50,7 +50,8 @@ You do not write the C# code — that's for the user or the implement-plan skill
    - each **Main-Flow postcondition that asserts player-invisible internal state** (HP clamped, `BlueprintComponent` cleared, pair dedup, state flag set, event published) → name the tier (system-unit / handler / flow / persistence round-trip / architecture-guard / HTTP-integration — the last covers only the authoring JSON API, and requires a per-test temp content directory) and the assertion;
    - each `[Persistent]` shape → a save→load round-trip; each fail-fast validation → a throws-test;
    - each viewpoint in **Player-facing output** → an audience assertion; each consequence chain → an order assertion (message type and recipients, not prose);
-   - state what is **skipped** and why (presentation/exact-prose, thin command plumbing, pure-data components).
+   - state what is **skipped** and why (presentation/exact-prose, thin command plumbing, pure-data components);
+   - end with one **Bot check** line: its level (`none` / `keep green` / `run and read` / `add or extend`), the scenario it touches and a reason, from the trigger table in the [bot-check rubric](../../docs/architecture/07-testing.md#bot-checks--when-a-change-gets-a-playtest). Grep `content/world/playtest/*.yaml` for the room, mob and item ids and the keywords the slice changes. Default to `none — <reason>`; never propose a scenario the rubric doesn't call for.
 
    **Testability gap (surface as an open question, like a cross-cutting gap).** If a system can't be unit-tested without an un-injected seam (randomness, wall-clock, external I/O), the fix — an injected seam per INV-26 — lands **before or with** the slice; do not silently absorb it. The Postconditions are the coverage contract: every postcondition asserting invisible state must map to a named test.
 10. **Produce the implementation plan** as a checklist grouped by layer:
@@ -96,6 +97,7 @@ Doc: docs/implementation-plans/<slug>.md
 ### Test plan (INV-25)
 - <tier> — <target> — <what it asserts>
 - Skipped: <what + why>
+- Bot check: <none | keep green | run and read | add or extend> — <scenario> — <reason>
 
 ### Open questions
 - <question>

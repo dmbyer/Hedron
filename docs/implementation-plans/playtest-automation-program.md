@@ -2,6 +2,7 @@
 
 - **Status:** planned (requirements + architecture brief — awaiting `/new-plan` per slice)
 - **Single-world update (2026-12-15):** Hedron is one game ([single-game-world](../roadmap/completed/single-game-world.md)). The default world is `content/world` (the absorbed dev-world, read "dev-world" below as that game world); there is no operator world to support, so requirements about running on other worlds or operator scenario directories are dropped. **PT-3 is slimmed** to stuck detection, a multi-seed sweep runner, per-run findings files, walker rest and repeat phases, and a goal-driven walker; plug-in seams for systems not yet built (crafting, spell progression) wait until those systems land. A content-generation skill `/refine` runs before PT-3's.
+- **PT-3 status check (2026-12-18):** PT-3 has **not started**: there is no plan, branch or code, and `Policies/` holds only PT-2's `AcceptanceWalkerPolicy`. Its precondition, the [combat round-narration audience fix](../roadmap/backlog.md), is also still open and is now step 5c. The slimmed scope is split by what the acceptance golden needs ([slice table](#slice-decomposition), [step 6](#current-sequencing-decided-2026-12-13-re-sequenced-2026-12-15)). The five dedicated behaviours of R7 are reconciled at PT-3's `/refine`: the goal-driven walker covers them or they wait. Bot-check scope for all later work is set by the [bot-check rubric](../architecture/07-testing.md#bot-checks--when-a-change-gets-a-playtest) and the [`playtest-coverage`](../../.claude/skills/playtest-coverage/SKILL.md) skill.
 - **Actors:** System (headless harness, scripted bots, LLM persona agents), Administrator (designer reading reports), Player (simulated)
 - **Module:** a new `Core/Modules/Playtest/` module (world factory, tick driver, `BotSession`, recorder, grader, scenario store, bot policies). Also:
   - `Server/` run modes `playtest` and `playtest-mcp`;
@@ -73,6 +74,7 @@ Both run against seeded, replayable worlds and report against designer-stated ex
   - **shopper** — find, sell, earn and buy upgrades;
   - **die-and-recover** — deliberately over-reach and measure death friction;
   - **newcomer** — never types `help`, and relies only on room text, prompts and output, to test whether the core verbs can be discovered.
+  - *(Single-world update: PT-3 ships the acceptance walker's `rest`/`repeat` phases and a goal-driven walker. Whether that walker covers the other five behaviours, or they are deferred, is settled at PT-3's `/refine`.)*
 - **R8.** **Stuck and no-progress detection:** a bot that makes no measurable progress (no new room, XP, coin or kill) for a configurable window is reported as stuck, with seed and tick. A temporarily empty, respawning area counts as waiting, not stuck.
 - **R9.** Every bot action and its outcome are recorded, so a finding can name the exact command and tick where it happened.
 
@@ -220,7 +222,7 @@ Both run against seeded, replayable worlds and report against designer-stated ex
 | Agent formatter (`playtest` transport) | `Core/Output/` beside `TelnetOutputFormatter` | Output framework |
 | Recorder | `Core/Modules/Playtest/Handlers/` | Handler at `Ai` priority, observation-only |
 | Grader, report writer, scenario store, stuck detector | `Core/Modules/Playtest/Systems/` | Domain systems: pure, return results (INV-5) |
-| Bot policies (six scripted behaviours) | `Core/Modules/Playtest/Policies/` | Drivers: emit command lines only |
+| Bot policies (the acceptance walker, plus PT-3's phases and goal-driven walker; the R7 behaviours per PT-3's `/refine`) | `Core/Modules/Playtest/Policies/` | Drivers: emit command lines only |
 | `playtestExpectations` standards family | `BalanceInspection/Standards` document + Standards page | Data + editor |
 | Personas, analyst | `.claude/agents/persona-*.md`, `.claude/agents/playtest-analyst.md`; project MCP config for `playtest-mcp` | Agent tooling |
 | Findings ledger | `docs/playtest/` (new bucket) | Durable doc |
@@ -260,7 +262,7 @@ Both run against seeded, replayable worlds and report against designer-stated ex
 - **INV-25:** each harness system gets Tier-1 tests; determinism is pinned (same seed → identical report); and the guard test pins the subscription set. The golden is a new test tier, registered in `07-testing.md`.
 - **INV-17:** a new flow, the **playtest run journey** (`playtest` / `playtest-mcp` → world boot → tick loop → recorder → grade → report). It also touches flow-01 (the subscriptions move), flow-02/07 (the session-entry extraction) and flow-06 (the new transport formatter).
 - **INV-20:**
-  - **New:** a `run-playtest` skill (scenario authoring, running, reading reports, the autonomy rule).
+  - **New:** a playtest skill (scenario authoring, running, reading reports, the autonomy rule). **Pulled forward 2026-12-18** as [`playtest-coverage`](../../.claude/skills/playtest-coverage/SKILL.md), which also owns *when* a change gets a bot check. PT-3 extends it with stuck detection, sweeps and findings; PT-4 with personas and the analyst.
   - **Updated:** `balance-tuning` (R27 autonomy amendment), `add-tests` (the golden tier), `add-command` and `add-handler` (new gameplay subscriptions go through the extracted method).
 - **INV-30 / INV-27:**
   - the findings ledger is a new bucket, registered in `09-documentation.md`;
@@ -272,9 +274,9 @@ Both run against seeded, replayable worlds and report against designer-stated ex
 |---|---|---|---|---|
 | PT-1 | [`playtest-world-substrate`](../roadmap/completed/playtest-world-substrate.md) ✅ shipped 2026-12-13 | Subscription + session-entry extractions; per-world composition; tick driver; `BotSession` + agent formatter + bot-critical message conversion; R27 policy amendment; tests drive a world by command lines, with no bots yet | R2–R6, R27–R28 | — (can start alongside Phase 5 slice 1; boots through `world.yaml` once that lands, or config until then) |
 | PT-2 | [`playtest-run-mode`](../roadmap/completed/playtest-run-mode.md) ✅ implemented 2026-12-14 | Recorder; grader + `playtestExpectations` family; scenario YAML + store; `playtest` CLI; report writer; acceptance-walker policy; a smoke golden on dev-world (A1 + A2 + A5) | R1, R7 (walker), R10–R14, R25 | PT-1; Phase 5 slice 1 |
-| PT-3 | `scripted-bots` | Explorer, grinder, shopper, die-and-recover, newcomer; stuck detection; N bots per world; multi-seed sweep runner; per-run findings files | R7–R9, R15, R21 | PT-2 |
+| PT-3 | `scripted-bots` (slimmed 2026-12-15, split 2026-12-18) | **Golden-enabling (needed by slice 9):** stuck and no-progress detection (R8 → A8, `stuckEvents`), a walker `rest` phase (A3/A4 need a hunter that recovers), a `repeat` phase (hunt → rest → hunt loops). **Advisory (checks B3 as it is authored):** a multi-seed, multi-bot sweep runner (R15), per-run findings files beside each report (R21), a goal-driven walker. N bots per world already ships (PT-2 scenarios take a bot list). Explorer, grinder, shopper, die-and-recover and newcomer (R7) are reconciled at `/refine`: the goal-driven walker covers them, or they wait. | R8, R9, R15, R21 (R7 partial) | PT-2; step 5c (combat audience fix) |
 | — | Acceptance golden (= Phase 5 slice 9) | A1–A8 graded on the game world | R14 + Phase 5 R26–R29 | PT-2; PT-3 (A8 needs R8 stuck detection); Phase 5 drops B1–B3 |
-| PT-4 | `persona-layer` | `playtest-mcp` run mode + `report_finding` tool; five personas; defect-overlay calibration; analyst agent + ledger (including the balance-reviewer role); `run-playtest` skill | R16–R24 | PT-2 (PT-3 recommended first) |
+| PT-4 | `persona-layer` | `playtest-mcp` run mode + `report_finding` tool; five personas; defect-overlay calibration; analyst agent + ledger (including the balance-reviewer role); personas and analyst added to the `playtest-coverage` skill | R16–R24 | PT-2 (PT-3 recommended first) |
 | PT-5 | `playtest-editor-page` | Blazor Playtest page: compose, launch, reports, ledger browser | R26 | PT-2 |
 
 Interleaving with Phase 5 (original intent): PT-1 runs in parallel with Phase 5 slices 1–5. PT-2 is ready as soon as the hub skeleton exists, so bots check each content drop from B1 onward. The acceptance golden closes both programs.
@@ -291,9 +293,15 @@ The interleave did not happen: Phase 5 slices 1–5, 5b–5e and drops B1–B2 s
 5a. ✅ **Single-game-world reversal** (2026-12-15, [record](../roadmap/completed/single-game-world.md)): the dev-world becomes the committed game world at `content/world/`.
 5b. ✅ **Content-generation skill** (2026-12-17): `/refine` → `/advise` → `/new-plan` → spec review → WP1–WP3, code-mode review approved with nits (applied). The world prose standard, the `write-world-prose` skill and driver, and the world style guide shipped, and the hub, Band 1 and Band 2 were re-themed with ids kept. Plan disintegrated into [`design/world-prose-standards.md`](../design/world-prose-standards.md), [`content/world/style/`](../../content/world/style/) and [`completed/content-writing-skill.md`](../roadmap/completed/content-writing-skill.md). Merged (#182, #184).
    - 5b-i. ✅ **Ordinal-targeting gap slice** (2026-12-17): `N.keyword` targets the Nth match in display order, a bare keyword the first, and listings stack copies of the same blueprint as `(xN)`, across every in-world target through one shared rule; the walker consider-probes ordinals. `/refine` → `/advise` → `/new-plan` → spec review → WP1–WP3, plan disintegrated into [command-framework.md — Targeting](../features/commands/command-framework.md#targeting) and [`completed/ordinal-targeting.md`](../roadmap/completed/ordinal-targeting.md). Unblocked content-writing WP3. Merged (#183).
-6. ⬜ **Plan PT-3** (`scripted-bots`, slimmed per the single-world update above): `/refine` → `/advise` if needed → `/new-plan` → spec review. This may overlap step 5. Its precondition: the combat-audience fix (a PT-1 WP3 backlog deliverable) lands before its multi-bot sweeps.
-7. ⬜ **Implement PT-3**, merge.
-8. ⬜ **Content drop B3** (Phase 5 slices 6–8, [drop plan](phase-5-content-drops.md) D21–D27), now checked by the bots as it is authored.
+5c. ⬜ **Combat round-narration audience fix** (the [backlog](../roadmap/backlog.md) entry, recorded by PT-1 WP3): split `CombatHandler`'s mob miss/hit and player miss lines into self and others, like `Engaged`, player `Hit` and `Slain`, so bystanders stop seeing "…misses you". Re-pin `CombatHandlerTests` T27 to the corrected audiences; telnet text for the actor and the target stays unchanged. A small gap slice, one session (plan inline, no `/refine`). It lands before PT-3, so no new policy inherits the walker's `actorName`/`targetName` workaround and multi-bot sweeps observe honest audiences.
+6. ⬜ **Plan PT-3** (`scripted-bots`, scope per the [slice table](#slice-decomposition)): `/refine` → `/advise` if needed → `/new-plan` → spec review. The `/refine` settles:
+   - **Stuck detection:** the window and budget defaults, what counts as progress (new room, XP, coin, kill), and how "waiting on a respawning area" is told apart from stuck. The brief lets the detector read spawn-slot state for this.
+   - **The rest rule:** a `rest` phase keyed on typed observations (health from the prompt or status) with its own budget. Keep the per-PR golden insensitive to combat tuning (PT-2 decision 8): verdicts only, a generous budget, and the long tail in advisory sweeps.
+   - **The goal-driven walker:** what a goal is (reach a band, earn N coin, buy an upgrade), and whether it covers the five R7 behaviours or they are deferred.
+   - **Sweeps and findings:** the CLI shape (`playtest --sweep`, or a sweep file listing scenarios × seeds × bot counts), the aggregate report, and the findings-file schema PT-4's analyst will consume. All of it stays advisory (R15), never a merge gate.
+   - **WP order:** the golden-enabling group first, so slice 9 is unblocked even if the advisory group splits into its own PR.
+7. ⬜ **Implement PT-3**, merge. Extend the [`playtest-coverage`](../../.claude/skills/playtest-coverage/SKILL.md) skill with stuck detection, sweeps and findings in the same PR (INV-20).
+8. ⬜ **Content drop B3** (Phase 5 slices 6–8, [drop plan](phase-5-content-drops.md) D21–D27), now checked by the bots as it is authored: a committed B3 scenario, its band expectations, and an advisory sweep, per the [bot-check rubric](../architecture/07-testing.md#bot-checks--when-a-change-gets-a-playtest).
 9. ⬜ **Acceptance golden** (Phase 5 slice 9): A1–A8 on the game world. Closes Phase 5 and this program's MVP half. PT-4 and PT-5 follow, unscheduled.
 
 ### Resolved decisions (advisor intake)
