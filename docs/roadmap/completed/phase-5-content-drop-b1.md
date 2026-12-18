@@ -1,6 +1,6 @@
 # Phase 5 content drop B1: hub + Band 1 Field (completed)
 
-> Implemented on branch `claude/resume-from-b1-1c3261`, 2026-11-01 → 2026-12-12. WP1 (guard, profile pins) shipped in #171; the engine bug found by the walk shipped separately in [#173](https://github.com/dmbyer/Hedron/pull/173). Living docs: [dev-world README](../../../content/dev-world/README.md) (layout, conformance rules, band targets) · [world content](../../features/world/world-content.md). The drop plan ([`phase-5-content-drops.md`](../../implementation-plans/phase-5-content-drops.md)) stays open: B2 and B3 run off its D21–D27 checklist.
+> Implemented on branch `claude/resume-from-b1-1c3261`, 2026-11-01 → 2026-12-12. WP1 (guard, profile pins) shipped in #171; the engine bug found by the walk shipped separately in [#173](https://github.com/dmbyer/Hedron/pull/173). Living docs: [dev-world README](../../../content/world/README.md) (layout, conformance rules, band targets) · [world content](../../features/world/world-content.md). The drop plan ([`phase-5-content-drops.md`](../../implementation-plans/phase-5-content-drops.md)) stays open: B2 and B3 run off its D21–D27 checklist.
 
 ## Outcome
 
@@ -45,7 +45,7 @@ Main flow:
 | Mobs: rat, snake, wild dog, boar; the shopkeeper | `content/dev-world/mobs/mob.b1.*.yaml`, `mob.hub.shopkeeper.yaml` |
 | Items: 3 junk, the club, the gloves, the short sword, the leather vest | `content/dev-world/items/item.b1.*.yaml` |
 | Sim scenarios (4 combat + 1 progression) | `content/dev-world/sim/b1-*.yaml` |
-| Band 1 target numbers (D24) | [`content/dev-world/README.md#band-targets`](../../../content/dev-world/README.md#band-targets) |
+| Band 1 target numbers (D24) | [`content/dev-world/README.md#band-targets`](../../../content/world/README.md#band-targets) |
 | Tuning needs (D25) and findings | [`backlog.md`](../backlog.md) |
 
 ## Tests shipped
