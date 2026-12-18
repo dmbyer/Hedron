@@ -1,7 +1,7 @@
 schemaVersion: 
 id: room.b1.northwest
-name: Field Northwest
-description: A quiet corner in the northwest of the field.
+name: Fallen Fence
+description: A sunken line of old fence posts runs through the grass, grey and split, the rails long since fallen and grown over. The ground smells of damp earth and clover. Grass continues east, and the gate pasture lies south.
 areaId: area.b1
 x: 0
 y: 1

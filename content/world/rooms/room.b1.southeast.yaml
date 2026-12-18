@@ -1,7 +1,7 @@
 schemaVersion: 
 id: room.b1.southeast
-name: Field Southeast
-description: The southeast corner of the field, where the brush grows thick.
+name: Dry Wallow
+description: Brush grows thick around a dry wallow, its mud cracked into plates and churned by hooves. It smells of musk and old water. Paths lead west through the brush and north toward the rising ground.
 areaId: area.b1
 x: 2
 y: -1

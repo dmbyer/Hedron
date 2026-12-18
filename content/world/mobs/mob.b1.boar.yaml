@@ -1,8 +1,9 @@
 blueprintId: mob.b1.boar
-name: a boar
-description: A stocky boar roots in the earth, tusks caked with mud.
+name: a wild boar
+description: A stocky wild boar roots in the earth, its tusks caked with mud and a bristled ridge along its spine.
 keywords:
 - boar
+- wild
 type: Creature
 level: 0
 maxHp: 2160

@@ -1,7 +1,7 @@
 schemaVersion: 
 id: room.hub.south
-name: Hub South
-description: The quiet south end of the hub, a safe place to recover. If your health runs out you collapse and bleed; unless you are healed, you die and wake in the hub square with reduced health, keeping your items and coin. 'rest' speeds recovery and 'stand' gets you back up. 'help death' says more. The square lies to the north.
+name: Mercy Close
+description: A quiet stone close out of the wind, a safe place to recover, smelling of moss. If your health runs out you collapse and bleed; unless you are healed, you die and wake in Faen's Square with reduced health, keeping your items and coin. 'rest' speeds recovery and 'stand' gets you back up. 'help death' says more. The square lies to the north.
 areaId: area.hub
 x: 0
 y: -1

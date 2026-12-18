@@ -1,6 +1,6 @@
 blueprintId: item.b1.hide_scrap
-name: scrap of hide
-description: A ragged scrap of animal hide. The general store buys these.
+name: a scrap of hide
+description: A ragged scrap of animal hide, stiff on one side and hairy on the other, that Brannock's Store buys.
 keywords:
 - hide
 - scrap

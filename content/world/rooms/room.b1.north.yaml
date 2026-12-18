@@ -1,7 +1,7 @@
 schemaVersion: 
 id: room.b1.north
-name: Field North
-description: The northern stretch of the field, where the grass grows tall.
+name: Tall Grass
+description: The grass stands chest-high here and hisses whenever the wind moves it, its seed heads gone pale and dry. Burrs cling to every stalk. The crossing lies south, and more grass spreads east and west.
 areaId: area.b1
 x: 1
 y: 1

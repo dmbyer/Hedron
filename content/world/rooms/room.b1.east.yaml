@@ -1,7 +1,7 @@
 schemaVersion: 
 id: room.b1.east
-name: Field East
-description: The eastern part of the field. The ground rises gently toward the far edge to the east.
+name: Rising Ground
+description: The ground rises gently eastward, the grass thinning to short turf over hard soil. The wind comes steadily off the ridge and smells faintly of pine. The fields spread north, south and west, and the ridge lies east.
 areaId: area.b1
 x: 2
 y: 0

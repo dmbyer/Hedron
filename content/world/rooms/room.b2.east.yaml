@@ -1,7 +1,7 @@
 schemaVersion: 
 id: room.b2.east
-name: East Thicket
-description: Thick undergrowth and fallen branches slow every step. The woods grow deeper to the east; paths also lead north, south and west.
+name: Deadfall Thicket
+description: Fallen branches lie heaped through thick undergrowth, grey with lichen and soft with rot. Old limbs creak in the canopy. The wood grows deeper to the east, and paths lead north, south and west.
 areaId: area.b2
 x: 1
 y: 0

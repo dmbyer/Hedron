@@ -1,7 +1,7 @@
 schemaVersion: 
 id: room.hub.general_store
-name: General Store
-description: A shop that sells basic gear and buys found goods. 'list' shows what is for sale and its price, 'buy <item>' purchases it, and 'sell <item>' trades something you carry for coin. Outfitting Lane lies west, and Market Lane leads south.
+name: Brannock's Store
+description: A low timber shop with a long, worn counter, under a sign repainted twice over the same misspelling of Brannock. It smells of lamp oil and dust. 'list' shows what is for sale and its price, 'buy <item>' purchases it, and 'sell <item>' trades something you carry for coin. Buckle Row lies west, and Tallow Row leads south.
 areaId: area.hub
 x: 2
 y: 2

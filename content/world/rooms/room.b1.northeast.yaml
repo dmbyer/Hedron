@@ -1,7 +1,7 @@
 schemaVersion: 
 id: room.b1.northeast
-name: Field Northeast
-description: The northeast corner of the field, open to the sky.
+name: Lone Thorn
+description: A lone thorn tree leans out of the grass, bent east by years of wind, its grey bark snagged with tufts of fur. Insects drone in the grass around its roots. Open field lies west and south.
 areaId: area.b1
 x: 2
 y: 1

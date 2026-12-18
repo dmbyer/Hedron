@@ -1,7 +1,7 @@
 schemaVersion: 
 id: room.b2.northwest
-name: Northwest Thicket
-description: Brambles tangle between the trunks here, and the ground is thick with old leaves. Paths lead south and east.
+name: Bramble Thicket
+description: Brambles loop and tangle between the trunks, hooked thorns catching at anything that passes, and old leaves lie deep beneath them. The air smells of wet bark. Paths lead south and east.
 areaId: area.b2
 x: -1
 y: 1

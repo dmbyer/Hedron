@@ -1,7 +1,7 @@
 schemaVersion: 
 id: room.hub.training_yard
-name: Training Yard
-description: An open yard set aside for practice. Before a fight, 'consider <creature>' tells you how dangerous it is. 'kill <creature>' starts the fight, and 'flee' ends one that is going badly. Hub North lies to the south, and Outfitting Lane runs east.
+name: Muster Yard
+description: Straw targets lean on their posts around a yard of hard-stamped earth, each one split and restitched along the seams. The posts creak in the wind. Before a fight, 'consider <creature>' tells you how dangerous it is. 'kill <creature>' starts the fight, and 'flee' ends one that is going badly. The Ropewalk lies to the south, and Buckle Row runs east.
 areaId: area.hub
 x: 0
 y: 2

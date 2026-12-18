@@ -1,7 +1,7 @@
 schemaVersion: 
 id: area.hub
-name: Hub
-description: The central hub where new characters arrive. No hostile spawns.
+name: Faenhold
+description: Faenhold is an old walled city of grey stone and dark timber, worn smooth by use. Its eastern quarter, where newcomers arrive, holds a square, a few working lanes, a store, and one gate out to the fields. Nothing hostile walks its streets.
 respawnRate: 0
 pvp: false
 rooms:

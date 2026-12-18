@@ -1,7 +1,7 @@
 schemaVersion: 
 id: room.b1.entrance
-name: Field Entrance
-description: The western edge of the field, just outside the hub gate to the west. The animals out here fight back; 'consider' one before you attack it. Grass stretches away north, south and east.
+name: Gate Pasture
+description: Waist-high grass begins where the cobbles end, and Faenhold's grey wall stands to the west with the East Gate open in it. Wind hisses through the grass in long waves. The animals out here fight back; 'consider' one before you attack it. Grass stretches away north, south and east.
 areaId: area.b1
 x: 0
 y: 0

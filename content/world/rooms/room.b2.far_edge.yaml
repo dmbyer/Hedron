@@ -1,7 +1,7 @@
 schemaVersion: 
 id: room.b2.far_edge
-name: Woods Far Trail
-description: A narrow trail at the far eastern edge of the woods. Past here the land climbs toward a rocky ridge, and the animals there are far more dangerous than anything in the woods. The woods lie back to the west.
+name: Far Trail
+description: The trail gives out where the trees thin below a rocky ridge to the east. The ridge stone holds a pale shine the sky does not account for. The land beyond it is far more dangerous than the wood, and stranger. Wind off the rock smells of dust. The wood lies west.
 areaId: area.b2
 x: 3
 y: 0

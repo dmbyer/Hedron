@@ -1,7 +1,7 @@
 schemaVersion: 
 id: room.hub.east_road
-name: East Road
-description: A road between the hub square to the west and the hub gate to the east.
+name: Gate Road
+description: A straight cobbled road between shuttered houses, worn into two shallow ruts by cart wheels. Wind off the fields whistles under the eaves. Faen's Square lies to the west, and the East Gate to the east.
 areaId: area.hub
 x: 1
 y: 0

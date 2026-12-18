@@ -1,7 +1,7 @@
 schemaVersion: 
 id: room.b2.center
-name: Center Clearing
-description: A small clearing in the middle of the woods, the ground trampled by animal tracks. Paths lead in every direction.
+name: Trampled Clearing
+description: Animal paths meet in a small clearing of trampled earth, the ferns at its rim pressed flat and the bare ground pocked with tracks. Light falls through the gap in the canopy, and wind moves high in the branches. Paths leave north, south, east and west.
 areaId: area.b2
 x: 0
 y: 0

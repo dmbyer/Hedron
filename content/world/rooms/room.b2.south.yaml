@@ -1,7 +1,7 @@
 schemaVersion: 
 id: room.b2.south
-name: South Thicket
-description: A shallow stream trickles through the undergrowth. Paths lead west, east and north.
+name: Stony Stream
+description: A shallow stream runs clear over brown stones through the undergrowth, and it makes no sound at all. Its banks are soft mud printed with tracks and smell of wet earth. Paths lead west, east and north.
 areaId: area.b2
 x: 0
 y: -1

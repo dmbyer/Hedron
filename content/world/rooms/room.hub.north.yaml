@@ -1,7 +1,7 @@
 schemaVersion: 
 id: room.hub.north
-name: Hub North
-description: The north end of the hub. 'score' shows your character, and 'progress' shows how close each part of you is to improving. The square lies to the south, and the training yard to the north.
+name: The Ropewalk
+description: A long, narrow lane where ropemakers once walked out their hemp, its walls still scored at shoulder height. It smells of tar and old fiber. 'score' shows your character, and 'progress' shows how close each part of you is to improving. Faen's Square lies to the south, and the Muster Yard to the north.
 areaId: area.hub
 x: 0
 y: 1

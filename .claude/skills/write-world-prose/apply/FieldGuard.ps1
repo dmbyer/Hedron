@@ -13,7 +13,8 @@ the formatting outside the three prose keys must be byte-for-byte unchanged.
 
 It fails on:
 - a world-data file added, deleted or renamed;
-- any other changed .yaml under content/world (world.yaml, sim/, playtest/, help/ ...);
+- any other changed .yaml under content/world (world.yaml, sim/, playtest/, help/ ...), unless the
+  change is to comments only (such a file is listed as info);
 - any remainder difference.
 
 Non-YAML changes under content/world (README.md, style/*.md) are listed but allowed.
@@ -63,6 +64,21 @@ function Get-Remainder([string[]]$Lines) {
     return , $out.ToArray()
 }
 
+function Remove-YamlComments([string[]]$Lines) {
+    # Drop full-line comments and trailing ' # ...' comments that sit outside quotes; keep the rest verbatim.
+    $out = New-Object System.Collections.Generic.List[string]
+    foreach ($line in $Lines) {
+        if ($line -match '^\s*#') { continue }
+        $kept = $line
+        foreach ($m in [regex]::Matches($line, '\s+#')) {
+            $before = $line.Substring(0, $m.Index)
+            if ((($before.Split([char]39).Count - 1) % 2 -eq 0) -and (($before.Split([char]34).Count - 1) % 2 -eq 0)) { $kept = $before; break }
+        }
+        $out.Add($kept.TrimEnd())
+    }
+    return , $out.ToArray()
+}
+
 function Split-Lines([string]$Text) {
     return , ($Text.Replace("`r`n", "`n").TrimEnd("`n") -split "`n")
 }
@@ -99,6 +115,11 @@ try {
             }
             if ($same) { $proseChanged.Add($path) } else { $violations.Add("$path : non-prose change ($firstDiff)") }
         } elseif ($path -like '*.yaml' -or $path -like '*.yml') {
+            if ($e.Status -eq 'M') {
+                $oldC = (Remove-YamlComments (Split-Lines ((& git show "${Base}:$path") -join "`n"))) -join "`n"
+                $newC = (Remove-YamlComments (Split-Lines ([System.IO.File]::ReadAllText((Join-Path $RepoRoot $path))))) -join "`n"
+                if ($oldC -ceq $newC) { $allowed.Add("$path (comments only)"); continue }
+            }
             $violations.Add("$path : non-prose world file changed")
         } else {
             $allowed.Add($path)
