@@ -1,6 +1,6 @@
 # Phase 5 content drop B2: Band 2 Woods (completed)
 
-> Implemented on branch `claude/roadmap-priorities-e02529`, 2026-12-13. Run off the drop plan's D21–D27 checklist ([`phase-5-content-drops.md`](../../implementation-plans/phase-5-content-drops.md)); no plan-template sections, no `Core/` change. Living docs: [dev-world README](../../../content/dev-world/README.md#band-2--the-woods-areab2-tier-0) (Band 2 targets) · [world content](../../features/world/world-content.md). B3 runs off the same checklist next.
+> Implemented on branch `claude/roadmap-priorities-e02529`, 2026-12-13. Run off the drop plan's D21–D27 checklist ([`phase-5-content-drops.md`](../../implementation-plans/phase-5-content-drops.md)); no plan-template sections, no `Core/` change. Living docs: [dev-world README](../../../content/world/README.md#band-2--greywood-areab2-tier-0) (Band 2 targets) · [world content](../../features/world/world-content.md). B3 runs off the same checklist next.
 
 ## Outcome
 
@@ -38,7 +38,7 @@ Against the drop plan's postconditions:
 | Items: 3 junk, the leather cap, the hide boots, the iron hand axe, the studded jerkin | `content/dev-world/items/item.b2.*.yaml` |
 | Shop rows (axe ×2, jerkin ×2) | `content/dev-world/mobs/mob.hub.shopkeeper.yaml` |
 | Sim scenarios (4 combat + 1 progression) | `content/dev-world/sim/b2-*.yaml` |
-| Band 2 target numbers (D24) | [`content/dev-world/README.md`](../../../content/dev-world/README.md#band-2--the-woods-areab2-tier-0) |
+| Band 2 target numbers (D24) | [`content/dev-world/README.md`](../../../content/world/README.md#band-2--greywood-areab2-tier-0) |
 
 ## Tests shipped
 
@@ -110,7 +110,7 @@ No new test code. B2 is content the existing guards must pass without edits (INV
 - **Rest.** 777 → 2000 HP in under 150 s.
 - **Loop.** Picked up the antler tip and sold it at the store for 4 copper.
 - **Deaths:** none.
-- **D24 targets.** All five are stated in the [README](../../../content/dev-world/README.md#band-2--the-woods-areab2-tier-0): time to first kill and deaths per hour as *descriptive*, kills per improvement as *descriptive*, coin to upgrade (300 copper) as the target, and the win rates as the ladder rung.
+- **D24 targets.** All five are stated in the [README](../../../content/world/README.md#band-2--greywood-areab2-tier-0): time to first kill and deaths per hour as *descriptive*, kills per improvement as *descriptive*, coin to upgrade (300 copper) as the target, and the win rates as the ladder rung.
 
 **Help topics (D18).** All five engine topics are qualitative and read correctly for a second band. "The farther you travel … the more dangerous" now has two steps behind it. There are no new flags; `combat`'s mention of abilities is still the B1 note.
 
