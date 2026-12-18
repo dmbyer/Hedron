@@ -1,7 +1,7 @@
 schemaVersion: 
 id: area.b1
-name: Band 1 Field
-description: Open fields east of the hub gate. The easiest hunting ground, home to small wild animals.
+name: East Fields
+description: "The East Fields are old pasture gone wild beyond Faenhold's East Gate: rolling grass, low brush, and hard game trails under a wide sky. Small animals hunt and scavenge here, and they fight back. It is the gentlest hunting ground outside the walls."
 respawnRate: 0
 pvp: false
 rooms: 

@@ -1,7 +1,7 @@
 schemaVersion: 
 id: room.b2.northeast
-name: Northeast Thicket
-description: The trees press close here and the light is dim. Paths lead west and south.
+name: Holly Thicket
+description: Holly trees press close together, their dark, spiny leaves shutting out most of the light. Dead leaves crackle underfoot, stiff and sharp at the edges. Paths lead west and south.
 areaId: area.b2
 x: 1
 y: 1

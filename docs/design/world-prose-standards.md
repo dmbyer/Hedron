@@ -120,7 +120,9 @@ draft says so.
   [Voice and grammar](output-standards.md#voice-and-grammar)).
 - **Keywords:**
   - each is a single lowercase word (the builder verbs split keywords on spaces);
-  - the **first keyword is the head noun of the name**, so a player can guess it from the name;
+  - the **first keyword is the head noun of the name**, so a player can guess it from the name. In a
+    measure or container phrase ("a pair of hide boots", "a scrap of hide", "a bundle of feathers")
+    the head is the thing measured (`boots`, `hide`, `feathers`), never `pair`, `scrap` or `bundle`;
   - keywords **need not be unique**. Entities that share a keyword are told apart by ordinal
     targeting (`2.wolf`), and copies of one blueprint stack in every list
     ([stacks and ordinals](output-standards.md#stacks-and-ordinals)).
@@ -149,6 +151,9 @@ is matched case-insensitively and in any inflection.
 - "indescribable", "beyond words", "words cannot describe"
 - "a sense of", "an air of", "a feeling of"
 - "you have entered", "welcome to" (outside an onboarding hint)
+
+A preserved onboarding verb hint is exempt from this list (it may address the player, as in
+"'consider' one before you attack it"). The scene sentence around it is not.
 
 ## Rationale
 

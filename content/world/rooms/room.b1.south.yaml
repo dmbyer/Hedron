@@ -1,7 +1,7 @@
 schemaVersion: 
 id: room.b1.south
-name: Field South
-description: The southern stretch of the field, dotted with low brush.
+name: Stone Trough
+description: A stone trough sits half-sunk in low brush, dry and crusted with lichen, left from the years when this was pasture. Crickets rasp in the brush around it. The crossing lies north, and the brush spreads east and west.
 areaId: area.b1
 x: 1
 y: -1

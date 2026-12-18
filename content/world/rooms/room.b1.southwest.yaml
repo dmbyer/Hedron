@@ -1,7 +1,7 @@
 schemaVersion: 
 id: room.b1.southwest
-name: Field Southwest
-description: The southwest corner of the field, near the hub wall.
+name: Wall Foot
+description: Brush and nettles crowd the foot of Faenhold's wall, the grey stone streaked green where rain runs down it. The air here is still and smells of wet stone. The gate pasture lies north, and the brush runs east.
 areaId: area.b1
 x: 0
 y: -1

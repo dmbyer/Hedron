@@ -52,7 +52,7 @@
 - **D1.** The region totals **about 45 rooms**: hub about 10 (the existing 3 plus an onboarding path of about 5, the shop room, and a gate room toward B1), B1 about 10, B2 about 12, B3 about 12. Every room has grid coordinates (`x`/`y`/`z`) placed through the grid editor.
 - **D2.** The areas form a **chain**: hub → B1 → B2 → B3. The only way into B2 is through B1, and the only way into B3 is through B2. The distance gradient (program R4) follows from the geography.
 - **D3.** **Full connectivity** (program R6). Every room is reachable from `room.hub.square` and has a path back. There are no one-way exits and no dead ends without a return.
-- **D4.** Area names are **functional**: `Band 1 Field`, `Band 2 Woods`, `Band 3 Ridge` (or equivalent generic names chosen at authoring). Each hunting area carries the designation `Tier 0, Band n–n` ([area designation](../features/world/area-model.md#area-designation)). The hub stays undesignated, `pvp: false`, with no hostile spawns (program R3).
+- **D4.** Area names were authored **functional** (`Band 1 Field`, `Band 2 Woods`). *Superseded 2026-12-17:* the content-writing skill re-themed the hub, B1 and B2 into the world's setting (Faenhold, the East Fields, Greywood), so B3's name comes from its brief in `content/world/style/areas/`, written with the [`write-world-prose`](../../.claude/skills/write-world-prose/SKILL.md) skill. Each hunting area carries the designation `Tier 0, Band n–n` ([area designation](../features/world/area-model.md#area-designation)). The hub stays undesignated, `pvp: false`, with no hostile spawns (program R3).
 - **D5.** Room descriptions at each area boundary say plainly that the next area is more dangerous. The descriptions are generic, with no lore (program R1).
 
 **B. Hub (B1 drop)**
@@ -245,7 +245,7 @@ The editor readout can't size gear at all. The maintainer widened the fix to one
 
    The easy mobs' `equalCellWinRate` FAILs stay descriptive (decision 1). The pacing numbers (rest downtime, about an hour to the first upgrade) are filed for 5d, not changed here (D25).
 
-**As authored (WP2, 2026-12-12).**
+**As authored (WP2, 2026-12-12).** Display names below are as authored. The 2026-12-17 re-theme renamed them: Hub Square → Faen's Square, North → the Ropewalk, Training Yard → Muster Yard, Outfitting Lane → Buckle Row, General Store → Brannock's Store, Market Lane → Tallow Row, Hub Gate → East Gate, East Road → Gate Road, Hub South → Mercy Close; Band 1 Field → East Fields (Field Entrance → Gate Pasture, Far Edge → Turf Ridge); Band 2 Woods → Greywood. Ids are unchanged.
 - **Coordinates are per area** (the grid editor's local spaces, [`content-tooling.md`](../features/admin-authoring/content-tooling.md)), so B1's 3×3 field sits at x 0–2, y −1…1 in `area.b1`, with Far Edge at (3,0). The Field Entrance (0,0) links west to the Hub Gate. The layout below keeps its shape but not its x values.
 - **Ids:** `area.b1`, `room.hub.*` / `room.b1.*`, `mob.b1.{rat,snake,wild_dog,boar}`, `mob.hub.shopkeeper` (General Store), `item.b1.*`.
 - **Placement:** rats in Northwest/North/Southwest, snakes in Center/South, wild dogs in Northeast/Southeast, boars in East/Far Edge (one slot each, sheet delays). Old bone in Northwest, hide in North, flint in South. Club in Southwest (near the entrance), gloves at the Far Edge. The Entrance holds nothing.

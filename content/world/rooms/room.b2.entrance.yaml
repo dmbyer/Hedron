@@ -1,7 +1,7 @@
 schemaVersion: 
 id: room.b2.entrance
 name: Woods Edge
-description: The open field gives way to dense woods here. The animals in these woods are quicker and stronger than anything in the field, so come prepared. The field lies back to the west; the woods continue east.
+description: The grass of the fields gives way to oak and holly, their trunks silvered with grey lichen. The air turns cool and smells of wet earth and leaf rot. The animals in these woods are quicker and stronger than anything in the fields. The fields lie west, and the trees thicken to the east.
 areaId: area.b2
 x: -2
 y: 0

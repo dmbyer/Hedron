@@ -1,7 +1,7 @@
 schemaVersion: 
 id: room.hub.market_lane
-name: Market Lane
-description: A lane running from the general store in the north down to the hub gate in the south. Creatures beyond the gate drop coin when defeated, and anything you find out there can be sold at the store.
+name: Tallow Row
+description: Chandlers' shutters line Tallow Row, and the cobbles are greasy underfoot and smell of warm fat. A loose shutter knocks in the wind. Creatures beyond the gate drop coin when defeated, and anything found out there can be sold at Brannock's Store. The store lies north, and the East Gate south.
 areaId: area.hub
 x: 2
 y: 1

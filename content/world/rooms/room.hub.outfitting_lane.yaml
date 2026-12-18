@@ -1,7 +1,7 @@
 schemaVersion: 
 id: room.hub.outfitting_lane
-name: Outfitting Lane
-description: A short lane lined with racks of gear. 'inventory' shows what you carry, 'wear <item>' puts gear on, and 'equipment' shows what you have on. The training yard lies to the west, and the general store to the east.
+name: Buckle Row
+description: Harness pegs line the walls of this short row, most of them empty, the plaster above them dark with old oil and smelling of leather. 'inventory' shows what you carry, 'wear <item>' puts gear on, and 'equipment' shows what you have on. The Muster Yard lies to the west, and Brannock's Store to the east.
 areaId: area.hub
 x: 1
 y: 2

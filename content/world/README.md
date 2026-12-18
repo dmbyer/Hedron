@@ -1,6 +1,6 @@
 # The game world
 
-**Hedron's one committed world.** A plain `dotnet run --project Server` boots it, and acceptance tests, CI goldens, playtest automation and the editor run on it. Its Band 1–2 content came from the former dev-world and keeps functional names until it is re-themed; lore and setting are allowed.
+**Hedron's one committed world.** A plain `dotnet run --project Server` boots it, and acceptance tests, CI goldens, playtest automation and the editor run on it. Its Band 1–2 content came from the former dev-world. Its prose was re-themed into the world's setting (Faenhold, the East Fields and Greywood) with the [write-world-prose](../../.claude/skills/write-world-prose/SKILL.md) skill; blueprint ids keep their functional names. Lore and setting are allowed.
 
 `world.yaml` declares the starting room (`room.hub.square`, in the non-PvP `area.hub`). Every room carries `x`/`y`/`z` and is reachable from the start and back; `GameWorldFixtureTests` guards both.
 
@@ -30,26 +30,26 @@ Committed simulation scenarios over this world's own mobs (plus the two `example
 
 ## Playtest scenarios (`playtest/`)
 
-Committed playtest scenarios over this world, in the `playtest` scenario format ([playtest run](../../docs/features/playtest/playtest-run.md)). `hub-smoke.yaml` walks the onboarding loop (Square → Field Entrance), kills one field rat, picks up the old bone in the same room and sells it at the General Store — criteria A1, A2 and A5; it is the per-PR playtest golden. Run it with `playtest --scenario content/world/playtest/hub-smoke.yaml`; the base configuration sets `Playtest:ScenarioDirectory` here, so `playtest --list` finds it. The world loader never reads this folder; reports stay under `data/` (gitignored). A content change that moves the rat, the bone or the store re-pins the scenario (route or seed), never the engine.
+Committed playtest scenarios over this world, in the `playtest` scenario format ([playtest run](../../docs/features/playtest/playtest-run.md)). `hub-smoke.yaml` walks the onboarding loop (Faen's Square → Gate Pasture), kills one field rat, picks up the old bone in the same room and sells it at Brannock's Store — criteria A1, A2 and A5; it is the per-PR playtest golden. Run it with `playtest --scenario content/world/playtest/hub-smoke.yaml`; the base configuration sets `Playtest:ScenarioDirectory` here, so `playtest --list` finds it. The world loader never reads this folder; reports stay under `data/` (gitignored). A content change that moves the rat, the bone or the store re-pins the scenario (route or seed), never the engine.
 
 ## Band targets
 
 Each band's target numbers are recorded here in prose. The `playtestExpectations` standards family has landed (PT-2); Phase 5 slice 9 ports these targets into `balance/standards.yaml` (PT-2 resolved decision 5). A number marked *descriptive* records what the band does today. It is not yet a target anyone has signed off.
 
-### Band 1 — the Field (`area.b1`, Tier 0)
+### Band 1 — the East Fields (`area.b1`, Tier 0)
 
-Through the onboarding loop: Hub Square → North → Training Yard → Outfitting Lane → General Store → Market Lane → Hub Gate → Field Entrance. The East Road returns from the Gate to the Square.
+Through the onboarding loop: Faen's Square → the Ropewalk → Muster Yard → Buckle Row → Brannock's Store → Tallow Row → East Gate → Gate Pasture. Gate Road returns from the gate to the square.
 
 - **Time to first kill:** about 1½ minutes of fighting, about 2¼ minutes from login. A fresh, unarmed character beats a field rat in about 45 heartbeat ticks (≈90 s; sim mean 45.3). The walk took 41 s. *Descriptive* — the fight length is PT-2 pacing scope.
 - **Fresh-character win rate — the hunting ladder's in-cell rung (75–98%, target ≈ 85%).** Every Field mob sits in the mob-scale `(0,1)` cell, so the `(0,1)` reference build (melee only) is graded on that rung by `simulate --all` and guarded by `GameWorldLadderTests`. Committed seeds (N 200), at the combat stat scale (gap slice 5e): rat 96%, snake 80.5%, wild dog 88%, boar 86%. The rat is the easiest prey (aim 90–97%), and the snake, wild dog and boar are harder (aim ≈ 85%). The snake's odd pre-scale Body (9 → 180) kept the half point of attack that truncation used to drop, which moved it from 87.5% to 80.5%. It stays on its rung. `consider` reads all four as *easy* for a fresh character; nothing in the Field reads above *easy*.
 - **Kills per track improvement:** about 12 snake kills per Body improvement (`b1-progression`, kill XP only; sim mean 11.6). *Descriptive.* Live play also earns use-based XP from damage taken, which the sim can't see yet, so real improvements come sooner.
-- **Coin to first upgrade:** **120 copper**, the short sword (70) plus the leather vest (50) from the General Store. Kills pay 3–6 copper (rat), 5–8 (snake), 7–11 (wild dog) and 9–13 (boar), and found junk sells for 1–2 copper. At the walk's pace that's about 20 rat/snake kills, or about an hour of hunting once rest is counted. The price is the target; the hour is *descriptive*.
+- **Coin to first upgrade:** **120 copper**, the short sword (70) plus the leather vest (50) from Brannock's Store. Kills pay 3–6 copper (rat), 5–8 (snake), 7–11 (wild dog) and 9–13 (boar), and found junk sells for 1–2 copper. At the walk's pace that's about 20 rat/snake kills, or about an hour of hunting once rest is counted. The price is the target; the hour is *descriptive*.
 - **Deaths per hour:** *descriptive*, with no deaths in the walk. A fresh character at full HP loses about one fight in ten to one in five (the ladder's in-cell rung), so deaths come from hunting without resting.
 - **Pacing:** a fight is about 75–100 s (37–51 ticks) and resting back to full is up to about 2 min (20 HP per 2-second tick, for a typical post-fight deficit). Rest is still most of the hunting time. *Descriptive* — PT-2 owns pacing. The field refills about 3× faster than one hunter can clear it.
 
-### Band 2 — the Woods (`area.b2`, Tier 0)
+### Band 2 — Greywood (`area.b2`, Tier 0)
 
-East of the Field: Far Edge → Woods Edge. That is the only way in, so a character crosses the whole Field first. The Woods is 12 rooms: Woods Edge, a 3×3 grid of thickets around the Center Clearing, then Deep Woods and the Far Trail, which warns that the country beyond is more dangerous.
+East of the East Fields: Turf Ridge → Woods Edge. That is the only way in, so a character crosses the whole of the fields first. Greywood is 12 rooms: Woods Edge, a 3×3 grid of thickets around the Trampled Clearing, then the Deep Wood and the Far Trail, which warns that the country beyond is more dangerous.
 
 - **Time to first kill:** about 1–1½ minutes of fighting (31–48 heartbeat ticks for the `(0,2)` reference; the walk's geared wolf fight took about 80 s), after a walk of about a minute from the hub through the Field. *Descriptive* — PT-2 pacing scope.
 - **Reference win rate — the hunting ladder's in-cell rung (75–98%, target ≈ 85%).**
@@ -61,12 +61,12 @@ East of the Field: Far Edge → Woods Edge. That is the only way in, so a charac
   - In the sim, a fresh character wins 50% (stag) to 72.5% (lynx).
   - The walk: a fresh character in the two B2 shop pieces beat the wolf with 57 of 2000 HP left. The Woods is meant for a character who has grown in the Field.
 - **Kills per track improvement:** about 12 wolf kills per Body improvement (`b2-progression`, kill XP only; sim mean 11.6), the same pace as the Field. *Descriptive.*
-- **Coin to the band's upgrade:** **300 copper**, the iron hand axe (180) plus the studded jerkin (120) from the General Store.
+- **Coin to the band's upgrade:** **300 copper**, the iron hand axe (180) plus the studded jerkin (120) from Brannock's Store.
   - Kills pay 10–14 copper (lynx), 12–16 (badger), 14–19 (wolf) and 16–22 (stag), about twice the Field.
   - Found junk sells for 3–4 copper.
   - That's about 18 kills. The price is the target; the kill count is *descriptive*.
 - **Deaths per hour:** *descriptive*, with no deaths in the walk. The `(0,2)` reference loses about one fight in eight; a character entering straight from the Field loses one in four to one in two, so deaths come from entering ungrown or fighting without resting.
-- **Found gear:** a leather cap (South Thicket, 900 s) and hide boots (Far Trail, 1200 s), each +2 defense.
+- **Found gear:** a leather cap (Stony Stream, 900 s) and hide boots (Far Trail, 1200 s), each +2 defense.
 - **Pacing:** a fight is about 60–100 s (31–48 ticks), and a hard fight can cost most of the HP pool. Resting back to full from 777/2000 took under 2½ min. *Descriptive*: PT-2 owns pacing.
 
 ## Baseline conformance (CI guard)

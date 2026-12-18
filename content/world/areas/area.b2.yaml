@@ -1,7 +1,7 @@
 schemaVersion: 
 id: area.b2
-name: Band 2 Woods
-description: Dense woods east of the field. Harder hunting than the field, home to quicker and stronger animals.
+name: Greywood
+description: Greywood is an old wood of oak, ash, and holly east of the fields, named for the grey lichen on its oldest trunks. Its animals are quicker and stronger than anything in the fields. The paths are narrow, light is scarce, and the wood grows deeper eastward.
 respawnRate: 0
 pvp: false
 rooms: 

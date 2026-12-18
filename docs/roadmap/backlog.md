@@ -202,7 +202,10 @@ No new authoring rule is needed, since the catalog keeps validation and YAML sha
 - banned phrases, such as "you feel" and "you see";
 - ASCII art and symbol runs;
 - room names that are duplicated within an area, or longer than four words;
-- prose that names a compass direction the room has no exit for.
+- prose that names a compass direction the room has no exit for. Exempt bearing and landmark phrases
+  that offer no way out ("bent east by years of wind", "a ridge in the east"); the re-themed world
+  has both (`room.b1.northeast`, `room.b2.far_edge`), so a naive direction match would flag them;
+- the banned-phrase list, skipping preserved onboarding verb hints (the standard's exemption).
 
 Voicing and show-don't-tell stay a matter for review.
 

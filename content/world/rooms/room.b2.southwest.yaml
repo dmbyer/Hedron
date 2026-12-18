@@ -1,7 +1,7 @@
 schemaVersion: 
 id: room.b2.southwest
-name: Southwest Thicket
-description: Mossy ground and low bushes, damp underfoot. Paths lead north and east.
+name: Moss Bank
+description: Thick moss covers the ground and the roots of low bushes, damp and springy underfoot. Woodpecker holes stitch the nearest trunk in a crooked line. Paths lead north and east.
 areaId: area.b2
 x: -1
 y: -1

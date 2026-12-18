@@ -1,7 +1,7 @@
 schemaVersion: 
 id: room.b1.far_edge
-name: Far Edge
-description: The far eastern edge of the field. Past here, to the east, dense woods begin, and the animals there are quicker, stronger and more dangerous than anything in the field. The field lies back to the west.
+name: Turf Ridge
+description: A low ridge of turf marks the end of the fields, and the first trees of the wood stand dark along its eastern side, smelling of resin. Drag marks in the turf lead in under the branches. The creatures in the woods are quicker, stronger, and more dangerous than anything in the fields. The fields lie west, and a trail enters the trees east.
 areaId: area.b1
 x: 3
 y: 0

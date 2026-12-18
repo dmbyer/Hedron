@@ -1,7 +1,7 @@
 schemaVersion: 
 id: room.hub.square
-name: Hub Square
-description: The central square of the hub, where new characters arrive. Type 'look' to see where you are, and a direction such as 'north' to move. 'help getting-started' explains the basics. Paths lead north and south, and a road runs east toward the gate.
+name: Faen's Square
+description: A stone well stands at the center of the square, Faen's mark cut into its head and worn smooth by hands. Woodsmoke and wet stone scent the wind across the cobbles. Type 'look' to see where you are, and a direction such as 'north' to move. 'help getting-started' explains the basics. The Ropewalk leads north, Mercy Close lies south, and Gate Road runs east toward the gate.
 areaId: area.hub
 x: 0
 y: 0

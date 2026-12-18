@@ -1,7 +1,7 @@
 schemaVersion: 
 id: room.b2.west
-name: West Thicket
-description: Low brush and young trees crowd together here. Woods Edge and the field lie to the west; paths lead north, south and east into the woods.
+name: Sapling Thicket
+description: Young ash and holly crowd together in low brush, their branches locked overhead. Leaves rustle at every gust. Woods Edge lies west, and paths lead north, south and east deeper into the wood.
 areaId: area.b2
 x: -1
 y: 0
