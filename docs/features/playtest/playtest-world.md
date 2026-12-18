@@ -48,5 +48,4 @@ Many worlds in one process must share nothing mutable. `EcsManager` (a last-writ
 ## Known limits
 
 - Builder verbs mint ad-hoc blueprint ids from `Guid.NewGuid()`, so a world that runs them is not seed-replayable — must route through `IRandom` before PT-4 ([backlog](../../roadmap/backlog.md)).
-- Combat round narration reaches bystanders in the second person; walkers key misses/hits on `actorName`/`targetName`, never `perspective`, until the backlog fix lands (before PT-3).
 - Cross-process determinism is observed by the process-level test `PlaytestCliDeterminismTests` (two `Server` processes, byte-identical reports; PT-2).

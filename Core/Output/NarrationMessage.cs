@@ -18,10 +18,16 @@ namespace Hedron.Core.Output
         /// <summary>Written to the acting/affected entity ("You …").</summary>
         Self,
 
-        /// <summary>Written to everyone else present ("Bota …").</summary>
+        /// <summary>
+        /// Written to everyone else present ("Bota …"). When the line also has a <see cref="Target"/>
+        /// send, "everyone else" excludes the target as well.
+        /// </summary>
         Others,
 
         /// <summary>Written to the whole room, including the subject.</summary>
         Room,
+
+        /// <summary>Written to the entity the act was done to, when it differs from the actor ("Bota hits you …").</summary>
+        Target,
     }
 }

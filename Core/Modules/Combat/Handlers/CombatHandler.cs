@@ -47,49 +47,52 @@ namespace Hedron.Core.Modules.Combat.Handlers
                 .ConfigureAwait(false);
         }
 
+        /// <summary>
+        /// One swing, narrated from three viewpoints: the attacker (Self, "You …"), the defender
+        /// (Target, "… you"), and everyone else (Others, third person). Self and Target are sent
+        /// only to a player, because a mob has no session to read them.
+        /// </summary>
         public async Task HandleAsync(CombatRoundEvent @event)
         {
             var result = @event.Result;
-            var isAttackerPlayer = _entityService.HasComponent<PlayerComponent>(@event.AttackerEntityId);
+            var attacker = @event.AttackerEntityId;
+            var defender = @event.DefenderEntityId;
+            var attackerName = GetMobOrPlayerName(attacker);
+            var defenderName = GetMobOrPlayerName(defender);
 
-            if (!result.AttackerHit)
+            var (kind, damage, self, target, others) = result.AttackerHit
+                ? (CombatNarrationKind.Hit, (int?)result.DamageDealt,
+                    $"You hit {defenderName} for {result.DamageDealt} damage.",
+                    $"{attackerName} hits you for {result.DamageDealt} damage.",
+                    $"{attackerName} hits {defenderName} for {result.DamageDealt} damage.")
+                : (CombatNarrationKind.Missed, (int?)null,
+                    $"You miss {defenderName}.",
+                    $"{attackerName} misses you.",
+                    $"{attackerName} misses {defenderName}.");
+
+            if (_entityService.HasComponent<PlayerComponent>(attacker))
             {
-                var missText = isAttackerPlayer
-                    ? $"You miss {GetMobOrPlayerName(@event.DefenderEntityId)}."
-                    : $"{GetMobOrPlayerName(@event.AttackerEntityId)} misses you.";
-
                 await _broadcast.SendToRoomAsync(
                     @event.RoomEntityId,
-                    new CombatNarrationMessage(CombatNarrationKind.Missed, NarrationPerspective.Room, GetMobOrPlayerName(@event.AttackerEntityId), GetMobOrPlayerName(@event.DefenderEntityId), null, missText))
-                    .ConfigureAwait(false);
-            }
-            else
-            {
-                var attackerName = GetMobOrPlayerName(@event.AttackerEntityId);
-                var defenderName = GetMobOrPlayerName(@event.DefenderEntityId);
-
-                // Personal hit message to attacker if player.
-                if (isAttackerPlayer)
-                {
-                    await _broadcast.SendToRoomAsync(
-                        @event.RoomEntityId,
-                        new CombatNarrationMessage(CombatNarrationKind.Hit, NarrationPerspective.Self, attackerName, defenderName, result.DamageDealt, $"You hit {defenderName} for {result.DamageDealt} damage."),
-                        entityId => entityId == @event.AttackerEntityId)
-                        .ConfigureAwait(false);
-                }
-
-                // Observer message (and defender's perspective if they're a player).
-                var observerText = isAttackerPlayer
-                    ? $"{attackerName} hits {defenderName} for {result.DamageDealt} damage."
-                    : $"{attackerName} hits you for {result.DamageDealt} damage.";
-
-                await _broadcast.SendToRoomAsync(
-                    @event.RoomEntityId,
-                    new CombatNarrationMessage(CombatNarrationKind.Hit, NarrationPerspective.Others, attackerName, defenderName, result.DamageDealt, observerText),
-                    entityId => entityId != @event.AttackerEntityId)
+                    new CombatNarrationMessage(kind, NarrationPerspective.Self, attackerName, defenderName, damage, self),
+                    entityId => entityId == attacker)
                     .ConfigureAwait(false);
             }
 
+            if (_entityService.HasComponent<PlayerComponent>(defender))
+            {
+                await _broadcast.SendToRoomAsync(
+                    @event.RoomEntityId,
+                    new CombatNarrationMessage(kind, NarrationPerspective.Target, attackerName, defenderName, damage, target),
+                    entityId => entityId == defender)
+                    .ConfigureAwait(false);
+            }
+
+            await _broadcast.SendToRoomAsync(
+                @event.RoomEntityId,
+                new CombatNarrationMessage(kind, NarrationPerspective.Others, attackerName, defenderName, damage, others),
+                entityId => entityId != attacker && entityId != defender)
+                .ConfigureAwait(false);
         }
 
         public async Task HandleAsync(CombatEndedEvent @event)

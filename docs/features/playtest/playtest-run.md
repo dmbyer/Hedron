@@ -112,7 +112,7 @@ The run ends `completed` when every bot is done, or `budgetExhausted` after `max
 
 ## Acceptance walker
 
-`acceptanceWalker` executes the declared plan: the content knowledge lives in YAML beside the world, the C# owns only generic reactions to typed observations. It keys combat on `actorName`/`targetName` (never `perspective` or the rendered `text`, guard G5); "keyword" is the probed template's first keyword (else the id's last segment), and "the mob" is matched by its probed name. A phase that exhausts its `maxTicks` ends not achieved and the walker moves on; the next phase starts in the same step.
+`acceptanceWalker` executes the declared plan: the content knowledge lives in YAML beside the world, the C# owns only generic reactions to typed observations. It keys combat on `actorName`/`targetName`: never the rendered `text` (guard G5), and by convention not `perspective` either, though since the combat-audience fix (step 5c) `perspective` is reliable (`self`/`target`/`others`); "keyword" is the probed template's first keyword (else the id's last segment), and "the mob" is matched by its probed name. A phase that exhausts its `maxTicks` ends not achieved and the walker moves on; the next phase starts in the same step.
 
 | Phase | Emits | Ends when |
 |---|---|---|

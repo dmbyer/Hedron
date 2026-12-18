@@ -49,6 +49,19 @@ namespace Hedron.Tests.Output
         }
 
         [Fact]
+        public void A_combat_line_to_its_target_serializes_perspective_as_target()
+        {
+            var json = Parse(_formatter.Format(new Hedron.Core.Modules.Combat.CombatNarrationMessage(
+                Hedron.Core.Modules.Combat.CombatNarrationKind.Hit, NarrationPerspective.Target,
+                "a rat", "Bota", 4, "a rat hits you for 4 damage."), Session));
+
+            Assert.Equal("combatNarration", json.GetProperty("type").GetString());
+            Assert.Equal("hit", json.GetProperty("kind").GetString());
+            Assert.Equal("target", json.GetProperty("perspective").GetString());
+            Assert.Equal("Bota", json.GetProperty("targetName").GetString());
+        }
+
+        [Fact]
         public void An_unserializable_message_renders_an_error_object_and_never_throws()
         {
             var json = Parse(_formatter.Format(new UnserializableMessage(typeof(string)), Session));

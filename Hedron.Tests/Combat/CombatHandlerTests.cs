@@ -14,9 +14,9 @@ namespace Hedron.Tests.Combat
 {
     /// <summary>
     /// PT-1 T27 — every <see cref="CombatHandler"/> site emits <see cref="CombatNarrationMessage"/>
-    /// with the pre-conversion text to the pre-conversion audience. The miss line reaching the
-    /// whole room, and the mob's "hits you" line reaching everyone but the mob, are pre-existing
-    /// quirks pinned as-is (backlog: combat-audience fix before PT-3).
+    /// with its text to its audience. Round lines (miss and hit) reach the attacker as Self, a
+    /// player defender as Target, and everyone else in the third person as Others, so no
+    /// bystander reads "…misses you" (playtest step 5c, the combat-audience fix).
     /// </summary>
     public sealed class CombatHandlerTests
     {
@@ -47,42 +47,62 @@ namespace Hedron.Tests.Combat
         }
 
         [Fact]
-        public async Task A_player_miss_reaches_the_whole_room()
+        public async Task A_player_miss_narrates_to_the_attacker_and_in_third_person_to_bystanders()
         {
             await _handler.HandleAsync(Round(_player, _mob, hit: false, damage: 0));
 
-            Sent(0, new(Missed, NarrationPerspective.Room, "Bota", "a training rat", null, "You miss a training rat."), (true, true, true));
-            Assert.Single(_broadcast.RoomAudiences);
+            Assert.Equal(2, _broadcast.RoomAudiences.Count);
+            Sent(0, new(Missed, Self, "Bota", "a training rat", null, "You miss a training rat."), (true, false, false));
+            Sent(1, new(Missed, Others, "Bota", "a training rat", null, "Bota misses a training rat."), (false, false, true));
         }
 
         [Fact]
-        public async Task A_mob_miss_reaches_the_whole_room()
+        public async Task A_mob_miss_narrates_to_the_target_and_in_third_person_to_bystanders()
         {
             await _handler.HandleAsync(Round(_mob, _player, hit: false, damage: 0));
 
-            Sent(0, new(Missed, NarrationPerspective.Room, "a training rat", "Bota", null, "a training rat misses you."), (true, true, true));
+            Assert.Equal(2, _broadcast.RoomAudiences.Count);
+            Sent(0, new(Missed, Target, "a training rat", "Bota", null, "a training rat misses you."), (true, false, false));
+            Sent(1, new(Missed, Others, "a training rat", "Bota", null, "a training rat misses Bota."), (false, false, true));
         }
 
         [Fact]
-        public async Task A_player_hit_narrates_to_the_attacker_and_to_everyone_else()
+        public async Task A_player_hit_narrates_to_the_attacker_and_to_bystanders()
         {
             await _handler.HandleAsync(Round(_player, _mob, hit: true, damage: 7));
 
             Assert.Equal(2, _broadcast.RoomAudiences.Count);
             Sent(0, new(Hit, Self, "Bota", "a training rat", 7, "You hit a training rat for 7 damage."), (true, false, false));
-            Sent(1, new(Hit, Others, "Bota", "a training rat", 7, "Bota hits a training rat for 7 damage."), (false, true, true));
+            Sent(1, new(Hit, Others, "Bota", "a training rat", 7, "Bota hits a training rat for 7 damage."), (false, false, true));
         }
 
         [Fact]
-        public async Task A_mob_hit_reaches_everyone_but_the_mob()
+        public async Task A_mob_hit_narrates_to_the_target_and_in_third_person_to_bystanders()
         {
             await _handler.HandleAsync(Round(_mob, _player, hit: true, damage: 4));
 
-            Assert.Single(_broadcast.RoomAudiences);
-            // Audience is "not the attacker": here the actor slot is the mob.
-            var (_, message, audience) = _broadcast.RoomAudiences[0];
-            Assert.Equal(new CombatNarrationMessage(Hit, Others, "a training rat", "Bota", 4, "a training rat hits you for 4 damage."), message);
-            Assert.Equal((false, true, true), NarrationAssert.Reach(audience, _mob, _player, Bystander));
+            Assert.Equal(2, _broadcast.RoomAudiences.Count);
+            Sent(0, new(Hit, Target, "a training rat", "Bota", 4, "a training rat hits you for 4 damage."), (true, false, false));
+            Sent(1, new(Hit, Others, "a training rat", "Bota", 4, "a training rat hits Bota for 4 damage."), (false, false, true));
+        }
+
+        [Fact]
+        public async Task No_bystander_ever_reads_a_second_person_round_line()
+        {
+            await _handler.HandleAsync(Round(_player, _mob, hit: false, damage: 0));
+            await _handler.HandleAsync(Round(_mob, _player, hit: false, damage: 0));
+            await _handler.HandleAsync(Round(_player, _mob, hit: true, damage: 7));
+            await _handler.HandleAsync(Round(_mob, _player, hit: true, damage: 4));
+
+            foreach (var (_, message, audience) in _broadcast.RoomAudiences)
+            {
+                if (audience?.Invoke(Bystander) ?? true)
+                {
+                    var line = Assert.IsType<CombatNarrationMessage>(message);
+                    Assert.Equal(Others, line.Perspective);
+                    Assert.DoesNotMatch(@"(?i)\byou\b", line.Text);
+                }
+            }
         }
 
         [Theory]

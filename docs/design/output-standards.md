@@ -243,14 +243,17 @@ How commands resolve `N.keyword` against these lists:
 
 ## Perspective
 
-Any action or narration another player could witness is defined for up to three viewpoints — the
-planned `Perspective {Self, Others, Room}` on PT-1's narration messages:
+Any action or narration another player could witness is defined for up to three viewpoints. On the
+typed narration messages they are `NarrationPerspective` `Self`, `Target` and `Others`. The enum's
+fourth member, `Room`, is a single line to the whole room, subject included (e.g. "Ann has died."):
 
-| Viewpoint | Who | Grammar | Example |
-|---|---|---|---|
-| **Self** | the actor | "You …" | "You maul the rat." |
-| **Target** | the player acted on, if a player | "<Actor> … you" | "Ann mauls you." |
-| **Room** | everyone else present | "<Actor> … <target>" | "Ann mauls the rat." |
+| Viewpoint | Who | Grammar | Example | `NarrationPerspective` |
+|---|---|---|---|---|
+| **Self** | the actor | "You …" | "You maul the rat." | `Self` |
+| **Target** | the player acted on, if a player | "<Actor> … you" | "Ann mauls you." | `Target` |
+| **Room** | everyone else present | "<Actor> … <target>" | "Ann mauls the rat." | `Others` |
+
+Precedent for all three: `CombatHandler`'s round lines.
 
 Rules:
 - The room line excludes both actor and target — they already have their own line.
@@ -430,7 +433,7 @@ anything new you find.
   "The shopkeeper does not have that."
 - **Combat shows raw damage** ("You hit a rat for 7 damage.") instead of the damage-verb scale; no
   damage-numbers preference exists yet.
-- **Combat bystanders see every swing** rather than only the room-changing beats (D5).
+- **Combat bystanders see every swing** rather than only the room-changing beats (D5). Telling a bystander from a fight member needs fight membership, which arrives with [group combat](../features/combat/combat-system.md); until then every non-combatant reads the third-person swing.
 - **Shop list layout** is `Items for sale:` / `name — price` rather than the A7 `=== For sale ===`
   aligned columns.
 - **Readout headers vary**: `Progression` and `Power:` are bare words rather than the A6/A7 styles.
