@@ -7,7 +7,7 @@ namespace Hedron.Core.Modules.Playtest.Policies
     /// <summary>
     /// The acceptance walker (R7): executes a scenario's declared plan, phase by phase, reacting only to
     /// typed observation facts (<c>type</c>, <c>kind</c>, <c>actorName</c>/<c>targetName</c>/<c>subjectName</c>,
-    /// refusal <c>kind</c>), never to prose. Combat is keyed on names, not perspective (PT-1's audience note).
+    /// refusal <c>kind</c>), never to prose. Combat is keyed on actor/target names (a convention; G5 guards only <c>text</c>).
     /// The content knowledge (routes, targets, items) lives in the plan, so the walker holds none.
     /// Stateless; each bot's progress lives in its <see cref="IBotPolicyRun"/>.
     /// </summary>

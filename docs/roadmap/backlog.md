@@ -104,10 +104,6 @@ Harness worlds are isolated and transport-tagged (`BotSession`, transport `playt
 
 Builder verbs (`dig`, `mkitem`, `mkmob`, `mkarea`) mint ad-hoc blueprint ids from `Guid.NewGuid()` (`AdhocBlueprintId`, `Room/Area/Item/MobBuilderSystem`), so a world that runs them is not replayable by seed. PT-1's setup verbs mint none and its determinism tests use no builder verb, but PT-4's defect overlays run builder verbs in graded, replayable worlds: route the minting through the `IRandom` seam (INV-26) **before PT-4**. Recorded by PT-1 (playtest-world-substrate WP2).
 
-### 🟡 Fix `CombatHandler` round-narration audiences (before PT-3)
-
-The mob-miss/hit and player-miss lines reach bystanders in the second person ("…misses you", "You miss…"): the miss line goes to the whole room (`Perspective = Room`) and the mob's "hits you" line to everyone but the mob (`Others`). Split self/others like the other combat lines (`Engaged`, player `Hit`, `Slain`). PT-1 preserved the text byte-for-byte and pinned it (`CombatHandlerTests`, T27). Must land **before PT-3's multi-bot sweeps and PT-4**. Until then, PT-2's walker keys misses and hits on `actorName`/`targetName`, never on `perspective`. Recorded by PT-1 (playtest-world-substrate WP3).
-
 ### 🔵 Output structuring ratchet
 
 The remaining ~170 `PlainMessage` sites convert to `NarrationMessage` subclasses **on touch** — dispatcher refusals, ability-strike prose, arrival/departure, ascension, admin/builder output, `consider`'s refusals. PT-1 converted the bot-critical set (combat, death, progression, currency award, shop transactions/listing, item/equipment narration, `consider`'s label, and 24 command refusals). Rule and conversion recipe: [`output.md`](../features/output/output.md#surfaces) (keep `Text`, add typed facts, keep the audience; telnet parity is by construction). Includes the `RefusalKind` → namespaced-code evolution once its trigger fires (same section). Recorded by PT-1 (playtest-world-substrate WP3).

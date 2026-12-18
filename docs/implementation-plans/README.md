@@ -23,7 +23,7 @@ Every in-flight plan contains:
 - **Content tooling impact** — required (INV-18): every data-file shape, admin command, and `TemplateRegistry` entry the slice introduces. If the slice adds gameplay state, describe how a designer authors and inspects it in the same PR.
 - **Cross-cutting surfaces stressed** — required (INV-19): enumerate cross-cutting infrastructure exercised; classify each **Adequate** / **Gap exposed** / **Acknowledged debt**.
 - **Flows introduced or modified** — required (INV-17): list every [`../architecture/flows/`](../architecture/flows/) journey the slice creates/extends. Reference the flow; never reproduce its diagram.
-- **Test plan / Verification** — required (INV-25): name the tests per the rubric in [`../architecture/07-testing.md`](../architecture/07-testing.md); state what is not tested and why.
+- **Test plan / Verification** — required (INV-25): name the tests per the rubric in [`../architecture/07-testing.md`](../architecture/07-testing.md); state what is not tested and why. End with one **Bot check** line: `none`, `keep green`, `run and read` or `add or extend`, with the scenario and a reason, per the [bot-check rubric](../architecture/07-testing.md#bot-checks--when-a-change-gets-a-playtest). `none — <reason>` is the common answer.
 
 ## Lifecycle (disintegrate-on-ship)
 
