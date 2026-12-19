@@ -115,17 +115,24 @@ That constitutes the **full MVP**: a complete, replayable game loop with both cu
 
 ## The per-slice loop
 
-Every slice — content-program slices included when they touch systems — runs this loop. There are **two** `architecture-reviewer` gates: one before code exists, one before merge. The spec gate exists because spec-level violations are invisible to a code-only reviewer until implementation is already built on the flaw.
+Every slice — content-program slices included when they touch systems — runs this loop. The **full path** has **two** `architecture-reviewer` gates: one before code exists, one before merge. The spec gate exists because spec-level violations are invisible to a code-only reviewer until implementation is already built on the flaw. The **light path** (below the steps) has one.
 
 1. Pick or author the use-case file in [`../implementation-plans/`](../implementation-plans/).
    - For a net-new feature or a non-trivial change, **frame it first with the `architecture-advisor` skill (`/advise`)** — the interactive principal-architect intake that locates seams, weighs the feature against existing and planned work ([gameplay-model spines](../design/gameplay-model.md), [feature-horizon](../design/feature-horizon.md), [backlog](backlog.md)), and seeds the doc with an architectural brief. Skip only for a small, well-understood slice.
 2. Plan via the `implementation-planner` agent — extends the seed into the component/system/handler/event list and file plan, and fills the doc's **Cross-cutting surfaces stressed**, **Test plan / Verification** (INV-25), and **Flows introduced or modified** sections.
 3. Resolve open questions with the user.
-4. **Spec-review gate** — `architecture-reviewer` in **spec mode**. Blocking findings are fixed *in the doc* before any code. Re-run until clean.
+4. **Spec-review gate** — `architecture-reviewer` in **spec mode**. Blocking findings are fixed *in the doc* before any code.
+   - **Re-run only after a design-level blocking finding**: one whose fix changed a seam, a layer placement, a data shape or a flow.
+   - Wording, catalog and doc-site findings are applied without a second round. The doc-drift and code gates catch what is left. Past re-runs found only restatements, or a gap the first round's own fix created.
 5. Implement (`implement-plan`) against the corrected spec — including the Test plan's tests; `dotnet test` green (INV-25); the on-touch ratchet covers previously-untested systems.
-6. **Code-review gate** — `architecture-reviewer` in **code mode** against the diff, before merge, once the doc-drift gate ([`doc_drift.py`](../../.claude/skills/manage-docs/doc_drift.py)) reports clean.
-7. **Sync roadmap** (`sync-roadmap` skill) — update [`done.md`](done.md), add `completed/<slice>.md`, disintegrate the plan (INV-28), advance this file. Run before the PR merges.
+6. **Sync roadmap** (`sync-roadmap` skill) — update [`done.md`](done.md), add `completed/<slice>.md`, disintegrate the plan (INV-28), advance this file. Run before the code-review gate, so the gate sees the finished docs.
+7. **Code-review gate** — `architecture-reviewer` in **code mode** against the diff, before merge, once the doc-drift gate ([`doc_drift.py`](../../.claude/skills/manage-docs/doc_drift.py)) reports clean.
 8. Ship green — build **and** `dotnet test` green.
+
+**Light path.** It applies to a slice that changes **no production C#**: nothing under `Core/`, `Server/` or `Hedron.Web/`. Content drops, skills, docs, tooling and test-only slices qualify, and the plan says so in its **Review path** line.
+- **Steps run:** steps 1–3 as needed, then implement, sync, the doc-drift gate, and **one** `architecture-reviewer` run in **light mode** before merge.
+- **Skipped:** the spec gate. With no engine change, most invariants are "not engaged", and the review's value is doc consistency, tooling currency and the output/prose standards.
+- **Switching back:** if production C# turns out to be needed mid-slice, switch to the full path. Spec-review the delta before writing it.
 
 Both gates run against [`../architecture/checklist.md`](../architecture/checklist.md) — the single authoritative invariant list.
 

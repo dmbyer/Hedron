@@ -3,11 +3,13 @@ TEMPLATE: Implementation plan — docs/implementation-plans/<slug>.md
 A TRANSIENT per-slice build artifact: behavior spec + build plan fused. It is the single
 work artifact while in flight and is DELETED on ship (content disintegrates into features/,
 flows/, reference/, and roadmap/completed/ — see the disintegrate-on-ship lifecycle).
-Reference flows; never reproduce a diagram. Delete these comments on copy.
+Reference flows; never reproduce a diagram. Target about 400 lines: absorb seed sections, don't
+keep parallel copies (README "Keep it lean"). Delete these comments on copy.
 -->
 # Implementation Plan: <Title>
 
 **Status:** planned | partial | implemented
+**Review path:** full | light  <!-- light = no production C# under Core/, Server/, Hedron.Web/ -->
 **Actors:** Player / Mob / System / Administrator
 **Module:** `Core/Modules/<Feature>/` · Feature: [`<feature>`](../features/<feature>/<feature>.md)
 

@@ -39,6 +39,18 @@ Read live, as the idea demands:
 
 Presenting an assumption as fact is the exact failure this skill exists to prevent. If a question can only be answered by reading code, do not answer it — park it in Open questions for the advisor, who reads the reference catalogs.
 
+### Running is not reading
+
+You may **run** the game to see what a player, operator or designer sees today. You still never open source. Allowed:
+
+- boot the game (`dotnet run --project Server`) and walk it with the committed telnet driver ([`HedronTelnet.psm1`](../write-world-prose/apply/HedronTelnet.psm1));
+- run the `simulate` and `playtest` CLIs;
+- open the authoring editor.
+
+Captured output gets a third tag, **As-built**, with how it was captured (for example *As-built, telnet walk of the hub*). It is the ground truth the proposed output is compared against.
+
+Capture only the surfaces the outcome changes, and keep it cheap: one walk or one run per surface, not an exploration. If capturing needs setup beyond a plain run, such as seeding state through admin verbs or writing a scenario, park it for the advisor instead. Why: decisions made without today's output beside them are the costliest re-opens in the loop. In one slice the room-view order was decided at refine, then contradicted by the as-built view at planning, which cost about 14 turns and a standards amendment.
+
 ## Method
 
 Work the outcome through these passes. Each is a question to answer, not a form to fill — but every outline you produce covers all of them.
@@ -60,6 +72,8 @@ Work the outcome through these passes. Each is a question to answer, not a form 
    - **Content & authoring** — what content must a designer be able to author and inspect for this to be real (rooms, templates, recipes, spawn data)? Stated as a requirement, not a tooling design.
    - **Progression & balance hooks** — does it award experience, move currency, or change player power? Flag it as a requirement fact; the tuning is downstream.
 
+   **Worked numbers before any quantitative question.** When a supposition sets or keeps a number, compute its consequence before asking about it. Numbers here include a fraction, a budget, a target rate, a cap or a label boundary. Show a small table of what the choice produces: a full gear set's total, the `consider` label it yields, fight length, XP per hour, coin per kill. Use the documented standards and arithmetic, or a `simulate` run. The user then approves an outcome, not a parameter. Why: one slice approved "keep the item fraction" without computing that 14 slots × 0.5 is 7 band steps. That cost about 120 turns and a follow-on slice when the user saw the result.
+
 5. **Propose, don't interrogate.** For each gap, bring a concrete supposition with a one-line rationale — grounded where the docs allow, tagged Assumption where not — and ask for **approve / revise / reject**. A user staring at ten open-ended questions stalls; a user reviewing ten defensible defaults converges. This proposal-first stance is the "ideation" half of the skill: suggest the adjacent ideas the docs make cheap ("the horizon pairs fishing with cooking — in scope or later?"), but always as offers.
 
 6. **Converge.** Track every item as Proposed → **Confirmed** / **Revised** / **Rejected** / **Parked**. Stop iterating when the load-bearing items — the ones that change what gets built — are Confirmed and everything else is explicitly Parked. Do not chase cosmetic details to closure; note them and move on.
@@ -72,7 +86,7 @@ This is the **question protocol** for every interactive stage: this skill, the `
    - the answer is in the docs or in an earlier stage's **Resolved decisions** — state it and cite the source;
    - it can be measured by running the server, the simulator or a test, or by timing or counting something — measure it, then state the result.
 
-   Never ask the user to judge an estimate you could have measured. This skill reads docs only (see above). So when an answer needs code or a run, park it under **Open questions** for the advisor or planner rather than putting it to the user.
+   Never ask the user to judge an estimate you could have measured. This skill reads docs but may run the game (see *Running is not reading*). So when an answer needs a run, run it. When it needs code, park it under **Open questions** for the advisor or planner rather than putting it to the user.
 2. **One defaults table.** Put every item you can recommend into a single numbered table: *item · proposed default · why / consequence*. The user approves it in one reply ("all, except #4 → …"). Show the consequence, not just the label. For a quantitative item, that means the computed number.
 3. **`AskUserQuestion` only for real forks.** A fork is either:
    - options you cannot rank, because they turn on design intent only the user holds; or
@@ -89,12 +103,16 @@ This is the **question protocol** for every interactive stage: this skill, the `
 When the intake converges, create `docs/implementation-plans/<slug>.md` as the **earliest-tier seed** — the file the advisor and planner will extend in place:
 
 - `Status: planned`, `Actors`, `Module` (best current guess — the advisor may move it), `Description` (one paragraph).
-- **`## Requirements`** *(in-flight; the planner absorbs it into Preconditions/Postconditions and Main flow, and the file disintegrates on ship per the [plan lifecycle](../../../docs/implementation-plans/README.md))*:
+- **`## Requirements`** *(in-flight; the planner absorbs it into Preconditions/Postconditions and Main flow, then deletes the section, and the file disintegrates on ship per the [plan lifecycle](../../../docs/implementation-plans/README.md))*:
   - **User stories** — the pass-3 stories.
   - **Scope** — in / out, as confirmed.
   - **Behavioral requirements** — numbered `R1…Rn`, each concrete and observable (what the player types/sees, what changes), so downstream docs can cite them by ID.
   - **Edge cases & failure behavior** — the confirmed answers from pass 4.
-  - **Sample output** — for an outcome the player sees, a short transcript of what they type and read (happy path, the main refusal, what bystanders see), in the notation and voice of [`docs/design/output-standards.md`](../../../docs/design/output-standards.md). Show it to the user **while** converging — a mock transcript is often the fastest way for a designer to approve or correct a requirement. It is illustrative; the planner turns it into the full **Player-facing output** section.
+  - **Sample output** — for **every surface the outcome changes**, show the **as-built** output (captured; see *Running is not reading*) beside the **proposed** output. Surfaces include telnet text, CLI and simulator reports, findings or JSON files, saved YAML, editor controls (a text mockup) and help or prose bodies. Cover the happy path, the main refusal and what bystanders see, in the notation of [`docs/design/output-standards.md`](../../../docs/design/output-standards.md#writing-expected-output-in-a-plan).
+    - Mark each sample's **binding** parts (facts, order, audiences, fields, counts) apart from its illustrative wording.
+    - Show the samples to the user **while** converging. A side-by-side is the fastest way for a designer to approve or correct a requirement, and it surfaces as-built conflicts before anything is decided.
+    - The planner turns them into the full **Player-facing output** section, and its Test plan asserts the binding parts.
+  - **Worked numbers** — the consequence tables behind every quantitative decision (see pass 4), kept with the decision they justify.
   - **Content & authoring needs** — what a designer must be able to author/inspect.
   - **Grounding notes** — what exists/planned that this builds on or collides with, with doc links.
   - **Resolved decisions** — what the user chose and rejected, so the advisor and planner do not relitigate.
