@@ -95,6 +95,7 @@ The same rule covers I/O and background work. To assert *how much* a cached syst
 
 ## Cross-references
 
+- [implement-plan/recipes.md](../implement-plan/recipes.md#tests) — test traps: always run the full suite before a commit, `spawn` places only mobs, capture an observation before asserting on it.
 - [docs/architecture/07-testing.md](../../../docs/architecture/07-testing.md) — strategy, taxonomy, rubric, harness spec.
 - [docs/architecture/checklist.md](../../../docs/architecture/checklist.md) — INV-25, INV-26 (authoritative).
 - **add-domain-system** / **add-core-system** — the systems you'll unit-test; both stress the "can I unit-test this?" split.

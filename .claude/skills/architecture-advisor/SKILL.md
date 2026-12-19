@@ -67,8 +67,8 @@ Work the feature through these passes. Each pass is a question, not a form to fi
 
 ## How to probe
 
-- Lead with the **highest-leverage fork** — the question whose answer most changes the seam. Use the `AskUserQuestion` tool for crisp either/or forks; prose for open ones.
-- Batch related questions; do not interrogate. **Stop when the load-bearing futures are resolved** — the ones that change *where the seam goes or how broad it is*. Cosmetic or far-off questions are noted, not litigated.
+- Follow the **question protocol** in [`requirements-detailing`](../requirements-detailing/SKILL.md#how-to-probe--defaults-first-forks-only). In short: answer from the docs, the seed's Resolved decisions or a measurement before asking; put recommendable calls in one defaults table; spell out IDs. Don't re-ask anything the seed's **Resolved decisions** already settled. If a code fact you found overturns one, present it as *new fact → proposed change*, not as a fresh question.
+- Lead with the **highest-leverage fork**, the question whose answer most changes the seam. Use `AskUserQuestion` only for genuine either/or forks. A seam disagreement is better argued in prose with a recommendation than squeezed into a pick-list. **Stop when the load-bearing futures are resolved** — the ones that change *where the seam goes or how broad it is*. Cosmetic or far-off questions are noted, not litigated.
 - Bring the user options with a recommendation and its trade-off, not a blank prompt. You are advising, not surveying.
 
 ## Output — seed the implementation plan + a brief

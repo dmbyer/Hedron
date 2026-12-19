@@ -90,6 +90,7 @@ An implementation plan ([`implementation-plans/`](../implementation-plans/)) is 
 | change an architectural pattern a skill/agent teaches | that `.claude/` file, same PR | `INV-20` |
 | establish a new recurring pattern / exercise / task | a new skill / agent / command | tooling lifecycle (below) |
 | restate a rule, reproduce a flow, or fork the doc-map | don't — link instead | `INV-27` |
+| finish any doc pass, and before the code-review gate | fix every finding of the doc-drift gate: dangling links, removed names still mentioned, moved paths, planned flows left untouched | [`doc_drift.py`](../../.claude/skills/manage-docs/doc_drift.py), reviewer (`INV-16/17/27/28`) |
 
 > The documentation-discipline invariants (`INV-27`–`INV-30`, section G of `checklist.md`) extend the existing `INV-16/17/19/20` doc rules. A rule this spec implies that should block a merge belongs in the checklist as a numbered `INV-n`, not only here.
 
