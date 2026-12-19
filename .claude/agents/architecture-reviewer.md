@@ -1,6 +1,6 @@
 ---
 name: architecture-reviewer
-description: Reviews Hedron changes against the architecture invariant checklist. Runs in two modes — spec-review (an implementation plan, before implementation) and code-review (a diff, before merge). Use spec mode after implementation-planner and before implement-plan; use code mode after any PR-sized change to Core/ and before merging.
+description: Reviews Hedron changes against the architecture invariant checklist. Runs in three modes — spec-review (an implementation plan, before implementation), code-review (a diff, before merge) and light (a diff from a slice with no production C#, before merge). Use spec mode after implementation-planner and before implement-plan; use code mode after any PR-sized change to Core/ and before merging; use light mode for content, skill, doc, tooling or test-only slices.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -33,6 +33,19 @@ The point of this mode is to catch architecture violations **before code exists*
 
 A spec-mode review blocks `implement-plan` until blocking findings are resolved in the doc.
 
+### Light mode (input: a diff from a slice with no production C#, before merge)
+
+This mode is for the per-slice loop's light path: content drops, skills, docs, tooling or test-only slices that change nothing under `Core/`, `Server/` or `Hedron.Web/`. There was no spec gate, so this one run covers the whole slice.
+
+1. Confirm the premise: `git diff master...HEAD --stat -- Core Server Hedron.Web` must be empty. If it isn't, stop and say the slice needs the full path (spec review of the delta, then code mode).
+2. Run the doc-drift gate: `python .claude/skills/manage-docs/doc_drift.py` (`python3` on Linux). Every finding is **blocking**.
+3. **Tooling and docs (INV-20, INV-27–INV-30).** For changed `.claude/` files: does any skill, agent or command now contradict another, or restate a rule it should link? For changed docs: is each fact in its bucket and stated once?
+4. **Content (INV-18, INV-33).** Changed `content/` passes its validators and conformance guards (they run in `dotnet test`). Nothing world-specific leaked into engine docs or code.
+5. **Output and prose.** Spot-check changed player-facing text against [output-standards.md](../../docs/design/output-standards.md) and authored prose against [world-prose-standards.md](../../docs/design/world-prose-standards.md), citing archetype or H-ids. Treat these as **Non-blocking**, except a broken `Binding:` line from the plan, which is **Blocking**.
+6. **Tests and bot check (INV-25).** Tests the plan names exist. The suite is green: apply code mode's skip rule. The plan's **Bot check** line is honoured.
+
+Use the same output format. Skip every code-mode step this list doesn't name.
+
 ### Code-review mode (input: a diff, before merge)
 
 1. Read [checklist.md](../../docs/architecture/checklist.md) in full.
@@ -49,8 +62,8 @@ A spec-mode review blocks `implement-plan` until blocking findings are resolved 
 8. **Catalog audit (INV-16 / INV-28).** New/changed component, system, handler, event → matching `docs/reference/*.md` updated. On ship, confirm the plan is disintegrated into `docs/features/` (feature + system docs) and `docs/architecture/flows/`, with decisions recorded in `docs/roadmap/completed/`, and the plan file deleted.
 9. **README run/config audit.** If the diff changes how a developer **runs or configures** the app — a new project or run-mode, a new/changed CLI argument, a new/renamed config section or key, or a changed default port/bind or build/run path — confirm [`README.md`](../../README.md) is updated to match. Stale run/config docs block a new contributor. (The README stays high-level — specific config values live in `appsettings.json`, not the README.)
 10. **Agent/skill audit (INV-20).** Glob `.claude/skills/*.md` and `.claude/agents/*.md`. For each changed architectural pattern in the diff, check whether any skill or agent file advises that pattern and would become stale or misleading. Flag as a blocking finding with a suggested resolution.
-11. **Player-facing output (advisory).** Where the plan has a **Player-facing output** transcript, spot-check that the new or changed messages match it: same archetype, viewpoints, order and wording, and lexicon phrasing for recurring meanings. Report drift as **Non-blocking**, citing [docs/design/output-standards.md](../../docs/design/output-standards.md). Where the diff changes authored prose in `content/world` (names, descriptions, keywords), spot-check it against [docs/design/world-prose-standards.md](../../docs/design/world-prose-standards.md) and cite the H-id; also **Non-blocking**.
-12. **Test audit (INV-25).** For each system/handler/flow/`[Persistent]` shape/fail-fast validation the diff adds or changes, confirm the plan's **Test plan** names a test and the test exists in `Hedron.Tests`. Run `dotnet test` (Bash) — the suite must be green; a red or absent-where-required suite is a blocking finding. **On-touch ratchet:** if the diff modifies a system that had no prior tests, confirm it gained coverage. A Postcondition asserting player-invisible state with no test is a finding. **Bot check:** at `keep green` or `add or extend`, confirm the scenario under `content/world/playtest/` changed in the diff, and that a re-pin is justified in the PR rather than tuning content to pass. At `run and read`, confirm the PR quotes the verdicts. You verify test *presence* and that the suite *passes* — not test *logic quality*. *(Until the `Hedron.Tests` harness lands, treat a missing suite as "prerequisite not yet met" and flag the Test-plan section as the gating item rather than a green-suite failure.)*
+11. **Player-facing output (advisory).** Where the plan has a **Player-facing output** transcript, spot-check that the new or changed messages match it: same archetype, viewpoints, order and wording, and lexicon phrasing for recurring meanings. Report drift as **Non-blocking**, citing [docs/design/output-standards.md](../../docs/design/output-standards.md). The exception is a sample's `Binding:` line: if the as-built output breaks a fact, order, audience, field or shape it names, that is **Blocking** (INV-25), unless the plan's `## Deviations` records the change. Where the diff changes authored prose in `content/world` (names, descriptions, keywords), spot-check it against [docs/design/world-prose-standards.md](../../docs/design/world-prose-standards.md) and cite the H-id; also **Non-blocking**.
+12. **Test audit (INV-25).** For each system/handler/flow/`[Persistent]` shape/fail-fast validation the diff adds or changes, confirm the plan's **Test plan** names a test and the test exists in `Hedron.Tests`. Run `dotnet test` (Bash) — the suite must be green; a red or absent-where-required suite is a blocking finding. **Skip the run** when the caller reports a green full `dotnet test Hedron.sln` at a commit SHA that equals `git rev-parse HEAD` and the tree is clean (`git status --porcelain` empty). Say in the review that you relied on it. **On-touch ratchet:** if the diff modifies a system that had no prior tests, confirm it gained coverage. A Postcondition asserting player-invisible state with no test is a finding. **Bot check:** at `keep green` or `add or extend`, confirm the scenario under `content/world/playtest/` changed in the diff, and that a re-pin is justified in the PR rather than tuning content to pass. At `run and read`, confirm the PR quotes the verdicts. You verify test *presence* and that the suite *passes* — not test *logic quality*. *(Until the `Hedron.Tests` harness lands, treat a missing suite as "prerequisite not yet met" and flag the Test-plan section as the gating item rather than a green-suite failure.)*
 
 ## Output format
 

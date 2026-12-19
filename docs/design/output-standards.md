@@ -410,6 +410,27 @@ before any code. Notation:
   consequence chain.
 - Show color only when the role is the point: `<error>…</error>`.
 
+**As-built beside proposed.** Where the slice changes output that already exists, put today's
+captured output first and the proposed output under it. Label the two `As-built (<how captured>)`
+and `Proposed`. A conflict between the two, such as a list order or a label the standard gets wrong
+today, then surfaces while the requirement is being decided, not at planning.
+
+**Beyond telnet.** The same section covers other surfaces the slice changes, each a fenced block
+named for its surface:
+
+- `cli` for `simulate`, `playtest` and other run-mode output;
+- `report` for report and findings files;
+- `yaml` for the saved content shape;
+- `editor` for a text mockup of the control and its defaults;
+- `help` or `prose` for authored bodies.
+
+Archetype tags apply to player lines only.
+
+**Binding vs illustrative.** Close each sample with one `Binding:` line naming what must hold:
+facts, order, audiences, fields, counts, shape. Everything else is illustrative. Tests assert the
+binding parts, and wording stays with the reviewer. A sample with no `Binding:` line is
+illustrative only.
+
 **How it's verified.** The transcript is a design target, not a test fixture — exact prose stays
 skip-tier ([`07-testing.md`](../architecture/07-testing.md#what-to-test-vs-skip)). What *is* tested
 comes straight off it: each viewpoint is an **audience** assertion, each archetype a **message-type**

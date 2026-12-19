@@ -8,15 +8,21 @@ Plans are authored on demand, one per slice, against the current architecture. S
 
 ## Template (in-flight)
 
+**Keep it lean: about 400 lines.** Each fact is stated once. The implementer reads the plan whole, and every reread after a context compaction pays for its length again. A plan that needs more should be split into slices.
+
+- **Seed sections are absorbed, not kept.** The planner turns the `## Requirements` seed into the Postconditions (each keeps its R-id as a label, for example `P3 (R5)`), moves its Sample output into **Player-facing output** and its Resolved decisions into **Design notes**, then deletes the Requirements section. It folds the advisor's `## Architecture brief` into **Design notes** the same way, keeping one **Resolved decisions** list there that later stages don't re-ask.
+- **No production C# means one-line sections.** A slice that changes nothing under `Core/`, `Server/` or `Hedron.Web/` (content, skills, docs, tooling or tests only) writes `None — no production C#` for Events fired, Systems / handlers involved, Cross-cutting surfaces stressed and Flows introduced or modified, and takes the light review path ([per-slice loop](../roadmap/plan.md#the-per-slice-loop)).
+
 Every in-flight plan contains:
 
 - **Status** — `planned` (design complete, no code) | `partial` (some supporting code exists) | `implemented` (end-to-end in code — slated for disintegration)
+- **Review path** — `full` (spec and code gates) or `light` (no production C#; one light-mode review). See the [per-slice loop](../roadmap/plan.md#the-per-slice-loop).
 - **Actors** — Player / Mob / System / Administrator
 - **Module** — which `Core/Modules/<Feature>/` and [`feature`](../features/) own the scenario
 - **Description** — one paragraph
 - **Preconditions** / **Postconditions** — the Postconditions are the coverage contract
 - **Main flow** — numbered steps
-- **Player-facing output** — required when the slice adds or changes anything a player sees; otherwise the single line *None — no player-visible change*. The expected transcript, written before any code in the notation of [`../design/output-standards.md`](../design/output-standards.md#writing-expected-output-in-a-plan): happy path, every refusal, every viewpoint (`[you]` / `[target]` / `[room]`), empty states and the longest consequence chain, each line tagged with its archetype. List any **new** archetype or lexicon row it proposes, and any deliberate deviation from the standard with its reason. The Test plan derives audience/type/order assertions from it (never exact prose).
+- **Player-facing output** — required when the slice adds or changes anything a player sees; otherwise the single line *None — no player-visible change*. The expected transcript, written before any code in the notation of [`../design/output-standards.md`](../design/output-standards.md#writing-expected-output-in-a-plan): happy path, every refusal, every viewpoint (`[you]` / `[target]` / `[room]`), empty states and the longest consequence chain, each line tagged with its archetype. List any **new** archetype or lexicon row it proposes, and any deliberate deviation from the standard with its reason. Where existing output changes, the as-built capture sits beside the proposed lines. The section also covers non-telnet surfaces the slice changes (CLI and simulator reports, findings files, saved YAML, editor controls, help or prose), and each sample ends with a `Binding:` line. The Test plan derives audience, type and order assertions, plus one assertion per `Binding:` line, from it (never exact prose).
 - **Events fired** — so an agent can find publishers/subscribers
 - **Systems / handlers involved** — traceable to the [reference catalogs](../reference/)
 - **Implementation plan — work packages** — 1–3 independently-executable packages, each sized for a limited-context sub-agent: scope, files, dependencies, out-of-scope bounds, testable exit criterion. The **primary agent runs `architecture-reviewer` (code mode)** across the combined diff once all packages land.

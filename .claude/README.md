@@ -70,6 +70,8 @@ For a new feature end-to-end:
 4. Use `implement-plan` skill → builds each layer using the other skills as sub-patterns (incl. `add-tests` for the plan's Test plan)
 5. `doc_drift.py` clean, then `/check-layers` → architecture-reviewer flags any violations before merge (incl. INV-25 test presence + `dotnet test` green)
 
+A slice that changes no production C# (content, skills, docs, tooling, tests) takes the **light path**. Skip step 3's spec gate, and run the reviewer once, in light mode, at step 5 ([per-slice loop](../docs/roadmap/plan.md#the-per-slice-loop)).
+
 For a bug fix or small change:
 
 - Just work normally; the skills and docs are on hand if you need them.
