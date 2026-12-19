@@ -143,7 +143,7 @@ namespace Hedron.Core.Modules.Playtest.Systems
             foreach (var kill in b.Of(FactKind.Killed))
             {
                 var phase = b.PhaseAt(kill.Tick);
-                if (phase?.Band is { } phaseBand && kill.Band is { } killBand && (phase.Tier != kill.Tier || phaseBand != killBand))
+                if (PlaytestTraceRules.IsBandMismatch(phase, kill) && phase?.Band is { } phaseBand && kill.Band is { } killBand)
                     warnings.Add(string.Create(CultureInfo.InvariantCulture,
                         $"tick {kill.Tick}: killed {kill.BlueprintId} (T{kill.Tier}B{killBand}) during a T{phase.Tier}B{phaseBand} phase; fights/losses/deaths are attributed to the phase band."));
             }
@@ -358,13 +358,7 @@ namespace Hedron.Core.Modules.Playtest.Systems
 
             public PhaseSpan? PhaseAt(long tick) => Phases.LastOrDefault(p => p.Contains(tick));
 
-            public bool IsMet(StepExpectationRecord e) => e.Expect.Kind switch
-            {
-                StepExpectationKind.Succeeded => Facts.Any(f => f.Kind == FactKind.Command && f.Tick == e.Tick && f.Outcome == CommandOutcome.Success),
-                StepExpectationKind.Moved => Facts.Any(f => f.Kind == FactKind.Moved && f.Tick == e.Tick),
-                StepExpectationKind.MovedTo => e.RoomEntityId is { } room && Facts.Any(f => f.Kind == FactKind.Moved && f.Tick == e.Tick && f.ToRoom == room),
-                _ => false,
-            };
+            public bool IsMet(StepExpectationRecord e) => PlaytestTraceRules.IsMet(Facts, e);
         }
     }
 }

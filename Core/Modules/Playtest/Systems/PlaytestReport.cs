@@ -90,5 +90,5 @@ namespace Hedron.Core.Modules.Playtest.Systems
     public sealed record PlaytestActionLogEntry(long Tick, string Verb, string Args, string Outcome);
 
     /// <summary>Where a report was written.</summary>
-    public sealed record PlaytestReportPaths(string JsonPath, string SummaryPath);
+    public sealed record PlaytestReportPaths(string JsonPath, string SummaryPath, string? FindingsPath = null);
 }

@@ -122,6 +122,64 @@ namespace Hedron.Tests.Playtest
             Assert.Equal(PlaytestRunStatus.Completed, report.Status);
         }
 
+        // ── P14–P17 (WP3): the same runs, as findings ──────────────────────────
+
+        private Task<PlaytestRunResult> RunWithFindings(string yaml)
+        {
+            var scenario = Load(yaml);
+            return PlaytestRunnerTests.Runner().RunWithFindingsAsync(
+                scenario,
+                PlaytestRunnerTests.Store().ReferencedBlueprintIds(scenario),
+                new PlaytestRunOptions(_fixture.Directory, BaseConfiguration: PlaytestHarness.BaseConfiguration(), ScenarioDisplayPath: "scenario.yaml"));
+        }
+
+        [Fact]
+        public async Task An_unreachable_repeat_goal_becomes_a_budgetExhausted_finding_at_the_repeats_index_keyed_on_its_goal()
+        {
+            var result = await RunWithFindings(Scenario("""
+                - phase: repeat
+                  untilCoin: 1000000
+                  maxTicks: 12
+                  phases:
+                    - { phase: walk, steps: [ { do: look } ] }
+                """));
+
+            var finding = result.Findings.Findings.Single(f => f.Category == FindingCategories.BudgetExhausted);
+            Assert.Equal("budgetExhausted:Bota:p0:untilCoin", finding.Id);
+            Assert.Equal(new PlaytestFindingPhase(0, WalkerPhaseKind.Repeat), finding.Phase);
+        }
+
+        [Fact]
+        public async Task A_stalled_walk_becomes_a_stuck_finding_and_the_findings_equal_those_built_from_the_same_report()
+        {
+            var result = await RunWithFindings(Scenario("""
+                - phase: walk
+                  steps: [ { do: look }, { do: look }, { do: look }, { do: look }, { do: look }, { do: look } ]
+                - { phase: wait, ticks: 2 }
+                """, stuckWindow: 3));
+
+            var stuck = result.Findings.Findings.Single(f => f.Category == FindingCategories.Stuck);
+            Assert.Equal("stuck", stuck.Category);
+            Assert.StartsWith("stuck:Bota:p0:", stuck.Id);
+            Assert.Equal(result.Report.Bots.Single().StuckEvents.Single().Tick, stuck.Tick);
+            Assert.Contains("--seed 1", stuck.Replay);
+            Assert.StartsWith("dotnet run --project Server -- playtest --scenario scenario.yaml", stuck.Replay);
+        }
+
+        [Fact]
+        public async Task RunWithFindings_returns_the_same_report_RunAsync_does()
+        {
+            var yaml = Scenario("""
+                - phase: onboard
+                  steps: [ { do: look } ]
+                """);
+
+            var withFindings = await RunWithFindings(yaml);
+            var plain = await Run(yaml);
+
+            Assert.Equal(PlaytestReportJson.Serialize(plain), PlaytestReportJson.Serialize(withFindings.Report));
+        }
+
         // ── P10–P12: stuck detection through the runner ────────────────────────
 
         [Fact]
@@ -267,7 +325,8 @@ namespace Hedron.Tests.Playtest
                 new PlaytestMetricsSystem(),
                 new PlaytestGrader(),
                 new PlaytestReportBuilder(),
-                new PlaytestStuckDetector());
+                new PlaytestStuckDetector(),
+                new PlaytestFindingsBuilder());
 
             var report = await Run(Scenario("""
                 - phase: onboard

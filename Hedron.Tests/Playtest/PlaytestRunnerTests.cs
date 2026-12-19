@@ -106,7 +106,8 @@ namespace Hedron.Tests.Playtest
                 new PlaytestMetricsSystem(),
                 new PlaytestGrader(),
                 new PlaytestReportBuilder(),
-                new PlaytestStuckDetector());
+                new PlaytestStuckDetector(),
+                new PlaytestFindingsBuilder());
 
         internal static PlaytestScenarioStore Store() =>
             new(new IBotPolicy[] { new AcceptanceWalkerPolicy() }, Options.Create(new PlaytestOptions()));

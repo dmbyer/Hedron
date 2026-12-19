@@ -19,6 +19,10 @@ namespace Hedron.Core.Modules.Playtest
             services.AddSingleton<IPlaytestScenarioStore, PlaytestScenarioStore>();
             services.AddSingleton<IPlaytestMetricsSystem, PlaytestMetricsSystem>();
             services.AddSingleton<IPlaytestStuckDetector, PlaytestStuckDetector>();
+            services.AddSingleton<IPlaytestFindingsBuilder, PlaytestFindingsBuilder>();
+            services.AddSingleton<IPlaytestSweepAggregator, PlaytestSweepAggregator>();
+            services.AddSingleton<PlaytestSweepWriter>();
+            services.AddSingleton<PlaytestSweepRunner>();
             services.AddSingleton<IPlaytestGrader, PlaytestGrader>();
             services.AddSingleton<PlaytestReportBuilder>();
             services.AddSingleton<IPlaytestReportWriter, PlaytestReportWriter>();

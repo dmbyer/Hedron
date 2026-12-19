@@ -345,6 +345,56 @@ namespace Hedron.Tests.Playtest
             Assert.Contains("untilHp applies only to a rest phase", ex.Message);
         }
 
+        // ── ExpandBots (P18) ──
+
+        private static PlaytestScenario WithBots(params string[] names) =>
+            new(1, "expand", null, null, 1, 10, Array.Empty<AcceptanceCriterion>(), Array.Empty<string>(),
+                names.Select(n => new BotSpec(n, "acceptanceWalker", null)).ToList());
+
+        [Fact]
+        public void One_copy_leaves_the_scenario_unchanged()
+        {
+            var scenario = WithBots("Bota");
+
+            Assert.Same(scenario, Store().ExpandBots(scenario, 1));
+        }
+
+        [Fact]
+        public void Three_copies_are_named_with_letter_suffixes_and_keep_the_base_name()
+        {
+            var expanded = Store().ExpandBots(WithBots("Bota", "Botb"), 3);
+
+            Assert.Equal(new[] { "BotaA", "BotaB", "BotaC", "BotbA", "BotbB", "BotbC" }, expanded.Bots.Select(b => b.Name));
+            Assert.Equal(new[] { "Bota", "Bota", "Bota", "Botb", "Botb", "Botb" }, expanded.Bots.Select(b => b.BaseName));
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(27)]
+        public void A_copy_count_outside_one_to_twenty_six_is_an_error(int copies)
+        {
+            var ex = Assert.Throws<InvalidOperationException>(() => Store().ExpandBots(WithBots("Bota"), copies));
+
+            Assert.Contains("--bots must be 1–26", ex.Message);
+        }
+
+        [Fact]
+        public void A_sixteen_letter_base_name_cannot_take_a_suffix()
+        {
+            var ex = Assert.Throws<InvalidOperationException>(() => Store().ExpandBots(WithBots("Abcdefghijklmnop"), 2));
+
+            Assert.Contains("AbcdefghijklmnopA", ex.Message);
+        }
+
+        [Fact]
+        public void An_expanded_name_that_duplicates_another_bots_copy_is_an_error_comparing_case_insensitively()
+        {
+            // Load already refuses two bases that differ only by case; ExpandBots still guards its own output.
+            var ex = Assert.Throws<InvalidOperationException>(() => Store().ExpandBots(WithBots("Bota", "BOTA"), 2));
+
+            Assert.Contains("duplicates", ex.Message);
+        }
+
         private static string MinimalScenario(string extra = "") =>
             "schemaVersion: 1\nname: minimal\nseed: 7\nmaxTicks: 10\n" + extra +
             "bots:\n  - name: Bota\n    policy: acceptanceWalker\n";

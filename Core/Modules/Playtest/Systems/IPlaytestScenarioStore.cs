@@ -19,6 +19,14 @@ namespace Hedron.Core.Modules.Playtest.Systems
         /// </summary>
         PlaytestScenario Load(string path, int? seedOverride = null);
 
+        /// <summary>
+        /// Expands each bot into <paramref name="copies"/> copies named <c>&lt;name&gt;A</c>, <c>&lt;name&gt;B</c>, … (letters only, because
+        /// character names are; 1–26 copies), each carrying <see cref="BotSpec.BaseName"/> = the original name. One copy returns the
+        /// scenario unchanged. Throws <see cref="System.InvalidOperationException"/> listing every expanded name that breaks the name
+        /// rule or duplicates another. Pure.
+        /// </summary>
+        PlaytestScenario ExpandBots(PlaytestScenario scenario, int copies);
+
         /// <summary>Throws <see cref="System.InvalidOperationException"/> listing every structural error of <paramref name="scenario"/>.</summary>
         void Validate(PlaytestScenario scenario);
 

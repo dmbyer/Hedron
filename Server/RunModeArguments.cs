@@ -86,6 +86,30 @@ public sealed class RunModeArguments
         return false;
     }
 
+    /// <summary>
+    /// Reads an inclusive integer range flag written <c>A-B</c> (both bounds non-negative integers, <c>A</c> ≤ <c>B</c>).
+    /// Absent → <c>true</c> with <paramref name="range"/> <c>null</c>; malformed or reversed → <c>false</c> with
+    /// <c>"&lt;verb&gt;: --flag must be a range like 1-20, got 'x'."</c> in <paramref name="error"/>.
+    /// </summary>
+    public bool TryGetIntRange(string flag, out (int First, int Last)? range, out string? error)
+    {
+        range = null;
+        error = null;
+        if (Value(flag) is not { } raw)
+            return true;
+        var parts = raw.Split('-');
+        if (parts.Length == 2
+            && int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var first)
+            && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var last)
+            && first <= last)
+        {
+            range = (first, last);
+            return true;
+        }
+        error = $"{Verb}: {flag} must be a range like 1-20 (first ≤ last), got '{raw}'.";
+        return false;
+    }
+
     private static RunModeArguments Failed(string verb, string error) =>
         new(verb, new Dictionary<string, string>(), new HashSet<string>(), error);
 }

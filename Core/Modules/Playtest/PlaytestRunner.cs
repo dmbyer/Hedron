@@ -25,6 +25,7 @@ namespace Hedron.Core.Modules.Playtest
         private readonly IPlaytestGrader _grader;
         private readonly PlaytestReportBuilder _builder;
         private readonly IPlaytestStuckDetector _detector;
+        private readonly IPlaytestFindingsBuilder _findings;
 
         public PlaytestRunner(
             PlaytestWorldFactory worlds,
@@ -32,7 +33,8 @@ namespace Hedron.Core.Modules.Playtest
             IPlaytestMetricsSystem metrics,
             IPlaytestGrader grader,
             PlaytestReportBuilder builder,
-            IPlaytestStuckDetector detector)
+            IPlaytestStuckDetector detector,
+            IPlaytestFindingsBuilder findings)
         {
             _worlds = worlds;
             _policies = policies.ToDictionary(p => p.PolicyId, StringComparer.Ordinal);
@@ -40,6 +42,7 @@ namespace Hedron.Core.Modules.Playtest
             _grader = grader;
             _builder = builder;
             _detector = detector;
+            _findings = findings;
         }
 
         /// <summary>
@@ -52,8 +55,26 @@ namespace Hedron.Core.Modules.Playtest
             ProbeContent(world, scenario, referencedIds);
         }
 
+        /// <summary>Runs the scenario and returns its report.</summary>
         public async Task<PlaytestReport> RunAsync(
+            PlaytestScenario scenario, IReadOnlyCollection<string> referencedIds, PlaytestRunOptions options, CancellationToken ct = default) =>
+            (await RunCoreAsync(scenario, referencedIds, options, ct).ConfigureAwait(false)).Report;
+
+        /// <summary>
+        /// Runs the scenario and returns its report together with its findings (P14). The findings derive from the same
+        /// report and trace, so a run's report equals <see cref="RunAsync"/>'s for the same scenario and seed.
+        /// </summary>
+        public async Task<PlaytestRunResult> RunWithFindingsAsync(
             PlaytestScenario scenario, IReadOnlyCollection<string> referencedIds, PlaytestRunOptions options, CancellationToken ct = default)
+        {
+            var (report, trace) = await RunCoreAsync(scenario, referencedIds, options, ct).ConfigureAwait(false);
+            var context = new PlaytestFindingsContext(
+                scenario, options.ScenarioDisplayPath ?? scenario.Name + ".yaml", options.BotCopies);
+            return new PlaytestRunResult(report, _findings.Build(report, trace, context));
+        }
+
+        private async Task<(PlaytestReport Report, PlaytestRunTrace Trace)> RunCoreAsync(
+            PlaytestScenario scenario, IReadOnlyCollection<string> referencedIds, PlaytestRunOptions options, CancellationToken ct)
         {
             await using var world = await _worlds.CreateAsync(WorldOptions(scenario, options), ct).ConfigureAwait(false);
             var resolved = ProbeContent(world, scenario, referencedIds);
@@ -135,7 +156,8 @@ namespace Hedron.Core.Modules.Playtest
                 world.Tick);
             var measurements = _metrics.Compute(trace);
             var verdicts = _grader.Grade(measurements, world.Info.Expectations, scenario.Criteria);
-            return _builder.Build(scenario, WorldLabel(options.ContentSourceDirectory), status, world.TickFaults, trace, measurements, verdicts);
+            var report = _builder.Build(scenario, WorldLabel(options.ContentSourceDirectory), status, world.TickFaults, trace, measurements, verdicts);
+            return (report, trace);
         }
 
         /// <summary>

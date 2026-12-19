@@ -1,6 +1,6 @@
 # Playtest run
 
-> The `playtest` run mode: load a scenario, boot a [playtest world](playtest-world.md), let bots walk a declared plan through the real command pipeline, record what happened as event facts, and write a graded report. **Status:** live (PT-2, plus PT-3's endurance walker and stuck detection). N-bot sweeps and findings files are the rest of PT-3; MCP is PT-4; the scenario editor is PT-5.
+> The `playtest` run mode: load a scenario, boot a [playtest world](playtest-world.md), let bots walk a declared plan through the real command pipeline, record what happened as event facts, and write a graded report. **Status:** live (PT-2, plus PT-3: the endurance walker, stuck detection, findings files and sweeps). MCP is PT-4; the scenario editor is PT-5.
 
 ## Responsibilities
 
@@ -12,22 +12,25 @@
 ## CLI
 
 ```
-playtest --scenario <path> [--seed N] [--content <dir>] [--keep-scratch]
+playtest --scenario <path> [--seed N] [--bots N] [--content <dir>] [--keep-scratch]
+playtest --scenario <path> --seeds A-B [--bots N] [--parallel N] [--content <dir>] [--keep-scratch]
 playtest --validate --scenario <path> [--content <dir>]
 playtest --list [--dir <directory>]
 ```
 
 | Exit | Meaning |
 |---|---|
-| `0` | The run completed or exhausted its budget, whatever the verdicts; `--validate` passed; `--list` printed |
-| `1` | Engine failure (boot, run or report write) |
-| `2` | Usage error; invalid scenario; missing world directory or named standards file; invalid standards file; content the scenario names is missing or the wrong kind |
+| `0` | The run completed or exhausted its budget, whatever the verdicts; `--validate` passed; `--list` printed; a sweep finished, even if some seeds threw |
+| `1` | Engine failure (boot, run or report write); a sweep in which **every** run failed |
+| `2` | Usage error (including `--seed` with `--seeds`, `--parallel` without `--seeds`, a malformed or reversed `--seeds`, `--bots` outside 1–26, an expanded bot name that breaks the name rule); invalid scenario; missing world directory or named standards file; invalid standards file; content the scenario names is missing or the wrong kind |
 
 - CLI paths (`--scenario`, `--content`, `--dir`) are cwd-relative. Paths **inside** a scenario resolve against the scenario file's directory, so `content/world/playtest/hub-smoke.yaml` (with `world: ..`) runs from any cwd.
 - World source: `--content` > the scenario's `world:` > `Playtest:DefaultWorld` (`content/world`, install-relative).
 - `--validate` loads, checks the standards file, boots and probes, without running or writing a report.
+- `--bots N` (1–26) runs N copies of each scenario bot in the same world, named `<name>A`, `<name>B`, … (letters only, because character names are; so a base name is at most 15 letters). N = 1 changes nothing. The copies compete for spawns, kills and shop stock through the normal command path; nothing special-cases them.
+- `--seeds A-B` runs the scenario once per seed (a [sweep](#sweeps)); `--parallel N` bounds how many worlds run at once (default `min(processors, 4)`).
 - The run mode composes `Register` with **no hosted service** (`PlaytestRunMode.ConfigureServices`, guard G8); each world boots its own engine. Arguments go through the shared `RunModeArguments` parser (also used by `generate` and `simulate`).
-- Reports go to `Playtest:ReportDirectory` (`data/playtest/reports/`): `yyyyMMddTHHmmssZ-<name>-<seed>.json` plus `.summary.md`, written atomically; the console prints the summary.
+- Reports go to `Playtest:ReportDirectory` (`data/playtest/reports/`): `yyyyMMddTHHmmssZ-<name>-<seed>.json` plus `.summary.md` and `.findings.json`, written atomically; the console prints the summary. A sweep writes its own directory (see [Sweeps](#sweeps)). A sweep is capped at 1000 seeds.
 
 ```bash
 dotnet run --project Server -- playtest --scenario content/world/playtest/hub-smoke.yaml
@@ -158,6 +161,31 @@ Per bot, from facts and phase spans. Times are game seconds (steps × heartbeat 
 Same-step facts are compared by tick, not append order: XP, coin and a death's respawn are published by handlers that run before the recorder (`HandlerPriority.Ai`) on the same event, so they are recorded first.
 
 **Grading.** Every criterion gets a verdict per bot: out of scope or unavailable → `null`; in scope → achieved **and** every stated threshold on its linked metrics. Each metric with a stated threshold gets its own verdict (band metrics are named like `lossRate[T0B1]`), the reason quoting the value and bound; a `null` value against a threshold fails. No threshold → no verdict.
+
+## Findings
+
+Every run writes `<report>.findings.json` beside its report (`schemaVersion: 1`, `automated: true`; byte-deterministic for one invocation like the report, with no wall-clock or entity id; each replay line carries the scenario path as typed, and does not repeat `--content` or `--keep-scratch`). A finding is one thing the run surfaced, in a shape PT-4's persona agents reuse (`source: scripted`, an open `category` string):
+
+| Category | From | Severity |
+|---|---|---|
+| `stuck` | a `Stuck` fact | high |
+| `criterionNotAchieved` | an in-scope criterion that was not achieved | high |
+| `tickFault` | the report's tick-fault count > 0 | high |
+| `expectationUnmet` | a declared step `expect` the facts do not bear out | medium |
+| `thresholdFailed` | a failed threshold verdict | medium |
+| `budgetExhausted` | a phase or `repeat` span that ended that way, or the run's own `maxTicks` | medium |
+| `goalUnobservable` | a phase span whose goal could not be observed | medium |
+| `bandMismatch` | a kill whose template band differs from its phase's | low |
+
+An **id** is `<category>:<botBase>:<phase>:<location>`: the phase is `p<pre-order index>` (or `-` for run-level findings, whose bot is `*`), and the location is the phase's subject (hunt target, item, goal item), the expected room (`movedTo`) or issued command (`expectationUnmet`), the criterion, the metric key, the killed mob, or, for a `repeat`, its goal (`untilImprovement`, `untilCoin`, or the item id of `untilAffordable`). A stuck phase with no subject falls back to the room's blueprint id. Seed, tick and a `--bots` copy suffix never enter the id, so the same problem has the same id across seeds and copies. Within a run, findings with one id merge: the entry keeps the first occurrence's coordinates and counts the rest in `occurrences`. Each finding also carries its bot (full and base name), seed, tick, phase (index and kind), the command at or before its tick, a one-line description and a **replay line** (`dotnet run --project Server -- playtest --scenario <path> --seed <seed>[ --bots N]`). Findings are ordered by first tick, then id. There is no ledger here: ranking and cross-run dedupe are PT-4's analyst.
+
+## Sweeps
+
+`--seeds A-B` validates once (load, standards, a boot-and-probe; a miss exits `2` before any run), then runs one world per seed under bounded parallelism (`PlaytestSweepRunner`). Each seed's task owns its world end to end and captures its own exception, so a throwing seed is recorded `failed` with its error while the rest complete. A sweep writes a directory `<ReportDirectory>/<UTC>-<name>-sweep-<A>-<B>/` holding each run's `<name>-<seed>.json`, `.summary.md` and `.findings.json`, plus:
+
+- `sweep.json` / `sweep.summary.md`: per criterion the achieved count over graded bot-runs; per metric (global, and per band as `T0B1.lossRate`) the count `n`, min, median and max over non-null values; per threshold verdict the pass count; every finding deduplicated by id with its summed occurrences and the seeds it occurred in; and the failed runs with their errors.
+
+The summary is a pure fold ordered by seed, so the same scenario, seed range, bot count and content give a byte-identical `sweep.json` whatever `--parallel` was; it carries no path, timestamp or parallelism value (only the directory name has the clock). Min/median/max come from the shared `DoubleDistributionStats`. A sweep is advisory: it never fails on verdicts.
 
 ## Report
 

@@ -41,7 +41,8 @@ dotnet run --project Server -- playtest --scenario content/world/playtest/hub-sm
 ```
 
 - `--seed N` overrides the scenario seed. The same scenario, seed and content give a byte-identical report.
-- Reports go to `data/playtest/reports/` (gitignored) as `.json` plus `.summary.md`, and the console prints the summary.
+- Reports go to `data/playtest/reports/` (gitignored) as `.json`, `.summary.md` and `.findings.json`, and the console prints the summary. The findings file lists what the run surfaced (stuck bots, unmet steps, criteria not achieved, exhausted phases…) with a stable id, the command where it surfaced and a replay line.
+- **Sweeps:** `--seeds A-B` runs one world per seed (`--parallel N` bounds how many at once, default `min(processors, 4)`), and `--bots N` runs N copies of each bot in the same world to see contention. A sweep writes a directory of per-seed reports, summaries and findings plus `sweep.json` and `sweep.summary.md` (criteria achieved counts, metric min/median/max, threshold pass counts, deduplicated findings with the seeds they hit). It is advisory: exit `0` whatever the verdicts, `1` only if every run failed. Read the sweep summary first, then open the per-seed report of a seed named in a finding and use its replay line.
 - Exit `2` means missing or wrong-kind content or invalid standards; the message lists every miss.
 - **Read in this order:** run status (`completed` or `budgetExhausted`) → criterion verdicts (A8 failing means a `stuckEvents[]` entry: its phase, last-progress tick, room and last five commands) → each phase span's `outcome` (`Stuck`, `BudgetExhausted`, `Refused`, `GoalUnobservable`, `Respawned` say why a phase ended) → per-bot warnings and unmet step expectations → the action log around the failing tick (`(tick, verb, args, outcome)`) → metrics, which are descriptive unless a threshold grades them.
 - **In the PR**, quote the scenario, seed, status and verdicts, and name anything surprising, with the tick. Don't paste whole reports.
@@ -61,7 +62,6 @@ Agents may launch playtest runs and the sweeps they need, and report. Every tuni
 
 ## Not yet (extends with the program)
 
-- **PT-3 (remaining):** multi-seed sweeps and per-run findings files. Stuck detection (A8) and the walker's `rest`/`repeat` phases and goals are live. Until sweeps ship, "sweep" means running a scenario at a few seeds by hand.
 - **PT-4:** persona agents, calibration and the analyst's findings ledger.
 
 Each slice that ships one of these updates this skill in the same PR (INV-20). Program plan: [playtest automation](../../../docs/implementation-plans/playtest-automation-program.md).

@@ -58,6 +58,42 @@ namespace Hedron.Core.Modules.Playtest.Systems
                     string.Join($"{Environment.NewLine}  - ", errors));
         }
 
+        public PlaytestScenario ExpandBots(PlaytestScenario scenario, int copies)
+        {
+            var errors = new List<string>();
+            if (copies is < 1 or > MaxBotCopies)
+                errors.Add($"--bots must be 1–{MaxBotCopies} (got {copies}).");
+            if (errors.Count > 0)
+                throw ExpansionError(scenario, errors);
+            if (copies == 1)
+                return scenario;
+
+            var expanded = new List<BotSpec>();
+            var seen = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var bot in scenario.Bots)
+            {
+                for (var copy = 0; copy < copies; copy++)
+                {
+                    var name = bot.Name + (char)('A' + copy);
+                    if (!IsValidBotName(name))
+                        errors.Add($"bot '{bot.Name}': the expanded name '{name}' must be 2–16 letters (a base name of {MaxBotNameLength - 1} letters or fewer, so a copy suffix fits).");
+                    else if (seen.TryGetValue(name, out var owner))
+                        errors.Add($"bot '{bot.Name}': the expanded name '{name}' duplicates a copy of '{owner}' (names compare case-insensitively).");
+                    else
+                        seen[name] = bot.Name;
+                    expanded.Add(bot with { Name = name, BaseName = bot.BaseName });
+                }
+            }
+
+            if (errors.Count > 0)
+                throw ExpansionError(scenario, errors);
+            return scenario with { Bots = expanded };
+        }
+
+        private static InvalidOperationException ExpansionError(PlaytestScenario scenario, IReadOnlyList<string> errors) =>
+            new($"playtest scenario '{scenario.Name}' cannot be expanded:{Environment.NewLine}  - " +
+                string.Join($"{Environment.NewLine}  - ", errors));
+
         public IReadOnlyList<PlaytestScenarioSummary> List(string? directory = null)
         {
             try
@@ -204,7 +240,10 @@ namespace Hedron.Core.Modules.Playtest.Systems
         }
 
         private static bool IsValidBotName(string name) =>
-            name.Length is >= 2 and <= 16 && name.All(char.IsLetter);
+            name.Length is >= 2 and <= MaxBotNameLength && name.All(char.IsLetter);
+
+        private const int MaxBotNameLength = 16;
+        private const int MaxBotCopies = 26;
 
         private static string Key(WalkerPhaseKind kind) =>
             char.ToLowerInvariant(kind.ToString()[0]) + kind.ToString()[1..];

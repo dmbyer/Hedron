@@ -1,6 +1,6 @@
-# Flow 34 — Playtest run journey (compose · boot · probe · setup · loop · stuck · record · grade · report)
+# Flow 34 — Playtest run journey (compose · boot · probe · setup · loop · stuck · record · grade · report · sweep)
 
-> [Back to flows index](README.md). **Trigger:** `dotnet run --project Server -- playtest --scenario <path>` (the run journey, PT-2); tests also create worlds directly through `PlaytestWorldFactory.CreateAsync`. Source: [`../../features/playtest/playtest.md`](../../features/playtest/playtest.md) (history: [`../../roadmap/completed/playtest-world-substrate.md`](../../roadmap/completed/playtest-world-substrate.md)) · program: [`../../implementation-plans/playtest-automation-program.md`](../../implementation-plans/playtest-automation-program.md).
+> [Back to flows index](README.md). **Trigger:** `dotnet run --project Server -- playtest --scenario <path> [--seeds A-B] [--bots N] [--parallel N]` (the run journey, PT-2; sweeps and findings, PT-3); tests also create worlds directly through `PlaytestWorldFactory.CreateAsync`. Source: [`../../features/playtest/playtest.md`](../../features/playtest/playtest.md) (history: [`../../roadmap/completed/playtest-world-substrate.md`](../../roadmap/completed/playtest-world-substrate.md)) · program: [`../../implementation-plans/playtest-automation-program.md`](../../implementation-plans/playtest-automation-program.md).
 
 ## Summary
 
@@ -9,6 +9,7 @@ A playtest world is the real engine, booted as one isolated, headless, seeded co
 ```mermaid
 sequenceDiagram
     participant RM as PlaytestRunMode / PlaytestRunner
+    participant SW as PlaytestSweepRunner
     participant W as PlaytestWorld
     participant D as PlaytestTickDriver
     participant Bus as IEventBus
@@ -18,6 +19,10 @@ sequenceDiagram
     participant G as Metrics · Grader · Writer
 
     RM->>RM: Load scenario (fail-fast) · check world + standards file
+    opt --seeds A-B
+        RM->>SW: RunAsync(range, parallel): validate once, then one run per seed
+        SW->>RM: PlaytestRunner.RunWithFindingsAsync per seed (each owns one world)
+    end
     RM->>W: PlaytestWorldFactory.CreateAsync (compose · boot, steps 1–2)
     RM->>W: Probe(every id the plan names) — a miss stops here (exit 2)
     RM->>W: RunSetupAsync(setup) · AddBotAsync per bot (registered as a bot first)
@@ -33,12 +38,13 @@ sequenceDiagram
         RM->>W: AppendHarnessFact(Stuck) · P.EndCurrentPhase(Stuck) on a verdict
     end
     RM->>W: Record · Info
-    RM->>G: Compute → Grade → Build report
+    RM->>G: Compute → Grade → Build report → Build findings
     RM->>W: DisposeAsync
-    RM->>G: WriteAsync(report, writtenAtUtc) → .json + .summary.md
+    RM->>G: WriteAsync(report, findings) → .json + .summary.md + .findings.json
+    RM->>G: sweep only: Aggregate(runs by seed) → sweep.json + sweep.summary.md
 ```
 
-The world-level detail (compose, boot, bot entry, step, observe, dispose) is steps 1–8 below; the run adds steps 9–12.
+The world-level detail (compose, boot, bot entry, step, observe, dispose) is steps 1–8 below; the run adds steps 9–13.
 
 ## Steps
 
@@ -54,14 +60,16 @@ The world-level detail (compose, boot, bot entry, step, observe, dispose) is ste
 9. **Load and check (run mode).** `PlaytestRunMode` parses arguments (`RunModeArguments`), loads the scenario through `IPlaytestScenarioStore` (every error at once), resolves the world (`--content` > `world:` > `Playtest:DefaultWorld`) and the one standards file (the scenario's `standards:`, else `<world>/balance/standards.yaml`), validating it with `BalanceStandardsStore`. Any failure exits `2` before boot.
 10. **Probe and enter (runner).** After boot, `PlaytestRunner` probes every id the plan names (`world.Probe`); misses and wrong kinds throw `PlaytestScenarioContentException` before any bot enters. Then `RunSetupAsync(setup)` and `AddBotAsync` per bot, and each bot's policy run starts with its spec and the probed definitions.
 11. **Loop.** Per step, for each bot in creation order: `Drain` → `IBotPolicyRun.Next` (the acceptance walker's hunt phases consider-probe ordinals — `consider rat`, `consider 2.rat`, … — until a `considerNarration` names the target, then `kill` that ordinal) → `Enqueue` a command (recording its `expect` against the probed room id) or wait; the runner tracks phase spans from `CurrentPhase`. Then `StepAsync()`; the recorder appends a fact for each observed event whose subject is a bot. **Stuck judging (PT-3):** after the step the runner folds the tick's new facts (`RecordSince`) into each running bot's `IPlaytestStuckDetector` state and judges it; a bot with no progress for `stuckWindow` steps gets a harness `Stuck` fact (`AppendHarnessFact`) and its policy is told to end the current phase (`EndCurrentPhase(Stuck)`). `wait`/`rest` phases and a hunt whose target is mid-refill (`SpawnStatus`) are exempt. The runner also reads each policy's ended phases (`TakeEndedPhases`) to give every phase span its visit and outcome. The loop ends when every bot is `Done` (`completed`) or after `maxTicks` steps (`budgetExhausted`).
-12. **Grade and report.** `IPlaytestMetricsSystem.Compute` over the record (`stuckEvents` counts the `Stuck` facts; A8 is achieved iff there are none), phase spans, expectations and `Info` → `IPlaytestGrader.Grade` against the booted world's `PlaytestExpectations` and the scenario's criteria → `PlaytestReportBuilder.Build`; the world is disposed (step 8); `IPlaytestReportWriter.WriteAsync` writes the JSON and summary under `Playtest:ReportDirectory`, and the run mode prints the summary and exits `0`.
+12. **Grade and report.** `IPlaytestMetricsSystem.Compute` over the record (`stuckEvents` counts the `Stuck` facts; A8 is achieved iff there are none), phase spans, expectations and `Info` → `IPlaytestGrader.Grade` against the booted world's `PlaytestExpectations` and the scenario's criteria → `PlaytestReportBuilder.Build` → `IPlaytestFindingsBuilder.Build(report, trace, context)` (scripted findings from the same facts, keyed on plan location, never on seed or tick); the world is disposed (step 8); `IPlaytestReportWriter.WriteAsync` writes the JSON, summary and findings under `Playtest:ReportDirectory`, and the run mode prints the summary and exits `0`.
+13. **Sweep (`--seeds A-B`).** `PlaytestRunMode` expands `--bots N` (`IPlaytestScenarioStore.ExpandBots`, letter-suffixed copies), then `PlaytestSweepRunner.RunAsync` validates once (`PlaytestRunner.ValidateAsync`; a miss exits `2` before any run) and runs the seeds with `Parallel.ForEachAsync` bounded by `--parallel` (default `min(processors, 4)`). Each task calls `PlaytestRunner.RunWithFindingsAsync`, owns one world, and captures its own exception into its seed's slot, so a throwing seed is `failed` while the others complete. After the join, on the calling thread: each run's files are written into the sweep directory named by seed, `IPlaytestSweepAggregator.Aggregate` folds the runs (sorted by seed) into the summary, and `PlaytestSweepWriter` writes `sweep.json` and `sweep.summary.md`. The exit is `0` unless every run failed (`1`).
 
 **Confinement (INV-31).** Every public member of `PlaytestWorld` enters a re-entrancy guard; an overlapping call throws `InvalidOperationException`. Worlds share no mutable state: each has its own container, database and scratch directory, and engine assemblies hold no mutable statics. Steps 1–8 run inside a `PlaytestWorld={Label} Seed={Seed}` logging scope (R28).
 
 ## Where to look
 
 - [`Core/Modules/Playtest/`](../../../Core/Modules/Playtest/) — factory, world, tick driver, `BotSession`, the composer seam, runner, recorder, policies, metrics, grader, report
-- [`Server/PlaytestRunMode.cs`](../../../Server/PlaytestRunMode.cs) — the `playtest` CLI
+- [`Server/PlaytestRunMode.cs`](../../../Server/PlaytestRunMode.cs) — the `playtest` CLI (single run and sweep)
+- [`Core/Modules/Playtest/PlaytestSweepRunner.cs`](../../../Core/Modules/Playtest/PlaytestSweepRunner.cs) — the per-seed loop · [`Systems/PlaytestStuckDetector.cs`](../../../Core/Modules/Playtest/Systems/PlaytestStuckDetector.cs) — A8 · [`Systems/PlaytestFindingsBuilder.cs`](../../../Core/Modules/Playtest/Systems/PlaytestFindingsBuilder.cs) · [`Systems/PlaytestSweepAggregator.cs`](../../../Core/Modules/Playtest/Systems/PlaytestSweepAggregator.cs)
 - [`Server/Playtest/PlaytestEngineComposer.cs`](../../../Server/Playtest/PlaytestEngineComposer.cs) — composition and boot
 - [`Core/Output/AgentOutputFormatter.cs`](../../../Core/Output/AgentOutputFormatter.cs) — the JSON observation shape
 - [`Core/Systems/SteppedClock.cs`](../../../Core/Systems/SteppedClock.cs) — stepped game time

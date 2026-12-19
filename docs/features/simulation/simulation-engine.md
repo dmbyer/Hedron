@@ -259,7 +259,7 @@ identically whether the CLI or the editor wrote it — `List` never throws on an
   (combat) + `EvaluateProgressionRate` (sim-4).
 - [`SimulationReport.cs`](../../../Core/Modules/Simulation/SimulationReport.cs) — `SimVerdict`,
   `ProgressionTrackResult`/`ProgressionRateResult` (sim-4), `SimulationReport`.
-- [`DistributionStats.cs`](../../../Core/Modules/Simulation/DistributionStats.cs).
+- [`DistributionStats.cs`](../../../Core/Systems/Statistics/DistributionStats.cs) (moved to `Core/Systems/Statistics/` in PT-3; shared with the playtest sweep).
 - [`ISimReportWriter.cs`](../../../Core/Modules/Simulation/Systems/ISimReportWriter.cs) /
   [`SimReportWriter.cs`](../../../Core/Modules/Simulation/Systems/SimReportWriter.cs) /
   [`SimReportJson.cs`](../../../Core/Modules/Simulation/Systems/SimReportJson.cs) (sim-3, shared serializer options).

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Hedron.Server;
 using Hedron.Tests.Harness;
@@ -149,6 +150,98 @@ namespace Hedron.Tests.Playtest
         {
             Assert.Equal(2, await Run("playtest", "--scenario", HubSmoke, "--seed", "x"));
             Assert.Contains("--seed", _err.ToString());
+        }
+
+        // ── PT-3: findings, --bots, --seeds, --parallel ──
+
+        [Theory]
+        [InlineData("--seed", "1", "--seeds", "1-2")]
+        [InlineData("--parallel", "2")]
+        [InlineData("--seeds", "7-3")]
+        [InlineData("--seeds", "1-2", "--parallel", "0")]
+        [InlineData("--seeds", "0-2147483647")]
+        [InlineData("--seeds", "1-1001")]
+        [InlineData("--bots", "27")]
+        [InlineData("--bots", "0")]
+        [InlineData("--bots", "x")]
+        public async Task Sweep_and_bot_flag_misuse_is_a_usage_error_exiting_two_before_any_run(params string[] extra)
+        {
+            var args = new[] { "playtest", "--scenario", HubSmoke }.Concat(extra).ToArray();
+
+            Assert.Equal(2, await Run(args));
+            Assert.Contains("playtest:", _err.ToString());
+            AssertNoReport();
+        }
+
+        [Fact]
+        public async Task A_single_run_writes_the_findings_file_beside_the_report_and_prints_its_path()
+        {
+            Assert.Equal(0, await Run("playtest", "--scenario", HubSmoke));
+
+            var report = Directory.GetFiles(_reports, "*.json").Single(f => !f.EndsWith(".findings.json", StringComparison.Ordinal));
+            var findings = Path.ChangeExtension(report, ".findings.json");
+            Assert.True(File.Exists(findings), "the findings file sits beside the report");
+            Assert.Contains("\"automated\": true", File.ReadAllText(findings));
+            Assert.Contains("Findings:", _out.ToString());
+        }
+
+        [Fact]
+        public async Task A_bots_count_over_the_name_rule_exits_two_naming_the_expanded_name()
+        {
+            var scenario = ScratchWorldScenario(Onboard);
+            var text = File.ReadAllText(scenario).Replace("name: Bota", "name: Abcdefghijklmnop");
+            File.WriteAllText(scenario, text);
+
+            Assert.Equal(2, await Run("playtest", "--scenario", scenario, "--bots", "2"));
+            Assert.Contains("AbcdefghijklmnopA", _err.ToString());
+            AssertNoReport();
+        }
+
+        [Fact]
+        public async Task A_sweep_writes_every_runs_files_named_by_seed_plus_the_sweep_summary_and_exits_zero()
+        {
+            Assert.Equal(0, await Run("playtest", "--scenario", HubSmoke, "--seeds", "1-2", "--parallel", "2"));
+
+            var directory = Directory.GetDirectories(_reports).Single();
+            Assert.EndsWith("-hub-smoke-sweep-1-2", directory);
+            foreach (var seed in new[] { 1, 2 })
+            {
+                Assert.True(File.Exists(Path.Combine(directory, $"hub-smoke-{seed}.json")));
+                Assert.True(File.Exists(Path.Combine(directory, $"hub-smoke-{seed}.summary.md")));
+                Assert.True(File.Exists(Path.Combine(directory, $"hub-smoke-{seed}.findings.json")));
+            }
+            Assert.True(File.Exists(Path.Combine(directory, "sweep.json")));
+            Assert.True(File.Exists(Path.Combine(directory, "sweep.summary.md")));
+            Assert.Contains("# Sweep: hub-smoke", _out.ToString());
+        }
+
+        [Fact]
+        public async Task A_sweep_where_every_run_fails_exits_one_and_still_records_the_failures()
+        {
+            // A bot named on Admin:PrivilegedNames is refused by AddBotAsync at run time, so every seed's run throws
+            // while ValidateAsync (boot and probe only) passes.
+            var scenario = ScratchWorldScenario(Onboard);
+            File.WriteAllText(scenario, File.ReadAllText(scenario).Replace("name: Bota", "name: admin"));
+
+            Assert.Equal(1, await Run("playtest", "--scenario", scenario, "--seeds", "1-2", "--parallel", "2"));
+
+            var json = File.ReadAllText(Path.Combine(Directory.GetDirectories(_reports).Single(), "sweep.json"));
+            Assert.Contains("\"failed\": 2", json);
+            Assert.Contains("seed 1 failed", _err.ToString());
+            Assert.Contains("seed 2 failed", _err.ToString());
+        }
+
+        [Fact]
+        public async Task A_sweep_whose_scenario_names_missing_content_exits_two_before_any_run()
+        {
+            var scenario = ScratchWorldScenario("""
+                      - phase: hunt
+                        target: mob.does.not.exist
+                """);
+
+            Assert.Equal(2, await Run("playtest", "--scenario", scenario, "--seeds", "1-2"));
+            Assert.Contains("mob.does.not.exist", _err.ToString());
+            Assert.Empty(Directory.GetDirectories(_reports));
         }
     }
 }

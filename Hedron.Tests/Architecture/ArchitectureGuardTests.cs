@@ -1301,6 +1301,8 @@ namespace Hedron.Tests.Architecture
                 typeof(Hedron.Core.Modules.Playtest.Systems.IPlaytestReportWriter),
                 typeof(IEnumerable<Hedron.Core.Modules.Playtest.Policies.IBotPolicy>),
                 typeof(Hedron.Core.Modules.Playtest.PlaytestRunner),
+                typeof(Hedron.Core.Modules.Playtest.PlaytestSweepRunner),
+                typeof(Hedron.Core.Modules.Playtest.Systems.PlaytestSweepWriter),
                 typeof(Hedron.Core.Modules.Playtest.IPlaytestEngineComposer),
             })
             {
