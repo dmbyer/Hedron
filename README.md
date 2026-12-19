@@ -88,16 +88,18 @@ Prints a summary (win rates/time-to-kill/verdicts, or the calibration table) and
 Let bots play a world through the real command pipeline — an isolated, seeded, stepped engine world per run, never the live world — and grade the player experience:
 
 ```bash
-dotnet run --project Server -- playtest --scenario content/world/playtest/hub-smoke.yaml [--seed N]
+dotnet run --project Server -- playtest --scenario content/world/playtest/hub-smoke.yaml [--seed N] [--bots N]
+dotnet run --project Server -- playtest --scenario <path> --seeds A-B [--bots N] [--parallel N]
 dotnet run --project Server -- playtest --validate --scenario <path> [--content <world-dir>]
 dotnet run --project Server -- playtest --list [--dir <directory>]
 ```
 
 - `--scenario <path>` — a scenario YAML (bots, their walker plan, the acceptance criteria in scope); paths inside it are relative to the scenario file. `--content` overrides the world it names; the default world is `content/world`.
+- `--seeds A-B` — a sweep: one run per seed (up to 1000), `--parallel N` worlds at a time (default `min(processors, 4)`); `--bots N` runs N copies of each scenario bot in the same world.
 - `--validate` — load, boot and check that every id the scenario names exists, without running.
 - `--list` — the scenarios in a directory (default `Playtest:ScenarioDirectory`, `data/playtest/scenarios/`).
 
-Prints a summary and writes a JSON report plus a markdown summary under `Playtest:ReportDirectory` (default `data/playtest/reports/`). Exits `0` when the run completes or exhausts its budget (FAIL verdicts are advisory), `1` on an engine failure, `2` on a usage error, an invalid scenario or standards file, or missing content.
+Prints a summary and writes a JSON report, a markdown summary and a findings file (`.findings.json`) under `Playtest:ReportDirectory` (default `data/playtest/reports/`); a sweep writes a directory of per-seed files plus `sweep.json` and `sweep.summary.md`. Exits `0` when the run completes or exhausts its budget (FAIL verdicts are advisory; a sweep exits `0` unless every run failed), `1` on an engine failure, `2` on a usage error, an invalid scenario or standards file, or missing content.
 
 **Standards source:** a run is graded against the scenario's `standards:` file, else the world's own `<world>/balance/standards.yaml` — never your configured `Balance:StandardsPath`. For a world that keeps its standards elsewhere, name it in the scenario (`standards: ../balance/standards.yaml`). Details: [playtest run](docs/features/playtest/playtest-run.md).
 

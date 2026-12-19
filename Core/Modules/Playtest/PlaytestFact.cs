@@ -22,6 +22,12 @@ namespace Hedron.Core.Modules.Playtest
         Died,
         Respawned,
         Considered,
+
+        /// <summary>
+        /// A harness fact, not a domain event: the runner judged the bot stuck (R10). Appended by
+        /// <see cref="PlaytestWorld.AppendHarnessFact"/> between steps; the recorder never writes it.
+        /// </summary>
+        Stuck,
     }
 
     /// <summary>
@@ -37,6 +43,7 @@ namespace Hedron.Core.Modules.Playtest
     /// <item><c>PickedUp</c>, <c>Equipped</c>: <see cref="ItemEntityId"/>. <c>Bought</c>, <c>Sold</c>: <see cref="ItemEntityId"/>, the price in <see cref="Amount"/>.</item>
     /// <item><c>Engaged</c>: the bot's side (<c>attacker</c>/<c>defender</c>) in <see cref="Detail"/>. <c>FightEnded</c>: the outcome in <see cref="Detail"/>.</item>
     /// <item><c>Died</c>: the death room in <see cref="FromRoom"/>. <c>Respawned</c>: the respawn room in <see cref="ToRoom"/>.</item>
+    /// <item><c>Stuck</c>: the phase's pre-order <see cref="PhaseIndex"/> and kind (in <see cref="Detail"/>), the tick of the bot's last progress in <see cref="Amount"/>, and the room's blueprint id in <see cref="BlueprintId"/>.</item>
     /// </list>
     /// Entity ids stay inside the harness: they correlate facts within one run and never reach a report.
     /// </summary>
@@ -56,7 +63,8 @@ namespace Hedron.Core.Modules.Playtest
         int? Tier = null,
         int? Band = null,
         string? Track = null,
-        string? Detail = null);
+        string? Detail = null,
+        int? PhaseIndex = null);
 
     /// <summary>A snapshot of a world's facts, in append order.</summary>
     public sealed record PlaytestRecord(IReadOnlyList<PlaytestFact> Facts);
@@ -72,5 +80,9 @@ namespace Hedron.Core.Modules.Playtest
         public void Append(PlaytestFact fact) => _facts.Add(fact with { Seq = _facts.Count });
 
         public PlaytestRecord Snapshot() => new(_facts.ToArray());
+
+        /// <summary>The facts appended at or after <paramref name="seq"/>, in append order (no full snapshot per step).</summary>
+        public IReadOnlyList<PlaytestFact> Since(int seq) =>
+            seq >= _facts.Count ? System.Array.Empty<PlaytestFact>() : _facts.GetRange(seq, _facts.Count - seq);
     }
 }

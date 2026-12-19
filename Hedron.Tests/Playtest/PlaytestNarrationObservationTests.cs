@@ -101,6 +101,48 @@ namespace Hedron.Tests.Playtest
         }
 
         [Fact]
+        public async Task Score_carries_the_wallet_as_an_object_keyed_by_currency_and_the_walker_state_reads_it()
+        {
+            using var fixture = new PlaytestFixtureContent();
+            await using var world = await PlaytestHarness.CreateAsync(PlaytestHarness.Options(fixture.Directory));
+            var bot = await world.AddBotAsync("Bota");
+            await world.RunSetupAsync(new[] { "setwallet Bota coin 50" });
+
+            world.Enqueue(bot, "score");
+            await world.StepAsync();
+            var drained = world.Drain(bot);
+
+            var score = Assert.Single(drained.Select(PlaytestHarness.Parse), o => o.GetProperty("type").GetString() == "scoreDisplay");
+            var wallet = score.GetProperty("walletBalances");
+            Assert.Equal(JsonValueKind.Object, wallet.ValueKind);
+            Assert.Equal(50, wallet.GetProperty("coin").GetInt64()); // base units, keyed by the camelCased currency name
+
+            // ...and that is exactly what the walker's observed state folds (INV-32: a typed, player-visible fact).
+            var state = new Hedron.Core.Modules.Playtest.Policies.BotObservedState("Bota");
+            state.Fold(drained.Select(Hedron.Core.Modules.Playtest.Policies.ObservationView.Parse));
+            Assert.Equal(50, state.CoinBalance);
+        }
+
+        // The prompt that trails a flush is typed: the HP pool is what a resting bot reads.
+        [Fact]
+        public async Task A_blank_line_flushes_a_typed_prompt_with_the_HP_pool_and_no_command_fact()
+        {
+            using var fixture = new PlaytestFixtureContent();
+            await using var world = await PlaytestHarness.CreateAsync(PlaytestHarness.Options(fixture.Directory));
+            var bot = await world.AddBotAsync("Bota");
+            world.Drain(bot);
+
+            world.Enqueue(bot, string.Empty);
+            await world.StepAsync();
+            var observed = world.Drain(bot).Select(PlaytestHarness.Parse).ToList();
+
+            var prompt = Assert.Single(observed, o => o.GetProperty("type").GetString() == "prompt");
+            var hp = Assert.Single(prompt.GetProperty("pools").EnumerateArray(), p => p.GetProperty("name").GetString() == "HP");
+            Assert.True(hp.GetProperty("max").GetInt32() > 0);
+            Assert.DoesNotContain(world.Record.Facts, f => f.Kind == FactKind.Command && f.Verb is null or "");
+        }
+
+        [Fact]
         public async Task Consider_is_observed_with_its_label_and_the_phrase_as_text()
         {
             using var fixture = new PlaytestFixtureContent();

@@ -968,6 +968,84 @@ namespace Hedron.Tests.Architecture
                 string.Join("\n", violations));
         }
 
+        /// <summary>
+        /// PT-3 P7a (program R4, decisions A1/S2): no type under <c>Core/Modules/Playtest/Policies/</c> mentions a
+        /// world, a measurement surface or an entity id in any member signature — fields, properties, constructor and
+        /// method parameters, return types, and generic type arguments, recursively. The control channel and the spawn
+        /// read exist now, so this is what keeps a policy blind to everything but its observations and the names-only
+        /// <c>PolicyDefinition</c>.
+        /// </summary>
+        [Fact]
+        public void Policies_never_reference_world_or_measurement_surfaces()
+        {
+            var banned = new HashSet<Type>
+            {
+                typeof(Hedron.Core.Modules.Playtest.PlaytestWorld),
+                typeof(Hedron.Core.Modules.Playtest.PlaytestWorldInfo),
+                typeof(Hedron.Core.Modules.Playtest.PlaytestRecord),
+                typeof(Hedron.Core.Modules.Playtest.PlaytestFact),
+                typeof(Hedron.Core.Modules.Playtest.PlaytestRecordBuffer),
+                typeof(Hedron.Core.Modules.Playtest.Systems.PlaytestRunTrace),
+                typeof(Hedron.Core.Modules.Playtest.PlaytestSpawnSlot),
+                typeof(Hedron.Core.Modules.Playtest.Systems.IPlaytestStuckDetector),
+                typeof(Hedron.Core.Modules.Playtest.Systems.StuckState),
+                typeof(Hedron.Core.Modules.Playtest.DefinitionProbe),
+                typeof(Hedron.Core.Modules.Spawn.Systems.ISpawnSystem),
+                typeof(EntityService),
+                typeof(IServiceProvider),
+            };
+
+            var policyTypes = typeof(Hedron.Core.Modules.Playtest.PlaytestWorld).Assembly.GetTypes()
+                .Where(t => t.Namespace == "Hedron.Core.Modules.Playtest.Policies")
+                .ToList();
+            Assert.True(policyTypes.Count >= 5, "PT-3 P7a pre-check: found too few types under Playtest/Policies.");
+
+            const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+            var violations = new List<string>();
+
+            void Check(Type? type, string where)
+            {
+                if (type is null)
+                    return;
+                if (type.IsByRef || type.IsArray || type.IsPointer)
+                {
+                    Check(type.GetElementType(), where);
+                    return;
+                }
+                if (banned.Contains(type))
+                    violations.Add($"{where}: {type.Name}");
+                if (type.IsGenericType)
+                {
+                    if (!type.IsGenericTypeDefinition && banned.Contains(type.GetGenericTypeDefinition()))
+                        violations.Add($"{where}: {type.Name}");
+                    foreach (var argument in type.GetGenericArguments())
+                        Check(argument, where);
+                }
+            }
+
+            foreach (var type in policyTypes)
+            {
+                foreach (var field in type.GetFields(all))
+                    Check(field.FieldType, $"{type.Name}.{field.Name} (field)");
+                foreach (var property in type.GetProperties(all))
+                    Check(property.PropertyType, $"{type.Name}.{property.Name} (property)");
+                foreach (var constructor in type.GetConstructors(all))
+                    foreach (var parameter in constructor.GetParameters())
+                        Check(parameter.ParameterType, $"{type.Name}..ctor({parameter.Name})");
+                foreach (var method in type.GetMethods(all))
+                {
+                    Check(method.ReturnType, $"{type.Name}.{method.Name} (return)");
+                    foreach (var parameter in method.GetParameters())
+                        Check(parameter.ParameterType, $"{type.Name}.{method.Name}({parameter.Name})");
+                }
+            }
+
+            Assert.True(
+                violations.Count == 0,
+                "PT-3 P7a / program R4 violated — a bot policy must not reference a world, a measurement surface or an entity id. Violations:\n" +
+                string.Join("\n", violations.Distinct()));
+        }
+
         // ── help-topics: YAML definition families build on the shared store ──
 
         /// <summary>
@@ -1223,6 +1301,8 @@ namespace Hedron.Tests.Architecture
                 typeof(Hedron.Core.Modules.Playtest.Systems.IPlaytestReportWriter),
                 typeof(IEnumerable<Hedron.Core.Modules.Playtest.Policies.IBotPolicy>),
                 typeof(Hedron.Core.Modules.Playtest.PlaytestRunner),
+                typeof(Hedron.Core.Modules.Playtest.PlaytestSweepRunner),
+                typeof(Hedron.Core.Modules.Playtest.Systems.PlaytestSweepWriter),
                 typeof(Hedron.Core.Modules.Playtest.IPlaytestEngineComposer),
             })
             {

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text.Json;
 
 namespace Hedron.Core.Modules.Playtest.Policies
@@ -41,6 +42,58 @@ namespace Hedron.Core.Modules.Playtest.Policies
             && value.ValueKind == JsonValueKind.String
                 ? value.GetString()
                 : null;
+
+        /// <summary>A whole-number property, or <c>null</c> when absent or not an integer.</summary>
+        public long? GetInt64(string name) =>
+            _root.ValueKind == JsonValueKind.Object
+            && _root.TryGetProperty(name, out var value)
+            && value.ValueKind == JsonValueKind.Number
+            && value.TryGetInt64(out var number)
+                ? number
+                : null;
+
+        /// <summary>A boolean property; <c>false</c> when absent or not a boolean.</summary>
+        public bool GetBool(string name) =>
+            _root.ValueKind == JsonValueKind.Object
+            && _root.TryGetProperty(name, out var value)
+            && value.ValueKind == JsonValueKind.True;
+
+        /// <summary>The objects of an array property as views (non-objects skipped); empty when absent or not an array.</summary>
+        public IReadOnlyList<ObservationView> GetObjects(string name)
+        {
+            var result = new List<ObservationView>();
+            if (_root.ValueKind == JsonValueKind.Object
+                && _root.TryGetProperty(name, out var value)
+                && value.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var element in value.EnumerateArray())
+                {
+                    if (element.ValueKind == JsonValueKind.Object)
+                        result.Add(new ObservationView(element, Tick));
+                }
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// The whole-number members of an object property (e.g. <c>walletBalances</c>), in document order;
+        /// <c>null</c> when the property is absent or not an object.
+        /// </summary>
+        public IReadOnlyList<KeyValuePair<string, long>>? GetNumberMap(string name)
+        {
+            if (_root.ValueKind != JsonValueKind.Object
+                || !_root.TryGetProperty(name, out var value)
+                || value.ValueKind != JsonValueKind.Object)
+                return null;
+
+            var result = new List<KeyValuePair<string, long>>();
+            foreach (var member in value.EnumerateObject())
+            {
+                if (member.Value.ValueKind == JsonValueKind.Number && member.Value.TryGetInt64(out var number))
+                    result.Add(new KeyValuePair<string, long>(member.Name, number));
+            }
+            return result;
+        }
 
         public bool Is(string type, string? kind = null) =>
             string.Equals(Type, type, StringComparison.Ordinal)

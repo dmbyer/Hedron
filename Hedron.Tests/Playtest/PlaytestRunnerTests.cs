@@ -105,7 +105,9 @@ namespace Hedron.Tests.Playtest
                 new IBotPolicy[] { new AcceptanceWalkerPolicy() },
                 new PlaytestMetricsSystem(),
                 new PlaytestGrader(),
-                new PlaytestReportBuilder());
+                new PlaytestReportBuilder(),
+                new PlaytestStuckDetector(),
+                new PlaytestFindingsBuilder());
 
         internal static PlaytestScenarioStore Store() =>
             new(new IBotPolicy[] { new AcceptanceWalkerPolicy() }, Options.Create(new PlaytestOptions()));
@@ -140,9 +142,9 @@ namespace Hedron.Tests.Playtest
             // A3 needs an improvement (100 XP on one track); a walker without rest cannot grind that far
             // (decision 8 records the same for game world), so it is measured not achieved here; U8 covers achieved.
             Assert.False(Verdict(report, "A3").Passed);
-            // The fixture has no band-2 mobs, so A7's ladder is incomplete; A8 waits on PT-3.
+            // The fixture has no band-2 mobs, so A7's ladder is incomplete; the plan never stalls, so A8 holds.
             Assert.Contains("band 2", Verdict(report, "A7").Reason);
-            Assert.Null(Verdict(report, "A8").Passed);
+            Assert.True(Verdict(report, "A8").Passed, Verdict(report, "A8").Reason);
 
             var bot = report.Bots.Single();
             var b3 = bot.Bands.Single(b => b.Band == 3);

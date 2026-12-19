@@ -55,7 +55,7 @@ namespace Hedron.Tests.Playtest
             Assert.Null(scenario.Standards);
             Assert.Equal(1, scenario.Seed);
             Assert.Equal(200, scenario.MaxTicks);
-            Assert.Equal(new[] { AcceptanceCriterion.A1, AcceptanceCriterion.A2, AcceptanceCriterion.A5 }, scenario.Criteria);
+            Assert.Equal(new[] { AcceptanceCriterion.A1, AcceptanceCriterion.A2, AcceptanceCriterion.A5, AcceptanceCriterion.A8 }, scenario.Criteria);
             Assert.Empty(scenario.Setup);
 
             var bot = Assert.Single(scenario.Bots);
@@ -203,6 +203,196 @@ namespace Hedron.Tests.Playtest
                     "room.hub.north", "room.hub.outfitting_lane", "room.hub.training_yard",
                 },
                 ids);
+        }
+
+        // ── WP1: rest, repeat, goals, stuckWindow (P6, P7) ──
+
+        private const string TreeScenario = """
+            schemaVersion: 1
+            name: tree
+            seed: 1
+            maxTicks: 500
+            stuckWindow: 40
+            bots:
+              - name: Bota
+                policy: acceptanceWalker
+                plan:
+                  - phase: onboard
+                    steps: [ { do: look } ]
+                  - phase: repeat
+                    untilImprovement: true
+                    maxTicks: 300
+                    phases:
+                      - { phase: hunt, target: mob.b1.rat, kills: 1, tier: 0, band: 1 }
+                      - { phase: rest, untilHp: 80 }
+                  - phase: repeat
+                    untilAffordable: item.b1.leather_vest
+                    maxTicks: 300
+                    phases:
+                      - { phase: hunt, target: mob.b1.rat, untilCoin: 50 }
+                  - phase: rest
+                  - phase: buy
+                    item: item.b1.leather_vest
+            """;
+
+        [Fact]
+        public void A_phase_tree_parses_with_pre_order_indexes_goals_defaults_and_the_stuck_window()
+        {
+            var scenario = Store().Load(Write("tree.yaml", TreeScenario));
+
+            Assert.Equal(40, scenario.StuckWindow);
+            var phases = scenario.Bots.Single().Plan!.Phases;
+            Assert.Equal(new[] { 0, 1, 4, 6, 7 }, phases.Select(p => p.Index));
+
+            var grind = phases[1];
+            Assert.Equal(WalkerPhaseKind.Repeat, grind.Kind);
+            Assert.Equal(new PhaseGoal(PhaseGoalKind.UntilImprovement), grind.Goal);
+            Assert.Equal(300, grind.MaxTicks);
+            Assert.Equal(new[] { 2, 3 }, grind.Children.Select(c => c.Index));
+            Assert.Equal(WalkerPhaseKind.Hunt, grind.Children[0].Kind);
+            Assert.Null(grind.Children[0].Goal);                // a plain kills hunt keeps the PT-2 shape
+            Assert.Equal(1, grind.Children[0].Kills);
+            Assert.Equal((WalkerPhaseKind.Rest, 80, WalkerPhase.DefaultRestMaxTicks), (grind.Children[1].Kind, grind.Children[1].UntilHpPercent, grind.Children[1].MaxTicks));
+
+            var earn = phases[2];
+            Assert.Equal(new PhaseGoal(PhaseGoalKind.UntilAffordable, Item: "item.b1.leather_vest"), earn.Goal);
+            Assert.Equal(new PhaseGoal(PhaseGoalKind.UntilCoin, 50), earn.Children.Single().Goal);
+            Assert.Equal(100, phases[3].UntilHpPercent);
+        }
+
+        [Fact]
+        public void The_stuck_window_defaults_when_the_file_names_none()
+        {
+            Assert.Equal(PlaytestScenario.DefaultStuckWindow, Store().Load(Write("s.yaml", MinimalScenario())).StuckWindow);
+            Assert.Equal(90, PlaytestScenario.DefaultStuckWindow);
+        }
+
+        [Fact]
+        public void ReferencedBlueprintIds_walks_repeat_children_and_goal_items()
+        {
+            var ids = Store().ReferencedBlueprintIds(Store().Load(Write("tree.yaml", TreeScenario)));
+
+            Assert.Equal(new[] { "item.b1.leather_vest", "mob.b1.rat" }, ids);
+        }
+
+        [Fact]
+        public void Every_phase_tree_refusal_is_reported_at_once()
+        {
+            var path = Write("bad-tree.yaml", """
+                schemaVersion: 1
+                name: bad
+                seed: 1
+                maxTicks: 100
+                stuckWindow: 0
+                bots:
+                  - name: Bota
+                    policy: acceptanceWalker
+                    plan:
+                      - phase: repeat                       # [0] no goal, no maxTicks, nested repeat, onboard inside
+                        phases:
+                          - { phase: repeat, untilImprovement: true, maxTicks: 5, phases: [ { phase: wait, ticks: 1 } ] }
+                          - { phase: onboard, steps: [ { do: look } ] }
+                      - { phase: repeat, untilCoin: 0, maxTicks: 5, phases: [ { phase: wait, ticks: 1 } ] }
+                      - { phase: repeat, untilCoin: 5, untilImprovement: true, maxTicks: 5, phases: [ { phase: wait, ticks: 1 } ] }
+                      - { phase: repeat, untilImprovement: true, maxTicks: 5 }
+                      - { phase: hunt, target: mob.b1.rat, kills: 2, untilImprovement: true }
+                      - { phase: rest, untilHp: 101 }
+                      - { phase: rest, untilHp: 0 }
+                      - { phase: wait, ticks: 1, untilCoin: 5 }
+                """);
+
+            var ex = Assert.Throws<InvalidOperationException>(() => Store().Load(path));
+
+            foreach (var expected in new[]
+            {
+                "stuckWindow: must be > 0",
+                "needs an explicit maxTicks",
+                "needs exactly one goal",
+                "a repeat cannot contain another repeat",
+                "an onboard phase cannot be inside a repeat",
+                "untilCoin must be > 0",
+                "takes exactly one goal (got 2)",
+                "needs at least one child phase",
+                "takes either kills or a goal, not both",
+                "untilHp must be 1–100 (got 101)",
+                "untilHp must be 1–100 (got 0)",
+                "a wait phase takes no goal",
+            })
+            {
+                Assert.Contains(expected, ex.Message);
+            }
+        }
+
+        [Fact]
+        public void Only_a_repeat_has_child_phases_and_only_a_rest_has_untilHp()
+        {
+            var path = Write("odd.yaml", """
+                schemaVersion: 1
+                name: odd
+                seed: 1
+                maxTicks: 100
+                bots:
+                  - name: Bota
+                    policy: acceptanceWalker
+                    plan:
+                      - { phase: wait, ticks: 1, phases: [ { phase: wait, ticks: 1 } ] }
+                      - { phase: wait, ticks: 1, untilHp: 50 }
+                """);
+
+            var ex = Assert.Throws<InvalidOperationException>(() => Store().Load(path));
+
+            Assert.Contains("only a repeat has child phases", ex.Message);
+            Assert.Contains("untilHp applies only to a rest phase", ex.Message);
+        }
+
+        // ── ExpandBots (P18) ──
+
+        private static PlaytestScenario WithBots(params string[] names) =>
+            new(1, "expand", null, null, 1, 10, Array.Empty<AcceptanceCriterion>(), Array.Empty<string>(),
+                names.Select(n => new BotSpec(n, "acceptanceWalker", null)).ToList());
+
+        [Fact]
+        public void One_copy_leaves_the_scenario_unchanged()
+        {
+            var scenario = WithBots("Bota");
+
+            Assert.Same(scenario, Store().ExpandBots(scenario, 1));
+        }
+
+        [Fact]
+        public void Three_copies_are_named_with_letter_suffixes_and_keep_the_base_name()
+        {
+            var expanded = Store().ExpandBots(WithBots("Bota", "Botb"), 3);
+
+            Assert.Equal(new[] { "BotaA", "BotaB", "BotaC", "BotbA", "BotbB", "BotbC" }, expanded.Bots.Select(b => b.Name));
+            Assert.Equal(new[] { "Bota", "Bota", "Bota", "Botb", "Botb", "Botb" }, expanded.Bots.Select(b => b.BaseName));
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(27)]
+        public void A_copy_count_outside_one_to_twenty_six_is_an_error(int copies)
+        {
+            var ex = Assert.Throws<InvalidOperationException>(() => Store().ExpandBots(WithBots("Bota"), copies));
+
+            Assert.Contains("--bots must be 1–26", ex.Message);
+        }
+
+        [Fact]
+        public void A_sixteen_letter_base_name_cannot_take_a_suffix()
+        {
+            var ex = Assert.Throws<InvalidOperationException>(() => Store().ExpandBots(WithBots("Abcdefghijklmnop"), 2));
+
+            Assert.Contains("AbcdefghijklmnopA", ex.Message);
+        }
+
+        [Fact]
+        public void An_expanded_name_that_duplicates_another_bots_copy_is_an_error_comparing_case_insensitively()
+        {
+            // Load already refuses two bases that differ only by case; ExpandBots still guards its own output.
+            var ex = Assert.Throws<InvalidOperationException>(() => Store().ExpandBots(WithBots("Bota", "BOTA"), 2));
+
+            Assert.Contains("duplicates", ex.Message);
         }
 
         private static string MinimalScenario(string extra = "") =>

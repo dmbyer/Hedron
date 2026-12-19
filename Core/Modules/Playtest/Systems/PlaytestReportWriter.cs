@@ -17,6 +17,13 @@ namespace Hedron.Core.Modules.Playtest.Systems
         /// <paramref name="writtenAtUtc"/> (supplied by the run mode) names the files; it never enters the body.
         /// </summary>
         Task<PlaytestReportPaths> WriteAsync(PlaytestReport report, DateTimeOffset writtenAtUtc, CancellationToken ct = default);
+
+        /// <summary>
+        /// Writes the report, its summary and its findings (<c>.findings.json</c>) together, atomically each. With no
+        /// <paramref name="directory"/> and <paramref name="fileStem"/> the files go under <c>Playtest:ReportDirectory</c> named by
+        /// <paramref name="writtenAtUtc"/>; a sweep passes its own directory and a seed-named stem, so its per-run files carry no timestamp.
+        /// </summary>
+        Task<PlaytestReportPaths> WriteAsync(PlaytestRunResult run, DateTimeOffset writtenAtUtc, string? directory = null, string? fileStem = null, CancellationToken ct = default);
     }
 
     /// <summary>The report writer (I/O). Stateless; safe from any thread (INV-31).</summary>
@@ -43,6 +50,26 @@ namespace Hedron.Core.Modules.Playtest.Systems
             await AtomicFileWrite.ReplaceAsync(summary, _builder.Summarize(report), ct).ConfigureAwait(false);
             return new PlaytestReportPaths(json, summary);
         }
+
+        public async Task<PlaytestReportPaths> WriteAsync(
+            PlaytestRunResult run, DateTimeOffset writtenAtUtc, string? directory = null, string? fileStem = null, CancellationToken ct = default)
+        {
+            var target = directory ?? _directory;
+            Directory.CreateDirectory(target);
+            var stem = fileStem ?? string.Create(CultureInfo.InvariantCulture,
+                $"{writtenAtUtc.UtcDateTime:yyyyMMdd'T'HHmmss'Z'}-{SafeName(run.Report.Scenario.Name)}-{run.Report.Scenario.Seed}");
+            var json = Path.Combine(target, stem + ".json");
+            var summary = Path.Combine(target, stem + ".summary.md");
+            var findings = Path.Combine(target, stem + ".findings.json");
+
+            await AtomicFileWrite.ReplaceAsync(json, PlaytestReportJson.Serialize(run.Report), ct).ConfigureAwait(false);
+            await AtomicFileWrite.ReplaceAsync(summary, _builder.Summarize(run.Report), ct).ConfigureAwait(false);
+            await AtomicFileWrite.ReplaceAsync(findings, PlaytestReportJson.Serialize(run.Findings), ct).ConfigureAwait(false);
+            return new PlaytestReportPaths(json, summary, findings);
+        }
+
+        /// <summary>The file-name-safe form of a scenario name (shared with the sweep writer's per-seed stems).</summary>
+        public static string SafeFileName(string name) => SafeName(name);
 
         private static string SafeName(string name)
         {

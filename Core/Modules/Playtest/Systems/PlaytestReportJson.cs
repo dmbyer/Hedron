@@ -14,5 +14,7 @@ namespace Hedron.Core.Modules.Playtest.Systems
         };
 
         public static string Serialize(PlaytestReport report) => JsonSerializer.Serialize(report, Options);
+
+        public static string Serialize(PlaytestFindingsFile findings) => JsonSerializer.Serialize(findings, Options);
     }
 }

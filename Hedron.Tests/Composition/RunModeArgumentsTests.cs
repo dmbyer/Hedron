@@ -58,5 +58,45 @@ namespace Hedron.Tests.Composition
             Assert.Contains("--seed", error);
             Assert.Contains("seven", error);
         }
+
+        [Theory]
+        [InlineData("3-7", 3, 7)]
+        [InlineData("5-5", 5, 5)]
+        [InlineData("0-20", 0, 20)]
+        public void A_seed_range_parses_inclusive_bounds(string raw, int first, int last)
+        {
+            var parsed = RunModeArguments.Parse(new[] { "playtest", "--seeds", raw }, new[] { "--seeds" });
+
+            Assert.True(parsed.TryGetIntRange("--seeds", out var range, out var error));
+            Assert.Null(error);
+            Assert.Equal((first, last), range);
+        }
+
+        [Theory]
+        [InlineData("7-3")]
+        [InlineData("a-b")]
+        [InlineData("3-")]
+        [InlineData("-3")]
+        [InlineData("5")]
+        [InlineData("1-2-3")]
+        public void A_reversed_malformed_or_one_bound_range_is_a_usage_error_naming_the_flag(string raw)
+        {
+            var parsed = RunModeArguments.Parse(new[] { "playtest", "--seeds", raw }, new[] { "--seeds" });
+
+            Assert.False(parsed.TryGetIntRange("--seeds", out var range, out var error));
+            Assert.Null(range);
+            Assert.Contains("--seeds", error);
+            Assert.Contains(raw, error);
+        }
+
+        [Fact]
+        public void An_absent_range_flag_is_null_and_not_an_error()
+        {
+            var parsed = RunModeArguments.Parse(new[] { "playtest" }, new[] { "--seeds" });
+
+            Assert.True(parsed.TryGetIntRange("--seeds", out var range, out var error));
+            Assert.Null(range);
+            Assert.Null(error);
+        }
     }
 }

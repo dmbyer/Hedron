@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Hedron.Core.Systems.Statistics;
 using Hedron.Core.Modules.Stats;
 using Hedron.Core.Systems;
 

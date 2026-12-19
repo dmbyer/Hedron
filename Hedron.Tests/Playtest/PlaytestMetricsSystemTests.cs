@@ -42,6 +42,10 @@ namespace Hedron.Tests.Playtest
             public Trace Phase(int index, WalkerPhaseKind kind, long start, long end, int? band = null) =>
                 Add(() => _phases.Add(new PhaseSpan(Bot, index, kind, band is null ? null : 0, band, start, end)));
 
+            /// <summary>A <c>repeat</c> container span (no tier or band); metrics must read around it.</summary>
+            public Trace Container(int index, long start, long end) =>
+                Add(() => _phases.Add(new PhaseSpan(Bot, index, WalkerPhaseKind.Repeat, null, null, start, end)));
+
             public Trace Expect(long tick, int phase, StepExpectation expect, uint? room = null) =>
                 Add(() => _expectations.Add(new StepExpectationRecord(Bot, tick, phase, expect, room)));
 
@@ -140,7 +144,7 @@ namespace Hedron.Tests.Playtest
         }
 
         [Fact]
-        public void Zero_denominators_are_null_and_stuck_events_are_unavailable()
+        public void Zero_denominators_are_null_and_stuck_events_are_zero_not_null()
         {
             var m = new Trace { TicksRun = 0 }.Compute();
 
@@ -149,8 +153,8 @@ namespace Hedron.Tests.Playtest
             Assert.Null(Global(m, PlaytestMetricId.FailedCommandRate));
             Assert.Null(Global(m, PlaytestMetricId.GameTimeToFirstKill));
             var stuck = m.Global.Single(v => v.Id == PlaytestMetricId.StuckEvents);
-            Assert.Null(stuck.Value);
-            Assert.NotNull(stuck.UnavailableReason);
+            Assert.Equal(0, stuck.Value);
+            Assert.Null(stuck.UnavailableReason);
         }
 
         [Fact]
@@ -298,10 +302,44 @@ namespace Hedron.Tests.Playtest
             Assert.Equal(AchievementStatus.NotAchieved, Status(noConsider, AcceptanceCriterion.A7));
         }
 
+        // ── P12: stuck events and A8 ──
+
         [Fact]
-        public void Achievements_A8_is_unavailable()
+        public void StuckEvents_counts_Stuck_facts_and_A8_is_achieved_only_without_any()
         {
-            Assert.Equal(AchievementStatus.Unavailable, Status(new Trace().Compute(), AcceptanceCriterion.A8));
+            var clean = new Trace().Compute();
+            Assert.Equal(0, Global(clean, PlaytestMetricId.StuckEvents));
+            Assert.Equal(AchievementStatus.Achieved, Status(clean, AcceptanceCriterion.A8));
+
+            var stuck = new Trace()
+                .Fact(40, FactKind.Stuck, f => f with { PhaseIndex = 3, Detail = "Hunt", Amount = 10 })
+                .Fact(90, FactKind.Stuck, f => f with { PhaseIndex = 4, Detail = "Walk", Amount = 40 })
+                .Compute();
+            Assert.Equal(2, Global(stuck, PlaytestMetricId.StuckEvents));
+            Assert.Equal(AchievementStatus.NotAchieved, Status(stuck, AcceptanceCriterion.A8));
+            var reason = stuck.Achievements[AcceptanceCriterion.A8].Reason;
+            Assert.Contains("tick 40", reason); // names the first event's tick and phase
+            Assert.Contains("phase 3", reason);
+        }
+
+        [Fact]
+        public void A_repeat_container_span_does_not_change_band_attribution_or_A2()
+        {
+            // A band-1 hunt (leaf, index 1) enclosed by a repeat container (index 0).
+            var trace = new Trace()
+                .Phase(1, WalkerPhaseKind.Hunt, 5, 15, band: 1)
+                .Kill(10, 1)
+                .Fact(10, FactKind.XpAwarded, f => f with { Amount = 30, Detail = "CombatKill" })
+                .Fact(10, FactKind.CoinAwarded, f => f with { Amount = 4 })
+                .Fact(12, FactKind.FightEnded, f => f with { Detail = "MobDied" });
+            var without = trace.Compute();
+            trace.Container(0, 1, 30);
+            var with = trace.Compute();
+
+            Assert.Equal(AchievementStatus.Achieved, Status(with, AcceptanceCriterion.A2));
+            Assert.Equal(without.Bands.Select(b => (b.Tier, b.Band)), with.Bands.Select(b => (b.Tier, b.Band)));
+            Assert.Equal(Band(without, 1, PlaytestMetricId.Fights), Band(with, 1, PlaytestMetricId.Fights));
+            Assert.Equal(Band(without, 1, PlaytestMetricId.DeathsPerHour), Band(with, 1, PlaytestMetricId.DeathsPerHour));
         }
     }
 }

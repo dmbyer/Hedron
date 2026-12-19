@@ -47,11 +47,11 @@ namespace Hedron.Tests.Playtest
         }
 
         [Fact]
-        public void The_report_is_schema_1_automated_with_no_wall_clock_anywhere_in_its_graph()
+        public void The_report_is_schema_2_automated_with_no_wall_clock_anywhere_in_its_graph()
         {
             var report = Report();
 
-            Assert.Equal(1, report.SchemaVersion);
+            Assert.Equal(2, report.SchemaVersion);
             Assert.True(report.Automated);
             Assert.Equal(6, report.GameTimeSeconds);
             Assert.Equal(new[] { new PlaytestActionLogEntry(1, "look", "", "Success") }, report.Bots.Single().ActionLog);
@@ -101,6 +101,23 @@ namespace Hedron.Tests.Playtest
             Assert.Equal(PlaytestReportJson.Serialize(Report()), await File.ReadAllTextAsync(paths.JsonPath));
             Assert.Contains("# Playtest: smoke test", await File.ReadAllTextAsync(paths.SummaryPath));
             Assert.Equal(2, Directory.GetFiles(_temp).Length); // atomic: no temp file left behind
+        }
+
+        [Fact]
+        public async Task A_run_result_writes_report_summary_and_findings_together_and_a_sweep_stem_carries_no_timestamp()
+        {
+            var writer = new PlaytestReportWriter(Options.Create(new PlaytestOptions { ReportDirectory = _temp }), new PlaytestReportBuilder());
+            var run = new PlaytestRunResult(Report(), new PlaytestFindingsFile(1, true, "smoke test", 7, Array.Empty<PlaytestFinding>()));
+
+            var single = await writer.WriteAsync(run, new DateTimeOffset(2026, 12, 14, 9, 30, 5, TimeSpan.Zero));
+            Assert.Equal(Path.Combine(_temp, "20261214T093005Z-smoke-test-7.findings.json"), single.FindingsPath);
+            Assert.Equal(PlaytestReportJson.Serialize(run.Findings), await File.ReadAllTextAsync(single.FindingsPath!));
+
+            var sweepDirectory = Path.Combine(_temp, "sweep");
+            var swept = await writer.WriteAsync(run, DateTimeOffset.UnixEpoch, sweepDirectory, "smoke-test-7");
+            Assert.Equal(Path.Combine(sweepDirectory, "smoke-test-7.json"), swept.JsonPath);
+            Assert.Equal(Path.Combine(sweepDirectory, "smoke-test-7.findings.json"), swept.FindingsPath);
+            Assert.Equal(3, Directory.GetFiles(sweepDirectory).Length);
         }
     }
 }

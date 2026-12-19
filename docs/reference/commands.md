@@ -272,6 +272,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Description:** Enters the `Resting` state, accelerating regeneration of all resource pools (HP/Mana/Stamina/Astra) to every-tick rate. Blocked while `InCombat` or `Incapacitated` (writes the `failReason` from `IEntityStateService`). Writes "You are already resting." if already in `Resting` state. On success writes "You sit down and begin to rest."  
 **Usage:** `rest`  
 **Schema:** no arguments  
+**Typed output:** the two refusals ("already resting", and the state service's `failReason` while in combat) are `CommandRefusalMessage(rest, StateBlocked)`, written through `RefuseAsync`, so the dispatch reports `CommandOutcome.Rejected`. Telnet text is unchanged.  
 **Dependencies:** `IEntityStateService`, `IEventBus`  
 **Events:** `EntityStateChangedEvent`
 
@@ -394,6 +395,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Description:** Exits the `Resting` state. Writes "You are already standing." if not currently resting (no `ExitState` call in that path). On success writes "You stand up." and publishes `EntityStateChangedEvent`.  
 **Usage:** `stand`  
 **Schema:** no arguments  
+**Typed output:** the "already standing" refusal is a `CommandRefusalMessage(stand, StateBlocked)`, written through `RefuseAsync`, so the dispatch reports `CommandOutcome.Rejected`. Telnet text is unchanged.  
 **Dependencies:** `IEntityStateService`, `IEventBus`  
 **Events:** `EntityStateChangedEvent`
 

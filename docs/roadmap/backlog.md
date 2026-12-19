@@ -96,6 +96,10 @@ Acknowledged debt from Phase 3 slice 4 ([`../implementation-plans/output-framewo
 
 `spawnrule` is the engine's first verb whose argument *arity and types* depend on a sub-action (`add <blueprintId> [count] [delaySeconds] [id]` / `set <ruleId> <field> <value>` / `remove <ruleId>`). The parser has no sub-action schema support, so it declares an optional `SpawnRuleAction` enum token plus four optional string tokens and hand-rolls per-action arity/type checks. Slice 1's `startroom [here]` is a candidate second (a single literal sub-action). **Trigger:** at the **third** verb of this shape, promote sub-action schemas (per-action argument lists, usage lines, help) into the command framework (`CommandArgumentSchema` / `CommandArgumentParser`) and migrate the hand-rolled verbs onto it.
 
+### 🔵 Playtest walker debt (acknowledged at PT-3)
+
+Two small items, parked rather than blocking: `BotObservedState` hardcodes the currency id `coin` when it reads the `score` wallet (a world fact in `Core/`, INV-33's spirit; take the currency from content or standards), and the walker's `rest` phase tracks engaged/down from raw lines in its own phase state while `BotObservedState` already folds the same facts (fold them into one definition). A `repeat` with a `kills: N` goal also counts every kill by the bot, not only the phase mob. Record: [`completed/scripted-bots.md`](completed/scripted-bots.md).
+
 ### 🔵 Account-level automation marker for live-server bots (deferred from the playtest program)
 
 Harness worlds are isolated and transport-tagged (`BotSession`, transport `playtest`; every world log line carries a `PlaytestWorld={Label} Seed={Seed}` scope), so nothing today can mistake a bot for a player. When bots ever run against a live server — after the world-state threading decision ([above](#-world-state-threading-model-ecs-component-storage)) — accounts carry an automation marker so anti-automation detection (horizon) can tell them apart. Recorded by PT-1 (playtest-world-substrate WP2, Open question 2(a)).
@@ -106,7 +110,7 @@ Builder verbs (`dig`, `mkitem`, `mkmob`, `mkarea`) mint ad-hoc blueprint ids fro
 
 ### 🔵 Output structuring ratchet
 
-The remaining ~170 `PlainMessage` sites convert to `NarrationMessage` subclasses **on touch** — dispatcher refusals, ability-strike prose, arrival/departure, ascension, admin/builder output, `consider`'s refusals. PT-1 converted the bot-critical set (combat, death, progression, currency award, shop transactions/listing, item/equipment narration, `consider`'s label, and 24 command refusals). Rule and conversion recipe: [`output.md`](../features/output/output.md#surfaces) (keep `Text`, add typed facts, keep the audience; telnet parity is by construction). Includes the `RefusalKind` → namespaced-code evolution once its trigger fires (same section). Recorded by PT-1 (playtest-world-substrate WP3).
+The remaining ~170 `PlainMessage` sites convert to `NarrationMessage` subclasses **on touch** — dispatcher refusals, ability-strike prose, arrival/departure, ascension, admin/builder output, `consider`'s refusals. PT-1 converted the bot-critical set (combat, death, progression, currency award, shop transactions/listing, item/equipment narration, `consider`'s label, and 27 command refusals). Rule and conversion recipe: [`output.md`](../features/output/output.md#surfaces) (keep `Text`, add typed facts, keep the audience; telnet parity is by construction). Includes the `RefusalKind` → namespaced-code evolution once its trigger fires (same section). Recorded by PT-1 (playtest-world-substrate WP3).
 
 ### 🔵 Seed shop tills on non-boot spawn (acknowledged debt from spawn-authoring)
 

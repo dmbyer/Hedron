@@ -58,6 +58,42 @@ namespace Hedron.Core.Modules.Playtest.Systems
                     string.Join($"{Environment.NewLine}  - ", errors));
         }
 
+        public PlaytestScenario ExpandBots(PlaytestScenario scenario, int copies)
+        {
+            var errors = new List<string>();
+            if (copies is < 1 or > MaxBotCopies)
+                errors.Add($"--bots must be 1–{MaxBotCopies} (got {copies}).");
+            if (errors.Count > 0)
+                throw ExpansionError(scenario, errors);
+            if (copies == 1)
+                return scenario;
+
+            var expanded = new List<BotSpec>();
+            var seen = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var bot in scenario.Bots)
+            {
+                for (var copy = 0; copy < copies; copy++)
+                {
+                    var name = bot.Name + (char)('A' + copy);
+                    if (!IsValidBotName(name))
+                        errors.Add($"bot '{bot.Name}': the expanded name '{name}' must be 2–16 letters (a base name of {MaxBotNameLength - 1} letters or fewer, so a copy suffix fits).");
+                    else if (seen.TryGetValue(name, out var owner))
+                        errors.Add($"bot '{bot.Name}': the expanded name '{name}' duplicates a copy of '{owner}' (names compare case-insensitively).");
+                    else
+                        seen[name] = bot.Name;
+                    expanded.Add(bot with { Name = name, BaseName = bot.BaseName });
+                }
+            }
+
+            if (errors.Count > 0)
+                throw ExpansionError(scenario, errors);
+            return scenario with { Bots = expanded };
+        }
+
+        private static InvalidOperationException ExpansionError(PlaytestScenario scenario, IReadOnlyList<string> errors) =>
+            new($"playtest scenario '{scenario.Name}' cannot be expanded:{Environment.NewLine}  - " +
+                string.Join($"{Environment.NewLine}  - ", errors));
+
         public IReadOnlyList<PlaytestScenarioSummary> List(string? directory = null)
         {
             try
@@ -80,12 +116,14 @@ namespace Hedron.Core.Modules.Playtest.Systems
             {
                 if (bot.Plan is null)
                     continue;
-                foreach (var phase in bot.Plan.Phases)
+                foreach (var phase in WalkerPlan.Flatten(bot.Plan.Phases))
                 {
                     if (!string.IsNullOrWhiteSpace(phase.Target))
                         ids.Add(phase.Target);
                     if (!string.IsNullOrWhiteSpace(phase.Item))
                         ids.Add(phase.Item);
+                    if (!string.IsNullOrWhiteSpace(phase.Goal?.Item))
+                        ids.Add(phase.Goal.Item);
                     foreach (var step in phase.Steps)
                     {
                         if (step.Expect.Kind == StepExpectationKind.MovedTo && !string.IsNullOrWhiteSpace(step.Expect.RoomId))
@@ -112,6 +150,8 @@ namespace Hedron.Core.Modules.Playtest.Systems
                 errors.Add("name: required.");
             if (scenario.MaxTicks <= 0)
                 errors.Add($"maxTicks: must be > 0 (got {scenario.MaxTicks}).");
+            if (scenario.StuckWindow <= 0)
+                errors.Add($"stuckWindow: must be > 0 (got {scenario.StuckWindow}).");
             if (scenario.Bots.Count == 0)
                 errors.Add("bots: at least one bot is required.");
 
@@ -133,14 +173,19 @@ namespace Hedron.Core.Modules.Playtest.Systems
                     continue;
 
                 for (var p = 0; p < bot.Plan.Phases.Count; p++)
-                    CollectPhaseErrors(bot.Plan.Phases[p], $"{where}.plan[{p}]", errors);
+                    CollectPhaseErrors(bot.Plan.Phases[p], $"{where}.plan[{p}]", insideRepeat: false, errors);
             }
 
             return errors;
         }
 
-        private static void CollectPhaseErrors(WalkerPhase phase, string where, List<string> errors)
+        private static void CollectPhaseErrors(WalkerPhase phase, string where, bool insideRepeat, List<string> errors)
         {
+            if (insideRepeat && phase.Kind == WalkerPhaseKind.Repeat)
+                errors.Add($"{where}: a repeat cannot contain another repeat.");
+            if (insideRepeat && phase.Kind == WalkerPhaseKind.Onboard)
+                errors.Add($"{where}: an onboard phase cannot be inside a repeat.");
+
             switch (phase.Kind)
             {
                 case WalkerPhaseKind.Onboard or WalkerPhaseKind.Walk:
@@ -155,7 +200,7 @@ namespace Hedron.Core.Modules.Playtest.Systems
                 case WalkerPhaseKind.Hunt or WalkerPhaseKind.SeekDeath:
                     if (string.IsNullOrWhiteSpace(phase.Target))
                         errors.Add($"{where}: a {Key(phase.Kind)} phase needs a 'target' mob id.");
-                    if (phase.Kind == WalkerPhaseKind.Hunt && phase.Kills <= 0)
+                    if (phase.Kind == WalkerPhaseKind.Hunt && phase.Goal is null && phase.Kills <= 0)
                         errors.Add($"{where}: kills must be > 0 (got {phase.Kills}).");
                     break;
                 case WalkerPhaseKind.Collect or WalkerPhaseKind.Sell or WalkerPhaseKind.Buy:
@@ -166,6 +211,28 @@ namespace Hedron.Core.Modules.Playtest.Systems
                     if (phase.Ticks <= 0)
                         errors.Add($"{where}: a wait phase needs ticks > 0 (got {phase.Ticks}).");
                     break;
+                case WalkerPhaseKind.Rest:
+                    if (phase.UntilHpPercent is < 1 or > 100)
+                        errors.Add($"{where}: untilHp must be 1–100 (got {phase.UntilHpPercent}).");
+                    break;
+                case WalkerPhaseKind.Repeat:
+                    if (phase.Children.Count == 0)
+                        errors.Add($"{where}: a repeat needs at least one child phase under 'phases'.");
+                    if (phase.Goal is null)
+                        errors.Add($"{where}: a repeat needs exactly one goal (kills, untilImprovement, untilCoin or untilAffordable).");
+                    for (var c = 0; c < phase.Children.Count; c++)
+                        CollectPhaseErrors(phase.Children[c], $"{where}.phases[{c}]", insideRepeat: true, errors);
+                    break;
+            }
+
+            if (phase.Goal is { } goal)
+            {
+                if (goal.Kind == PhaseGoalKind.Kills && goal.Amount <= 0)
+                    errors.Add($"{where}: kills must be > 0 (got {goal.Amount}).");
+                if (goal.Kind == PhaseGoalKind.UntilCoin && goal.Amount <= 0)
+                    errors.Add($"{where}: untilCoin must be > 0 (got {goal.Amount}).");
+                if (goal.Kind == PhaseGoalKind.UntilAffordable && string.IsNullOrWhiteSpace(goal.Item))
+                    errors.Add($"{where}: untilAffordable needs an item id.");
             }
 
             if (phase.MaxTicks <= 0)
@@ -173,7 +240,10 @@ namespace Hedron.Core.Modules.Playtest.Systems
         }
 
         private static bool IsValidBotName(string name) =>
-            name.Length is >= 2 and <= 16 && name.All(char.IsLetter);
+            name.Length is >= 2 and <= MaxBotNameLength && name.All(char.IsLetter);
+
+        private const int MaxBotNameLength = 16;
+        private const int MaxBotCopies = 26;
 
         private static string Key(WalkerPhaseKind kind) =>
             char.ToLowerInvariant(kind.ToString()[0]) + kind.ToString()[1..];
@@ -211,7 +281,7 @@ namespace Hedron.Core.Modules.Playtest.Systems
                         if (phase is not null)
                             phases.Add(phase);
                     }
-                    plan = new WalkerPlan(phases);
+                    plan = new WalkerPlan(WalkerPlan.AssignIndexes(phases));
                 }
 
                 bots.Add(new BotSpec(botDto.Name?.Trim() ?? string.Empty, botDto.Policy?.Trim() ?? string.Empty, plan));
@@ -226,14 +296,17 @@ namespace Hedron.Core.Modules.Playtest.Systems
                 dto.MaxTicks,
                 criteria,
                 (dto.Setup ?? new List<string?>()).Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l!.Trim()).ToList(),
-                bots);
+                bots)
+            {
+                StuckWindow = dto.StuckWindow ?? PlaytestScenario.DefaultStuckWindow,
+            };
         }
 
         private static WalkerPhase? ToPhase(PhaseDto dto, string where, List<string> errors)
         {
             if (!TryParseName<WalkerPhaseKind>(dto.Phase, out var kind))
             {
-                errors.Add($"{where}.phase: unknown phase kind '{dto.Phase}' (known: onboard, walk, hunt, collect, sell, buy, seekDeath, wait).");
+                errors.Add($"{where}.phase: unknown phase kind '{dto.Phase}' (known: onboard, walk, hunt, collect, sell, buy, seekDeath, wait, rest, repeat).");
                 return null;
             }
 
@@ -245,17 +318,82 @@ namespace Hedron.Core.Modules.Playtest.Systems
                 steps.Add(new WalkerStep(step.Do?.Trim() ?? string.Empty, ToExpectation(step.Expect, $"{where}.steps[{s}].expect", errors)));
             }
 
+            var children = new List<WalkerPhase>();
+            var childDtos = dto.Phases ?? new List<PhaseDto?>();
+            if (kind != WalkerPhaseKind.Repeat && childDtos.Count > 0)
+                errors.Add($"{where}.phases: only a repeat has child phases.");
+            for (var c = 0; c < childDtos.Count && kind == WalkerPhaseKind.Repeat; c++)
+            {
+                var child = ToPhase(childDtos[c] ?? new PhaseDto(), $"{where}.phases[{c}]", errors);
+                if (child is not null)
+                    children.Add(child);
+            }
+
+            var (goal, kills) = ToGoal(dto, kind, where, errors);
+            if (dto.UntilHp is not null && kind != WalkerPhaseKind.Rest)
+                errors.Add($"{where}: untilHp applies only to a rest phase.");
+
+            var maxTicks = dto.MaxTicks ?? WalkerPhase.DefaultMaxTicksFor(kind);
+            if (kind == WalkerPhaseKind.Repeat && dto.MaxTicks is null)
+            {
+                errors.Add($"{where}: a repeat needs an explicit maxTicks.");
+                maxTicks = WalkerPhase.DefaultMaxTicks; // placeholder: the missing field is already reported
+            }
+
             return new WalkerPhase(
                 kind,
                 steps,
                 dto.Tier,
                 dto.Band,
                 dto.Target?.Trim(),
-                dto.Kills ?? 1,
+                kills,
                 dto.Item?.Trim(),
                 dto.Wear ?? false,
                 dto.Ticks ?? 0,
-                dto.MaxTicks ?? WalkerPhase.DefaultMaxTicksFor(kind));
+                maxTicks)
+            {
+                Children = children,
+                Goal = goal,
+                UntilHpPercent = dto.UntilHp ?? 100,
+            };
+        }
+
+        /// <summary>
+        /// Reads the goal fields of a phase: <c>kills</c>, <c>untilImprovement</c>, <c>untilCoin</c>, <c>untilAffordable</c>.
+        /// A repeat takes exactly one (a plain <c>kills</c> hunt keeps the PT-2 shape, no <c>Goal</c>); a hunt takes
+        /// <c>kills</c> (default 1) or one other goal, never both; no other kind takes a goal.
+        /// </summary>
+        private static (PhaseGoal? Goal, int Kills) ToGoal(PhaseDto dto, WalkerPhaseKind kind, string where, List<string> errors)
+        {
+            var goals = new List<PhaseGoal>();
+            if (dto.Kills is { } k && kind == WalkerPhaseKind.Repeat)
+                goals.Add(new PhaseGoal(PhaseGoalKind.Kills, k));
+            if (dto.UntilImprovement == true)
+                goals.Add(new PhaseGoal(PhaseGoalKind.UntilImprovement));
+            if (dto.UntilCoin is { } coin)
+                goals.Add(new PhaseGoal(PhaseGoalKind.UntilCoin, coin));
+            if (!string.IsNullOrWhiteSpace(dto.UntilAffordable))
+                goals.Add(new PhaseGoal(PhaseGoalKind.UntilAffordable, Item: dto.UntilAffordable.Trim()));
+
+            switch (kind)
+            {
+                case WalkerPhaseKind.Repeat:
+                    if (goals.Count > 1)
+                        errors.Add($"{where}: a repeat takes exactly one goal (got {goals.Count}).");
+                    return (goals.Count >= 1 ? goals[0] : null, 0);
+
+                case WalkerPhaseKind.Hunt:
+                    if (goals.Count > 1)
+                        errors.Add($"{where}: a hunt takes one goal (got {goals.Count}).");
+                    if (goals.Count >= 1 && dto.Kills is not null)
+                        errors.Add($"{where}: a hunt takes either kills or a goal, not both.");
+                    return goals.Count >= 1 && dto.Kills is null ? (goals[0], 0) : (null, dto.Kills ?? 1);
+
+                default:
+                    if (goals.Count > 0)
+                        errors.Add($"{where}: a {Key(kind)} phase takes no goal.");
+                    return (null, dto.Kills ?? 1);
+            }
         }
 
         private static StepExpectation ToExpectation(object? raw, string where, List<string> errors)
@@ -313,6 +451,7 @@ namespace Hedron.Core.Modules.Playtest.Systems
             public string? Standards { get; set; }
             public int Seed { get; set; }
             public int MaxTicks { get; set; }
+            public int? StuckWindow { get; set; }
             public List<string?>? Criteria { get; set; }
             public List<string?>? Setup { get; set; }
             public List<BotDto?>? Bots { get; set; }
@@ -337,6 +476,11 @@ namespace Hedron.Core.Modules.Playtest.Systems
             public bool? Wear { get; set; }
             public int? Ticks { get; set; }
             public int? MaxTicks { get; set; }
+            public int? UntilHp { get; set; }
+            public bool? UntilImprovement { get; set; }
+            public long? UntilCoin { get; set; }
+            public string? UntilAffordable { get; set; }
+            public List<PhaseDto?>? Phases { get; set; }
         }
 
         private sealed class StepDto
