@@ -64,10 +64,24 @@ Work the outcome through these passes. Each is a question to answer, not a form 
 
 6. **Converge.** Track every item as Proposed → **Confirmed** / **Revised** / **Rejected** / **Parked**. Stop iterating when the load-bearing items — the ones that change what gets built — are Confirmed and everything else is explicitly Parked. Do not chase cosmetic details to closure; note them and move on.
 
-## How to probe
+## How to probe — defaults first, forks only
 
-- Lead with the **highest-leverage unknown** — the answer that most changes the requirements. Use `AskUserQuestion` for crisp forks (with your recommended option first); prose for open-ended ones.
-- **Batch** related suppositions into one round; three or four rounds should converge a typical outcome. You are collaborating, not administering a questionnaire.
+This is the **question protocol** for every interactive stage: this skill, the `architecture-advisor`, the planner's forks as the main session relays them, and the world-bible interview. They link here. The reason: across five audited slices, 79–100% of answers took the recommended option. So most questions were confirmations that cost a round trip each, and the user's attention went to rubber-stamping instead of the few real forks.
+
+1. **Answer it yourself first.** Some questions aren't questions:
+   - the answer is in the docs or in an earlier stage's **Resolved decisions** — state it and cite the source;
+   - it can be measured by running the server, the simulator or a test, or by timing or counting something — measure it, then state the result.
+
+   Never ask the user to judge an estimate you could have measured. This skill reads docs only (see above). So when an answer needs code or a run, park it under **Open questions** for the advisor or planner rather than putting it to the user.
+2. **One defaults table.** Put every item you can recommend into a single numbered table: *item · proposed default · why / consequence*. The user approves it in one reply ("all, except #4 → …"). Show the consequence, not just the label. For a quantitative item, that means the computed number.
+3. **`AskUserQuestion` only for real forks.** A fork is either:
+   - options you cannot rank, because they turn on design intent only the user holds; or
+   - options whose consequences differ materially, and you have shown both.
+
+   Put your recommended option first. More than about four forks in a round usually means steps 1–2 were skipped.
+4. **Plain words.** Every ID in a user-facing ask is spelled out: "A8 (the bot never gets stuck)", "R9 (resting doesn't count as stuck)". Name the thing, not the code.
+5. **Free text before options when the user holds the source.** For canon, lore, setting or taste, first ask one open question ("what do you already have?"), then build options on the answer. Options built on a guessed premise get skipped.
+6. Lead with the **highest-leverage unknown**, the answer that most changes the requirements. Two or three rounds should converge a typical outcome. You are collaborating, not administering a questionnaire.
 - Challenge gently in both directions: an outcome with no user-visible value gets a "who experiences this?"; a scope quietly ballooning past the stated value gets a "is that this slice, or a sibling for the backlog?"
 
 ## Output — seed the implementation plan

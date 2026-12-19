@@ -41,9 +41,9 @@ Create it from `templates/completed-record.md` (in the [`manage-docs`](../manage
 | **Shipped pieces** | Table of every new/changed surface with its location |
 | **Tests shipped** | Tests added (tier + target) per the plan's Test plan; note on-touch backfill; the Bot check outcome (scenario added, re-pinned or run, with its verdicts, or `none`); confirm `dotnet test` green (INV-25) |
 | **Decisions** | Non-obvious design rationale — absorbs the plan's Design Notes; deferred items named. The durable home for shipped-slice "why" |
-| **Deviations / Follow-ups** | Delta between plan and as-built (`None` if clean); what later slices can build on; debt parked in `backlog.md` |
+| **Deviations / Follow-ups** | The plan's `## Deviations` list, carried over (`None` if empty); what later slices can build on; debt parked in `backlog.md` |
 
-Pull the content from the implementation plan (before deleting it) and the PR diff (`git show <hash> --stat`).
+Pull the content from the implementation plan (before deleting it) and the PR diff (`git show <hash> --stat`). This record is the **only** place as-built notes are written. Implementation adds one-line entries to the plan's `## Deviations` list rather than rewriting plan sections, so don't expect or create an as-built plan.
 
 ### 4. Disintegrate the plan, then delete it (`INV-28`)
 
@@ -53,7 +53,7 @@ The implementation plan is transient. Distribute its durable content into the li
 2. **Runtime path →** the feature's [`flows/`](../../../docs/architecture/flows/) journey (create/extend; keep it at systems+events granularity).
 3. **Catalog diffs →** the [`reference/`](../../../docs/reference/) catalogs (`INV-16`; trim interface dumps to links).
 4. **Decisions / as-built →** the `completed/<slug>.md` record above — **verify it captures the slice's decisions before deleting** (enrich if anything is missing).
-5. **Delete** `docs/implementation-plans/<slug>.md` (`git rm`). Repoint any inbound links to the new `features/` / `flows/` homes, and run the link check (see `manage-docs`).
+5. **Delete** `docs/implementation-plans/<slug>.md` (`git rm`). Repoint any inbound links to the new `features/` / `flows/` homes, then run the doc-drift gate ([`doc_drift.py`](../manage-docs/doc_drift.py); see `manage-docs`) until it reports `clean`. It reads the plan's flow list even after the deletion.
 
 A small quick-fix that warranted no plan simply updates the living docs directly — no completed-record needed.
 
@@ -63,7 +63,7 @@ A small quick-fix that warranted no plan simply updates the living docs directly
 - [ ] `done.md` row added (points at `completed/` + the live feature doc)
 - [ ] `completed/<slug>.md` created from the template, **including Behavior digest, Tests shipped, and Decisions**
 - [ ] `dotnet test` green and the plan's Test-plan tests are present (INV-25) — "ship green" = build green **and** tests green
-- [ ] Plan content distributed to `features/` / `flows/` / `reference/`; decisions verified in `completed/`; **plan deleted** (`INV-28`); inbound links repointed; link check clean
+- [ ] Plan content distributed to `features/` / `flows/` / `reference/`; decisions verified in `completed/`; **plan deleted** (`INV-28`); inbound links repointed; `doc_drift.py` reports `clean`
 
 ## When in doubt
 

@@ -44,7 +44,7 @@ You do not write the C# code — that's for the user or the implement-plan skill
      - Existing components not yet confirmed: if this slice reads or writes a component whose `[Persistent]` status is wrong given the domain rules above, surface it as a **Gap exposed** finding.
 
    - **Level 3 — save-on-change scope:** caller-initiated `SaveEntityAsync` is permitted in only three cases — (a) at entity construction time, immediately after `AddComponent<PersistentEntity>`, to make the entity ID durable; (b) an **admin boundary save**: an admin-gated command that mutates an already-persistent entity through a domain system, calling `SaveEntityAsync` once after the mutation and pairing it with an audit event (e.g. `setplayer`, `setrespawn`); and (c) a **session-end force-save**: a player logout/disconnect/`quit` saving the player as the session ends (the only legitimate handler save site, `PlayerSessionHandler`). If the spec describes any other handler, or any non-admin command, calling `SaveEntityAsync` for a runtime state change, flag as a violation of INV-22.
-8. **Flows audit (required).** List every canonical flow (indexed in `flows/README.md`, one file each: `flows/flow-NN-*.md`) this slice introduces, replaces, or extends. The implementation slice's PR must update each flow's own file (body **and** mermaid) to match, plus its index row when the summary changes — the architecture-reviewer agent will block on drift. If the slice introduces a recurring flow that doesn't yet have a canonical entry, add a new `flows/flow-NN-*.md` file and its index row to the slice scope.
+8. **Flows audit (required).** List every canonical flow (indexed in `flows/README.md`, one file each: `flows/flow-NN-*.md`) this slice introduces, replaces, or extends, and mark each one **(new)**, **(modified)** or **(unchanged)**. The doc-drift gate ([`doc_drift.py`](../skills/manage-docs/doc_drift.py)) fails the branch on any flow not marked *unchanged* that the diff never touches. The implementation slice's PR must update each flow's own file (body **and** mermaid) to match, plus its index row when the summary changes — the architecture-reviewer agent will block on drift. If the slice introduces a recurring flow that doesn't yet have a canonical entry, add a new `flows/flow-NN-*.md` file and its index row to the slice scope.
 9. **Test plan (ground rule for INV-25 — required).** Derive the doc's **Test plan / Verification** section from the Postconditions and Main flow, applying the rubric in [docs/architecture/07-testing.md](../../docs/architecture/07-testing.md):
    - each new/changed **system** method → a system-unit test of its decision;
    - each **Main-Flow postcondition that asserts player-invisible internal state** (HP clamped, `BlueprintComponent` cleared, pair dedup, state flag set, event published) → name the tier (system-unit / handler / flow / persistence round-trip / architecture-guard / HTTP-integration — the last covers only the authoring JSON API, and requires a per-test temp content directory) and the assertion;
@@ -99,9 +99,15 @@ Doc: docs/implementation-plans/<slug>.md
 - Skipped: <what + why>
 - Bot check: <none | keep green | run and read | add or extend> — <scenario> — <reason>
 
-### Open questions
-- <question>
+### Defaults taken (veto if wrong)
+| # | Item | Default | Why / consequence |
+|---|---|---|---|
+
+### Forks for the user
+- <only what you cannot rank: options + consequences, recommended first>
 ```
+
+Split your questions as the [question protocol](../skills/requirements-detailing/SKILL.md#how-to-probe--defaults-first-forks-only) does. Anything you can recommend is a **default** you have already applied in the plan. Only genuine forks go under **Forks**. Never re-ask a seed's Resolved decision. Spell out every ID in plain words, for example "R9 (resting doesn't count as stuck)", and never ask the user to judge an estimate you could state as a measured or computed figure. If you could not measure something, say so and default conservatively.
 
 Keep it under ~40 lines of user-facing output. The detail lives in the implementation-plan file you just wrote.
 

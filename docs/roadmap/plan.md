@@ -123,7 +123,7 @@ Every slice — content-program slices included when they touch systems — runs
 3. Resolve open questions with the user.
 4. **Spec-review gate** — `architecture-reviewer` in **spec mode**. Blocking findings are fixed *in the doc* before any code. Re-run until clean.
 5. Implement (`implement-plan`) against the corrected spec — including the Test plan's tests; `dotnet test` green (INV-25); the on-touch ratchet covers previously-untested systems.
-6. **Code-review gate** — `architecture-reviewer` in **code mode** against the diff, before merge.
+6. **Code-review gate** — `architecture-reviewer` in **code mode** against the diff, before merge, once the doc-drift gate ([`doc_drift.py`](../../.claude/skills/manage-docs/doc_drift.py)) reports clean.
 7. **Sync roadmap** (`sync-roadmap` skill) — update [`done.md`](done.md), add `completed/<slice>.md`, disintegrate the plan (INV-28), advance this file. Run before the PR merges.
 8. Ship green — build **and** `dotnet test` green.
 

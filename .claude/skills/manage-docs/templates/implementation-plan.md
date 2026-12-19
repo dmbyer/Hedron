@@ -40,9 +40,12 @@ Every data-file shape, admin command, `TemplateRegistry` entry. If the slice add
 Each surface classified **Adequate** / **Gap exposed** (resolve before merge) / **Acknowledged debt** (backlog entry).
 
 ## Flows introduced or modified  (INV-17)
-Every [`flows/`](../architecture/flows/) journey created/extended. Reference it; never reproduce the diagram.
+Every [`flows/`](../architecture/flows/) journey created/extended, each marked **(new)** / **(modified)** / **(unchanged)**. Reference it; never reproduce the diagram. The doc-drift gate fails a flow not marked *unchanged* that the diff never touches.
 
 ## Test plan / Verification  (INV-25)
 Per the rubric in [`07-testing.md`](../architecture/07-testing.md): a test for each new system method, each invisible-state postcondition, each `[Persistent]` shape, each fail-fast validation — with tier. State what is NOT tested and why. "Ship green" includes `dotnet test`.
+
+## Deviations
+<!-- Added during implementation only: one line per departure from the plan (what, why, which work package). Never rewrite the sections above as built. -->
 
 <!-- On ship: `sync-roadmap` distributes the above into the living docs, records decisions in roadmap/completed/<slice>.md, and DELETES this file. -->

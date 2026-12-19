@@ -45,21 +45,26 @@ There is no retained trimmed spec. Present truth lives in the living docs; histo
 
 A restructure's top failure mode is dangling links. Whenever you move/rename/delete a doc:
 - repoint every inbound link (search the path segment across `docs/` and `.claude/`);
-- after the change, run a link check and resolve every dangling local `.md` target before you're done. A quick checker:
+- after the change, run the doc-drift gate and resolve every finding before you're done.
+
+## The doc-drift gate
+
+[`doc_drift.py`](doc_drift.py) is the mechanical half of doc upkeep. Run it from the repo root (`python3` on Linux):
 
 ```bash
-python - <<'PY'
-import os,re,glob
-files=[f for r in ['docs','.claude'] for f in glob.glob(r+'/**/*.md',recursive=True)]+['CLAUDE.md']
-L=re.compile(r'\]\(([^)#]+)')
-for f in files:
-    for t in L.findall(open(f,encoding='utf-8').read()):
-        t=t.strip()
-        if t.startswith(('http','#','mailto')) or '<' in t: continue
-        p=os.path.normpath(os.path.join(os.path.dirname(f),t.split('#')[0]))
-        if not os.path.exists(p): print(f"{f} -> {t}")
-PY
+python .claude/skills/manage-docs/doc_drift.py        # vs the merge-base with master; --base REF to override
 ```
+
+It diffs the working tree against the base and reports, exiting non-zero on any finding:
+
+- **LINKS** — dangling local Markdown links in `docs/`, `.claude/`, `content/`, `CLAUDE.md`, `README.md`.
+- **SYMBOLS** — C# types and members the diff removed that no longer exist in code but are still named in living docs, tooling or code comments.
+- **PATHS** — deleted or renamed files whose old name is still mentioned.
+- **FLOWS** — flows the slice's plan lists under **Flows introduced or modified** (and does not mark *unchanged*) that the diff never touched. This works even after `sync-roadmap` deleted the plan.
+
+History is exempt from SYMBOLS and PATHS: `roadmap/completed/`, `done.md`, `archive/` and in-flight plans may name what no longer exists.
+
+Run it after every doc pass and **before the code-review gate**. Treat a clean run as a floor, not a review. It cannot tell whether a flow's prose still describes the behaviour, only that it was touched and names nothing that's gone. One run at the end replaces hand-enumerated sweep lists. Don't keep a per-file checklist of doc sites; fix what the gate reports, then do the judgment pass.
 
 ## Templates
 

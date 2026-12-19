@@ -28,7 +28,12 @@ Invoke via model-selected skill triggers or directly in prompts. Each one docume
 | [`manage-docs`](skills/manage-docs/SKILL.md) | Creating/updating/moving any docs — the taxonomy, the templates, the disintegrate-on-ship lifecycle, link discipline |
 | [`write-world-prose`](skills/write-world-prose/SKILL.md) | Writing or re-theming world prose (room/area/mob/item names, descriptions, keywords) to the [world prose standard](../docs/design/world-prose-standards.md); the world-bible interview and area briefs; draft → per-item approval → apply via the builder verbs. Layers an optional user-level `personal-writing-style` skill (never committed) |
 
-**Shared scripts.** [`skills/write-world-prose/apply/HedronTelnet.psm1`](skills/write-world-prose/apply/HedronTelnet.psm1) is the telnet session module for any scripted agent walk against a local Server (login, send/expect, room-view parse, redacted transcript); use it rather than writing a throwaway client. Its [README](skills/write-world-prose/apply/README.md) covers the local-dev admin account and the apply procedure.
+**Shared scripts and notes.**
+- [`skills/manage-docs/doc_drift.py`](skills/manage-docs/doc_drift.py) is the **doc-drift gate**. It checks dangling links, removed C# names still mentioned, moved paths, and planned flows left untouched. Run it before every code-review gate (`python .claude/skills/manage-docs/doc_drift.py`).
+- [`skills/implement-plan/recipes.md`](skills/implement-plan/recipes.md) collects the environment traps (tests, `HEDRON_` config, shell, line endings, `gh`) and their fixes.
+- [`skills/requirements-detailing/SKILL.md#how-to-probe--defaults-first-forks-only`](skills/requirements-detailing/SKILL.md#how-to-probe--defaults-first-forks-only) is the **question protocol** every interactive stage follows.
+
+[`skills/write-world-prose/apply/HedronTelnet.psm1`](skills/write-world-prose/apply/HedronTelnet.psm1) is the telnet session module for any scripted agent walk against a local Server (login, send/expect, room-view parse, redacted transcript); use it rather than writing a throwaway client. Its [README](skills/write-world-prose/apply/README.md) covers the local-dev admin account and the apply procedure.
 
 ## Subagents (`agents/`)
 
@@ -63,7 +68,7 @@ For a new feature end-to-end:
 2. `/advise <describe the feature>` → interactive principal-architect intake; frames the seams, weighs existing + planned work, and extends the seed (or creates it) with an architectural brief (skip for a small, obvious slice)
 3. `/new-plan` → implementation-planner extends the seed into the full plan; then the spec-review gate (`architecture-reviewer` in spec mode)
 4. Use `implement-plan` skill → builds each layer using the other skills as sub-patterns (incl. `add-tests` for the plan's Test plan)
-5. `/check-layers` → architecture-reviewer flags any violations before merge (incl. INV-25 test presence + `dotnet test` green)
+5. `doc_drift.py` clean, then `/check-layers` → architecture-reviewer flags any violations before merge (incl. INV-25 test presence + `dotnet test` green)
 
 For a bug fix or small change:
 

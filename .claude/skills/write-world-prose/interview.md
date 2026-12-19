@@ -6,10 +6,14 @@ revise the guide.
 
 ## How to run it
 
-- **Proposal-first.** Never ask a blank question. Each round, propose concrete options with a
-  recommendation, grounded in what the world already has: its areas, bands, mobs and items, and
-  any existing `world.md`. Use `AskUserQuestion` for crisp either/or choices and prose for open
-  ones.
+- **Canon first, then proposals.** Open the interview with one free-text question: what does the
+  author already have (names, setting, history, places)? Build every later round on that answer.
+  Options built on a guessed premise get skipped.
+- **Proposal-first after that.** Propose concrete options with a recommendation, grounded in what
+  the world already has: its areas, bands, mobs and items, and any existing `world.md`. Follow the
+  [question protocol](../requirements-detailing/SKILL.md#how-to-probe--defaults-first-forks-only):
+  recommendable choices go in one defaults table to approve in a single reply, and
+  `AskUserQuestion` is kept for real forks.
 - **Batch.** Three or four related questions per round. Stop when every section below has an
   answer.
 - **Do not invent lore the author hasn't approved.** You may propose it, and it becomes canon only
