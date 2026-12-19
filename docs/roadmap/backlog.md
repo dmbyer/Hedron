@@ -106,7 +106,7 @@ Builder verbs (`dig`, `mkitem`, `mkmob`, `mkarea`) mint ad-hoc blueprint ids fro
 
 ### 🔵 Output structuring ratchet
 
-The remaining ~170 `PlainMessage` sites convert to `NarrationMessage` subclasses **on touch** — dispatcher refusals, ability-strike prose, arrival/departure, ascension, admin/builder output, `consider`'s refusals. PT-1 converted the bot-critical set (combat, death, progression, currency award, shop transactions/listing, item/equipment narration, `consider`'s label, and 24 command refusals). Rule and conversion recipe: [`output.md`](../features/output/output.md#surfaces) (keep `Text`, add typed facts, keep the audience; telnet parity is by construction). Includes the `RefusalKind` → namespaced-code evolution once its trigger fires (same section). Recorded by PT-1 (playtest-world-substrate WP3).
+The remaining ~170 `PlainMessage` sites convert to `NarrationMessage` subclasses **on touch** — dispatcher refusals, ability-strike prose, arrival/departure, ascension, admin/builder output, `consider`'s refusals. PT-1 converted the bot-critical set (combat, death, progression, currency award, shop transactions/listing, item/equipment narration, `consider`'s label, and 27 command refusals). Rule and conversion recipe: [`output.md`](../features/output/output.md#surfaces) (keep `Text`, add typed facts, keep the audience; telnet parity is by construction). Includes the `RefusalKind` → namespaced-code evolution once its trigger fires (same section). Recorded by PT-1 (playtest-world-substrate WP3).
 
 ### 🔵 Seed shop tills on non-boot spawn (acknowledged debt from spawn-authoring)
 

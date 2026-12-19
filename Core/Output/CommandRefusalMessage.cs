@@ -4,10 +4,12 @@ namespace Hedron.Core.Output
     /// Why a command declined to act. A closed vocabulary shared by the converted command
     /// refusals so a bot can branch on the reason rather than the prose.
     /// <para>Known shape smell, accepted for now: this framework enum holds domain words from
-    /// several modules (<see cref="NoShopkeeper"/>, <see cref="NotWearable"/>). When a module
-    /// outside the current seven commands needs a new refusal, or the enum passes about 20 values,
-    /// <c>Kind</c> becomes a namespaced string code owned by each module
-    /// (<c>"shopping.no-shopkeeper"</c>); the names map 1:1, so the JSON wire form stays stable.</para>
+    /// several modules (<see cref="NoShopkeeper"/>, <see cref="NotWearable"/>). When a command outside
+    /// the ten converted so far (kill, flee, buy, sell, list, wear, get, consider, rest, stand) needs
+    /// a new <em>kind</em>, or the enum passes about 20 values, <c>Kind</c> becomes a namespaced string
+    /// code owned by each module (<c>"shopping.no-shopkeeper"</c>); the names map 1:1, so the JSON wire
+    /// form stays stable. Reusing an existing kind (as <c>rest</c>/<c>stand</c> reuse
+    /// <see cref="StateBlocked"/>) does not fire the trigger.</para>
     /// </summary>
     public enum RefusalKind
     {

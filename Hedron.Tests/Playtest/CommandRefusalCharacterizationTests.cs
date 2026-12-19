@@ -16,8 +16,8 @@ using Hedron.Core.Systems.Selection;
 namespace Hedron.Tests.Playtest
 {
     /// <summary>
-    /// PT-1 T28(a) — table-driven characterization of all 28 <see cref="CommandRefusalMessage"/>
-    /// sites (kill 5, flee 1, buy 5, sell 5, list 2, wear 3, get 3, and consider 4 — typed by
+    /// PT-1 T28(a) — table-driven characterization of all 31 <see cref="CommandRefusalMessage"/>
+    /// sites (kill 5, flee 1, buy 5, sell 5, list 2, wear 3, get 3, consider 4 and, since PT-3 P8, rest 2 and stand 1 — typed by
     /// ordinal targeting, P13, so the walker can tell a protected pick from a miss). Each row arranges the refusal
     /// condition in a playtest world (bot command lines, setup lines, or a state tweak through the
     /// inspection seam), then runs the command directly — past the dispatcher's own argument and
@@ -82,6 +82,10 @@ namespace Hedron.Tests.Playtest
             new("consider", RefusalKind.TargetNotFound, Sys, "You don't see that here.", "dragon"),
             new("consider", RefusalKind.TargetNotFound, Sys, "You can only size up creatures.", "pebble"),
             new("consider", RefusalKind.TargetProtected, Sys, "The keeper is not something you can fight.", "keeper"),
+            // rest (2) and stand (1) — PT-3 P8: converted from PlainMessage (outcome Success) so a bot can branch on them
+            new("rest", RefusalKind.StateBlocked, Sys, "You are already resting.", Arrange: new[] { "rest" }),
+            new("rest", RefusalKind.StateBlocked, Sys, "You cannot rest while in combat.", Arrange: new[] { "east", "kill rat" }),
+            new("stand", RefusalKind.StateBlocked, Sys, "You are already standing."),
         };
 
         public static TheoryData<Row> AllRows()
@@ -92,11 +96,11 @@ namespace Hedron.Tests.Playtest
         }
 
         [Fact]
-        public void The_table_covers_all_28_refusal_sites()
+        public void The_table_covers_all_31_refusal_sites()
         {
-            Assert.Equal(28, Rows.Length);
+            Assert.Equal(31, Rows.Length);
             Assert.Equal(
-                new Dictionary<string, int> { ["kill"] = 5, ["flee"] = 1, ["buy"] = 5, ["sell"] = 5, ["list"] = 2, ["wear"] = 3, ["get"] = 3, ["consider"] = 4 },
+                new Dictionary<string, int> { ["kill"] = 5, ["flee"] = 1, ["buy"] = 5, ["sell"] = 5, ["list"] = 2, ["wear"] = 3, ["get"] = 3, ["consider"] = 4, ["rest"] = 2, ["stand"] = 1 },
                 Rows.GroupBy(r => r.Verb).ToDictionary(g => g.Key, g => g.Count()));
         }
 

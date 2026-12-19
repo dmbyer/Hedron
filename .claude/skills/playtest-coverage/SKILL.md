@@ -27,7 +27,8 @@ To see what a committed scenario walks, read it: `content/world/playtest/*.yaml`
 - **Where:** `content/world/playtest/<name>.yaml`, beside the world. The content loader never reads `playtest/` as templates.
 - **Schema, phases, `expect` forms and the walker's reactions:** [playtest run](../../../docs/features/playtest/playtest-run.md#scenario-schema). Don't restate them in the plan; name the phases you add.
 - **Shape rules:**
-  - **One scenario per path you care about.** Extend hub-smoke only while it stays inside the golden's ≤ 10 s budget. A new band's walk is its own scenario.
+  - **One scenario per path you care about.** Extend hub-smoke only while it stays inside its bound. The playtest goldens share one 10 s budget (each asserts its own bound, and the bounds sum to ≤ 10 s), so a new golden needs its measured time to fit the remainder; otherwise it stays advisory. A new band's walk is its own scenario.
+  - **Endurance uses the generic phases.** `rest` (to an `untilHp` percent), and `repeat` over child `phases:` until a goal (`untilImprovement`, `untilCoin`, `untilAffordable`) express a grind in YAML; see `b1-grind.yaml`. A `repeat` needs an explicit `maxTicks`. Include `A8` in `criteria:` whenever a scenario is long enough to stall; set `stuckWindow:` only if 90 steps is wrong for it.
   - **`criteria:` lists only what this scenario is meant to prove.** Everything else reports "not in scenario scope", which is correct, not a gap.
   - **Content knowledge lives in YAML, not C#.** If the walker can't express the path, the fix is a generic phase (a harness change with Tier 1–3 tests), never a world-specific branch in the policy (INV-33).
   - **Setup uses admin verbs only** (`setup:` lines), never ad-hoc state.
@@ -42,12 +43,12 @@ dotnet run --project Server -- playtest --scenario content/world/playtest/hub-sm
 - `--seed N` overrides the scenario seed. The same scenario, seed and content give a byte-identical report.
 - Reports go to `data/playtest/reports/` (gitignored) as `.json` plus `.summary.md`, and the console prints the summary.
 - Exit `2` means missing or wrong-kind content or invalid standards; the message lists every miss.
-- **Read in this order:** run status (`completed` or `budgetExhausted`) → criterion verdicts → per-bot warnings and unmet step expectations → the action log around the failing tick (`(tick, verb, args, outcome)`) → metrics, which are descriptive unless a threshold grades them.
+- **Read in this order:** run status (`completed` or `budgetExhausted`) → criterion verdicts (A8 failing means a `stuckEvents[]` entry: its phase, last-progress tick, room and last five commands) → each phase span's `outcome` (`Stuck`, `BudgetExhausted`, `Refused`, `GoalUnobservable`, `Respawned` say why a phase ended) → per-bot warnings and unmet step expectations → the action log around the failing tick (`(tick, verb, args, outcome)`) → metrics, which are descriptive unless a threshold grades them.
 - **In the PR**, quote the scenario, seed, status and verdicts, and name anything surprising, with the tick. Don't paste whole reports.
 
 ## 4. When the golden goes red
 
-`GameWorldHubSmokeGolden` (Tier 7, [07-testing.md](../../../docs/architecture/07-testing.md#tier-7--playtest-golden)) asserts verdicts only.
+`GameWorldHubSmokeGolden` and `GameWorldB1GrindGolden` (Tier 7, [07-testing.md](../../../docs/architecture/07-testing.md#tier-7--playtest-golden)) asserts verdicts only.
 
 1. Run the scenario through the CLI and find the failing phase in the action log.
 2. **Find the cause first.** Did a change break the new-player path (a real regression: fix the code or content), or did it legitimately move what the scenario walks (a renamed keyword, a moved exit, a re-routed hub)?
@@ -60,7 +61,7 @@ Agents may launch playtest runs and the sweeps they need, and report. Every tuni
 
 ## Not yet (extends with the program)
 
-- **PT-3:** stuck detection (A8), walker `rest`/`repeat` phases, a goal-driven walker, multi-seed sweeps and per-run findings files. Until then, "sweep" means running a scenario at a few seeds by hand.
+- **PT-3 (remaining):** multi-seed sweeps and per-run findings files. Stuck detection (A8) and the walker's `rest`/`repeat` phases and goals are live. Until sweeps ship, "sweep" means running a scenario at a few seeds by hand.
 - **PT-4:** persona agents, calibration and the analyst's findings ledger.
 
 Each slice that ships one of these updates this skill in the same PR (INV-20). Program plan: [playtest automation](../../../docs/implementation-plans/playtest-automation-program.md).

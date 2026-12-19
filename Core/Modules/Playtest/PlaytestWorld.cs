@@ -13,6 +13,7 @@ using Hedron.Core.Modules.Mobs.Templates;
 using Hedron.Core.Modules.World.Templates;
 using Hedron.Core.Modules.Account.Systems;
 using Hedron.Core.Modules.Session;
+using Hedron.Core.Modules.Spawn.Systems;
 using Hedron.Core.Systems;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
@@ -49,6 +50,7 @@ namespace Hedron.Core.Modules.Playtest
         private readonly PlaytestWorldSeams _seams;
         private readonly EntityService _entities;
         private readonly ITemplateRegistry _templates;
+        private readonly ISpawnSystem _spawns;
         private BotEntry? _setup;
         private int _busy;
         private bool _disposed;
@@ -81,6 +83,7 @@ namespace Hedron.Core.Modules.Playtest
             _entry = Resolve<ISessionEntry>(services);
             _entities = Resolve<EntityService>(services);
             _templates = Resolve<ITemplateRegistry>(services);
+            _spawns = Resolve<ISpawnSystem>(services);
 
             Info = new PlaytestWorldInfo(
                 Resolve<WorldConfiguration>(services).StartingRoomEntityId,
@@ -135,6 +138,50 @@ namespace Hedron.Core.Modules.Playtest
                 using var _ = Enter();
                 return _seams.Buffer.Snapshot();
             }
+        }
+
+        /// <summary>
+        /// Runner-only measurement surface: the facts appended at or after <paramref name="seq"/>, so a per-step
+        /// reader need not snapshot the whole record. Never handed to a bot or policy (R4).
+        /// </summary>
+        public IReadOnlyList<PlaytestFact> RecordSince(int seq)
+        {
+            using var _ = Enter();
+            return _seams.Buffer.Since(seq);
+        }
+
+        /// <summary>
+        /// Runner-only, write-only: appends a harness fact between steps. Only <see cref="FactKind.Stuck"/> is
+        /// accepted; domain facts come from the recorder alone. The one writer is the runner (INV-31).
+        /// </summary>
+        public void AppendHarnessFact(PlaytestFact fact)
+        {
+            using var _ = Enter();
+            if (fact.Kind != FactKind.Stuck)
+                throw new ArgumentException($"Only a {nameof(FactKind.Stuck)} fact is a harness fact; got {fact.Kind}.", nameof(fact));
+            _seams.Buffer.Append(fact);
+        }
+
+        /// <summary>
+        /// Runner-only measurement surface: the spawn rules of a room (by entity id), each with its blueprint,
+        /// slot count, live count and whether a respawn is pending. Never handed to a bot or policy (R4).
+        /// </summary>
+        public IReadOnlyList<PlaytestSpawnSlot> SpawnStatus(uint roomEntityId)
+        {
+            using var _ = Enter();
+            return _spawns.DescribeRoom(roomEntityId)
+                .Select(s => new PlaytestSpawnSlot(s.BlueprintId, s.Count, s.Live, s.NextRespawnAt.HasValue))
+                .ToList();
+        }
+
+        /// <summary>
+        /// Runner-only measurement surface: the blueprint id of a room entity, or <c>null</c> when it has none.
+        /// Used only when a stuck event is recorded, so reports name rooms by blueprint, never entity id.
+        /// </summary>
+        public string? RoomBlueprintId(uint roomEntityId)
+        {
+            using var _ = Enter();
+            return _entities.TryGet<BlueprintComponent>(roomEntityId, out var blueprint) ? blueprint!.BlueprintId : null;
         }
 
         /// <summary>

@@ -33,16 +33,14 @@ namespace Hedron.Core.Modules.Playtest.Systems
     /// </summary>
     public sealed class PlaytestMetricsSystem : IPlaytestMetricsSystem
     {
-        public const string StuckEventsUnavailable = "stuck detection arrives with PT-3 (R8)";
-
-
         public IReadOnlyList<BotMeasurements> Compute(PlaytestRunTrace trace)
         {
             var result = new List<BotMeasurements>();
             foreach (var (bot, name) in trace.Bots)
             {
                 var facts = trace.Record.Facts.Where(f => f.Bot == bot).OrderBy(f => f.Seq).ToList();
-                var phases = trace.Phases.Where(p => p.Bot == bot).OrderBy(p => p.StartTick).ThenBy(p => p.Index).ToList();
+                // Container (repeat) spans enclose leaf spans; phase lookups, band attribution and A1/A2/A6 read leaves only.
+                var phases = trace.Phases.Where(p => p.Bot == bot && !p.IsContainer).OrderBy(p => p.StartTick).ThenBy(p => p.Index).ThenBy(p => p.Visit).ToList();
                 var expectations = trace.Expectations.Where(e => e.Bot == bot).ToList();
                 var bot1 = new BotFacts(facts, phases, expectations, trace.Info, trace.TicksRun);
 
@@ -85,7 +83,7 @@ namespace Hedron.Core.Modules.Playtest.Systems
                     FirstUpgrade(b) is { } upgrade ? CoinEarnedBefore(b, upgrade.Seq) : null),
                 [PlaytestMetricId.RoomsReached] = Value(PlaytestMetricId.RoomsReached, RoomsReached(b)),
                 [PlaytestMetricId.FailedCommandRate] = Value(PlaytestMetricId.FailedCommandRate, FailedCommandRate(b)),
-                [PlaytestMetricId.StuckEvents] = new MetricValue(PlaytestMetricId.StuckEvents, null, StuckEventsUnavailable),
+                [PlaytestMetricId.StuckEvents] = Value(PlaytestMetricId.StuckEvents, b.Of(FactKind.Stuck).Count),
             };
 
             return Enum.GetValues<PlaytestMetricId>().Where(PlaytestMetrics.IsGlobal).Select(id => values[id]).ToList();
@@ -198,7 +196,7 @@ namespace Hedron.Core.Modules.Playtest.Systems
                 [AcceptanceCriterion.A5] = A5(b),
                 [AcceptanceCriterion.A6] = A6(b),
                 [AcceptanceCriterion.A7] = A7(bands),
-                [AcceptanceCriterion.A8] = Achievement.Unavailable(StuckEventsUnavailable),
+                [AcceptanceCriterion.A8] = A8(b),
             };
 
         private static Achievement A1(BotFacts b)
@@ -238,6 +236,16 @@ namespace Hedron.Core.Modules.Playtest.Systems
                     return Achievement.Yes($"tick {kill.Tick}: killed {kill.BlueprintId} with kill XP and coin");
             }
             return Achievement.No("no band-1 kill in a band-1 hunt phase followed by kill XP and coin in the same tick");
+        }
+
+        /// <summary>A8 (no no-progress loop): achieved iff the run recorded no stuck event for the bot. Room reachability is the static fixture test's.</summary>
+        private static Achievement A8(BotFacts b)
+        {
+            var first = b.Of(FactKind.Stuck).FirstOrDefault();
+            return first is null
+                ? Achievement.Yes("no stuck events")
+                : Achievement.No(string.Create(CultureInfo.InvariantCulture,
+                    $"stuck at tick {first.Tick} in phase {first.PhaseIndex} ({first.Detail}); {b.Of(FactKind.Stuck).Count} stuck event(s)"));
         }
 
         private static Achievement A4(BotFacts b)

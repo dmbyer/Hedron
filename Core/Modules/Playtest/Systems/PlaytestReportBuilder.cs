@@ -23,6 +23,7 @@ namespace Hedron.Core.Modules.Playtest.Systems
                 scenario.Seed,
                 worldLabel,
                 scenario.MaxTicks,
+                scenario.StuckWindow,
                 scenario.Criteria,
                 scenario.Bots.Select(b => new PlaytestBotEcho(b.Name, b.PolicyId)).ToList());
 
@@ -31,10 +32,11 @@ namespace Hedron.Core.Modules.Playtest.Systems
                 m.Global.Select(ToReport).ToList(),
                 m.Bands.Select(b => new PlaytestBandReport(b.Tier, b.Band, b.Values.Select(ToReport).ToList(), b.ConsiderLabels.Select(l => l.ToString()).ToList())).ToList(),
                 m.Achievements.OrderBy(a => a.Key).Select(a => new PlaytestAchievementReport(a.Key, a.Value.Status, a.Value.Reason)).ToList(),
-                trace.Phases.Where(p => p.Bot == m.Bot).OrderBy(p => p.StartTick).ThenBy(p => p.Index)
-                    .Select(p => new PlaytestPhaseReport(p.Index, p.Kind, p.Tier, p.Band, p.StartTick, p.EndTick)).ToList(),
+                trace.Phases.Where(p => p.Bot == m.Bot).OrderBy(p => p.StartTick).ThenBy(p => p.Index).ThenBy(p => p.Visit)
+                    .Select(p => new PlaytestPhaseReport(p.Index, p.Kind, p.Tier, p.Band, p.StartTick, p.EndTick, p.Visit, p.Outcome)).ToList(),
+                StuckEvents(trace, m.Bot),
                 trace.Record.Facts.Where(f => f.Bot == m.Bot && f.Kind == FactKind.Command).OrderBy(f => f.Seq)
-                    .Select(f => new PlaytestActionLogEntry(f.Tick, f.Verb ?? string.Empty, f.Args ?? string.Empty, f.Outcome?.ToString() ?? string.Empty)).ToList(),
+                    .Select(ToLogEntry).ToList(),
                 m.Warnings)).ToList();
 
             return new PlaytestReport(
@@ -47,6 +49,21 @@ namespace Hedron.Core.Modules.Playtest.Systems
                 tickFaults,
                 bots,
                 verdicts);
+        }
+
+        private static PlaytestActionLogEntry ToLogEntry(PlaytestFact f) =>
+            new(f.Tick, f.Verb ?? string.Empty, f.Args ?? string.Empty, f.Outcome?.ToString() ?? string.Empty);
+
+        /// <summary>One entry per <c>Stuck</c> fact: the room's blueprint id and the five commands before it.</summary>
+        private static IReadOnlyList<PlaytestStuckEventReport> StuckEvents(PlaytestRunTrace trace, BotId bot)
+        {
+            var facts = trace.Record.Facts.Where(f => f.Bot == bot).OrderBy(f => f.Seq).ToList();
+            return facts.Where(f => f.Kind == FactKind.Stuck).Select(stuck =>
+            {
+                var kind = System.Enum.TryParse<WalkerPhaseKind>(stuck.Detail, out var parsed) ? parsed : WalkerPhaseKind.Wait;
+                var last = facts.Where(f => f.Kind == FactKind.Command && f.Seq < stuck.Seq).TakeLast(5).Select(ToLogEntry).ToList();
+                return new PlaytestStuckEventReport(stuck.Tick, stuck.PhaseIndex ?? -1, kind, stuck.Amount ?? 0, stuck.BlueprintId, last);
+            }).ToList();
         }
 
         /// <summary>The human-readable summary printed to the console and written beside the JSON.</summary>
@@ -77,6 +94,8 @@ namespace Hedron.Core.Modules.Playtest.Systems
                         sb.Append(inv, $"; consider: {string.Join(", ", band.ConsiderLabels)}");
                     sb.Append('\n');
                 }
+                foreach (var stuck in bot.StuckEvents)
+                    sb.Append(inv, $"\n> stuck at tick {stuck.Tick} in phase {stuck.Phase} ({Key(stuck.PhaseKind.ToString())}); last progress at tick {stuck.LastProgressTick}\n");
                 foreach (var warning in bot.Warnings)
                     sb.Append(inv, $"\n> warning: {warning}\n");
             }

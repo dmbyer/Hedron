@@ -1,4 +1,4 @@
-# Flow 34 — Playtest run journey (compose · boot · probe · setup · loop · record · grade · report)
+# Flow 34 — Playtest run journey (compose · boot · probe · setup · loop · stuck · record · grade · report)
 
 > [Back to flows index](README.md). **Trigger:** `dotnet run --project Server -- playtest --scenario <path>` (the run journey, PT-2); tests also create worlds directly through `PlaytestWorldFactory.CreateAsync`. Source: [`../../features/playtest/playtest.md`](../../features/playtest/playtest.md) (history: [`../../roadmap/completed/playtest-world-substrate.md`](../../roadmap/completed/playtest-world-substrate.md)) · program: [`../../implementation-plans/playtest-automation-program.md`](../../implementation-plans/playtest-automation-program.md).
 
@@ -14,6 +14,7 @@ sequenceDiagram
     participant Bus as IEventBus
     participant Rec as PlaytestRecorder
     participant P as IBotPolicyRun
+    participant Det as IPlaytestStuckDetector
     participant G as Metrics · Grader · Writer
 
     RM->>RM: Load scenario (fail-fast) · check world + standards file
@@ -28,6 +29,8 @@ sequenceDiagram
         W->>D: dispatch → advance clock → HeartbeatTickEvent
         D->>Bus: CommandExecutedEvent + effect events, tick-driven events
         Bus->>Rec: (HandlerPriority.Ai) PlaytestFact stamped with the step tick
+        RM->>Det: Fold(facts this tick) → Judge(bot)
+        RM->>W: AppendHarnessFact(Stuck) · P.EndCurrentPhase(Stuck) on a verdict
     end
     RM->>W: Record · Info
     RM->>G: Compute → Grade → Build report
@@ -50,8 +53,8 @@ The world-level detail (compose, boot, bot entry, step, observe, dispose) is ste
 
 9. **Load and check (run mode).** `PlaytestRunMode` parses arguments (`RunModeArguments`), loads the scenario through `IPlaytestScenarioStore` (every error at once), resolves the world (`--content` > `world:` > `Playtest:DefaultWorld`) and the one standards file (the scenario's `standards:`, else `<world>/balance/standards.yaml`), validating it with `BalanceStandardsStore`. Any failure exits `2` before boot.
 10. **Probe and enter (runner).** After boot, `PlaytestRunner` probes every id the plan names (`world.Probe`); misses and wrong kinds throw `PlaytestScenarioContentException` before any bot enters. Then `RunSetupAsync(setup)` and `AddBotAsync` per bot, and each bot's policy run starts with its spec and the probed definitions.
-11. **Loop.** Per step, for each bot in creation order: `Drain` → `IBotPolicyRun.Next` (the acceptance walker's hunt phases consider-probe ordinals — `consider rat`, `consider 2.rat`, … — until a `considerNarration` names the target, then `kill` that ordinal) → `Enqueue` a command (recording its `expect` against the probed room id) or wait; the runner tracks phase spans from `CurrentPhase`. Then `StepAsync()`; the recorder appends a fact for each observed event whose subject is a bot. The loop ends when every bot is `Done` (`completed`) or after `maxTicks` steps (`budgetExhausted`).
-12. **Grade and report.** `IPlaytestMetricsSystem.Compute` over the record, phase spans, expectations and `Info` → `IPlaytestGrader.Grade` against the booted world's `PlaytestExpectations` and the scenario's criteria → `PlaytestReportBuilder.Build`; the world is disposed (step 8); `IPlaytestReportWriter.WriteAsync` writes the JSON and summary under `Playtest:ReportDirectory`, and the run mode prints the summary and exits `0`.
+11. **Loop.** Per step, for each bot in creation order: `Drain` → `IBotPolicyRun.Next` (the acceptance walker's hunt phases consider-probe ordinals — `consider rat`, `consider 2.rat`, … — until a `considerNarration` names the target, then `kill` that ordinal) → `Enqueue` a command (recording its `expect` against the probed room id) or wait; the runner tracks phase spans from `CurrentPhase`. Then `StepAsync()`; the recorder appends a fact for each observed event whose subject is a bot. **Stuck judging (PT-3):** after the step the runner folds the tick's new facts (`RecordSince`) into each running bot's `IPlaytestStuckDetector` state and judges it; a bot with no progress for `stuckWindow` steps gets a harness `Stuck` fact (`AppendHarnessFact`) and its policy is told to end the current phase (`EndCurrentPhase(Stuck)`). `wait`/`rest` phases and a hunt whose target is mid-refill (`SpawnStatus`) are exempt. The runner also reads each policy's ended phases (`TakeEndedPhases`) to give every phase span its visit and outcome. The loop ends when every bot is `Done` (`completed`) or after `maxTicks` steps (`budgetExhausted`).
+12. **Grade and report.** `IPlaytestMetricsSystem.Compute` over the record (`stuckEvents` counts the `Stuck` facts; A8 is achieved iff there are none), phase spans, expectations and `Info` → `IPlaytestGrader.Grade` against the booted world's `PlaytestExpectations` and the scenario's criteria → `PlaytestReportBuilder.Build`; the world is disposed (step 8); `IPlaytestReportWriter.WriteAsync` writes the JSON and summary under `Playtest:ReportDirectory`, and the run mode prints the summary and exits `0`.
 
 **Confinement (INV-31).** Every public member of `PlaytestWorld` enters a re-entrancy guard; an overlapping call throws `InvalidOperationException`. Worlds share no mutable state: each has its own container, database and scratch directory, and engine assemblies hold no mutable statics. Steps 1–8 run inside a `PlaytestWorld={Label} Seed={Seed}` logging scope (R28).
 

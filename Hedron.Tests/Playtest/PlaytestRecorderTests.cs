@@ -83,7 +83,8 @@ namespace Hedron.Tests.Playtest
             Assert.Equal(16, PlaytestRecorder.ObservedEventTypes.Count);
             Assert.All(rig.Facts, f => Assert.Equal((7L, new BotId(1)), (f.Tick, f.Bot)));
             Assert.Equal(Enumerable.Range(0, 16), rig.Facts.Select(f => f.Seq));
-            Assert.Equal(Enum.GetValues<FactKind>(), rig.Facts.Select(f => f.Kind));
+            // Stuck is a harness fact the runner appends; the recorder never writes it.
+            Assert.Equal(Enum.GetValues<FactKind>().Where(k => k != FactKind.Stuck), rig.Facts.Select(f => f.Kind));
 
             var command = rig.Facts[0];
             Assert.Equal(("look", CommandOutcome.Success), (command.Verb, command.Outcome));

@@ -1,6 +1,6 @@
 # Scripted bots — playtest PT-3
 
-- **Status:** planned — spec review approved with nits (applied), 2026-12-18; ready for implement-plan
+- **Status:** partial — WP1 and WP2 implemented (2026-12-18; report schema 2, `b1-grind` joined the per-PR golden at ~0.5 s measured, `die-and-recover` advisory in `CommittedScenarioTests`); WP3 (findings files, sweeps, `--bots`, `DistributionStats` move) pending
 - **Actors:** System (headless harness, scripted bots); Administrator (designer authoring scenarios and reading reports); Player (simulated)
 - **Module:** `Core/Modules/Playtest/` (plan model, walker and observed state in `Policies/`; stuck detector, findings builder, sweep aggregator in `Systems/`; runner and sweep runner as Initiators beside them), the `playtest` run mode in `Server/PlaytestRunMode.cs` (flags, file writes), and a two-command output conversion in `Core/Modules/Regeneration/Commands/` (`rest`/`stand` refusals). Feature: [playtest run](../features/playtest/playtest-run.md).
 - **Program:** [playtest automation](playtest-automation-program.md), slice PT-3 (step 6). Absorbs program R7 (in part), R8, R9, R15 and R21.

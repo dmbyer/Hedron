@@ -1,0 +1,53 @@
+# The Band 1 grind: onboard (looking over the shopkeeper's wares on the way), then hunt rats in the Fallen
+# Fence and rest between fights until a track improves (A3). Then earn until the leather vest is affordable,
+# walk back to the store, buy it and wear it (A4). A8 grades that no phase stalls. Every bot here is a scripted,
+# deterministic policy; no LLM is involved. Run it with
+#   dotnet run --project Server -- playtest --scenario content/world/playtest/b1-grind.yaml
+# Paths in this file resolve against this file's directory.
+schemaVersion: 1
+name: b1-grind
+world: ..                         # this world (content/world)
+seed: 1
+maxTicks: 6000                    # step budget (one heartbeat each)
+stuckWindow: 90                   # steps without progress before a bot is stuck (this is the compiled default)
+criteria: [A3, A4, A8]
+setup: []
+bots:
+  - name: Bota
+    policy: acceptanceWalker
+    plan:
+      - phase: onboard            # Faen's Square -> Gate Pasture through Faenhold; `list` shows the vest's price
+        steps:
+          - { do: look }
+          - { do: north, expect: { movedTo: room.hub.north } }
+          - { do: north, expect: { movedTo: room.hub.training_yard } }
+          - { do: east,  expect: { movedTo: room.hub.outfitting_lane } }
+          - { do: east,  expect: { movedTo: room.hub.general_store } }
+          - { do: list }
+          - { do: south, expect: { movedTo: room.hub.market_lane } }
+          - { do: south, expect: { movedTo: room.hub.gate } }
+          - { do: east,  expect: { movedTo: room.b1.entrance } }
+      - phase: walk
+        steps:
+          - { do: north, expect: { movedTo: room.b1.northwest } }
+      - phase: repeat             # grind: hunt, rest, hunt... until a track improves (A3)
+        untilImprovement: true
+        maxTicks: 2500
+        phases:
+          - { phase: hunt, tier: 0, band: 1, target: mob.b1.rat, kills: 1, maxTicks: 200 }
+          - { phase: rest, maxTicks: 200 }
+      - phase: repeat             # earn: the same loop until the vest is affordable
+        untilAffordable: item.b1.leather_vest
+        maxTicks: 2500
+        phases:
+          - { phase: hunt, tier: 0, band: 1, target: mob.b1.rat, kills: 1, maxTicks: 200 }
+          - { phase: rest, maxTicks: 200 }
+      - phase: walk               # back to Brannock's Store
+        steps:
+          - { do: south, expect: { movedTo: room.b1.entrance } }
+          - { do: west,  expect: { movedTo: room.hub.gate } }
+          - { do: north, expect: { movedTo: room.hub.market_lane } }
+          - { do: north, expect: { movedTo: room.hub.general_store } }
+      - phase: buy
+        item: item.b1.leather_vest
+        wear: true

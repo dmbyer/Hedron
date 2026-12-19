@@ -27,10 +27,10 @@ namespace Hedron.Tests.Playtest
         private static IBotPolicyRun Start(params WalkerPhase[] phases) =>
             new AcceptanceWalkerPolicy().Start(new BotPolicyContext(
                 new BotSpec(Me, AcceptanceWalkerPolicy.Id, new WalkerPlan(phases)),
-                new Dictionary<string, DefinitionProbe>
+                new Dictionary<string, PolicyDefinition>
                 {
-                    ["mob.fx.rat"] = new(true, DefinitionKind.Mob, "a rat", "rat", 0, 1, null),
-                    ["item.fx.stick"] = new(true, DefinitionKind.Item, "a stick", "stick", null, null, null),
+                    ["mob.fx.rat"] = new(DefinitionKind.Mob, "a rat", "rat", 0, 1),
+                    ["item.fx.stick"] = new(DefinitionKind.Item, "a stick", "stick", null, null),
                 }));
 
         private static Observation Obs(object payload) => new(1, 0, JsonSerializer.Serialize(payload));

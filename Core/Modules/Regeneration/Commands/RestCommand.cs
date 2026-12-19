@@ -37,8 +37,7 @@ namespace Hedron.Core.Modules.Regeneration.Commands
         {
             if (_entityStateService.IsInState(context.InvokerEntityId, EntityStateFlags.Resting))
             {
-                await context.Output.WriteAsync(
-                    new PlainMessage("You are already resting.", OutputSeverity.System, OutputCategory.System))
+                await context.RefuseAsync(new CommandRefusalMessage(Name, RefusalKind.StateBlocked, "You are already resting.", OutputSeverity.System))
                     .ConfigureAwait(false);
                 return;
             }
@@ -48,8 +47,7 @@ namespace Hedron.Core.Modules.Regeneration.Commands
             if (!_entityStateService.TryEnterState(
                     context.InvokerEntityId, EntityStateFlags.Resting, out var failReason))
             {
-                await context.Output.WriteAsync(
-                    new PlainMessage(failReason!, OutputSeverity.System, OutputCategory.System))
+                await context.RefuseAsync(new CommandRefusalMessage(Name, RefusalKind.StateBlocked, failReason!, OutputSeverity.System))
                     .ConfigureAwait(false);
                 return;
             }

@@ -47,11 +47,11 @@ namespace Hedron.Tests.Playtest
         }
 
         [Fact]
-        public void The_report_is_schema_1_automated_with_no_wall_clock_anywhere_in_its_graph()
+        public void The_report_is_schema_2_automated_with_no_wall_clock_anywhere_in_its_graph()
         {
             var report = Report();
 
-            Assert.Equal(1, report.SchemaVersion);
+            Assert.Equal(2, report.SchemaVersion);
             Assert.True(report.Automated);
             Assert.Equal(6, report.GameTimeSeconds);
             Assert.Equal(new[] { new PlaytestActionLogEntry(1, "look", "", "Success") }, report.Bots.Single().ActionLog);

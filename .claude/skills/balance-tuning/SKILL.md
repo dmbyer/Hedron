@@ -149,7 +149,7 @@ The oracle's numbers are **measured**, not guessed. To re-derive them after a me
 - **Playtest expectations:** an edit to `playtestExpectations` (or a change the new-player path
   feels) re-runs the relevant playtest scenario —
   `dotnet run --project Server -- playtest --scenario <path>` — and reads its verdicts; the game world's
-  hub smoke (`content/world/playtest/hub-smoke.yaml`) is the Tier 7 golden. Agents may launch
+  hub smoke (`content/world/playtest/hub-smoke.yaml`) and the b1 grind (`b1-grind.yaml`) are the Tier 7 goldens. Agents may launch
   and report; a human decides any change (R27, unchanged). Reading verdicts and re-pinning: the **playtest-coverage** skill.
 - `simulate --calibrate [--anchor T,B]` measures each score's implied weight, the hunting offset,
   in-cell item steps and the gear set against a weight-independent yardstick — advisory; adopt per row on the

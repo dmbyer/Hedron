@@ -37,8 +37,7 @@ namespace Hedron.Core.Modules.Regeneration.Commands
         {
             if (!_entityStateService.IsInState(context.InvokerEntityId, EntityStateFlags.Resting))
             {
-                await context.Output.WriteAsync(
-                    new PlainMessage("You are already standing.", OutputSeverity.System, OutputCategory.System))
+                await context.RefuseAsync(new CommandRefusalMessage(Name, RefusalKind.StateBlocked, "You are already standing.", OutputSeverity.System))
                     .ConfigureAwait(false);
                 return;
             }

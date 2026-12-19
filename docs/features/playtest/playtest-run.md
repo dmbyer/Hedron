@@ -1,6 +1,6 @@
 # Playtest run
 
-> The `playtest` run mode: load a scenario, boot a [playtest world](playtest-world.md), let bots walk a declared plan through the real command pipeline, record what happened as event facts, and write a graded report. **Status:** live (PT-2). Stuck detection, N-bot sweeps and findings files are PT-3; MCP is PT-4; the scenario editor is PT-5.
+> The `playtest` run mode: load a scenario, boot a [playtest world](playtest-world.md), let bots walk a declared plan through the real command pipeline, record what happened as event facts, and write a graded report. **Status:** live (PT-2, plus PT-3's endurance walker and stuck detection). N-bot sweeps and findings files are the rest of PT-3; MCP is PT-4; the scenario editor is PT-5.
 
 ## Responsibilities
 
@@ -42,6 +42,7 @@ world: ..                     # optional; relative to this file; default Playtes
 standards: ../balance/standards.yaml   # optional; relative to this file — see Standards source
 seed: 1
 maxTicks: 200                 # run budget in steps; hitting it marks the run budgetExhausted
+stuckWindow: 90               # optional; steps without progress before a bot is stuck (A8); default 90
 criteria: [A1, A2, A5]        # graded criteria; the rest report "not in scenario scope"
 setup: []                     # admin verb lines a privileged setup actor runs before bots enter
 bots:
@@ -70,10 +71,14 @@ bots:
 | `sell` | `item` — at a shop in this room |
 | `buy` | `item`, `wear` — `list` → `buy` → `wear` |
 | `wait` | `ticks` |
+| `rest` | `untilHp` (percent of max HP, 1–100, default 100); `maxTicks` default 150 |
+| `repeat` | `phases:` (child phases, run in order each iteration; no nested `repeat`, no `onboard`), one goal, and an explicit `maxTicks` |
+
+A `repeat` loops its children until its **goal** is met. Goals are judged only from what the bot observed: `untilImprovement: true` (a track improved since the loop began), `untilCoin: N` (the bot's wallet reached N), `untilAffordable: <item id>` (the wallet covers the item's price from its last `list`; an item never listed ends `GoalUnobservable`). A `hunt` takes either `kills` or a goal, never both. An unknown wallet makes the walker type `score` once; after that it counts as 0.
 
 A step is `{ do: <command line>, expect: <form> }`. `expect` forms: omitted (`succeeded`: outcome `Success`), `moved` (any move by the bot that step), `{ movedTo: <room id> }` (the move landed there).
 
-Loading is fail-fast and aggregated: one `InvalidOperationException` lists every structural error (schema version, name, budgets, bot names, unknown policy/criterion/phase/expect form, missing `do`, `target` or `item`). Before any bot enters, the runner probes **every** id the plan names; a missing id or one of the wrong kind (a mob named as an item) fails the run with all misses listed (exit `2`).
+Loading is fail-fast and aggregated: one `InvalidOperationException` lists every structural error (schema version, name, budgets, bot names, unknown policy/criterion/phase/expect form, missing `do`, `target` or `item`, a nested `repeat`, a `repeat` without goal, children or `maxTicks`, an out-of-range `untilHp`/`untilCoin`/`stuckWindow`, a goal on the wrong phase kind). Before any bot enters, the runner probes **every** id the plan names; a missing id or one of the wrong kind (a mob named as an item) fails the run with all misses listed (exit `2`).
 
 ### Where scenarios live
 
@@ -108,11 +113,13 @@ Authored on the Standards page (its playtest-expectations section) or by hand; s
 1. for each bot in creation order: drain observations → `IBotPolicyRun.Next` → enqueue a command (recording its `expect`), wait, or finish;
 2. `StepAsync()`: dispatch → effect events and `CommandExecutedEvent` → recorder facts → heartbeat tick → tick-driven events → recorder → output flush.
 
+3. **Stuck judging** (PT-3): after each step, `IPlaytestStuckDetector` folds the facts stamped that tick into each running bot's state and judges it. A bot with no progress (a move into a new room, XP or coin awarded, a kill, a sale or purchase, a pickup, an improvement) for `stuckWindow` steps is stuck: the runner appends a `Stuck` fact, tells the policy to end its current phase with outcome `Stuck`, and the walker moves on. Judging runs after the whole tick is folded, so same-tick progress prevents a verdict. `wait` and `rest` phases are exempt, and so is a hunt or seekDeath whose target is absent while its room's spawn slot is refilling (the runner reads this through the world; policies never see it).
+
 The run ends `completed` when every bot is done, or `budgetExhausted` after `maxTicks` steps. Then metrics → grade → report; the world is disposed.
 
 ## Acceptance walker
 
-`acceptanceWalker` executes the declared plan: the content knowledge lives in YAML beside the world, the C# owns only generic reactions to typed observations. It keys combat on `actorName`/`targetName`: never the rendered `text` (guard G5), and by convention not `perspective` either, though since the combat-audience fix (step 5c) `perspective` is reliable (`self`/`target`/`others`); "keyword" is the probed template's first keyword (else the id's last segment), and "the mob" is matched by its probed name. A phase that exhausts its `maxTicks` ends not achieved and the walker moves on; the next phase starts in the same step.
+`acceptanceWalker` executes the declared plan: the content knowledge lives in YAML beside the world, the C# owns only generic reactions to typed observations. It keys combat on `actorName`/`targetName`: never the rendered `text` (guard G5), and by convention not `perspective` either, though since the combat-audience fix (step 5c) `perspective` is reliable (`self`/`target`/`others`); "keyword" is the probed template's first keyword (else the id's last segment), and "the mob" is matched by its probed name. A phase that exhausts its `maxTicks` ends not achieved and the walker moves on; the next phase starts in the same step. Every phase visit ends with a typed **outcome** (`Achieved`, `BudgetExhausted`, `Stuck`, `Refused`, `Respawned`, `Downed`, `GoalUnobservable`, `Unfinished`) that the report carries. The walker's plan is a tree: `repeat` visits its children many times, so a phase span is identified by `(index, visit)`, and the repeat itself is a container span that metrics skip.
 
 | Phase | Emits | Ends when |
 |---|---|---|
@@ -123,14 +130,16 @@ The run ends `completed` when every bot is done, or `budgetExhausted` after `max
 | `sell` | `sell <kw>` once | `shopTransaction sold`, or a refusal |
 | `buy` | `list` → `buy <kw>` → (`wear`) `wear <kw>` | bought (and worn when `wear`), or a refusal |
 | `wait` | nothing | `ticks` steps have passed |
+| `rest` | a blank line each step, so the typed `prompt` pools stay fresh; `rest` once the bot is on its feet and below `untilHp`, `stand` when it reaches the target | HP at or above `untilHp` percent, read from the `prompt` pools (never the display `stateLabel`) |
+| `repeat` | nothing of its own; runs its children, then re-checks its goal | the goal is met; or its `maxTicks` is spent (the active child ends `Unfinished`, the repeat `BudgetExhausted`) |
 
-Known limit: a bot that is incapacitated but recovers without dying waits out the phase budget.
+A `hunt` ends on its own goal (`kills`, or a goal such as `untilImprovement`), not the enclosing repeat's. Known limit: a bot that is incapacitated but recovers without dying waits out the phase budget.
 
 ## Metrics
 
 Per bot, from facts and phase spans. Times are game seconds (steps × heartbeat interval); "per hour" divides by game hours. A metric with no data is `null`, never 0.
 
-- **Global:** `gameTimeToFirstKill`, `gameTimeToFirstImprovement`, `killsToFirstImprovement`, `killsPerImprovement`, `xpPerHour`, `deathsPerHour`, `recoveryTime` (respawn → next engagement), `coinEarned` (awards + sales), `coinSpent`, `coinToFirstUpgrade`, `roomsReached`, `failedCommandRate` (non-`Success` outcomes — including `Rejected` refusals — plus unmet step expectations, over commands issued), `stuckEvents` (unavailable until PT-3).
+- **Global:** `gameTimeToFirstKill`, `gameTimeToFirstImprovement`, `killsToFirstImprovement`, `killsPerImprovement`, `xpPerHour`, `deathsPerHour`, `recoveryTime` (respawn → next engagement), `coinEarned` (awards + sales), `coinSpent`, `coinToFirstUpgrade`, `roomsReached`, `failedCommandRate` (non-`Success` outcomes — including `Rejected` refusals — plus unmet step expectations, over commands issued), `stuckEvents` (the count of stuck verdicts; 0 when none).
 - **Per (tier, band)**, attributed from the walker's phase spans: `fights`, `kills`, `losses`, `lossRate`, `deaths`, `deathsPerHour`; plus `considerLabels` (descriptive, never graded). A kill whose template band differs from the phase's band is a warning.
 
 ## Acceptance criteria
@@ -144,7 +153,7 @@ Per bot, from facts and phase spans. Times are game seconds (steps × heartbeat 
 | A5 | a found item picked up and later sold | `coinEarned` |
 | A6 | a death in a band-3 seekDeath phase, a respawn in the starting room, then a new engagement | `recoveryTime` |
 | A7 | bands 1–3 of tier 0 each have a fight and a consider label; loss rate and the highest label are non-decreasing B1 → B3 with B3 > B1 | per-band `lossRate`, `deathsPerHour` |
-| A8 | unavailable until PT-3 (stuck detection) | `stuckEvents` |
+| A8 | no `Stuck` fact for the bot (no phase stalled for `stuckWindow` steps) | `stuckEvents` |
 
 Same-step facts are compared by tick, not append order: XP, coin and a death's respawn are published by handlers that run before the recorder (`HandlerPriority.Ai`) on the same event, so they are recorded first.
 
@@ -152,11 +161,11 @@ Same-step facts are compared by tick, not append order: XP, coin and a death's r
 
 ## Report
 
-`PlaytestReport` (`schemaVersion: 1`, `automated: true`): scenario echo, status, ticks run, game time, tick faults, and per bot its metrics, band metrics, achievements, phase spans, action log `(tick, verb, args, outcome)` and warnings; then the verdicts. The body has no wall-clock field, no entity id and no display name, so byte-identity never rests on entity-id stability.
+`PlaytestReport` (`schemaVersion: 2`, `automated: true`): scenario echo (now with `stuckWindow`), status, ticks run, game time, tick faults, and per bot its metrics, band metrics, achievements, phase spans (each with its `visit` and `outcome`), `stuckEvents[]` (tick, phase, last-progress tick, room and the last five commands), action log `(tick, verb, args, outcome)` and warnings; then the verdicts. Schema 2 added `visit`, `outcome`, `stuckEvents[]` and `stuckWindow`; a reader of schema 1 reports must not assume them. The body has no wall-clock field, no entity id and no display name, so byte-identity never rests on entity-id stability.
 
 ## Known limits
 
-- One built-in policy (`acceptanceWalker`); no rest rule, so long hunts (A3/A4) need PT-3's grinder or slice 9's plan.
+- One built-in policy (`acceptanceWalker`); its rest, repeat and goal phases make long grinds (A3/A4) scriptable, but it never decides anything the plan did not declare.
 - A respawn point other than the starting room fails A6 (the dev world respawns at the hub start).
 - Scenarios are hand-edited YAML; the editor is PT-5.
 

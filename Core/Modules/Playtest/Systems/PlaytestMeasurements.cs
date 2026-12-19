@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Hedron.Core.Modules.BalanceInspection.Standards;
+using Hedron.Core.Modules.Playtest.Policies;
 using Hedron.Core.Modules.Progression;
 
 namespace Hedron.Core.Modules.Playtest.Systems
@@ -8,10 +9,24 @@ namespace Hedron.Core.Modules.Playtest.Systems
     /// A walker phase as the bot actually ran it: the step ticks from the first decision made in the
     /// phase to the last (inclusive). A harness fact (the scenario author's declared intent), recorded by
     /// the runner from <c>IBotPolicyRun.CurrentPhase</c>. Per-band fights, losses, deaths and dwell time are
-    /// attributed by it.
+    /// attributed by it. <see cref="Visit"/> is which entry into the node this span covers (a <c>repeat</c> of one
+    /// child yields one span per visit) and <see cref="Outcome"/> how it ended. A span of kind
+    /// <see cref="WalkerPhaseKind.Repeat"/> is a <em>container</em>: it encloses leaf spans and carries the loop's own
+    /// outcome. Metrics read leaf spans only; findings read both.
     /// </summary>
-    public sealed record PhaseSpan(BotId Bot, int Index, WalkerPhaseKind Kind, int? Tier, int? Band, long StartTick, long EndTick)
+    public sealed record PhaseSpan(
+        BotId Bot,
+        int Index,
+        WalkerPhaseKind Kind,
+        int? Tier,
+        int? Band,
+        long StartTick,
+        long EndTick,
+        int Visit = 0,
+        PhaseOutcome Outcome = PhaseOutcome.Unfinished)
     {
+        public bool IsContainer => Kind == WalkerPhaseKind.Repeat;
+
         public bool Contains(long tick) => tick >= StartTick && tick <= EndTick;
 
         public long Ticks => EndTick - StartTick + 1;

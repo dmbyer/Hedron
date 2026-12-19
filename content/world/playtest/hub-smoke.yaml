@@ -1,5 +1,5 @@
-# The game world's acceptance smoke: the designed onboarding loop (A1), one band-1 kill (A2), and
-# found loot sold at Brannock's Store (A5). Run it with
+# The game world's acceptance smoke: the designed onboarding loop (A1), one band-1 kill (A2), found
+# loot sold at Brannock's Store (A5), and no stuck bot (A8). Run it with
 #   dotnet run --project Server -- playtest --scenario content/world/playtest/hub-smoke.yaml
 # Paths in this file resolve against this file's directory.
 schemaVersion: 1
@@ -8,7 +8,7 @@ world: ..                         # this world (content/world)
 # standards: ../balance/standards.yaml   # optional; default: the world's own balance/standards.yaml
 seed: 1
 maxTicks: 200                     # step budget (one heartbeat each); hitting it marks the run budgetExhausted
-criteria: [A1, A2, A5]            # the rest report "not in scenario scope"
+criteria: [A1, A2, A5, A8]        # the rest report "not in scenario scope"
 setup: []
 bots:
   - name: Bota
