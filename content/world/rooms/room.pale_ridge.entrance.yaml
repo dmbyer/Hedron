@@ -1,0 +1,12 @@
+schemaVersion: 
+id: room.pale_ridge.entrance
+name: Ridge Foot
+description: Bare grey stone begins where the wood ends, and old claw marks score the rock at head height. The creatures here outmatch anything in Greywood. A waymarker, worn almost smooth, still shows Faen's mark. Grit crunches underfoot and the wind smells of dust.
+areaId: area.pale_ridge
+x: -2
+y: 0
+z: 0
+exits:
+  East: room.pale_ridge.goat_track
+  West: room.b2.far_edge
+spawnRules: 

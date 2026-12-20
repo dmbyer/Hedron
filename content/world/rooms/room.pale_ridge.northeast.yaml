@@ -1,0 +1,16 @@
+schemaVersion: 
+id: room.pale_ridge.northeast
+name: Wind Ledge
+description: A broad ledge juts out over a drop of grey scree. The wind is loudest here, tearing at dry grass in the cracks. Stunted hawthorn bends all one way, and the rock is rough with grit.
+areaId: area.pale_ridge
+x: 2
+y: 1
+z: 0
+exits:
+  West: room.pale_ridge.north
+  South: room.pale_ridge.east
+spawnRules:
+- id: mob.pale_ridge.hawk
+  blueprintId: mob.pale_ridge.hawk
+  count: 1
+  respawnDelaySeconds: 180

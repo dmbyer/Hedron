@@ -1,0 +1,22 @@
+schemaVersion: 
+id: room.pale_ridge.west
+name: Gorse Hollow
+description: Gorse crowds a shallow hollow in the lee of the stone, its yellow flowers dull with dust. The wind drops here, and the dry scratch of the stems carries clearly. The air smells of hot resin.
+areaId: area.pale_ridge
+x: 0
+y: 0
+z: 0
+exits:
+  West: room.pale_ridge.goat_track
+  East: room.pale_ridge.center
+  South: room.pale_ridge.southwest
+  North: room.pale_ridge.northwest
+spawnRules:
+- id: mob.pale_ridge.cat
+  blueprintId: mob.pale_ridge.cat
+  count: 1
+  respawnDelaySeconds: 120
+- id: item.pale_ridge.flint_core
+  blueprintId: item.pale_ridge.flint_core
+  count: 1
+  respawnDelaySeconds: 300

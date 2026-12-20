@@ -1,0 +1,25 @@
+blueprintId: mob.pale_ridge.boar
+name: a rock boar
+description: A rock boar, bristled grey and heavy in the shoulder, grinds its tusks against the stone.
+keywords:
+- boar
+- rock
+type: Creature
+level: 0
+maxHp: 2410
+mind: 160
+body: 190
+spirit: 160
+attunement: 160
+maxMana: 0
+maxStamina: 0
+maxAstra: 0
+currencyLoot:
+  Coin:
+    min: 24
+    max: 32
+protection: 
+tier: 
+band: 3
+xpScale: 
+shop: 

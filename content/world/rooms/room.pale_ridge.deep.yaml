@@ -1,0 +1,19 @@
+schemaVersion: 
+id: room.pale_ridge.deep
+name: High Shelf
+description: A high shelf of pale stone ends at a sheer drop, with higher country rising far to the east. The light on those distant slopes sits a shade paler than the light here. The wind is thin and cold, and it smells of snow.
+areaId: area.pale_ridge
+x: 3
+y: 0
+z: 0
+exits:
+  West: room.pale_ridge.east
+spawnRules:
+- id: mob.pale_ridge.bear
+  blueprintId: mob.pale_ridge.bear
+  count: 1
+  respawnDelaySeconds: 240
+- id: item.pale_ridge.nailed_boots
+  blueprintId: item.pale_ridge.nailed_boots
+  count: 1
+  respawnDelaySeconds: 1200

@@ -1,0 +1,25 @@
+blueprintId: mob.pale_ridge.bear
+name: a hill bear
+description: A hill bear with a matted brown coat and scarred forepaws rakes the stone for roots.
+keywords:
+- bear
+- hill
+type: Creature
+level: 0
+maxHp: 1842
+mind: 160
+body: 236
+spirit: 160
+attunement: 160
+maxMana: 0
+maxStamina: 0
+maxAstra: 0
+currencyLoot:
+  Coin:
+    min: 32
+    max: 44
+protection: 
+tier: 
+band: 3
+xpScale: 
+shop: 

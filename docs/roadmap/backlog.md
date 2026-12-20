@@ -226,7 +226,7 @@ Voicing and show-don't-tell stay a matter for review.
 
 The offline editor's YAML-only rename covers the content references. Scenario, test and config references need a sweep.
 
-**Trigger.** Do it once the world's setting has settled (after the first re-theme), and before bulk content builds on the functional ids. B3 is a natural boundary: author it with themed ids from the start, and rename B1–B2 to match. **Decided 2026-12-20:** B3 takes themed ids ([drop plan D33](../implementation-plans/phase-5-content-drops.md#b3-drop-requirements-refined-2026-12-20)), and this rename runs as its own slice right after B3, before the acceptance golden.
+**Trigger.** Do it once the world's setting has settled (after the first re-theme), and before bulk content builds on the functional ids. B3 is a natural boundary: author it with themed ids from the start, and rename B1–B2 to match. **Decided 2026-12-20:** B3 takes themed ids ([drop plan D33](completed/phase-5-content-drop-b3.md)), and this rename runs as its own slice right after B3, before the acceptance golden.
 
 ### 🔵 Live-world / persistent blueprint-id rename (deferred from blueprint-id-editing)
 

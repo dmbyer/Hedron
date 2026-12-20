@@ -1,0 +1,20 @@
+schemaVersion: 
+id: room.pale_ridge.southeast
+name: Thorn Shelf
+description: Stunted hawthorn clings to a narrow shelf, its bark grey and its thorns long. Red haws litter the stone, and the thorns catch at passing cloth. The wind carries a dry, bitter smell.
+areaId: area.pale_ridge
+x: 2
+y: -1
+z: 0
+exits:
+  North: room.pale_ridge.east
+  West: room.pale_ridge.south
+spawnRules:
+- id: mob.pale_ridge.hawk
+  blueprintId: mob.pale_ridge.hawk
+  count: 1
+  respawnDelaySeconds: 180
+- id: item.pale_ridge.frayed_cord
+  blueprintId: item.pale_ridge.frayed_cord
+  count: 1
+  respawnDelaySeconds: 300

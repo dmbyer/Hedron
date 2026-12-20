@@ -1,0 +1,16 @@
+schemaVersion: 
+id: room.pale_ridge.goat_track
+name: Goat Track
+description: A narrow goat track climbs between walls of broken stone. Loose scree clicks and slides at its edges, and the air smells of cold flint. Pale veins in the rock catch a light the sky does not account for.
+areaId: area.pale_ridge
+x: -1
+y: 0
+z: 0
+exits:
+  West: room.pale_ridge.entrance
+  East: room.pale_ridge.west
+spawnRules:
+- id: mob.pale_ridge.bear
+  blueprintId: mob.pale_ridge.bear
+  count: 1
+  respawnDelaySeconds: 240

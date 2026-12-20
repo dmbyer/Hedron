@@ -1,0 +1,25 @@
+blueprintId: mob.pale_ridge.hawk
+name: a ridge hawk
+description: A broad-winged ridge hawk walks the scree on long yellow legs, its hooked beak ready.
+keywords:
+- hawk
+- ridge
+type: Creature
+level: 0
+maxHp: 1890
+mind: 160
+body: 230
+spirit: 160
+attunement: 160
+maxMana: 0
+maxStamina: 0
+maxAstra: 0
+currencyLoot:
+  Coin:
+    min: 28
+    max: 38
+protection: 
+tier: 
+band: 3
+xpScale: 
+shop: 

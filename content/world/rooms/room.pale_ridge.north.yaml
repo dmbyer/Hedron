@@ -1,0 +1,17 @@
+schemaVersion: 
+id: room.pale_ridge.north
+name: Split Boulder
+description: A boulder the height of two men has split clean down its middle, and the halves lean apart. A footfall here rings back from the rock a beat late. The stone is cold and smells of iron.
+areaId: area.pale_ridge
+x: 1
+y: 1
+z: 0
+exits:
+  West: room.pale_ridge.northwest
+  East: room.pale_ridge.northeast
+  South: room.pale_ridge.center
+spawnRules:
+- id: mob.pale_ridge.cat
+  blueprintId: mob.pale_ridge.cat
+  count: 1
+  respawnDelaySeconds: 120

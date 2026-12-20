@@ -1,0 +1,25 @@
+blueprintId: mob.pale_ridge.cat
+name: a crag cat
+description: A lean crag cat with a stone-dusted coat crouches on a ledge, its tail twitching.
+keywords:
+- cat
+- crag
+type: Creature
+level: 0
+maxHp: 1370
+mind: 160
+body: 260
+spirit: 160
+attunement: 160
+maxMana: 0
+maxStamina: 0
+maxAstra: 0
+currencyLoot:
+  Coin:
+    min: 20
+    max: 28
+protection: 
+tier: 
+band: 3
+xpScale: 
+shop: 

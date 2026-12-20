@@ -30,7 +30,7 @@ Committed simulation scenarios over this world's own mobs (plus the two `example
 
 ## Playtest scenarios (`playtest/`)
 
-Committed playtest scenarios over this world, in the `playtest` scenario format ([playtest run](../../docs/features/playtest/playtest-run.md)). `hub-smoke.yaml` walks the onboarding loop (Faen's Square → Gate Pasture), kills one field rat, picks up the old bone in the same room and sells it at Brannock's Store — criteria A1, A2, A5 and A8 (no stuck bot); it is a per-PR playtest golden. `b1-grind.yaml` onboards, then hunts and rests rats in the Fallen Fence until a track improves and the leather vest is affordable, buys and wears it — criteria A3, A4 and A8; it is the second per-PR golden. `die-and-recover.yaml` walks to the Woods, dies to a badger, respawns, rests and hunts again — criterion A8; it is advisory, run by `CommittedScenarioTests` only. Run any with `playtest --scenario content/world/playtest/hub-smoke.yaml`; the base configuration sets `Playtest:ScenarioDirectory` here, so `playtest --list` finds it. The world loader never reads this folder; reports stay under `data/` (gitignored). A content change that moves the rat, the bone or the store re-pins the scenario (route or seed), never the engine.
+Committed playtest scenarios over this world, in the `playtest` scenario format ([playtest run](../../docs/features/playtest/playtest-run.md)). `hub-smoke.yaml` walks the onboarding loop (Faen's Square → Gate Pasture), kills one field rat, picks up the old bone in the same room and sells it at Brannock's Store — criteria A1, A2, A5 and A8 (no stuck bot); it is a per-PR playtest golden. `b1-grind.yaml` onboards, then hunts and rests rats in the Fallen Fence until a track improves and the leather vest is affordable, buys and wears it — criteria A3, A4 and A8; it is the second per-PR golden. `die-and-recover.yaml` walks through the Woods to Pale Ridge, dies to a hill bear, respawns, rests and hunts again — criteria A6 and A8; it is advisory, run by `CommittedScenarioTests` only. Run any with `playtest --scenario content/world/playtest/hub-smoke.yaml`; the base configuration sets `Playtest:ScenarioDirectory` here, so `playtest --list` finds it. The world loader never reads this folder; reports stay under `data/` (gitignored). A content change that moves the rat, the bone or the store re-pins the scenario (route or seed), never the engine.
 
 ## Band targets
 
@@ -68,6 +68,19 @@ East of the East Fields: Turf Ridge → Woods Edge. That is the only way in, so 
 - **Deaths per hour:** *descriptive*, with no deaths in the walk. The `(0,2)` reference loses about one fight in eight; a character entering straight from the Field loses one in four to one in two, so deaths come from entering ungrown or fighting without resting.
 - **Found gear:** a leather cap (Stony Stream, 900 s) and hide boots (Far Trail, 1200 s), each +2 defense.
 - **Pacing:** a fight is about 60–100 s (31–48 ticks), and a hard fight can cost most of the HP pool. Resting back to full from 777/2000 took under 2½ min. *Descriptive*: PT-2 owns pacing.
+
+### Band 3 — Pale Ridge (`area.pale_ridge`, Tier 0)
+
+East of Greywood: Far Trail → Ridge Foot, up a goat track. It is the only way in, so a character crosses the Field and the Woods first. Pale Ridge is 12 rooms: Ridge Foot, the Goat Track, a 3×3 grid of ridge rooms around the Scree Crossing, and the High Shelf, which looks out on higher country but has no exit.
+
+- **Time to first kill:** about 1–1¼ minutes of fighting (31–50 heartbeat ticks for the `(0,3)` reference), after a walk of about 18 rooms from the hub. *Descriptive*: PT-2 pacing scope.
+- **Reference win rate — the hunting ladder's in-cell rung (75–98%, target ≈ 85%).** Every ridge mob sits in the mob-scale `(0,3)` cell (10,440–11,240). Committed seeds (N 200): crag cat 91.5%, rock boar 87%, ridge hawk 82.5%, hill bear 77%. The bear is closest to the floor.
+- **Fresh characters:** `consider` reads all four *dangerous*. In the sim a fresh `(0,1)` character wins 48.5% (cat), 31% (boar), 23.5% (hawk) and 23% (bear). The walk: a fresh character lost to the cat and woke in Faen's Square; wearing the shop pair, it beat the cat with 909 of 2000 HP left.
+- **Kills per track improvement:** about 12 hawk kills per Body improvement (`b3-progression`, kill XP only; sim mean 11.6). *Descriptive.*
+- **Coin to the band's upgrade:** **600 copper**, the steel spear (340) plus the mail shirt (260) from Brannock's Store. Kills pay 20–28 copper (cat), 24–32 (boar), 28–38 (hawk) and 32–44 (bear), about twice Greywood. Found junk sells for 4–6 copper. That's about 20 kills. The price is the target; the kill count is *descriptive*.
+- **Deaths per hour:** *descriptive*. In the `die-and-recover` sweep (seeds 1–20) a character arriving from the Field loses nearly every Band 3 fight (median lossRate 1, median 37.5 deaths per hour while hunting there). Band 3 is for a character who has grown through Greywood and geared up.
+- **Found gear:** a horn-studded cap (Dry Stream Bed, 900 s) and nailed boots (High Shelf, 1200 s), each +3 defense.
+- **Pacing:** a fight is about 60–100 s (31–50 ticks); resting back to full from about 700 HP took under 150 s. *Descriptive*: PT-2 owns pacing.
 
 ## Baseline conformance (CI guard)
 

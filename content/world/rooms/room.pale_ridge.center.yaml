@@ -1,0 +1,22 @@
+schemaVersion: 
+id: room.pale_ridge.center
+name: Scree Crossing
+description: Three scree runs meet on a flat shelf of pale rock. Stones the size of fists lie where the slopes have shed them, and every step rattles. The wind comes from all sides at once, smelling of dust.
+areaId: area.pale_ridge
+x: 1
+y: 0
+z: 0
+exits:
+  West: room.pale_ridge.west
+  East: room.pale_ridge.east
+  South: room.pale_ridge.south
+  North: room.pale_ridge.north
+spawnRules:
+- id: mob.pale_ridge.boar
+  blueprintId: mob.pale_ridge.boar
+  count: 1
+  respawnDelaySeconds: 150
+- id: item.pale_ridge.bleached_horn
+  blueprintId: item.pale_ridge.bleached_horn
+  count: 1
+  respawnDelaySeconds: 300

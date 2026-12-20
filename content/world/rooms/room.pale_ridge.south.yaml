@@ -1,0 +1,17 @@
+schemaVersion: 
+id: room.pale_ridge.south
+name: Seep Hollow
+description: Water seeps from a crack in the rock into a small stone basin, and runs on down the slope without a sound. Moss darkens the lip of the basin. The air is damp and smells of wet stone.
+areaId: area.pale_ridge
+x: 1
+y: -1
+z: 0
+exits:
+  North: room.pale_ridge.center
+  West: room.pale_ridge.southwest
+  East: room.pale_ridge.southeast
+spawnRules:
+- id: mob.pale_ridge.boar
+  blueprintId: mob.pale_ridge.boar
+  count: 1
+  respawnDelaySeconds: 150
