@@ -266,6 +266,9 @@ __pycache__/
 # Claude Code local settings
 .claude/settings.local.json
 
+# Per-slice implementation checkpoints (implement-plan skill) -- per-worktree scratch, never committed.
+/.claude/slice-checkpoints/
+
 # Hedron runtime state (database, run reports, editor scratch) -- never committed.
 # The one game world is committed under content/world/; data/ holds runtime state only.
 # See docs/features/world/world-content.md#content-ownership--one-game-world

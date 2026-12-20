@@ -83,7 +83,7 @@ When adding a new feature:
 
 The `.claude/` directory provides Claude-Code-native helpers (skills, subagents, slash commands) tuned for this codebase. See [`.claude/README.md`](.claude/README.md) for the index.
 
-The per-slice loop runs **two** `architecture-reviewer` gates: spec-mode (against the implementation plan, before any code) and code-mode (against the diff, before merge). Both enforce [`docs/architecture/checklist.md`](docs/architecture/checklist.md). A slice with no production C# takes the light path instead, with one light-mode review. The full loop is in [`docs/roadmap/plan.md`](docs/roadmap/plan.md) "The per-slice loop".
+The per-slice loop runs **two** `architecture-reviewer` gates: spec-mode (against the implementation plan, before any code) and code-mode (against the diff, before merge). Both enforce [`docs/architecture/checklist.md`](docs/architecture/checklist.md). A slice with no production C# takes the light path instead, with one light-mode review. Implementation starts in a fresh session from the plan file and dispatches each work package to a subagent (`implement-plan`). The full loop is in [`docs/roadmap/plan.md`](docs/roadmap/plan.md) "The per-slice loop".
 
 ## If docs and code disagree
 

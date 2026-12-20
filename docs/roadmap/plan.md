@@ -124,7 +124,7 @@ Every slice — content-program slices included when they touch systems — runs
 4. **Spec-review gate** — `architecture-reviewer` in **spec mode**. Blocking findings are fixed *in the doc* before any code.
    - **Re-run only after a design-level blocking finding**: one whose fix changed a seam, a layer placement, a data shape or a flow.
    - Wording, catalog and doc-site findings are applied without a second round. The doc-drift and code gates catch what is left. Past re-runs found only restatements, or a gap the first round's own fix created.
-5. Implement (`implement-plan`) against the corrected spec — including the Test plan's tests; `dotnet test` green (INV-25); the on-touch ratchet covers previously-untested systems.
+5. Implement (`implement-plan`) against the corrected spec, in a fresh session (below). Each work package runs as its own subagent; the primary agent integrates them. This includes the Test plan's tests, with `dotnet test` green (INV-25). The on-touch ratchet covers previously-untested systems.
 6. **Sync roadmap** (`sync-roadmap` skill) — update [`done.md`](done.md), add `completed/<slice>.md`, disintegrate the plan (INV-28), advance this file. Run before the code-review gate, so the gate sees the finished docs.
 7. **Code-review gate** — `architecture-reviewer` in **code mode** against the diff, before merge, once the doc-drift gate ([`doc_drift.py`](../../.claude/skills/manage-docs/doc_drift.py)) reports clean.
 8. Ship green — build **and** `dotnet test` green.
@@ -135,6 +135,20 @@ Every slice — content-program slices included when they touch systems — runs
 - **Switching back:** if production C# turns out to be needed mid-slice, switch to the full path. Spec-review the delta before writing it.
 
 Both gates run against [`../architecture/checklist.md`](../architecture/checklist.md) — the single authoritative invariant list.
+
+### Session boundaries
+
+A slice runs in **three sessions**, not one. Each later session starts from the committed plan file, which is the full handoff, and never from the earlier session's chat. One long session used to run the whole slice at 220–390K context tokens per turn, and each compaction then cost 8–14 turns of rereading.
+
+| Session | Stages | Interactive? |
+|---|---|---|
+| **1 — Requirements** | `/refine` and `/advise`, as the slice needs them | Yes: the user converges the requirements and the architecture brief |
+| **2 — Plan** | Steps 2–4: `/new-plan`, open questions, the spec-review gate (none on the light path) | Yes, for open questions |
+| **3 — Build** | Steps 5–8: implement, sync, the doc-drift gate, the code-review gate (light mode on the light path), ship green | Rarely: only for a decision the plan didn't settle, or a maintainer checkpoint |
+
+- A small, well-understood slice that skips refine and advise starts at session 2.
+- A light-path slice whose plan has one small package may run sessions 2 and 3 together. There is little context to save. Every other slice keeps them apart.
+- Session 3 starts from a clean context and reads the plan once. It dispatches each work package to a subagent and integrates the results. After each package it writes a gitignored checkpoint that later compactions resume from. [`implement-plan`](../../.claude/skills/implement-plan/SKILL.md) owns the dispatch, worktree-safety and checkpoint rules.
 
 ## Slice-delivery obligations
 
