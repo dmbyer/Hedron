@@ -147,6 +147,7 @@ A slice runs in **three sessions**, not one. Each later session starts from the 
 | **3 — Build** | Steps 5–8: implement, sync, the doc-drift gate, the code-review gate (light mode on the light path), ship green | Rarely: only for a decision the plan didn't settle, or a maintainer checkpoint |
 
 - A small, well-understood slice that skips refine and advise starts at session 2.
+- A light-path slice whose plan has one small package may run sessions 2 and 3 together. There is little context to save. Every other slice keeps them apart.
 - Session 3 starts from a clean context and reads the plan once. It dispatches each work package to a subagent and integrates the results. After each package it writes a gitignored checkpoint that later compactions resume from. [`implement-plan`](../../.claude/skills/implement-plan/SKILL.md) owns the dispatch, worktree-safety and checkpoint rules.
 
 ## Slice-delivery obligations

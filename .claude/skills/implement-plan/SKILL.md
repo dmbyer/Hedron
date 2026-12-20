@@ -27,22 +27,29 @@ When you resume after a compaction or in a new session, read the plan and the ch
 
 **One subagent per package.** Use the `Agent` tool with `subagent_type: "general-purpose"`. Run packages in the plan's build order, one at a time, unless the plan marks two **independent** (see Parallel packages below).
 
-**The brief is trimmed, not the whole plan.** It contains:
-- the **worktree root as an absolute path**. Give every file path in the brief as an absolute path under that root. Add the instruction "Read and write only under `<root>`. Never resolve a path against any other checkout." Subagent writes from a nested worktree have landed in the main checkout before, because root discovery walks up to the main repo's `.git/`.
-- the plan's **Postconditions**, copied whole;
+**The brief is trimmed, not the whole plan.** This list is the one home for what a brief holds; the plan template and README only require that a package make sense from it. It contains:
+- the **worktree root as an absolute path**. Give every file path in the brief as an absolute path under that root. Add the instruction "Read and write only under `<root>`. Never resolve a path against any other checkout." Subagent writes from a nested worktree have landed in the main checkout before, because root discovery walks up to the main repo's `.git/`. For a parallel package, see [Parallel packages](#dispatch-the-work-packages) below.
+- **the spec sections, each copied whole:**
+  - **Preconditions**, the guards the code checks;
+  - **Postconditions**, the coverage contract;
+  - **Main Flow**, the step sequence;
+  - **Events Fired**, the payloads;
+  - **Systems / handlers involved**, which sets the subscription priorities;
+  - **Player-facing output**, which holds the samples and `Binding:` lines the tests assert.
 - **this work package**, copied whole (scope, files, dependencies, out-of-scope bounds, exit criterion);
-- the plan's **Test plan / Verification**, copied whole (it also names the Player-facing output `Binding:` lines that this package's tests assert);
+- the plan's **Test plan / Verification**, copied whole;
 - the **Resolved decisions** list from Design notes, copied whole, when the plan has one (a slice that skipped `/advise` may not). The subagent must not reopen these;
+- any other section the package's own text names, for example **Content tooling impact** when the package builds the admin verb;
 - the current **checkpoint file**, if earlier packages ran;
 - the instructions in [Inside a package](#inside-a-package-the-subagents-order) below, by reference to this file, plus the `add-*` skills the package needs.
 
-Leave out the rest of the plan, the chat history and earlier packages' diffs. A subagent that needs a section it didn't get should report this, not guess. That gap goes to the plan's Deviations.
+Leave out the design rationale, the cross-cutting, flows and content-tooling audits (unless named above), Deviations, Related, the other packages, the chat history and earlier packages' diffs. A subagent that needs a section it didn't get should report this, not guess. That gap goes to the plan's Deviations.
 
 **What the subagent returns**, in about 20 lines: the files it changed, the tests it added, the test commands it ran and their results, the API shapes it verified against real code (signatures and names), and any deviation from the package, with the reason. It does **not** commit (except a parallel package in its own worktree, below), edit the plan, run `sync-roadmap`, or run either review gate. Those stay with the primary.
 
 **Packages that need the primary's tools stay with the primary.** Examples are authoring through the editor in the browser pane, a maintainer checkpoint, per-item prose approval (`write-world-prose`), and anything that waits on the user. A plan with one small package may also be implemented directly by the primary. Write the checkpoint either way.
 
-**Parallel packages.** Only packages the plan marks independent run at the same time: no shared files, and neither needs the other's output. Two concurrent `dotnet build` runs in one tree fight over `obj/`. Each parallel subagent therefore runs with `isolation: "worktree"`, which gives it its own worktree cut from your last commit, so commit first. It also commits to its own branch, and you merge those branches into the slice branch before the next step. Sequential packages share the slice worktree and never commit.
+**Parallel packages.** Only packages the plan marks independent run at the same time: no shared files, and neither needs the other's output. Two concurrent `dotnet build` runs in one tree fight over `obj/`. Each parallel subagent therefore runs with `isolation: "worktree"`, which gives it its own worktree cut from your last commit, so commit first. An isolated subagent's root isn't known before dispatch, so its brief gives repo-relative paths. The brief tells it to resolve them against its own worktree root (`git rev-parse --show-toplevel`), never against the slice worktree or the main checkout. It commits to its own branch. Before merging each branch into the slice branch, check that worktree's `git status` as well as the two trees in step 1 below. Sequential subagents share the slice worktree and don't commit: the primary commits after each package.
 
 **Model routing.** Dispatch implementation subagents on Sonnet (`model: "sonnet"`). The PT-3 implementation ran on Sonnet, stayed faithful to its plan and cost the least per changed line. Keep the primary on the session's model for integration, sync and review. Move a package back to the primary when it turns out to need design judgment: an unresolved decision, or a seam the plan didn't place.
 
@@ -86,6 +93,7 @@ These are the subagent's steps. The primary follows them too when it implements 
    - **On-touch ratchet:** if you modified a previously-untested system, add its tests now too.
    - If a system needs an un-injected seam to be testable (randomness, wall-clock, I/O), add the seam (INV-26). Don't skip the test.
    - End with the **full** `dotnet test Hedron.sln`, never only a `--filter` run. A filtered run once hid a cross-project break for 157 turns.
+   - Leave the Test plan's **Bot check** line alone. The primary does it at close-out.
 
 ## Close-out (primary)
 
@@ -101,7 +109,7 @@ Once every package is committed:
 8. **Code-review gate (mandatory).** Run the `architecture-reviewer` agent in **code mode**, or in **light mode** when the plan's Review path is `light`, against the diff before this branch merges.
    - Tell it the doc-drift gate is clean, so it spends its doc pass on judgment.
    - If the tree is clean and committed, also give it the commit SHA of your last green full `dotnet test Hedron.sln` run, so it can skip repeating it.
-   - This is Phase 3 ground rule 6. The gate also confirms the Test-plan tests are present and `dotnet test` is green (INV-25). Don't skip it, even for "infrastructure-only" slices: the code gate catches drift between the as-built code and the spec that the spec gate cannot see.
+   - This is step 7 of the [per-slice loop](../../../docs/roadmap/plan.md#the-per-slice-loop). The gate also confirms the Test-plan tests are present and `dotnet test` is green (INV-25). Don't skip it, even for "infrastructure-only" slices: the code gate catches drift between the as-built code and the spec that the spec gate cannot see.
 
 ## Guard the layer discipline
 

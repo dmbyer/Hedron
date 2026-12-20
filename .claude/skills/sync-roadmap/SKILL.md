@@ -5,7 +5,7 @@ description: Use after a slice merges (or before a PR is created) to keep plan.m
 
 # Sync Roadmap Docs
 
-Run this skill whenever a slice is complete — either as the final step of `implement-plan` or standalone on any PR that closes out an implementation plan. It does two jobs: advance the roadmap ledger, and **disintegrate the plan on ship** (`INV-28`). For the doc-placement rules and templates it relies on, see the [`manage-docs`](../manage-docs/SKILL.md) skill.
+Run this skill whenever a slice is complete — either at close-out step 6 of `implement-plan` (before the doc-drift and code-review gates) or standalone on any PR that closes out an implementation plan. It does two jobs: advance the roadmap ledger, and **disintegrate the plan on ship** (`INV-28`). For the doc-placement rules and templates it relies on, see the [`manage-docs`](../manage-docs/SKILL.md) skill.
 
 ## What to update
 

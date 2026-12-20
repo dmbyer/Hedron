@@ -25,6 +25,9 @@ The durable coverage contract. A postcondition asserting player-invisible state 
 ## Main Flow
 1. Numbered steps. No layer is directed to violate an INV (the spec-review gate checks SR-1…SR-5).
 
+## Player-facing output
+The expected transcript per [output standards](../design/output-standards.md#writing-expected-output-in-a-plan), each sample ending with a `Binding:` line, or the single line *None — no player-visible change*.
+
 ## Events Fired
 | Event | Publisher | Payload | Purpose |
 |---|---|---|---|
@@ -33,7 +36,7 @@ The durable coverage contract. A postcondition asserting player-invisible state 
 Traceable to the [reference catalogs](../reference/).
 
 ## Implementation plan — work packages
-1–3 independently-executable packages, each dispatched to its own subagent with a brief that holds only the Postconditions, that package, the Test plan and Design notes' Resolved decisions, so it must make sense with only those. Per package: scope, files, dependencies, out-of-scope bounds and a testable exit criterion.
+1–3 independently-executable packages, each dispatched to its own subagent with a trimmed brief ([`implement-plan`](../../.claude/skills/implement-plan/SKILL.md#dispatch-the-work-packages) owns what it holds), so each must make sense without the rationale or the other packages. Per package: scope, files (repo-relative; the implementer makes them worktree-absolute), dependencies, out-of-scope bounds and a testable exit criterion.
 
 **Build order:** WP1 → WP2 → … Mark packages **independent** (parallel-safe) only when they share no files and need none of each other's output. Mark a package **primary-only** when it needs the browser pane, a maintainer checkpoint or an approval.
 
@@ -50,6 +53,12 @@ Every [`flows/`](../architecture/flows/) journey created/extended, each marked *
 
 ## Test plan / Verification  (INV-25)
 Per the rubric in [`07-testing.md`](../architecture/07-testing.md): a test for each new system method, each invisible-state postcondition, each `[Persistent]` shape, each fail-fast validation — with tier. State what is NOT tested and why. "Ship green" includes `dotnet test`.
+
+## Design notes
+Seam rationale folded in from the advisor's brief (omit if the slice skipped `/advise` and has nothing to record).
+
+### Resolved decisions
+One line each: what was chosen and what was rejected. Later stages and implementation subagents don't reopen these.
 
 ## Deviations
 <!-- Added during implementation only: one line per departure from the plan (what, why, which work package). Never rewrite the sections above as built. -->

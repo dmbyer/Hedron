@@ -63,7 +63,7 @@ You do not write the C# code — that's for the user or the implement-plan skill
    - **New tests** (tier + target — the Test-plan items from step 9)
    - **Archetype changes** (if any)
    - **Flows changed** (each flow's own `flows/flow-NN-*.md` file; cite each by title + what changes)
-11. **Identify dependencies** — which items depend on others. This drives the build order.
+11. **Identify dependencies and cut the work packages.** Which items depend on others drives the build order. Group the items into 1–3 work packages, each of which `implement-plan` dispatches to its own subagent, so each must make sense without the rationale or the other packages. Give the package **build order**. Mark packages **independent** only when they share no files and need none of each other's output. Mark a package **primary-only** when it needs the browser pane, a maintainer checkpoint or an approval.
 12. **Call out open questions** — anything the user should decide before implementation starts (e.g. "is `X` visible to witnesses or private?"). Cross-cutting and testability gaps (steps 7, 9) are open questions by default.
 
 ## Doc template adherence
@@ -90,6 +90,9 @@ Doc: docs/implementation-plans/<slug>.md
 4. [new] Handler — <Name> (priority X)
 5. [new] Command — <verb>
 
+### Work packages
+- WP1 — <scope> — <independent | depends on WPn | primary-only>
+
 ### Reuse vs. new
 - Reuses: <list>
 - New: <list>
@@ -115,9 +118,9 @@ Keep it under ~40 lines of user-facing output. The detail lives in the implement
 
 After returning the plan, explicitly tell the user:
 
-> **Before any implementation begins**, run the `architecture-reviewer` agent in **spec mode** against the new implementation plan. Blocking findings must be resolved in the doc before `implement-plan` is invoked. This is Phase 3 ground rule 4 — the spec gate exists because spec-level violations are invisible to a code-only reviewer until implementation is already built on the flaw. Re-run it only if a blocking finding's fix changed a seam, layer, data shape or flow.
+> **Before any implementation begins**, run the `architecture-reviewer` agent in **spec mode** against the new implementation plan. Blocking findings must be resolved in the doc before `implement-plan` is invoked. This is Phase 3 ground rule 4 — the spec gate exists because spec-level violations are invisible to a code-only reviewer until implementation is already built on the flaw. Re-run it only if a blocking finding's fix changed a seam, layer, data shape or flow. Then commit the plan and start implementation in a **fresh session** from the plan file ([session boundaries](../../docs/roadmap/plan.md#session-boundaries)).
 
-Set the plan's **Review path** line. A slice that changes no production C# (nothing under `Core/`, `Server/` or `Hedron.Web/`) is `light`: say so instead of the message above, since it skips the spec gate and gets one light-mode review after implementation ([per-slice loop](../../docs/roadmap/plan.md#the-per-slice-loop)). If you're unsure whether production code will change, it's `full`.
+Set the plan's **Review path** line. A slice that changes no production C# (nothing under `Core/`, `Server/` or `Hedron.Web/`) is `light`: say so instead of the message above, since it skips the spec gate and gets one light-mode review after implementation; implementation still starts in a fresh session unless the [session boundaries](../../docs/roadmap/plan.md#session-boundaries) one-package exception applies ([per-slice loop](../../docs/roadmap/plan.md#the-per-slice-loop)). If you're unsure whether production code will change, it's `full`.
 
 Do not leave this implicit. The handoff from planning to implementation is the highest-risk moment for an uncaught invariant violation.
 
