@@ -33,7 +33,11 @@ The durable coverage contract. A postcondition asserting player-invisible state 
 Traceable to the [reference catalogs](../reference/).
 
 ## Implementation plan — work packages
-1–3 independently-executable packages, each sized for a limited-context sub-agent: scope, files, dependencies, out-of-scope bounds, testable exit criterion. The primary agent runs `architecture-reviewer` (code mode) across the combined diff.
+1–3 independently-executable packages, each dispatched to its own subagent with a brief that holds only the Postconditions, that package, the Test plan and Design notes' Resolved decisions, so it must make sense with only those. Per package: scope, files, dependencies, out-of-scope bounds and a testable exit criterion.
+
+**Build order:** WP1 → WP2 → … Mark packages **independent** (parallel-safe) only when they share no files and need none of each other's output. Mark a package **primary-only** when it needs the browser pane, a maintainer checkpoint or an approval.
+
+The primary agent integrates the packages, runs the full `dotnet test Hedron.sln`, then the doc-drift gate and `architecture-reviewer` (code mode, or light mode on the light path) across the combined diff.
 
 ## Content tooling impact  (INV-18)
 Every data-file shape, admin command, `TemplateRegistry` entry. If the slice adds gameplay state, how a designer authors + inspects it in the same PR. ("none" + one sentence if pure-infra.)
