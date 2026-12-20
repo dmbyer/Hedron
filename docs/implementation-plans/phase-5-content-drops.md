@@ -1,7 +1,7 @@
 # Phase 5 content drops B1 → B2 → B3 (slices 6–8)
 
 - **Single-world update (2026-12-15):** the dev-world is now the committed game world at `content/world/`, booted by a plain host with no separate launch profile ([single-game-world](../roadmap/completed/single-game-world.md)). B3 runs in the game world; lore is allowed. The B1 sections below are kept as written, with names updated.
-- **Status:** `partial` — B1 was parked on a blocking gap (2026-11-04) that gap slice 5c ([`power-contribution-budget`](../roadmap/completed/power-contribution-budget.md)) closed on 2026-12-11. Work package 1 (guard, profile pins, docs) is done and green. Maintainer checkpoint 1 ran; see [Blocking finding](#blocking-finding-power-contribution-budget). Work package 2 is **authored** (2026-12-12, editor in the browser pane, D19): 19 rooms, 4 hunting mobs, a shopkeeper and 7 items; `dotnet test` and the Integrity page are clean. Work package 3 is **run** (2026-12-12): five scenarios saved and run on the Simulation page, the non-vacuity fact added, and the D27 walk done. The walk surfaced an engine bug: a mob killed on the counterattack never died. It was fixed in its own slice ([#173](https://github.com/dmbyer/Hedron/pull/173)) before the walk resumed. Maintainer checkpoint 2 signed the numbers off as authored (2026-12-12), and the code gate passed after the onboarding-prose fix. **B1 is shipped**, with its record at [`phase-5-content-drop-b1`](../roadmap/completed/phase-5-content-drop-b1.md). **B2 is authored and run** (2026-12-13): checkpoint 1 approved the sheet; 12 rooms, 4 mobs, 7 items, 2 shop rows and 5 scenarios (all PASS), the D27 walk done, `dotnet test` and the Integrity page clean. Maintainer checkpoint 2 signed the numbers off as authored (2026-12-13); the code gate runs on its PR. Record at [`phase-5-content-drop-b2`](../roadmap/completed/phase-5-content-drop-b2.md). B3 is next, off the checklist, but only after PT-3 ([sequencing](playtest-automation-program.md#current-sequencing-decided-2026-12-13)) so the bots check it as it is authored; its area brief is written first with the [`write-world-prose`](../../.claude/skills/write-world-prose/SKILL.md) skill ([record](../roadmap/completed/content-writing-skill.md)). B3 must add the `East` exit from `room.b2.far_edge` (the Far Trail), whose description already promises the ridge beyond.
+- **Status:** `partial` — B1 was parked on a blocking gap (2026-11-04) that gap slice 5c ([`power-contribution-budget`](../roadmap/completed/power-contribution-budget.md)) closed on 2026-12-11. Work package 1 (guard, profile pins, docs) is done and green. Maintainer checkpoint 1 ran; see [Blocking finding](#blocking-finding-power-contribution-budget). Work package 2 is **authored** (2026-12-12, editor in the browser pane, D19): 19 rooms, 4 hunting mobs, a shopkeeper and 7 items; `dotnet test` and the Integrity page are clean. Work package 3 is **run** (2026-12-12): five scenarios saved and run on the Simulation page, the non-vacuity fact added, and the D27 walk done. The walk surfaced an engine bug: a mob killed on the counterattack never died. It was fixed in its own slice ([#173](https://github.com/dmbyer/Hedron/pull/173)) before the walk resumed. Maintainer checkpoint 2 signed the numbers off as authored (2026-12-12), and the code gate passed after the onboarding-prose fix. **B1 is shipped**, with its record at [`phase-5-content-drop-b1`](../roadmap/completed/phase-5-content-drop-b1.md). **B2 is authored and run** (2026-12-13): checkpoint 1 approved the sheet; 12 rooms, 4 mobs, 7 items, 2 shop rows and 5 scenarios (all PASS), the D27 walk done, `dotnet test` and the Integrity page clean. Maintainer checkpoint 2 signed the numbers off as authored (2026-12-13); the code gate runs on its PR. Record at [`phase-5-content-drop-b2`](../roadmap/completed/phase-5-content-drop-b2.md). B3 is next, off the checklist, but only after PT-3 ([sequencing](playtest-automation-program.md#current-sequencing-decided-2026-12-13)) so the bots check it as it is authored; its area brief is written first with the [`write-world-prose`](../../.claude/skills/write-world-prose/SKILL.md) skill ([record](../roadmap/completed/content-writing-skill.md)). B3 must add the `East` exit from `room.b2.far_edge` (the Far Trail), whose description already promises the ridge beyond. **B3's requirements were refined on 2026-12-20** ([B3 drop requirements](#b3-drop-requirements-refined-2026-12-20), D28–D40); it is ready to build on the light path, starting with its area brief.
 - **Actors:**
   - Administrator: the agent authoring through the real tooling, and the maintainer approving numbers and reviewing each drop.
   - Player: a fresh character walking the loop.
@@ -163,6 +163,139 @@
    - a CI conformance guard.
 6. **Numbers:** the agent proposes them with derivations, and the maintainer approves before merge. Rejected: the maintainer states them up front.
 7. **Friction evidence:** the agent's log is tagged *agent-observed*. The maintainer adds a human-pass note on at least one drop before the Phase 5 → 6 client-tier gate. Rejected: treating agent friction as sufficient on its own.
+
+## B3 drop requirements (refined 2026-12-20)
+
+*(In-flight requirements tier for slice 8, produced by the `requirements-detailing` intake on 2026-12-20, after PT-3 shipped. Per resolved decision 4, B3 is refined here rather than in its own seed file. D1–D27 still apply unchanged; D28–D40 add or sharpen what B3 needs. It disintegrates into `completed/phase-5-content-drop-b3.md` and the game world README on ship. B3 runs the **light path**: no production C#.)*
+
+### B3 — User stories
+
+- *As a player who has grown through Greywood*, I want a harder country past the Far Trail where mobs read *even* to me and *dangerous* to a newcomer, so the gradient keeps going (program R21).
+- *As a fresh player who wanders too far*, I want to die there, wake in Faen's Square with nothing lost, and walk back out (program R16, A6).
+- *As a player*, I want the ridge country to feel stranger than the wood, quietly and without explanation, so the world's facets begin to show (world style guide: strangeness rises with distance from Faenhold).
+- *As the maintainer*, I want the bots to check B3 while it is authored, so B3 is the first drop with bot evidence in its PR.
+
+### B3 — Scope
+
+**In scope:** the B3 area brief, then B3's area, rooms, mobs, found items and shop pair; the Far Trail's east exit and prose; sim scenarios; the retargeted `die-and-recover` scenario and its sweep; the D21–D27 closure.
+
+**Out of scope (confirmed 2026-12-20):**
+- **A7 (rising danger B1 → B3)**: slice 9 designs its gradient scenario.
+- **`playtestExpectations` thresholds**: slice 9 ports all three bands together.
+- **Renaming B1–B2's blueprint ids**: a separate slice right after B3 ([backlog](../roadmap/backlog.md#-re-theme-the-band-12-blueprint-ids-deferred-from-content-writing-skill-2026-12-16)).
+- **Dream oddities on creatures**: the Tier 0 rule stands.
+- **Any exit beyond B3.**
+- Everything already out of scope for the drops.
+
+### B3 — Behavioral requirements
+
+**Brief and prose**
+- **D28.** The B3 **area brief is written first**, with the `write-world-prose` skill, at `content/world/style/areas/<area>.md`. It is approved by the maintainer before any B3 prose is drafted. Its seed is the Far Trail's promise: a **rocky ridge country** east of Greywood, *far more dangerous, and stranger*, whose ridge stone "holds a pale shine the sky does not account for".
+- **D29.** **Dream bleed-through is stronger than Greywood's, still unnamed.** Greywood allows at most two wrong notes. B3 carries more (the brief sets the count), each felt and never explained, and no aspect is named (Tier 0 taboo). **Creatures stay mundane:** no creature gets a wrong note (the brief's "places, not animals" rule holds at Tier 0). Mob names stay plain creature nouns with no band in the name (D10).
+- **D30.** **Boundary prose.** The B3 entrance room says plainly that the creatures here outmatch anything in the wood (D5). B3's deepest room looks out on country beyond, hinting at the ascent, but has **no exit** that way and never presents one as open (H3).
+
+**Topology**
+- **D31.** `room.b2.far_edge` (the Far Trail) gains an **East** exit to B3's entrance room, with a West exit back. Its description is re-applied through the skill, so the way east reads as open and the danger warning stays. It is the only way into B3 (D2). The chain is hub → East Fields → Greywood → B3.
+- **D32.** **About 12 rooms**, designated `Tier 0, Band 3–3`, non-PvP, every room on the grid and two-way connected (D1, D3). Like B1 and B2, the area uses its own local grid coordinates.
+- **D33.** **Themed blueprint ids from the start.** B3's area, rooms, mobs and items take ids built from the area's themed name in the brief (for example `room.<theme>.*`), not `*.b3.*`. Sim scenario file names keep the `b3-` prefix (`b3-combat-<mob>.yaml`, `b3-progression.yaml`), so the band stays readable in the scenario folder.
+
+**Mobs, coin and items** *(numbers are provisional; the derivation sheet at maintainer checkpoint 1 sets them, D17)*
+- **D34.** **Four hunting mobs** in the mob-scale `(0,3)` cell, told apart by shape as B2's were. Spawn delays keep one hunter from emptying the area (D12).
+- **D35.** **Coin per kill about twice B2's**, a mean midpoint of about 31 copper (B1 7.75, B2 15.4). The conformance guard's *coin rises by band* rule then holds over three bands.
+- **D36.** **Shop pair:** one `(0,3)` weapon and one armor piece, stocked by Brannock's Store, priced at **about 600 copper** for the pair. That is the band's coin-to-upgrade target (D13, D24).
+- **D37.** **Found items:** three untagged junk items worth a little more than B2's, plus **two found armor pieces** in the `(0,3)` cell on long respawn delays. The deepest room holds one of them (B2 precedent).
+
+**Danger as read in-game**
+- **D38.** `consider` reads every B3 mob as **dangerous** for a fresh character and **even** for the `(0,2)` reference (a character grown through Greywood). The `(0,3)` reference build wins on the hunting ladder's in-cell rung (75–98%, target about 85%), graded by `simulate --all` and guarded by `GameWorldLadderTests`. A fresh character's win rate against each B3 mob is recorded *descriptive*.
+
+**Bot check (rubric level: add or extend, then run and read)**
+- **D39.** **`die-and-recover` is retargeted to B3.** It keeps its file name. The walk runs on past the Far Trail into B3. The `seekDeath` phase is `tier: 0, band: 3` against a B3 mob. The scenario's `criteria` become `[A6, A8]`: death in Band 3, respawn in Faen's Square, then a new fight; and no stuck phase. The walk's step budget grows to fit the longer route. It stays **advisory**: it is not added to the per-PR golden, which stays `hub-smoke` + `b1-grind`.
+- **D40.** **An advisory sweep** of the retargeted scenario (`--seeds 1-20`). The PR quotes the A6 and A8 achieved counts, the Band 3 `lossRate` and `deathsPerHour` (median and range), `recoveryTime`, and any deduplicated findings. Nothing in the sweep blocks the merge.
+
+### B3 — Edge cases & failure behavior
+
+- **Fresh character walks straight into B3:** allowed. `consider` reads *dangerous* and the entrance prose warns. Death costs only the walk back (about 25 rooms from Faen's Square). `recoveryTime` captures that walk, *descriptive*.
+- **The B3 seekDeath target is absent:** the stuck detector exempts a hunt or seekDeath whose spawn slot is refilling, so a cleared B3 room is waiting, not stuck.
+- **The bot wins instead of dying:** `seekDeath` keeps fighting until it dies, but a fresh bot that beats a B3 mob occasionally is expected. The sweep's A6 count shows how often the death lands within budget. A low count is a finding to read, not a reason to retune (D25).
+- **Mixed id styles** (`room.b2.*` beside `room.<theme>.*`) are expected until the follow-on rename slice.
+
+### B3 — Sample output
+
+*Binding: the facts, exits and audiences; the wording is illustrative and is drafted through the skill.*
+
+**`look` at the Far Trail.** As-built, from `content/world/rooms/room.b2.far_edge.yaml`:
+```
+Far Trail
+The trail gives out where the trees thin below a rocky ridge to the east. The ridge stone holds a
+pale shine the sky does not account for. The land beyond it is far more dangerous than the wood,
+and stranger. Wind off the rock smells of dust. The wood lies west.
+Exits: west
+```
+Proposed. Binding: an east exit exists and the prose says so; the danger warning stays.
+```
+Far Trail
+The trail gives out below a rocky ridge, and a goat track climbs on east over the stone. …
+far more dangerous than the wood, and stranger. … The wood lies west.
+Exits: east west
+```
+
+**`consider <B3 mob>`.** Binding: the label, per audience.
+```
+fresh character            > consider <mob>   → … looks dangerous.
+(0,2)-grown character      > consider <mob>   → … looks like an even fight.
+```
+
+**`die-and-recover` summary.** As-built (2026-12-20, seed 1, captured with `dotnet run --project Server -- playtest --scenario content/world/playtest/die-and-recover.yaml`):
+```
+| Bota | A6 | — | not in scenario scope |
+| Bota | A8 | pass | no stuck events |
+### Tier 0, Band 2
+fights 2, kills 1, losses 1, lossRate 0.5, deaths 1, deathsPerHour 11.25; consider: Even
+```
+Proposed. Binding: A6 is graded, a Band 3 section exists with a death and a `Dangerous` label, and A8 passes.
+```
+| Bota | A6 | pass | … |
+| Bota | A8 | pass | no stuck events |
+### Tier 0, Band 3
+fights ≥1, losses ≥1, deaths 1, …; consider: Dangerous
+```
+
+### B3 — Worked numbers
+
+| Band | Coin midpoint / kill | Shop pair | Kills to afford | `consider`, fresh |
+|---|---|---|---|---|
+| B1 | 7.75 | 120 | ≈ 20 | easy |
+| B2 | 15.4 | 300 | ≈ 18 | even |
+| **B3 (proposed)** | **≈ 31** | **≈ 600** | **≈ 19** | **dangerous** |
+
+Coin doubles per band. Each band's upgrade costs about the same effort, 18–20 kills. The label steps by one rung per band, from the mob scale's hunting offset (`consider` labels: in-cell *easy*, +1 *even*, +2 *dangerous*).
+
+### B3 — Content & authoring needs
+
+None new. Every field B3 needs was authored for B1/B2 through the editor and builder verbs (D19). The Far Trail's prose change goes through the skill's apply path. The scenario edit is hand-edited YAML, which is the documented authoring path for scenarios until PT-5 ([playtest-run known limits](../features/playtest/playtest-run.md#known-limits)). It is not world content, so D19 doesn't apply to it.
+
+### B3 — Grounding notes
+
+- **The grader already has A6 and A7** ([acceptance criteria](../features/playtest/playtest-run.md#acceptance-criteria)): A6 needs a band-3 `seekDeath` death and a hub respawn. Today's `die-and-recover` dies in Band 2, so A6 is out of scope there (as-built run above).
+- **As-built finding, not a B3 blocker:** the same run's `failedCommandRate` is **0.567**: 38 of 67 commands were rejected `consider` probes while the target was absent. B3's sparser, deadlier rooms will push that higher. It matters for slice 9 if a `failedCommandRate` threshold is ever stated beyond A1's onboarding scope (see Open questions).
+- **Bot-check rubric:** a content drop that opens a band is "add or extend, then run and read" ([07-testing](../architecture/07-testing.md#bot-checks--when-a-change-gets-a-playtest)).
+- **The area brief's neighbor contract:** Greywood's brief says the Far Trail "has no east exit yet; B3 adds it" and must never present one as open before then ([area.b2 brief](../../content/world/style/areas/area.b2.md)).
+
+### B3 — Resolved decisions
+
+*(Confirmed by the user on 2026-12-20. Do not relitigate.)*
+
+1. **Theme:** build the brief from the Far Trail's hints: rocky ridge country with stronger, unnamed Dream bleed-through and mundane creatures. Rejected: giving one or two creatures a quiet Dream oddity.
+2. **Ids:** themed ids for B3 from the start; the B1–B2 rename is its own slice right after. Rejected: functional `*.b3.*` ids; doing the rename inside this drop.
+3. **Defaults approved as proposed:**
+   - 12 rooms, 4 mobs, 3 junk finds, 2 found armor pieces, 1 shop pair;
+   - Far Trail East exit, no exit beyond B3;
+   - coin about 2× B2 and a pair at about 600 copper (exact numbers at checkpoint 1);
+   - labels by construction;
+   - `die-and-recover` retargeted to B3 on A6 + A8, plus an advisory sweep;
+   - A7 and the standards thresholds stay in slice 9;
+   - light path;
+   - this section lives in the drops file.
 
 ## Design notes
 
@@ -616,3 +749,7 @@ Each package is sized for one sub-agent. Work packages 2 and 3 are **authoring w
   - **This extends the brief's placement table** (it's the same kind of config-only line as the scenario key), so it needs your call.
   - **Alternative:** document the hazard in the game world README and require that `HEDRON_Paths__DataDirectory` be unset when authoring the game world.
 - ~~**B1-OQ2: the scenario-coverage rule.**~~ **Resolved (user, 2026-11-01): dropped.** `EveryHuntingMobHasACombatScenario` is not part of the guard; per-mob scenario coverage stays a D22 checklist item. `EveryCommittedScenarioResolves` stays.
+- **B3-OQ1: does anything key on `.b1.`/`.b2.`-style ids? (build session, code read).** The guard is documented as naming no band (D20). Before choosing B3's themed ids (D33), check that no test, fixture or scenario convention assumes the `room.bN.*` pattern.
+- **B3-OQ2: the `seekDeath` budget on the longer route (build session, measure).** Size the walk's and `seekDeath`'s `maxTicks` from one measured run, not a guess. If a fresh bot often *wins* its B3 fight, the sweep's A6 count shows it. Retarget to B3's hardest mob rather than retuning content (D25).
+- **B3-OQ3: consider-probe refusals inflate `failedCommandRate` (slice 9, or walker debt).** The as-built `die-and-recover` run rejected 38 of 67 commands (`consider` probes while the target was absent). This is harmless while only A1's onboarding scope grades that metric. Slice 9 decides whether probes count as failures before any wider threshold is stated, or files it under the [playtest walker debt](../roadmap/backlog.md#-playtest-walker-debt-acknowledged-at-pt-3).
+- **Human-pass drop (user).** Still open from above. B3 is the last Phase 5 drop, so it is the last natural chance before the client-tier gate.
