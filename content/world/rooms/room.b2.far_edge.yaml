@@ -1,13 +1,14 @@
 schemaVersion: 
 id: room.b2.far_edge
 name: Far Trail
-description: The trail gives out where the trees thin below a rocky ridge to the east. The ridge stone holds a pale shine the sky does not account for. The land beyond it is far more dangerous than the wood, and stranger. Wind off the rock smells of dust. The wood lies west.
+description: The trail gives out below a rocky ridge, and a goat track climbs on east over the stone. The ridge stone holds a pale shine the sky does not account for. The land beyond is far more dangerous than the wood, and stranger. Wind off the rock smells of dust. The wood lies west.
 areaId: area.b2
 x: 3
 y: 0
 z: 0
 exits:
   West: room.b2.deep
+  East: room.pale_ridge.entrance
 spawnRules:
 - id: mob.b2.stag
   blueprintId: mob.b2.stag

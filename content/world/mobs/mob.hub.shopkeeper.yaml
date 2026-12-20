@@ -35,3 +35,7 @@ shop:
     quantity: 2
   - blueprintId: item.b2.studded_jerkin
     quantity: 2
+  - blueprintId: item.pale_ridge.steel_spear
+    quantity: 2
+  - blueprintId: item.pale_ridge.mail_shirt
+    quantity: 2

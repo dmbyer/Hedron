@@ -1,0 +1,12 @@
+schemaVersion: 
+id: area.pale_ridge
+name: Pale Ridge
+description: Pale Ridge is bare ridge country east of Greywood, named for the pale shine in its stone. Its creatures are far stronger than anything in the wood. Goat tracks climb through scree and gorse, and the wind never drops.
+respawnRate: 0
+pvp: false
+rooms: 
+aspectAffinities: 
+designation:
+  tier: 0
+  bandMin: 3
+  bandMax: 3

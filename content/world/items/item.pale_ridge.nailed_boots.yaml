@@ -1,0 +1,16 @@
+blueprintId: item.pale_ridge.nailed_boots
+name: a pair of nailed boots
+description: Heavy boots with iron nails hammered through the soles, made for scree.
+keywords:
+- boots
+- nailed
+- armor
+itemType: Armor
+wornSlots:
+- feet
+statBonuses:
+- targetScore: defense
+  magnitude: 3
+value: 55
+tier: 
+band: 3

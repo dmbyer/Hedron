@@ -1,0 +1,21 @@
+kind: Combat
+name: b3-combat-boar
+seed: 1234
+iterations: 200
+maxTicksPerRun: 100
+sides:
+- combatants:
+  - source: ReferenceBuild
+    policyId: melee-only
+    mobBlueprintId: 
+    tier: 0
+    band: 3
+    inline: 
+- combatants:
+  - source: MobTemplate
+    policyId: melee-only
+    mobBlueprintId: mob.pale_ridge.boar
+    tier: 
+    band: 
+    inline: 
+progression: 

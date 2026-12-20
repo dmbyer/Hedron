@@ -1,0 +1,18 @@
+schemaVersion: 
+id: room.pale_ridge.east
+name: Hollow Ledge
+description: A low ledge runs along the rock face above a sunken floor. Shadows lie here at an angle the light cannot explain, stretching toward it rather than away. Loose stones click underfoot, and the air smells of cold stone.
+areaId: area.pale_ridge
+x: 2
+y: 0
+z: 0
+exits:
+  West: room.pale_ridge.center
+  East: room.pale_ridge.deep
+  South: room.pale_ridge.southeast
+  North: room.pale_ridge.northeast
+spawnRules:
+- id: mob.pale_ridge.hawk
+  blueprintId: mob.pale_ridge.hawk
+  count: 1
+  respawnDelaySeconds: 180

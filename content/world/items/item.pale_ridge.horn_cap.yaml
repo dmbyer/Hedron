@@ -1,0 +1,16 @@
+blueprintId: item.pale_ridge.horn_cap
+name: a horn-studded cap
+description: A close cap of hide, studded with slivers of horn along the brow.
+keywords:
+- cap
+- studded
+- armor
+itemType: Armor
+wornSlots:
+- head
+statBonuses:
+- targetScore: defense
+  magnitude: 3
+value: 55
+tier: 
+band: 3

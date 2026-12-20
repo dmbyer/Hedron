@@ -1,0 +1,13 @@
+blueprintId: item.pale_ridge.frayed_cord
+name: a coil of frayed cord
+description: A coil of frayed cord, stiff with old tar, worth a few copper at Brannock's Store.
+keywords:
+- cord
+- coil
+- frayed
+itemType: Misc
+wornSlots: 
+statBonuses: 
+value: 10
+tier: 
+band: 

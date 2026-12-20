@@ -1,0 +1,16 @@
+blueprintId: item.pale_ridge.mail_shirt
+name: a mail shirt
+description: A shirt of small iron rings over a padded lining, heavy but proof against claws.
+keywords:
+- shirt
+- mail
+- armor
+itemType: Armor
+wornSlots:
+- chest
+statBonuses:
+- targetScore: defense
+  magnitude: 10
+value: 130
+tier: 
+band: 3

@@ -1,0 +1,20 @@
+schemaVersion: 
+id: room.pale_ridge.southwest
+name: Dry Stream Bed
+description: A dry stream bed winds between banks of rounded stones, white as bone. Nothing has run here for a long time. Pebbles shift and grind underfoot, and the air smells of dust and old clay.
+areaId: area.pale_ridge
+x: 0
+y: -1
+z: 0
+exits:
+  North: room.pale_ridge.west
+  East: room.pale_ridge.south
+spawnRules:
+- id: mob.pale_ridge.boar
+  blueprintId: mob.pale_ridge.boar
+  count: 1
+  respawnDelaySeconds: 150
+- id: item.pale_ridge.horn_cap
+  blueprintId: item.pale_ridge.horn_cap
+  count: 1
+  respawnDelaySeconds: 900

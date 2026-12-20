@@ -1,0 +1,12 @@
+blueprintId: item.pale_ridge.bleached_horn
+name: a bleached horn
+description: A curl of bleached horn, cracked along one side, worth a few copper at Brannock's Store.
+keywords:
+- horn
+- bleached
+itemType: Misc
+wornSlots: 
+statBonuses: 
+value: 12
+tier: 
+band: 

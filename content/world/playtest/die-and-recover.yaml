@@ -1,5 +1,6 @@
-# Die and recover: walk to the Woods, seek death against a Band 2 badger, respawn in Faen's Square, walk back to
-# the Fallen Fence and hunt a rat again after resting. A8 grades that no phase stalls across the death and the long walk back.
+# Die and recover: walk through the Woods to Pale Ridge, seek death against a Band 3 hill bear, respawn in Faen's Square,
+# walk back to the Fallen Fence and hunt a rat again after resting. A6 grades the death and the recovery; A8 grades that
+# no phase stalls across the death and the long walk back.
 # Advisory: it is not part of the per-PR golden. Run it with
 #   dotnet run --project Server -- playtest --scenario content/world/playtest/die-and-recover.yaml
 # Paths in this file resolve against this file's directory.
@@ -7,14 +8,14 @@ schemaVersion: 1
 name: die-and-recover
 world: ..                         # this world (content/world)
 seed: 1
-maxTicks: 1500                    # step budget (one heartbeat each)
-criteria: [A8]
+maxTicks: 1000                    # step budget (one heartbeat each)
+criteria: [A6, A8]
 setup: []
 bots:
   - name: Bota
     policy: acceptanceWalker
     plan:
-      - phase: walk               # Faen's Square -> Gate Pasture, then east through the Field to the Woods
+      - phase: walk               # Faen's Square -> Gate Pasture, east through the Field and the Woods, then up the goat track
         steps:
           - { do: north, expect: { movedTo: room.hub.north } }
           - { do: north, expect: { movedTo: room.hub.training_yard } }
@@ -29,12 +30,17 @@ bots:
           - { do: east,  expect: { movedTo: room.b2.entrance } }
           - { do: east,  expect: { movedTo: room.b2.west } }
           - { do: east,  expect: { movedTo: room.b2.center } }
-        maxTicks: 40
-      - phase: seekDeath          # fight a badger until the bot is down and respawned
+          - { do: east,  expect: { movedTo: room.b2.east } }
+          - { do: east,  expect: { movedTo: room.b2.deep } }
+          - { do: east,  expect: { movedTo: room.b2.far_edge } }
+          - { do: east,  expect: { movedTo: room.pale_ridge.entrance } }
+          - { do: east,  expect: { movedTo: room.pale_ridge.goat_track } }
+        maxTicks: 80
+      - phase: seekDeath          # fight a hill bear until the bot is down and respawned
         tier: 0
-        band: 2
-        target: mob.b2.badger
-        maxTicks: 600
+        band: 3
+        target: mob.pale_ridge.bear
+        maxTicks: 1200
       - phase: rest               # respawned hurt in the square: recover before going back out
         maxTicks: 200
       - phase: walk               # then back to the Fallen Fence

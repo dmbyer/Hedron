@@ -1,0 +1,16 @@
+schemaVersion: 
+id: room.pale_ridge.northwest
+name: Cairn Field
+description: Waist-high cairns stand in rough rows across the stone, each stacked grey on grey. The edges of every stone look softened, as if seen through water, though the air is dry and the light hard. Flint and dust sharpen the air.
+areaId: area.pale_ridge
+x: 0
+y: 1
+z: 0
+exits:
+  East: room.pale_ridge.north
+  South: room.pale_ridge.west
+spawnRules:
+- id: mob.pale_ridge.cat
+  blueprintId: mob.pale_ridge.cat
+  count: 1
+  respawnDelaySeconds: 120

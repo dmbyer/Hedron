@@ -1,0 +1,12 @@
+blueprintId: item.pale_ridge.flint_core
+name: a flint core
+description: A fist-sized flint core, struck on every side, that Brannock's Store buys.
+keywords:
+- flint
+- core
+itemType: Misc
+wornSlots: 
+statBonuses: 
+value: 8
+tier: 
+band: 

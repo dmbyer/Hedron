@@ -1,0 +1,16 @@
+blueprintId: item.pale_ridge.steel_spear
+name: a steel spear
+description: A long ash-hafted spear with a leaf-shaped steel head, made to keep teeth and claws at a distance.
+keywords:
+- spear
+- steel
+- weapon
+itemType: Weapon
+wornSlots:
+- mainhand
+statBonuses:
+- targetScore: attackpower
+  magnitude: 7
+value: 170
+tier: 
+band: 3
