@@ -58,9 +58,9 @@ namespace Hedron.Tests.Simulation
         [Fact]
         public void ExecuteRun_MultipleMilestones_RecordsKillCountPerCrossing()
         {
-            // Threshold(0) = 100, Threshold(1) = 150. +10/kill: crosses at kill 10 (xp=100) and
-            // kill 15 (xp=150).
-            var random = new FakeRandom(Enumerable.Repeat(10, 40).ToArray());
+            // Threshold(0) = 100, Threshold(1) = 250. +10/kill: crosses at kill 10 (xp=100) and
+            // kill 25 (xp=250).
+            var random = new FakeRandom(Enumerable.Repeat(10, 60).ToArray());
             var world = NewWorld(random);
             var subject = NewCombatant(world, body: 400);
             var victim = NewCombatant(world, body: 400);
@@ -69,8 +69,8 @@ namespace Hedron.Tests.Simulation
             var record = new ProgressionScenarioExecutor().ExecuteRun(world, subject, victim, settings, runIndex: 0);
 
             Assert.True(record.ReachedTarget);
-            Assert.Equal(15, record.Kills);
-            Assert.Equal(new[] { 10, 15 }, record.MilestoneKills);
+            Assert.Equal(25, record.Kills);
+            Assert.Equal(new[] { 10, 25 }, record.MilestoneKills);
         }
 
         [Fact]
@@ -121,11 +121,11 @@ namespace Hedron.Tests.Simulation
             // PER KILL. Kills 1-9 are peers (ratio 1.0) at base 12 -> 108 XP crosses the first
             // threshold on both tracks at kill 9. From kill 10 the subject's effective power has
             // grown (+Body, +HpMax improvements), so the same base draw of 12 scales below 12.
-            // A small HP pool keeps the improvement visible against the weighted HpMax.
+            // A small character keeps the one improvement visible in the ratio.
             var random = new FakeRandom(Enumerable.Repeat(12, 20).ToArray());
             var world = NewWorld(random);
-            var subject = NewCombatant(world, body: 200, hp: 200);
-            var victim = NewCombatant(world, body: 200, hp: 200);
+            var subject = NewCombatant(world, body: 40, mind: 0, spirit: 0, attunement: 0, hp: 40);
+            var victim = NewCombatant(world, body: 40, mind: 0, spirit: 0, attunement: 0, hp: 40);
             var settings = new ProgressionSettings(ScoreId.Body, TargetImprovements: 5, MaxKillsPerRun: 10);
 
             var record = new ProgressionScenarioExecutor().ExecuteRun(world, subject, victim, settings, runIndex: 0);

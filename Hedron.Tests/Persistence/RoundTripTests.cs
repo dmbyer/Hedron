@@ -556,7 +556,7 @@ namespace Hedron.Tests.Persistence
             using var harness = new PersistenceTestHarness();
             var ecs = harness.EntityService;
             var id = new EntityBuilder(ecs).AsPlayer().WithAttributes().WithPools(hp: 100).Build();
-            // +15 improvements x PowerPerImprovement 40 = +600 HpMax, carried by the persistent ProgressionComponent.
+            // +15 improvements x PowerPerImprovement of HpMax, carried by the persistent ProgressionComponent.
             ecs.AddComponent(id, new ProgressionComponent { Improvements = { [ProgressionTrack.Of(ScoreId.HpMax)] = 15 } });
             var (attributes, _) = WireStats(ecs);
             attributes.SetCurrentHp(id, 125);

@@ -130,9 +130,9 @@ namespace Hedron.Tests.Simulation
         [Fact]
         public void ProgressionRate_MilestoneGapMonotonicity_KillsBetweenSuccessiveImprovementsNeverDecrease()
         {
-            // Equal power + a generous cap (worst case ceil(200/8)=25 kills for 3 improvements at
+            // Equal power + a generous cap (worst case ceil(400/8)=50 kills for 3 improvements at
             // ratio 1.0; after each improvement the subject outgrows the victim slightly on
-            // effective power and awards scale a little below the roll, still far inside cap 50)
+            // effective power and awards scale a little below the roll, so the cap is double that)
             // guarantees every run reaches the full target, so every milestone's mean is
             // averaged over the identical full run population. Each individual run's own kill
             // counter is non-decreasing by construction (milestones are appended in encounter
@@ -140,7 +140,7 @@ namespace Hedron.Tests.Simulation
             // certainty here, not a statistical tendency, independent of the RNG sequence.
             var runner = SimulationTestFixtures.NewRunner(new FakeClock());
             var scenario = SimulationTestFixtures.ProgressionScenario(
-                "ci-progression-monotonicity", seed: 2026, iterations: 100, maxKillsPerRun: 50,
+                "ci-progression-monotonicity", seed: 2026, iterations: 100, maxKillsPerRun: 100,
                 targetTrack: ScoreId.Body, targetImprovements: 3,
                 subjectTier: 2, subjectBand: 2, victimTier: 2, victimBand: 2);
 

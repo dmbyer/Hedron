@@ -14,8 +14,12 @@ namespace Hedron.Core.Modules.Progression
     /// </summary>
     public static class ProgressionConstants
     {
-        /// <summary>Linear power step granted per improvement, folded by <see cref="ProgressionEffectContributor"/>.</summary>
-        public const int PowerPerImprovement = 40;
+        /// <summary>
+        /// Linear power step granted per improvement, folded by <see cref="ProgressionEffectContributor"/>.
+        /// A <c>Body</c> step also raises derived attack and defense, so it is worth more to the oracle
+        /// than the score alone (see balance.md, Pacing target).
+        /// </summary>
+        public const int PowerPerImprovement = 5;
 
         /// <summary>Cumulative XP required to cross the first threshold (improvement 0 → 1).</summary>
         public const int ThresholdBase = 100;
@@ -28,7 +32,7 @@ namespace Hedron.Core.Modules.Progression
         /// (<see cref="AdvancementRule.ChanceDecayPerImprovement"/>) and, on opponent-bearing rows,
         /// anti-grind as the earner outgrows the opponent — not a growing gap here.
         /// </summary>
-        public const int ThresholdIncrement = 50;
+        public const int ThresholdIncrement = 150;
 
         /// <summary>
         /// <b>The macro knob (R6).</b> Multiplies every awarded amount from every source before
