@@ -1,0 +1,12 @@
+blueprintId: item.greywood.tattered_pelt
+name: a tattered pelt
+description: A torn animal pelt, more holes than fur in places, that Brannock's Store buys.
+keywords:
+- pelt
+- tattered
+itemType: Misc
+wornSlots: 
+statBonuses: 
+value: 6
+tier: 
+band: 

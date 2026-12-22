@@ -26,28 +26,28 @@ bots:
           - { do: list }
           - { do: south, expect: { movedTo: room.hub.market_lane } }
           - { do: south, expect: { movedTo: room.hub.gate } }
-          - { do: east,  expect: { movedTo: room.b1.entrance } }
+          - { do: east,  expect: { movedTo: room.east_fields.entrance } }
       - phase: walk
         steps:
-          - { do: north, expect: { movedTo: room.b1.northwest } }
+          - { do: north, expect: { movedTo: room.east_fields.northwest } }
       - phase: repeat             # grind: hunt, rest, hunt... until a track improves (A3)
         untilImprovement: true
         maxTicks: 2500
         phases:
-          - { phase: hunt, tier: 0, band: 1, target: mob.b1.rat, kills: 1, maxTicks: 200 }
+          - { phase: hunt, tier: 0, band: 1, target: mob.east_fields.rat, kills: 1, maxTicks: 200 }
           - { phase: rest, maxTicks: 200 }
       - phase: repeat             # earn: the same loop until the vest is affordable
-        untilAffordable: item.b1.leather_vest
+        untilAffordable: item.east_fields.leather_vest
         maxTicks: 2500
         phases:
-          - { phase: hunt, tier: 0, band: 1, target: mob.b1.rat, kills: 1, maxTicks: 200 }
+          - { phase: hunt, tier: 0, band: 1, target: mob.east_fields.rat, kills: 1, maxTicks: 200 }
           - { phase: rest, maxTicks: 200 }
       - phase: walk               # back to Brannock's Store
         steps:
-          - { do: south, expect: { movedTo: room.b1.entrance } }
+          - { do: south, expect: { movedTo: room.east_fields.entrance } }
           - { do: west,  expect: { movedTo: room.hub.gate } }
           - { do: north, expect: { movedTo: room.hub.market_lane } }
           - { do: north, expect: { movedTo: room.hub.general_store } }
       - phase: buy
-        item: item.b1.leather_vest
+        item: item.east_fields.leather_vest
         wear: true

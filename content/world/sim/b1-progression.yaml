@@ -14,7 +14,7 @@ sides:
 - combatants:
   - source: MobTemplate
     policyId: melee-only
-    mobBlueprintId: mob.b1.snake
+    mobBlueprintId: mob.east_fields.snake
     tier: 
     band: 
     inline: 

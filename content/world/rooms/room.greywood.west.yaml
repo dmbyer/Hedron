@@ -1,0 +1,18 @@
+schemaVersion: 
+id: room.greywood.west
+name: Sapling Thicket
+description: Young ash and holly crowd together in low brush, their branches locked overhead. Leaves rustle at every gust. Woods Edge lies west, and paths lead north, south and east deeper into the wood.
+areaId: area.greywood
+x: -1
+y: 0
+z: 0
+exits:
+  West: room.greywood.entrance
+  East: room.greywood.center
+  North: room.greywood.northwest
+  South: room.greywood.southwest
+spawnRules:
+- id: mob.greywood.lynx
+  blueprintId: mob.greywood.lynx
+  count: 1
+  respawnDelaySeconds: 120

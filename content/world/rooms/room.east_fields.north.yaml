@@ -1,0 +1,21 @@
+schemaVersion: 
+id: room.east_fields.north
+name: Tall Grass
+description: The grass stands chest-high here and hisses whenever the wind moves it, its seed heads gone pale and dry. Burrs cling to every stalk. The crossing lies south, and more grass spreads east and west.
+areaId: area.east_fields
+x: 1
+y: 1
+z: 0
+exits:
+  South: room.east_fields.center
+  West: room.east_fields.northwest
+  East: room.east_fields.northeast
+spawnRules:
+- id: mob.east_fields.rat
+  blueprintId: mob.east_fields.rat
+  count: 1
+  respawnDelaySeconds: 90
+- id: item.east_fields.hide_scrap
+  blueprintId: item.east_fields.hide_scrap
+  count: 1
+  respawnDelaySeconds: 300

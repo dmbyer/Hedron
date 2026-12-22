@@ -73,8 +73,8 @@ namespace Hedron.Tests.Playtest
             Assert.Equal(WalkerPhase.DefaultMaxTicks, onboard.MaxTicks);
 
             var hunt = phases[2];
-            Assert.Equal(("mob.b1.rat", 1, 0, 1, 120), (hunt.Target, hunt.Kills, hunt.Tier!.Value, hunt.Band!.Value, hunt.MaxTicks));
-            Assert.Equal("item.b1.old_bone", phases[3].Item);
+            Assert.Equal(("mob.east_fields.rat", 1, 0, 1, 120), (hunt.Target, hunt.Kills, hunt.Tier!.Value, hunt.Band!.Value, hunt.MaxTicks));
+            Assert.Equal("item.east_fields.old_bone", phases[3].Item);
         }
 
         [Fact]
@@ -197,8 +197,8 @@ namespace Hedron.Tests.Playtest
             Assert.Equal(
                 new[]
                 {
-                    "item.b1.old_bone", "mob.b1.rat",
-                    "room.b1.entrance", "room.b1.northwest",
+                    "item.east_fields.old_bone", "mob.east_fields.rat",
+                    "room.east_fields.entrance", "room.east_fields.northwest",
                     "room.hub.gate", "room.hub.general_store", "room.hub.market_lane",
                     "room.hub.north", "room.hub.outfitting_lane", "room.hub.training_yard",
                 },
@@ -223,16 +223,16 @@ namespace Hedron.Tests.Playtest
                     untilImprovement: true
                     maxTicks: 300
                     phases:
-                      - { phase: hunt, target: mob.b1.rat, kills: 1, tier: 0, band: 1 }
+                      - { phase: hunt, target: mob.east_fields.rat, kills: 1, tier: 0, band: 1 }
                       - { phase: rest, untilHp: 80 }
                   - phase: repeat
-                    untilAffordable: item.b1.leather_vest
+                    untilAffordable: item.east_fields.leather_vest
                     maxTicks: 300
                     phases:
-                      - { phase: hunt, target: mob.b1.rat, untilCoin: 50 }
+                      - { phase: hunt, target: mob.east_fields.rat, untilCoin: 50 }
                   - phase: rest
                   - phase: buy
-                    item: item.b1.leather_vest
+                    item: item.east_fields.leather_vest
             """;
 
         [Fact]
@@ -255,7 +255,7 @@ namespace Hedron.Tests.Playtest
             Assert.Equal((WalkerPhaseKind.Rest, 80, WalkerPhase.DefaultRestMaxTicks), (grind.Children[1].Kind, grind.Children[1].UntilHpPercent, grind.Children[1].MaxTicks));
 
             var earn = phases[2];
-            Assert.Equal(new PhaseGoal(PhaseGoalKind.UntilAffordable, Item: "item.b1.leather_vest"), earn.Goal);
+            Assert.Equal(new PhaseGoal(PhaseGoalKind.UntilAffordable, Item: "item.east_fields.leather_vest"), earn.Goal);
             Assert.Equal(new PhaseGoal(PhaseGoalKind.UntilCoin, 50), earn.Children.Single().Goal);
             Assert.Equal(100, phases[3].UntilHpPercent);
         }
@@ -272,7 +272,7 @@ namespace Hedron.Tests.Playtest
         {
             var ids = Store().ReferencedBlueprintIds(Store().Load(Write("tree.yaml", TreeScenario)));
 
-            Assert.Equal(new[] { "item.b1.leather_vest", "mob.b1.rat" }, ids);
+            Assert.Equal(new[] { "item.east_fields.leather_vest", "mob.east_fields.rat" }, ids);
         }
 
         [Fact]
@@ -295,7 +295,7 @@ namespace Hedron.Tests.Playtest
                       - { phase: repeat, untilCoin: 0, maxTicks: 5, phases: [ { phase: wait, ticks: 1 } ] }
                       - { phase: repeat, untilCoin: 5, untilImprovement: true, maxTicks: 5, phases: [ { phase: wait, ticks: 1 } ] }
                       - { phase: repeat, untilImprovement: true, maxTicks: 5 }
-                      - { phase: hunt, target: mob.b1.rat, kills: 2, untilImprovement: true }
+                      - { phase: hunt, target: mob.east_fields.rat, kills: 2, untilImprovement: true }
                       - { phase: rest, untilHp: 101 }
                       - { phase: rest, untilHp: 0 }
                       - { phase: wait, ticks: 1, untilCoin: 5 }

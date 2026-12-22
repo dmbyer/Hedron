@@ -1,0 +1,16 @@
+schemaVersion: 
+id: room.east_fields.southeast
+name: Dry Wallow
+description: Brush grows thick around a dry wallow, its mud cracked into plates and churned by hooves. It smells of musk and old water. Paths lead west through the brush and north toward the rising ground.
+areaId: area.east_fields
+x: 2
+y: -1
+z: 0
+exits:
+  West: room.east_fields.south
+  North: room.east_fields.east
+spawnRules:
+- id: mob.east_fields.wild_dog
+  blueprintId: mob.east_fields.wild_dog
+  count: 1
+  respawnDelaySeconds: 180

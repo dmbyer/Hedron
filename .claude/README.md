@@ -37,12 +37,12 @@ Invoke via model-selected skill triggers or directly in prompts. Each one docume
 
 ## Subagents (`agents/`)
 
-Launched via the `Agent` tool with `subagent_type` set to the agent's name.
+Launched via the `Agent` tool with `subagent_type` set to the agent's name. The pinned model applies whatever the session runs on; which model to start each session on is in [session boundaries](../docs/roadmap/plan.md#session-boundaries).
 
-| Agent | Use for |
-|---|---|
-| [`architecture-reviewer`](agents/architecture-reviewer.md) | Reviewing a diff for 4-layer / ECS / event-bus discipline |
-| [`implementation-planner`](agents/implementation-planner.md) | Turning a gameplay idea into an implementation plan + build plan |
+| Agent | Model | Use for |
+|---|---|---|
+| [`architecture-reviewer`](agents/architecture-reviewer.md) | Opus | Reviewing a diff for 4-layer / ECS / event-bus discipline |
+| [`implementation-planner`](agents/implementation-planner.md) | Opus | Turning a gameplay idea into an implementation plan + build plan |
 
 ## Slash commands (`commands/`)
 

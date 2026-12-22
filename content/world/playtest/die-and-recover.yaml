@@ -23,16 +23,16 @@ bots:
           - { do: east,  expect: { movedTo: room.hub.general_store } }
           - { do: south, expect: { movedTo: room.hub.market_lane } }
           - { do: south, expect: { movedTo: room.hub.gate } }
-          - { do: east,  expect: { movedTo: room.b1.entrance } }
-          - { do: east,  expect: { movedTo: room.b1.center } }
-          - { do: east,  expect: { movedTo: room.b1.east } }
-          - { do: east,  expect: { movedTo: room.b1.far_edge } }
-          - { do: east,  expect: { movedTo: room.b2.entrance } }
-          - { do: east,  expect: { movedTo: room.b2.west } }
-          - { do: east,  expect: { movedTo: room.b2.center } }
-          - { do: east,  expect: { movedTo: room.b2.east } }
-          - { do: east,  expect: { movedTo: room.b2.deep } }
-          - { do: east,  expect: { movedTo: room.b2.far_edge } }
+          - { do: east,  expect: { movedTo: room.east_fields.entrance } }
+          - { do: east,  expect: { movedTo: room.east_fields.center } }
+          - { do: east,  expect: { movedTo: room.east_fields.east } }
+          - { do: east,  expect: { movedTo: room.east_fields.far_edge } }
+          - { do: east,  expect: { movedTo: room.greywood.entrance } }
+          - { do: east,  expect: { movedTo: room.greywood.west } }
+          - { do: east,  expect: { movedTo: room.greywood.center } }
+          - { do: east,  expect: { movedTo: room.greywood.east } }
+          - { do: east,  expect: { movedTo: room.greywood.deep } }
+          - { do: east,  expect: { movedTo: room.greywood.far_edge } }
           - { do: east,  expect: { movedTo: room.pale_ridge.entrance } }
           - { do: east,  expect: { movedTo: room.pale_ridge.goat_track } }
         maxTicks: 80
@@ -51,12 +51,12 @@ bots:
           - { do: east,  expect: { movedTo: room.hub.general_store } }
           - { do: south, expect: { movedTo: room.hub.market_lane } }
           - { do: south, expect: { movedTo: room.hub.gate } }
-          - { do: east,  expect: { movedTo: room.b1.entrance } }
-          - { do: north, expect: { movedTo: room.b1.northwest } }
+          - { do: east,  expect: { movedTo: room.east_fields.entrance } }
+          - { do: north, expect: { movedTo: room.east_fields.northwest } }
         maxTicks: 40
       - phase: hunt               # and back to work
         tier: 0
         band: 1
-        target: mob.b1.rat
+        target: mob.east_fields.rat
         kills: 1
         maxTicks: 200

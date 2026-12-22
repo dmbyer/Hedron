@@ -1,0 +1,20 @@
+schemaVersion: 
+id: room.east_fields.northwest
+name: Fallen Fence
+description: A sunken line of old fence posts runs through the grass, grey and split, the rails long since fallen and grown over. The ground smells of damp earth and clover. Grass continues east, and the gate pasture lies south.
+areaId: area.east_fields
+x: 0
+y: 1
+z: 0
+exits:
+  East: room.east_fields.north
+  South: room.east_fields.entrance
+spawnRules:
+- id: mob.east_fields.rat
+  blueprintId: mob.east_fields.rat
+  count: 1
+  respawnDelaySeconds: 90
+- id: item.east_fields.old_bone
+  blueprintId: item.east_fields.old_bone
+  count: 1
+  respawnDelaySeconds: 300

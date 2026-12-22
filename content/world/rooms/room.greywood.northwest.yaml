@@ -1,0 +1,16 @@
+schemaVersion: 
+id: room.greywood.northwest
+name: Bramble Thicket
+description: Brambles loop and tangle between the trunks, hooked thorns catching at anything that passes, and old leaves lie deep beneath them. The air smells of wet bark. Paths lead south and east.
+areaId: area.greywood
+x: -1
+y: 1
+z: 0
+exits:
+  South: room.greywood.west
+  East: room.greywood.north
+spawnRules:
+- id: mob.greywood.lynx
+  blueprintId: mob.greywood.lynx
+  count: 1
+  respawnDelaySeconds: 120

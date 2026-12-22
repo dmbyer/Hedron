@@ -79,10 +79,10 @@ A room's `spawnRules` is the **only** place a world mob or found item is placed:
 
 ```yaml
 spawnRules:
-  - id: mob.b1.rat              # rule identity; optional (default: blueprintId, truncated to 60 chars); required when two rules share a blueprint; always written
-    blueprintId: mob.b1.rat     # a mob or item template
-    count: 3                    # population; default 1; 1..20
-    respawnDelaySeconds: 120    # per-slot cooldown; default 300; >= 0
+  - id: mob.east_fields.rat     # rule identity; optional (default: blueprintId, truncated to 60 chars); required when two rules share a blueprint; always written
+    blueprintId: mob.east_fields.rat   # a mob or item template
+    count: 3                           # population; default 1; 1..20
+    respawnDelaySeconds: 120           # per-slot cooldown; default 300; >= 0
 ```
 
 A blank blueprint, malformed or duplicate id (including two id-less rules on one blueprint), out-of-range count or negative delay is a load error (`SpawnRuleValidation`); a rule naming an unknown or non-mob/item template is a warning and its slot stays empty. Runtime behavior: [`spawn-system.md`](spawn-system.md).

@@ -59,7 +59,7 @@ bots:
       - phase: hunt
         tier: 0
         band: 1
-        target: mob.b1.rat
+        target: mob.east_fields.rat
         kills: 1              # default 1
         maxTicks: 120         # phase budget; default 200 for hunt/seekDeath, 20 otherwise
 ```

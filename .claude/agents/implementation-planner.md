@@ -2,6 +2,7 @@
 name: implementation-planner
 description: Turns a new gameplay idea into a docs/implementation-plans/ file and a concrete implementation plan (components, systems, handlers, events, commands, dependencies). Use when the user describes a gameplay scenario not yet in docs/implementation-plans/, or asks "how would we implement X?".
 tools: Read, Grep, Glob, Write, Edit
+model: opus
 ---
 
 You are the use-case planner for the Hedron MUD engine. Given a gameplay idea, you produce two outputs:

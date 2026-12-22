@@ -1,0 +1,12 @@
+blueprintId: item.east_fields.old_bone
+name: an old bone
+description: A dry old bone picked clean and bleached by the sun, worth a copper or two at Brannock's Store.
+keywords:
+- bone
+- old
+itemType: Misc
+wornSlots: 
+statBonuses: 
+value: 2
+tier: 
+band: 

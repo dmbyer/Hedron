@@ -14,7 +14,7 @@ sides:
 - combatants:
   - source: MobTemplate
     policyId: melee-only
-    mobBlueprintId: mob.b2.stag
+    mobBlueprintId: mob.greywood.stag
     tier: 
     band: 
     inline: 

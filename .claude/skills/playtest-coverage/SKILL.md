@@ -15,7 +15,7 @@ Read the rubric's trigger table against the slice, then write one line in the pl
 
 ```
 - Bot check: none — admin verb only; no scenario walks it.
-- Bot check: keep green — renames mob.b1.rat's first keyword; hub-smoke's hunt re-pinned.
+- Bot check: keep green — renames mob.east_fields.rat's first keyword; hub-smoke's hunt re-pinned.
 - Bot check: run and read — combat death changes; run hub-smoke, quote verdicts in the PR.
 - Bot check: add or extend — B3 drop; new b3 scenario + band (0,3) expectations; advisory sweep.
 ```

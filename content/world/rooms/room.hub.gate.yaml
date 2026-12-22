@@ -9,5 +9,5 @@ z: 0
 exits:
   North: room.hub.market_lane
   West: room.hub.east_road
-  East: room.b1.entrance
+  East: room.east_fields.entrance
 spawnRules: 

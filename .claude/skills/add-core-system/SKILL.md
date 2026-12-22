@@ -101,6 +101,6 @@ Precedents: `AspectRegistry` (enum key) · `AbilityRegistry` · `EffectRegistry`
 - **Core system that knows about combat, inventory, or shop concepts.** Move it to that feature's domain system, or split out a core helper that's feature-agnostic (e.g. "range formula" not "combat range formula").
 - **Core system that publishes events.** Never. Core is pure computation; events are a domain/handler concern.
 - **Core system with a `switch` over feature enums.** Indicates the logic belongs in the feature, not in core.
-- **No world blueprint ids in engine code (INV-33).** Never hardcode a world room, mob, item or area id (`"room.hub.square"`, `"mob.b1.rat"`) in `Core/`, not even as a compiled default; take it from content (`world.yaml`, templates) or configuration. `ContentAgnosticEngineGuardTests` fails the build otherwise.
+- **No world blueprint ids in engine code (INV-33).** Never hardcode a world room, mob, item or area id (`"room.hub.square"`, `"mob.east_fields.rat"`) in `Core/`, not even as a compiled default; take it from content (`world.yaml`, templates) or configuration. `ContentAgnosticEngineGuardTests` fails the build otherwise.
 
 See domain-leaking-to-core in [docs/architecture/04-pitfalls.md](../../../docs/architecture/04-pitfalls.md).

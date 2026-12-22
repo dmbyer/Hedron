@@ -1,0 +1,18 @@
+schemaVersion: 
+id: room.greywood.center
+name: Trampled Clearing
+description: Animal paths meet in a small clearing of trampled earth, the ferns at its rim pressed flat and the bare ground pocked with tracks. Light falls through the gap in the canopy, and wind moves high in the branches. Paths leave north, south, east and west.
+areaId: area.greywood
+x: 0
+y: 0
+z: 0
+exits:
+  East: room.greywood.east
+  West: room.greywood.west
+  North: room.greywood.north
+  South: room.greywood.south
+spawnRules:
+- id: mob.greywood.badger
+  blueprintId: mob.greywood.badger
+  count: 1
+  respawnDelaySeconds: 150

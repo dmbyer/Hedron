@@ -204,7 +204,7 @@ No new authoring rule is needed, since the catalog keeps validation and YAML sha
 - room names that are duplicated within an area, or longer than four words;
 - prose that names a compass direction the room has no exit for. Exempt bearing and landmark phrases
   that offer no way out ("bent east by years of wind", "a ridge in the east"); the re-themed world
-  has both (`room.b1.northeast`, `room.b2.far_edge`), so a naive direction match would flag them;
+  has both (`room.east_fields.northeast`, `room.greywood.far_edge`), so a naive direction match would flag them;
 - the banned-phrase list, skipping preserved onboarding verb hints (the standard's exemption).
 
 Voicing and show-don't-tell stay a matter for review.
@@ -213,26 +213,11 @@ Voicing and show-don't-tell stay a matter for review.
 
 **Trigger.** Pick this up once the first re-theme lands and drift shows up in practice, or when a second author (or bulk generation) starts writing prose outside the skill.
 
-### 🔵 Re-theme the Band 1–2 blueprint ids (deferred from content-writing-skill, 2026-12-16)
-
-**Supersedes** the [single-game-world](completed/single-game-world.md) note that the content skill would "rename every Band 1–2 id". The [`write-world-prose`](../../.claude/skills/write-world-prose/SKILL.md) skill re-themes the prose and **keeps the ids** (maintainer decision, 2026-12-16), so ids like `room.b1.center` and `mob.b2.wolf` stay functional while names and descriptions change.
-
-**What the rename touches.** Renaming them to themed ids is a separate slice because, beyond the YAML, it reaches:
-- the sim scenarios under `content/world/sim/`;
-- the playtest scenarios, including the `hub-smoke.yaml` golden;
-- `world.yaml`'s starting room;
-- the conformance and ladder fixture tests, and pinned goldens;
-- saved characters' `LocationComponent.RoomBlueprintId` (see the live-world rename entry below).
-
-The offline editor's YAML-only rename covers the content references. Scenario, test and config references need a sweep.
-
-**Trigger.** Do it once the world's setting has settled (after the first re-theme), and before bulk content builds on the functional ids. B3 is a natural boundary: author it with themed ids from the start, and rename B1–B2 to match. **Decided 2026-12-20:** B3 takes themed ids ([drop plan D33](completed/phase-5-content-drop-b3.md)), and this rename runs as its own slice right after B3, before the acceptance golden.
-
 ### 🔵 Live-world / persistent blueprint-id rename (deferred from blueprint-id-editing)
 
 The blueprint-id-editing slice ([`completed/blueprint-id-editing.md`](completed/blueprint-id-editing.md)) ships **YAML-only** rename in the offline editor: it rewrites every YAML reference to the old id, and the live world adopts the new ids on the next `reload`. References that live **outside** YAML are deliberately **warned, not rewritten** — `LocationComponent.RoomBlueprintId` (persistent player/item state, SQLite) and `World:StartingRoomBlueprintId` (`appsettings.json`). A player saved in a renamed room falls back to the starting room via `CharacterHydrationHandler`'s existing unresolvable-`RoomBlueprintId` recovery; the config must be hand-updated. This matches the editor's YAML-only posture (INV-22/23) and delete's existing behavior.
 
-The deferred work is a rename that reaches **beyond YAML**: rewriting SQLite `LocationComponent.RoomBlueprintId` on persistent entities, re-keying the live `TemplateRegistry`, and/or a telnet `rename` command that mutates the running world so a rename lands without a `reload` and without orphaning parked players. It crosses INV-22/23 and the editor's YAML-only boundary, needs its own persistence + concurrency design (it mutates the persistent-entity domain and would add a new live-world writer — relates to the [world-state threading-model decision](#-world-state-threading-model-ecs-component-storage) above), and pairs naturally with the [live / instant-preview editing](#-full-featured-content-editor-transition-from-command-driven-authoring) deferral. Lands when live-world rename (or a config-aware rename) is an actual need rather than a `reload`-tolerable inconvenience.
+The deferred work is a rename that reaches **beyond YAML**: rewriting the saved ids in SQLite (`LocationComponent.RoomBlueprintId`, `RespawnComponent.RoomBlueprintId` and `BlueprintComponent.BlueprintId`) on persistent entities, re-keying the live `TemplateRegistry`, and/or a telnet `rename` command that mutates the running world so a rename lands without a `reload` and without orphaning parked players. It crosses INV-22/23 and the editor's YAML-only boundary, needs its own persistence + concurrency design (it mutates the persistent-entity domain and would add a new live-world writer — relates to the [world-state threading-model decision](#-world-state-threading-model-ecs-component-storage) above), and pairs naturally with the [live / instant-preview editing](#-full-featured-content-editor-transition-from-command-driven-authoring) deferral. Lands when live-world rename (or a config-aware rename) is an actual need rather than a `reload`-tolerable inconvenience.
 
 ### 🔵 Player-facing message catalog (configurable phrasing)
 
@@ -485,7 +470,7 @@ Fold them into the [player-facing message catalog](#-player-facing-message-catal
 Agent-observed while authoring B1 in the browser pane; none blocked the drop:
 - Grid-created rooms get `room.adhoc.<rand>` ids, and each needs a Rename. The new-item/new-area id field is prefilled with an adhoc id that looks like a placeholder, so typing appends to it.
 - After a click-to-connect in the grid, the side form shows stale exits, and saving that form can drop the new exit.
-- Grid-created rooms aren't appended to the area file's `rooms:` list, and no editor surface writes that list. Runtime membership comes from each room's `areaId`, so only the file drifts, but `ContentReferenceIndex` reads `Area.Rooms[]` as a reference edge. Dev-world ships with `area.hub` listing 3 of its 9 rooms and `area.b1` listing none, until an editor surface can fix them (D19: not by hand).
+- Grid-created rooms aren't appended to the area file's `rooms:` list, and no editor surface writes that list. Runtime membership comes from each room's `areaId`, so only the file drifts, but `ContentReferenceIndex` reads `Area.Rooms[]` as a reference edge. Dev-world ships with `area.hub` listing 3 of its 9 rooms and `area.east_fields` listing none, until an editor surface can fix them (D19: not by hand).
 - An empty grid shows only cells −2..2. Neither the room editor nor `dig` sets coordinates, and cross-area exits go through the room editor (see [multi-area grid](#-multi-area-world-view-grid-editor-deferred-from-world-editor-grid)).
 - The Integrity page's drift and count section reads the boot-time live registry and shows "clean" until **Apply to live** runs.
 - There's no per-area spawn overview; checking a band's density means opening every room.

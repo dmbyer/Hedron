@@ -1,0 +1,24 @@
+blueprintId: mob.greywood.badger
+name: a badger
+description: A thickset badger with a striped grey face and heavy digging claws shoulders through the roots.
+keywords:
+- badger
+type: Creature
+level: 0
+maxHp: 2160
+mind: 120
+body: 180
+spirit: 120
+attunement: 120
+maxMana: 0
+maxStamina: 0
+maxAstra: 0
+currencyLoot:
+  Coin:
+    min: 12
+    max: 16
+protection: 
+tier: 
+band: 2
+xpScale: 
+shop: 

@@ -14,7 +14,7 @@ sides:
 - combatants:
   - source: MobTemplate
     policyId: melee-only
-    mobBlueprintId: mob.b1.wild_dog
+    mobBlueprintId: mob.east_fields.wild_dog
     tier: 
     band: 
     inline: 

@@ -26,23 +26,23 @@ bots:
           - { do: east,  expect: { movedTo: room.hub.general_store } }
           - { do: south, expect: { movedTo: room.hub.market_lane } }
           - { do: south, expect: { movedTo: room.hub.gate } }
-          - { do: east,  expect: { movedTo: room.b1.entrance } }
+          - { do: east,  expect: { movedTo: room.east_fields.entrance } }
       - phase: walk
         steps:
-          - { do: north, expect: { movedTo: room.b1.northwest } }
+          - { do: north, expect: { movedTo: room.east_fields.northwest } }
       - phase: hunt               # consider, then one band-1 kill
         tier: 0
         band: 1
-        target: mob.b1.rat
+        target: mob.east_fields.rat
         kills: 1
         maxTicks: 120
       - phase: collect            # the old bone in the same room
-        item: item.b1.old_bone
+        item: item.east_fields.old_bone
       - phase: walk
         steps:
-          - { do: south, expect: { movedTo: room.b1.entrance } }
+          - { do: south, expect: { movedTo: room.east_fields.entrance } }
           - { do: west,  expect: { movedTo: room.hub.gate } }
           - { do: north, expect: { movedTo: room.hub.market_lane } }
           - { do: north, expect: { movedTo: room.hub.general_store } }
       - phase: sell
-        item: item.b1.old_bone
+        item: item.east_fields.old_bone

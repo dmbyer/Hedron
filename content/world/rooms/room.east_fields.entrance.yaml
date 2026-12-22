@@ -1,0 +1,14 @@
+schemaVersion: 
+id: room.east_fields.entrance
+name: Gate Pasture
+description: Waist-high grass begins where the cobbles end, and Faenhold's grey wall stands to the west with the East Gate open in it. Wind hisses through the grass in long waves. The animals out here fight back; 'consider' one before you attack it. Grass stretches away north, south and east.
+areaId: area.east_fields
+x: 0
+y: 0
+z: 0
+exits:
+  East: room.east_fields.center
+  North: room.east_fields.northwest
+  South: room.east_fields.southwest
+  West: room.hub.gate
+spawnRules: 

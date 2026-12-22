@@ -64,9 +64,9 @@ future CI guard to read), followed by free prose:
 
 ```markdown
 ---
-area: area.b1
-important: [room.b1.entrance, room.b1.center]
-onboarding: [room.b1.entrance]
+area: area.east_fields
+important: [room.east_fields.entrance, room.east_fields.center]
+onboarding: [room.east_fields.entrance]
 ---
 # <Area name> — area brief
 

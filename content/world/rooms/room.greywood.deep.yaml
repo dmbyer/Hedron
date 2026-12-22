@@ -1,0 +1,16 @@
+schemaVersion: 
+id: room.greywood.deep
+name: Deep Wood
+description: The oldest trees in Greywood stand wide apart, their trunks grey with lichen and notched by foresters long ago. Little light reaches the ground, and what does falls slanting from the west, whatever the hour. The air is cold and smells of moss. A narrow trail continues east, and the thickets lie west.
+areaId: area.greywood
+x: 2
+y: 0
+z: 0
+exits:
+  East: room.greywood.far_edge
+  West: room.greywood.east
+spawnRules:
+- id: mob.greywood.stag
+  blueprintId: mob.greywood.stag
+  count: 1
+  respawnDelaySeconds: 240
