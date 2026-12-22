@@ -57,7 +57,7 @@ A small quick-fix or minor enhancement that warrants no slice-sized record updat
 | `planned` | [`phase-5-content-baseline-program.md`](phase-5-content-baseline-program.md) | Phase 5 umbrella — content baseline → functional MVP on the game world (requirements + architecture brief — awaiting `/new-plan` per slice) |
 | `partial` | [`phase-5-content-drops.md`](phase-5-content-drops.md) | Phase 5 slices 6–8 — content drops B1 → B2 → B3 on the game world: hub, chained hunting areas, mobs, found items, shop rows, CI conformance guard (B1 WP1 shipped on its branch; checkpoint 1 done; gap slice 5c has shipped, so B1 resumes in a local desktop session with the browser pane; B2/B3 run off the checklist) |
 | `planned` | [`playtest-automation-program.md`](playtest-automation-program.md) | Phase 5 agentic playtest harness — scripted bots + LLM persona agents (requirements + architecture brief — awaiting `/new-plan` per slice) |
-| `planned` | [`acceptance-golden.md`](acceptance-golden.md) | Phase 5 slice 9 — one bot session proving A1–A8 on the game world, per PR (requirements + architecture brief — awaiting `/new-plan`) |
+| `planned` | [`acceptance-golden.md`](acceptance-golden.md) | Phase 5 slice 9 — one bot session proving A1–A8 on the game world, per PR (planned in full, three work packages — spec-reviewed; ready for `implement-plan`) |
 | `planned` | [`tiered-overworld-program.md`](tiered-overworld-program.md) | Phase 6 world program (requirements seed — awaiting `/advise`) |
 | `deferred` | [`admin-privilege-elevation.md`](admin-privilege-elevation.md) | Future (TBD) — placeholder |
 
