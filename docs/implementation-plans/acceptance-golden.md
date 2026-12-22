@@ -399,3 +399,5 @@ With recovery off, steps 2–4 are skipped.
 - WP2: in the runner, a recovery that issues no command leaves the phase's span running and drops the pending `Interrupted`.
 - WP2: a `seekDeath` respawn that arrives after the runner ended that phase `Stuck` discards the batch, so the next phase does not read the `respawned` line.
 - WP2: the trail records a move when it is typed, and replay does not wait out a fight. A refused move would leave the trail out of step; nothing in the committed scenarios refuses one.
+- WP3: A7 failed on 20 of 20 seeds on the old curve. The maintainer approved an interim progression change (2026-12-21), landed separately in dmbyer/Hedron#198 (`PowerPerImprovement` 5, `ThresholdIncrement` 150). A7 and the nine limits are unchanged.
+- WP3: the "seen" values and the survival estimate in this plan predate that change. Grinding now takes a median 5.5 kills per improvement, and the pace note's live-against-sim comparison was not like for like (the sim counts only the first Body improvement and omits damage-taken XP).

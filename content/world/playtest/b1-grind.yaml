@@ -8,7 +8,7 @@
 schemaVersion: 1
 name: b1-grind
 world: ..                         # this world (content/world)
-seed: 2
+seed: 1
 maxTicks: 6000                    # step budget (one heartbeat each)
 stuckWindow: 90                   # steps without progress before a bot is stuck (this is the compiled default)
 criteria: [A3, A4, A8]
