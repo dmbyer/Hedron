@@ -40,9 +40,11 @@ Three findings drive the split verdict:
    yet regardless of framework — so the fork is not urgent, and deciding it now means deciding it
    at the point of maximum ignorance.
 
-The deciding contextual fact: **`data/content/` holds three example YAML files and zero authored
-world content** (`git ls-files data content`). The editor under debate has never been driven against
-a real content set, and Phase 5 exists to produce one. Authoring-friction evidence does not exist yet.
+The deciding contextual fact when this was decided: **no authored world content existed**, so the
+editor under debate had never been driven against a real content set. Phase 5 has since authored the
+baseline; its authoring-friction logs are in the [B1](../roadmap/completed/phase-5-content-drop-b1.md),
+[B2](../roadmap/completed/phase-5-content-drop-b2.md) and
+[B3](../roadmap/completed/phase-5-content-drop-b3.md) records.
 
 ## Evidence base
 
@@ -107,14 +109,14 @@ C#-shaped skill surface, which is a measurable cost that lands on day one.
 ## Decision gate
 
 **When.** At the Phase 5 → Phase 6 boundary, after the starting region is authored against the
-repaired editor. Not before — the gate's whole purpose is to decide on authoring-friction evidence
-that does not exist today.
+repaired editor. Not before — the gate's whole purpose is to decide on authoring-friction evidence.
 
 **Preconditions.** Both no-regret tracks landed — **both have now shipped**
 ([`../roadmap/completed/authoring-editor-repair.md`](../roadmap/completed/authoring-editor-repair.md),
 [`../roadmap/completed/authoring-api-surface.md`](../roadmap/completed/authoring-api-surface.md)) — and
-Phase 5's content baseline authored. **Only the content baseline remains**: the JSON surface the
-measurement below depends on now exists, so the gate is blocked on authoring evidence, not tooling.
+Phase 5's content baseline authored — **it now is**. One item is still open before the gate: the
+maintainer's own authoring-friction note on at least one content drop
+([drops record](../roadmap/completed/phase-5-content-drops.md)) was not written. Write it or waive it.
 
 **The measurement.** A one-page bakeoff: port `MobEditor` (highest form friction, cleanest shape) to
 React over the JSON surface and compare against the repaired Razor page on authoring throughput,

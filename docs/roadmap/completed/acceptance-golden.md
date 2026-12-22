@@ -35,6 +35,7 @@ Tier 1 for metrics, grader, store, trail, observed state, walker and stuck detec
 
 - The one miss is seed 5: it dies to its first rat, so time to first kill is 362 s against 300 s.
 - Pinned seed 1: 1842 steps (3684 s of game time), two unplanned deaths.
+- Every explicit budget is at least twice the seed 1 use, so the plan's estimates were kept. The closest is the second rest loop, 97 of 200.
 - Largest `recover` span 90 steps, so the 200-step budget stands. `recoveryTime` 176 s without an unplanned death, 175–179 s with one.
 - Golden: about 1.3 s run alone and 2.7–3.0 s inside the suite, against 7 s.
 - `b1-grind`: A3, A4 and A8 20/20.
@@ -56,4 +57,5 @@ Tier 1 for metrics, grader, store, trail, observed state, walker and stuck detec
 - In the runner, a recovery that issues no command leaves the phase's span running. A `seekDeath` respawn that arrives after the runner ended that phase `stuck` discards the batch.
 - The trail records a move when it is typed, and replay does not wait out a fight.
 - XP-curve changes were out of scope; the change above was made as its own PR before the scenario was finished.
-- Follow-ups in [`../backlog.md`](../backlog.md): sparse save for the standards file, walker debt. Before much more content: how a tier's power splits between improvements, gear and skills; whether new XP sources share a budget; and the `Body` double-count on ascension.
+- Follow-ups in [`../backlog.md`](../backlog.md): sparse save for the standards file, walker debt.
+- Open before much more content, noted in [the roadmap](../plan.md): how a tier's power splits between improvements, gear and skills, and whether new XP sources share a budget. The `Body` double-count on ascension is in [balance](../../design/balance.md#pacing-target-provisional).

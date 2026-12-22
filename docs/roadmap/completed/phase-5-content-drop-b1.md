@@ -1,6 +1,6 @@
 # Phase 5 content drop B1: hub + Band 1 Field (completed)
 
-> Implemented on branch `claude/resume-from-b1-1c3261`, 2026-11-01 → 2026-12-12. WP1 (guard, profile pins) shipped in #171; the engine bug found by the walk shipped separately in [#173](https://github.com/dmbyer/Hedron/pull/173). Living docs: [dev-world README](../../../content/world/README.md) (layout, conformance rules, band targets) · [world content](../../features/world/world-content.md). The drop plan ([`phase-5-content-drops.md`](phase-5-content-drops.md)) stays open: B2 and B3 run off its D21–D27 checklist.
+> Implemented on branch `claude/resume-from-b1-1c3261`, 2026-11-01 → 2026-12-12. WP1 (guard, profile pins) shipped in #171; the engine bug found by the walk shipped separately in [#173](https://github.com/dmbyer/Hedron/pull/173). Living docs: [dev-world README](../../../content/world/README.md) (layout, conformance rules, band targets) · [world content](../../features/world/world-content.md). B2 and B3 ran off the D21–D27 checklist in the [drops record](phase-5-content-drops.md).
 
 ## Outcome
 
@@ -56,6 +56,11 @@ Main flow:
 - **Suite:** `dotnet test Hedron.sln` passes 2044/2044 (INV-25). No golden moved.
 
 ## Decisions
+
+**Planning decisions (2026-11-01):**
+- The conformance guard is a sibling class sharing `GameWorldContentFixture` with `GameWorldFixtureTests`, not an extension of it.
+- The maintainer dropped `EveryHuntingMobHasACombatScenario` from the guard. Per-mob scenario coverage stays a D22 checklist item; `EveryCommittedScenarioResolves` stays in the guard.
+- One sim subject, the `(0,1)` reference build. No armed `Inline` variant, which would be a second copy of item data.
 
 **Checkpoint 1 (maintainer, 2026-11-04), with additions made on 2026-12-12:**
 1. **Graded mobs are approved.** Rat and snake read *easy*, wild dog and boar *even*. The sim's equal-cell expectation (50% ± 10%) is too tight, so the easy mobs' `equalCellWinRate` FAILs are recorded as descriptive. Outcome-defined targets come from gap slice 5d ([`balance-calibration`](balance-calibration.md)).

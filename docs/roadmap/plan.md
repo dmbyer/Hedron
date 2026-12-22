@@ -52,7 +52,7 @@ That was analyzed adversarially and **decided as a direction with a deferred for
 *player client*, with the editor following it — but the migration does not start during Phase 5, and
 the fork is settled at a gate rather than on priors. The reasoning in one line each: most of the
 clunkiness is repairable in place; the player client that would force the fork is blocked for **both**
-routes on the world-state threading decision ([`backlog.md`](backlog.md)); and no world content had
+routes on the world-state threading decision ([`backlog.md`](backlog.md)); and, at the time, no world content had
 been authored yet, so no authoring-friction evidence existed.
 
 **Two no-regret slices ran inside Phase 5**, both valuable whichever way the gate falls, neither
@@ -69,9 +69,9 @@ prejudging it. **Both have now shipped.**
   the gate's last precondition** — the bakeoff's measurement is "port `MobEditor` to React *over the
   JSON surface*", which now exists.
 
-What remains before the gate can fire is therefore **content, not tooling**: no world content has been
-authored yet, and the gate is deliberately scheduled after the baseline is authored against the repaired
-editor so the authoring-friction evidence is real rather than assumed.
+The baseline is now authored against the repaired editor, so the gate can fire. One item is open
+first: the maintainer's own authoring-friction note on a content drop was not written; write it or
+waive it. The drops' friction logs are in their [records](completed/phase-5-content-drops.md).
 
 **The gate fires at the Phase 5 → 6 boundary**, once the content baseline is authored against the
 repaired editor — a one-page bakeoff measured on authoring throughput, diff size, and agent-iteration

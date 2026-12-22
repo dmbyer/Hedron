@@ -1,6 +1,6 @@
 # Playtest
 
-> Automated playtesting: many isolated, headless, seeded engine worlds in one process, played by bots through the real player command path and observed as structured JSON. **Status:** partial — the substrate (PT-1) and the `playtest` run mode with its recorder, acceptance walker, metrics and grader (PT-2) are live; the PT-3 scripted bots (endurance walker, stuck detection, findings files, multi-seed and multi-bot sweeps) are live; LLM personas (PT-4) are planned in the [playtest automation program](../../implementation-plans/playtest-automation-program.md).
+> Automated playtesting: many isolated, headless, seeded engine worlds in one process, played by bots through the real player command path and observed as structured JSON. **Status:** partial — the substrate (PT-1) and the `playtest` run mode with its recorder, acceptance walker, metrics and grader (PT-2) are live; the PT-3 scripted bots (endurance walker, stuck detection, findings files, multi-seed and multi-bot sweeps) are live, as is the per-PR acceptance session with recovery from unplanned deaths; LLM personas (PT-4) are planned in the [playtest automation program](../../implementation-plans/playtest-automation-program.md).
 
 ## What it is
 
@@ -19,6 +19,7 @@ Agents may launch playtest runs and the sweeps they need, and report; every tuni
 - **Identifiability (R28).** Every world log line carries a `PlaytestWorld={Label} Seed={Seed}` scope; harness sessions are transport-tagged and live in their own session manager.
 
 - **Scripted bots (PT-3).** The walker rests and repeats toward goals, a runner-side detector judges stalled bots (A8), every run writes a findings file beside its report, and `--seeds`/`--bots`/`--parallel` run a scenario across seeds and bot copies into one sweep summary ([`playtest-run.md`](playtest-run.md#findings)).
+- **Acceptance session.** One bot plays the whole new-player loop as a fresh character, recovers from deaths it did not plan, and proves A1–A8 on every PR ([record](../../roadmap/completed/acceptance-golden.md)).
 - **Runs (PT-2).** The `playtest` CLI loads a scenario YAML, boots a world, lets the `acceptanceWalker` policy walk the declared plan, records event facts about bots (`PlaytestRecorder`, playtest worlds only), computes player-experience metrics and the A1–A8 acceptance criteria, grades them against the world's `playtestExpectations`, and writes a JSON + markdown report ([`playtest-run.md`](playtest-run.md)).
 
 Design detail and rationale: [`playtest-world.md`](playtest-world.md) · [`playtest-run.md`](playtest-run.md).

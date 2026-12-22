@@ -112,7 +112,7 @@ The requirements as signed off.
 - **The whole baseline region is authored with the existing tooling and inspected through it:** areas, rooms with coordinates, spawn slots, mobs with Tier/Band, XP scale and currency loot, shop config, items with Value and Tier/Band. The audit, the conformance fitter and the sim validate it. Any field the tooling can't author becomes an R30 gap slice.
 - **Help topic articles** need an authoring and inspection path, in content form and editable without a recompile (R19).
 - **Acceptance thresholds** are authored on the existing Standards page / standards document (R25).
-- **`consider`** has nothing new to author: it is derived from the oracle. Whether its label cut-points are designer-tunable is an open question below.
+- **`consider`** has nothing new to author: it is derived from the oracle. Whether its label cut-points are designer-tunable is left open at intake.
 - **Running against the game world** needs no setting: the base configuration points at `content/world/` (single-game-world).
 
 ### Resolved decisions
@@ -171,10 +171,10 @@ The requirements as signed off.
 - **Progression is gated by challenge, not by repetition or time.** The intended rule: as a character or skill gets stronger, *easier* content advances it more slowly, and progress continues at full pace against content near its own level.
   - **Two levers can deliver this.** (a) Each improvement costs more XP. (b) Easier content awards less XP.
   - **Lever (b) is the primary mechanism.** It is anti-grind's `victimPower / earnerPower` ratio on effective power: zero below the floor, proportional up to the cap. It applies to **every rule with an opponent**: the kill rule (as today), plus the **ability-use and damage-taken rules whenever the trigger names an opponent**. For those two it is a rule-table flag (`AppliesAntiGrindPowerRatio`), not new code. An ability used with no opponent keeps today's behaviour: no ratio, and only its per-rank chance decay.
-  - **Lever (a) is not used for kill XP as built, and stays that way for now.** The cumulative threshold `ThresholdBase + k × ThresholdIncrement` grows, but the *per-improvement* cost is flat after the first step (the values are in `ProgressionConstants`; the pacing they aim at is in [balance](../../design/balance.md#pacing-target-provisional)). Kill XP therefore advances at a constant rate per improvement. Use-based XP gets its own sub-linear slowdown from the per-rank chance decay. Whether steps should cost more is a **pacing** question: it slows peer-level progress too. It is decided from evidence during balance closure (R24–R25), not now. See Open questions.
+  - **Lever (a) is not used for kill XP as built, and stays that way for now.** The cumulative threshold `ThresholdBase + k × ThresholdIncrement` grows, but the *per-improvement* cost is flat after the first step (the values are in `ProgressionConstants`; the pacing they aim at is in [balance](../../design/balance.md#pacing-target-provisional)). Kill XP therefore advances at a constant rate per improvement. Use-based XP gets its own sub-linear slowdown from the per-rank chance decay. Whether steps should cost more is a **pacing** question: it slows peer-level progress too. It is decided from evidence during balance closure (R24–R25), not now. See the XP-curve bullet under Deviations.
   - **No repeat-count or time-window diminishing returns,** now or planned. Grinding the *same* peer-level content at a steady rate is acceptable. Only *outgrown* content stops paying.
 
-### Slices
+### Slice decomposition
 
 | # | Slice | Contents | Requirements | Depends on |
 |---|---|---|---|---|
@@ -187,18 +187,18 @@ The requirements as signed off.
 | 5c | [`power-contribution-budget`](power-contribution-budget.md) (gap slice, R30; **shipped 2026-12-11**) | Items (and later skills/spells) are measured as **contributions** in band steps, classified on a per-kind contribution ladder (one tunable fraction, provisional default) instead of the whole-character scale; all five item consumers switch. Found at B1 checkpoint 1 | R14, R23, R30 | — (**before 6–8**) |
 | 5d | ✅ [`balance-calibration`](balance-calibration.md) (gap slice, R30; **shipped 2026-12-13**) | Outcome-defined band targets (a reference ladder that differs within a tier, replacing the too-tight 50% ± 10% equal-cell target) + a seeded calibration report of each score's implied weight vs. configured; re-sets 5c's ladder fraction. The simulator is the judge, the oracle its calibrated stand-in | R23–R25, R30 | 5c (**before 9**; recommended before B3 sign-off) |
 | 5e | [`combat-stat-scale`](combat-stat-scale.md) (gap slice, R30; recorded by 5d decision 25; **shipped 2026-12-13**) | Rescale base scores and combat math so +1 is a small step: room for several gear upgrades per band within the gear budget (5d decisions 22–24). Re-run calibration and bring the B1 items onto their slot-weighted rungs (5d pins their drift as debt until then). | R30 | 5d |
-| 6–8 | Content drops B1 → B2 → B3 ([requirements seed](phase-5-content-drops.md)) | Hub onboarding rooms + hub shop rows for the band, hunting area, mobs, found items, help topic text. **B1 shipped** ([record](phase-5-content-drop-b1.md)); **B2 shipped** ([record](phase-5-content-drop-b2.md)); B3 after PT-1–PT-3 ([sequencing](../../implementation-plans/playtest-automation-program.md#current-sequencing-decided-2026-12-13)) | R5–R8, R10–R14, R16–R17, R24–R25 | 1–3, **5c** (4 and 5 by the drop that needs them) |
+| 6–8 | Content drops B1 → B2 → B3 ([record](phase-5-content-drops.md)) | Hub onboarding rooms + hub shop rows for the band, hunting area, mobs, found items, help topic text. **B1 shipped** ([record](phase-5-content-drop-b1.md)); **B2 shipped** ([record](phase-5-content-drop-b2.md)); **B3 shipped** ([record](phase-5-content-drop-b3.md)), after PT-1–PT-3 ([sequencing](../../implementation-plans/playtest-automation-program.md#current-sequencing-decided-2026-12-13-re-sequenced-2026-12-15)) | R5–R8, R10–R14, R16–R17, R24–R25 | 1–3, **5c** (4 and 5 by the drop that needs them) |
 | 9 | ✅ [Acceptance golden](acceptance-golden.md) (shipped) | A1–A8 on dev-world, graded against the standards family | R26–R29 | playtest substrate + 6–8 + **5d** |
 
 - **B2/B3 numbers sign-off waited on 5d and 5e** (the gear budget and the stat scale set what an in-band item may be). Both have shipped.
-- **Playtest track interleaving:** the playtest program's substrate slice can start right after slice 1, since it needs a bootable dev-world with a starting room. Its bots then check each content drop. Its own `/refine` → `/advise` fixes the exact order. **As run:** B1 and B2 shipped before any playtest slice. Decided 2026-12-13: PT-1 → PT-3 land before B3, sequentially ([current sequencing](../../implementation-plans/playtest-automation-program.md#current-sequencing-decided-2026-12-13)).
+- **Playtest track interleaving:** the playtest program's substrate slice can start right after slice 1, since it needs a bootable dev-world with a starting room. Its bots then check each content drop. Its own `/refine` → `/advise` fixes the exact order. **As run:** B1 and B2 shipped before any playtest slice. Decided 2026-12-13: PT-1 → PT-3 land before B3, sequentially ([current sequencing](../../implementation-plans/playtest-automation-program.md#current-sequencing-decided-2026-12-13-re-sequenced-2026-12-15)).
 - **Content drops are not plan-template slices.** They add no gameplay state or system, so INV-18/19/25 have nothing to check. Each drop is one PR closed by a short checklist:
   - the band-drift audit and the new designation check come back clean;
   - the drop's hunting area carries its (Tier 0, Band n) designation ([area designation](../../features/world/area-model.md#area-designation));
   - the baseline sweep has run and its report is reviewed;
   - the band's standards expectations are stated (or explicitly left descriptive);
   - connectivity is verified (R6);
-  - the drop's [`completed/`]() record carries an **authoring-friction log**: time spent, tooling pain points, and gaps spun out as R30 slices. That log is the client-tier gate's evidence (R31).
+  - the drop's [`completed/`](.) record carries an **authoring-friction log**: time spent, tooling pain points, and gaps spun out as R30 slices. That log is the client-tier gate's evidence (R31).
 
 ### Framing decisions
 

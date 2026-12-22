@@ -86,6 +86,13 @@ Slices 6–8 of the [Phase 5 program](phase-5-content-baseline.md) turned a thre
 
 ### Edge cases & failure behavior
 
+- **Area temporarily cleared:** spawn rules refill it on their delays (D12). The smoke walk and later bots treat this as waiting, not stuck.
+- **Fresh character walks straight to B3:** this is allowed. The chain forces them through B1/B2, and boundary descriptions (D5) plus `consider` are the warning.
+- **Death deep in B3:** the character respawns at `room.hub.square` and walks back through B1/B2. Nothing is lost, since there is no aggro.
+- **Player sells their B1 found weapon:** this is allowed. The buy-back shelf protects the mistake (existing shop behavior).
+- **Shopkeeper targeted:** `kill`/`consider` refusal per `untargetable`. The till-seeding debt ([backlog](../backlog.md)) can't be reached.
+- **The B1 gear pair is affordable before any B1 kill:** this can't happen, since characters start with zero coin.
+
 ## Decisions
 
 ### Resolved decisions

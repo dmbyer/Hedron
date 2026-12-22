@@ -50,7 +50,7 @@ dotnet run --project Server -- playtest --scenario content/world/playtest/hub-sm
 
 ## 4. When the golden goes red
 
-`GameWorldHubSmokeGolden` and `GameWorldAcceptanceGolden` (Tier 7, [07-testing.md](../../../docs/architecture/07-testing.md#tier-7--playtest-golden)) asserts verdicts only.
+`GameWorldHubSmokeGolden` and `GameWorldAcceptanceGolden` (Tier 7, [07-testing.md](../../../docs/architecture/07-testing.md#tier-7--playtest-golden)) assert verdicts only.
 
 1. Run the scenario through the CLI and find the failing phase in the action log.
 2. **Find the cause first.** Did a change break the new-player path (a real regression: fix the code or content), or did it legitimately move what the scenario walks (a renamed keyword, a moved exit, a re-routed hub)?
