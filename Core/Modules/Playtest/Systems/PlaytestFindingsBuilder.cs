@@ -97,7 +97,8 @@ namespace Hedron.Core.Modules.Playtest.Systems
             }
 
             // expectationUnmet: a declared step expectation the facts do not bear out.
-            foreach (var e in trace.Expectations)
+            // Polls are always met, and can number in the thousands: skip them before any fact scan.
+            foreach (var e in trace.Expectations.Where(e => e.Expect.Kind != StepExpectationKind.Poll))
             {
                 if (!names.TryGetValue(e.Bot, out var bot))
                     continue;

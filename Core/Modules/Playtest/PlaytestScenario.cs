@@ -58,6 +58,12 @@ namespace Hedron.Core.Modules.Playtest
 
         /// <summary>The bot's move this tick landed in the room with blueprint id <see cref="StepExpectation.RoomId"/>.</summary>
         MovedTo,
+
+        /// <summary>
+        /// A walker-generated probe or retry (the <c>consider</c> probe, <c>collect</c>'s <c>get</c>). Always met; a
+        /// refused one (<c>Rejected</c>) is waiting, not a failed command. A plan cannot declare it.
+        /// </summary>
+        Poll,
     }
 
     /// <summary>A step's declared expectation. <see cref="RoomId"/> is set only for <see cref="StepExpectationKind.MovedTo"/>.</summary>
@@ -65,9 +71,12 @@ namespace Hedron.Core.Modules.Playtest
     {
         public static StepExpectation Succeeded => new(StepExpectationKind.Succeeded);
 
+        public static StepExpectation Poll => new(StepExpectationKind.Poll);
+
         public override string ToString() => Kind == StepExpectationKind.MovedTo ? $"movedTo {RoomId}" : Kind switch
         {
             StepExpectationKind.Moved => "moved",
+            StepExpectationKind.Poll => "poll",
             _ => "succeeded",
         };
     }

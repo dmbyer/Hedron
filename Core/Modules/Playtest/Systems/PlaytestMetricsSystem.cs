@@ -119,10 +119,13 @@ namespace Hedron.Core.Modules.Playtest.Systems
             return rooms.Count;
         }
 
-        /// <summary>Commands whose outcome is not <c>Success</c>, or whose declared expectation went unmet, over all commands issued.</summary>
+        /// <summary>
+        /// Commands whose outcome is not <c>Success</c>, or whose declared expectation went unmet, over all commands
+        /// issued. A refused poll is in neither number.
+        /// </summary>
         private static double? FailedCommandRate(BotFacts b)
         {
-            var commands = b.Of(FactKind.Command);
+            var commands = b.Of(FactKind.Command).Where(c => !PlaytestTraceRules.IsRefusedPoll(c, b.Expectations)).ToList();
             if (commands.Count == 0)
                 return null;
             var failed = commands.Count(c => c.Outcome != CommandOutcome.Success
@@ -309,15 +312,17 @@ namespace Hedron.Core.Modules.Playtest.Systems
                     return Achievement.No($"band {LadderBands[i]} has no consider");
             }
 
+            // Band 2's loss rate is not compared: one session has too few fights to order three rates.
             var lossRates = ladder.Select(c => Get(c!, PlaytestMetricId.LossRate) ?? 0).ToList();
-            if (!(lossRates[0] <= lossRates[1] && lossRates[1] <= lossRates[2] && lossRates[2] > lossRates[0]))
-                return Achievement.No($"loss rate does not rise B1→B3 ({string.Join(" / ", lossRates.Select(r => r.ToString("0.###", CultureInfo.InvariantCulture)))})");
+            if (!(lossRates[2] > lossRates[0]))
+                return Achievement.No(string.Create(CultureInfo.InvariantCulture,
+                    $"band 3 loss rate is not above band 1 ({lossRates[2]:0.###} vs {lossRates[0]:0.###})"));
 
             var labels = ladder.Select(c => c!.ConsiderLabels.Max()).ToList();
             if (!(labels[0] <= labels[1] && labels[1] <= labels[2] && labels[2] > labels[0]))
                 return Achievement.No($"consider labels do not rise B1→B3 ({string.Join(" / ", labels)})");
 
-            return Achievement.Yes("loss rate and consider labels rise B1→B3");
+            return Achievement.Yes("band 3 loss rate above band 1; consider labels rise B1→B3");
         }
 
         // ── helpers ──

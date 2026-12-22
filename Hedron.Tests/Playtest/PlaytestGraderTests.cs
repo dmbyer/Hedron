@@ -50,8 +50,8 @@ namespace Hedron.Tests.Playtest
         {
             var expectations = Expect(new() { [PlaytestMetricId.FailedCommandRate] = new MetricThreshold(null, 0.2) });
 
-            var pass = Named(Grade(Bot(failedRate: 0.1), expectations), "failedCommandRate");
-            var fail = Named(Grade(Bot(failedRate: 0.5), expectations), "failedCommandRate");
+            var pass = Named(Grade(Bot(failedRate: 0.1), expectations, AcceptanceCriterion.A1), "failedCommandRate");
+            var fail = Named(Grade(Bot(failedRate: 0.5), expectations, AcceptanceCriterion.A1), "failedCommandRate");
 
             Assert.True(pass.Passed);
             Assert.False(fail.Passed);
@@ -62,7 +62,7 @@ namespace Hedron.Tests.Playtest
         [Fact]
         public void A_null_value_against_a_threshold_fails_with_no_data()
         {
-            var verdict = Named(Grade(Bot(coinEarned: null), Expect(new() { [PlaytestMetricId.CoinEarned] = new MetricThreshold(1, null) })), "coinEarned");
+            var verdict = Named(Grade(Bot(coinEarned: null), Expect(new() { [PlaytestMetricId.CoinEarned] = new MetricThreshold(1, null) }), AcceptanceCriterion.A5), "coinEarned");
 
             Assert.False(verdict.Passed);
             Assert.Contains("no data", verdict.Reason);
@@ -116,7 +116,38 @@ namespace Hedron.Tests.Playtest
             Assert.False(Named(verdicts, "A7").Passed);
 
             var missingBand = new BandPlaytestExpectations(0, 2, new Dictionary<PlaytestMetricId, MetricThreshold> { [PlaytestMetricId.LossRate] = new(null, 0.5) });
-            Assert.Contains("no data", Named(Grade(Bot(), Expect(null, missingBand)), "lossRate[T0B2]").Reason);
+            Assert.Contains("no data", Named(Grade(Bot(), Expect(null, missingBand), AcceptanceCriterion.A7), "lossRate[T0B2]").Reason);
+        }
+
+        // ── P12: a stated limit is graded only when a linking criterion is in scope ──
+
+        [Fact]
+        public void A_limit_whose_criterion_is_out_of_scope_gets_no_verdict_even_with_no_data()
+        {
+            var expectations = Expect(new() { [PlaytestMetricId.CoinEarned] = new MetricThreshold(1, null) });
+
+            var verdicts = Grade(Bot(coinEarned: null), expectations, AcceptanceCriterion.A1);
+
+            Assert.DoesNotContain(verdicts, v => v.Name == "coinEarned");
+        }
+
+        [Fact]
+        public void A_global_deathsPerHour_limit_is_graded_without_A7_because_A7_links_it_per_band_only()
+        {
+            var bot = Bot() with { Global = new[] { new MetricValue(PlaytestMetricId.DeathsPerHour, 3) } };
+
+            var verdicts = Grade(bot, Expect(new() { [PlaytestMetricId.DeathsPerHour] = new MetricThreshold(null, 1) }));
+
+            Assert.False(Named(verdicts, "deathsPerHour").Passed);
+        }
+
+        [Fact]
+        public void A_band_lossRate_limit_is_graded_only_with_A7_in_scope()
+        {
+            var band = new BandPlaytestExpectations(0, 1, new Dictionary<PlaytestMetricId, MetricThreshold> { [PlaytestMetricId.LossRate] = new(null, 0.1) });
+
+            Assert.DoesNotContain(Grade(Bot(), Expect(null, band), AcceptanceCriterion.A1), v => v.Name == "lossRate[T0B1]");
+            Assert.False(Named(Grade(Bot(), Expect(null, band), AcceptanceCriterion.A7), "lossRate[T0B1]").Passed);
         }
     }
 }

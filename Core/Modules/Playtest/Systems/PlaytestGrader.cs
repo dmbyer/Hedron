@@ -17,7 +17,9 @@ namespace Hedron.Core.Modules.Playtest.Systems
 
     /// <summary>
     /// The pure grader. A metric with a stated threshold gets a verdict; a metric without one gets none
-    /// (descriptive only); the grader never invents a threshold. Each criterion gets a verdict:
+    /// (descriptive only); the grader never invents a threshold. A threshold on a metric that criteria link at
+    /// that scope (global or per band) is graded only when one of them is in the scenario's scope; a threshold on
+    /// a metric none links there is always graded. Each criterion gets a verdict:
     /// <c>null</c> when out of scope or unavailable, otherwise its achievement ∧ every stated threshold on
     /// its linked metrics.
     /// </summary>
@@ -31,7 +33,7 @@ namespace Hedron.Core.Modules.Playtest.Systems
             var verdicts = new List<PlaytestVerdict>();
             foreach (var bot in measurements)
             {
-                var metricVerdicts = MetricVerdicts(bot, expectations);
+                var metricVerdicts = MetricVerdicts(bot, expectations, scope);
                 verdicts.AddRange(metricVerdicts.Select(m => m.Verdict));
 
                 foreach (var criterion in Enum.GetValues<AcceptanceCriterion>())
@@ -57,20 +59,30 @@ namespace Hedron.Core.Modules.Playtest.Systems
         /// <summary>A7 links the per-band metrics; every other criterion links global ones.</summary>
         private static bool LinksBandScope(AcceptanceCriterion criterion) => criterion == AcceptanceCriterion.A7;
 
-        private static List<MetricVerdict> MetricVerdicts(BotMeasurements bot, PlaytestExpectations expectations)
+        /// <summary>Whether a stated threshold applies: no criterion links the metric at this scope, or one that does is in scope.</summary>
+        private static bool IsGraded(PlaytestMetricId metric, bool banded, IReadOnlyCollection<AcceptanceCriterion> scope)
+        {
+            var linking = Enum.GetValues<AcceptanceCriterion>()
+                .Where(c => LinksBandScope(c) == banded && LinkedMetrics(c).Contains(metric))
+                .ToList();
+            return linking.Count == 0 || linking.Any(scope.Contains);
+        }
+
+        private static List<MetricVerdict> MetricVerdicts(
+            BotMeasurements bot, PlaytestExpectations expectations, IReadOnlyCollection<AcceptanceCriterion> scope)
         {
             var result = new List<MetricVerdict>();
 
             foreach (var value in bot.Global)
             {
-                if (expectations.ThresholdFor(value.Id, null) is { } threshold)
+                if (expectations.ThresholdFor(value.Id, null) is { } threshold && IsGraded(value.Id, banded: false, scope))
                     result.Add(new MetricVerdict(value.Id, Banded: false, Judge(bot.Name, PlaytestMetrics.Key(value.Id), value.Value, threshold)));
             }
 
             foreach (var row in expectations.Bands.OrderBy(r => r.Tier).ThenBy(r => r.Band))
             {
                 var cell = bot.Bands.FirstOrDefault(b => b.Tier == row.Tier && b.Band == row.Band);
-                foreach (var (metric, threshold) in row.Thresholds.OrderBy(t => t.Key))
+                foreach (var (metric, threshold) in row.Thresholds.OrderBy(t => t.Key).Where(t => IsGraded(t.Key, banded: true, scope)))
                 {
                     var value = cell?.Values.FirstOrDefault(v => v.Id == metric)?.Value;
                     var name = string.Create(CultureInfo.InvariantCulture, $"{PlaytestMetrics.Key(metric)}[T{row.Tier}B{row.Band}]");

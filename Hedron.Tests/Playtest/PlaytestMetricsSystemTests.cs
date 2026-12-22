@@ -144,6 +144,37 @@ namespace Hedron.Tests.Playtest
         }
 
         [Fact]
+        public void A_rejected_poll_leaves_the_failed_count_and_the_total()
+        {
+            var m = new Trace()
+                .Command(1, "look")
+                .Command(2, "consider", CommandOutcome.Rejected).Expect(2, 0, StepExpectation.Poll)
+                .Command(3, "get").Expect(3, 0, StepExpectation.Poll)
+                .Command(4, "consider", CommandOutcome.Rejected) // unmarked: counts
+                .Compute();
+
+            Assert.Equal(1 / 3.0, Global(m, PlaytestMetricId.FailedCommandRate));
+        }
+
+        [Theory]
+        [InlineData(CommandOutcome.ParseFailed)]
+        [InlineData(CommandOutcome.Refused)]
+        public void A_poll_that_failed_any_other_way_counts(CommandOutcome outcome)
+        {
+            var m = new Trace().Command(1, "look").Command(2, "get", outcome).Expect(2, 0, StepExpectation.Poll).Compute();
+
+            Assert.Equal(1 / 2.0, Global(m, PlaytestMetricId.FailedCommandRate));
+        }
+
+        [Fact]
+        public void Only_refused_polls_give_no_failed_command_rate()
+        {
+            var m = new Trace().Command(1, "consider", CommandOutcome.Rejected).Expect(1, 0, StepExpectation.Poll).Compute();
+
+            Assert.Null(Global(m, PlaytestMetricId.FailedCommandRate));
+        }
+
+        [Fact]
         public void Zero_denominators_are_null_and_stuck_events_are_zero_not_null()
         {
             var m = new Trace { TicksRun = 0 }.Compute();
@@ -300,6 +331,25 @@ namespace Hedron.Tests.Playtest
                 .Phase(2, WalkerPhaseKind.Hunt, 5, 6, band: 3).Fact(5, FactKind.FightEnded, f => f with { Detail = "MobDied" })
                 .Compute();
             Assert.Equal(AchievementStatus.NotAchieved, Status(noConsider, AcceptanceCriterion.A7));
+        }
+
+        [Fact]
+        public void Achievements_A7_does_not_compare_band_2s_loss_rate()
+        {
+            var dip = Ladder((1, 4, 1, "Easy"), (2, 4, 0, "Even"), (3, 4, 3, "Dangerous")).Compute();
+
+            Assert.Equal(AchievementStatus.Achieved, Status(dip, AcceptanceCriterion.A7));
+        }
+
+        [Fact]
+        public void Achievements_A7_fails_on_equal_outer_loss_rates_a_label_drop_or_a_missing_fight()
+        {
+            var equalRates = Ladder((1, 4, 1, "Easy"), (2, 4, 2, "Even"), (3, 4, 1, "Dangerous")).Compute();
+            var labelDrop = Ladder((1, 4, 0, "Even"), (2, 4, 1, "Easy"), (3, 4, 3, "Dangerous")).Compute();
+            var noFight = Ladder((1, 4, 0, "Easy"), (2, 0, 0, "Even"), (3, 4, 3, "Dangerous")).Compute();
+
+            foreach (var m in new[] { equalRates, labelDrop, noFight })
+                Assert.Equal(AchievementStatus.NotAchieved, Status(m, AcceptanceCriterion.A7));
         }
 
         // ── P12: stuck events and A8 ──

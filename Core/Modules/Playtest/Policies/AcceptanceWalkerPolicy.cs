@@ -382,7 +382,7 @@ namespace Hedron.Core.Modules.Playtest.Policies
                 if (_state.TargetOrdinal is not { } ordinal)
                 {
                     _state.Probing = true;
-                    return new BotDecision.Command($"consider {Ordinal(_state.ProbeOrdinal, keyword)}");
+                    return new BotDecision.Command($"consider {Ordinal(_state.ProbeOrdinal, keyword)}", StepExpectation.Poll);
                 }
                 return new BotDecision.Command($"kill {Ordinal(ordinal, keyword)}");
             }
@@ -392,7 +392,7 @@ namespace Hedron.Core.Modules.Playtest.Policies
             {
                 if (views.Any(o => o.Is("itemNarration", "pickedUp") && o.Names("actorName", _me)))
                     return null;
-                return new BotDecision.Command($"get {Keyword(phase.Item)}");
+                return new BotDecision.Command($"get {Keyword(phase.Item)}", StepExpectation.Poll);
             }
 
             // sell: once; ends on the sale or a refusal.
