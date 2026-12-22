@@ -82,8 +82,8 @@ namespace Hedron.Tests.Progression
             var (system, ecs) = CreateSystem(new FakeRandom(seed: 1));
             var entity = CreateEntity(ecs);
 
-            // ThresholdBase=100, ThresholdIncrement=50 → cumulative thresholds 100,150,200,250,300.
-            var outcome = system.AwardExperience(entity, ScoreId.Body, 300, XpSource.CombatKill);
+            // ThresholdBase=100, ThresholdIncrement=150 → cumulative thresholds 100,250,400,550,700.
+            var outcome = system.AwardExperience(entity, ScoreId.Body, 700, XpSource.CombatKill);
 
             Assert.Equal(5, outcome.ImprovementsGained);
             Assert.Equal(5, outcome.NewImprovementCount);

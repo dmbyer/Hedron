@@ -52,8 +52,8 @@ namespace Hedron.Tests.Combat
                 {
                     Improvements =
                     {
-                        [ProgressionTrack.Of(ScoreId.Body)] = 5,   // +200 Body (5 × PowerPerImprovement)
-                        [ProgressionTrack.Of(ScoreId.HpMax)] = 10, // +400 HpMax
+                        [ProgressionTrack.Of(ScoreId.Body)] = 200 / ProgressionConstants.PowerPerImprovement, // +200 Body
+                        [ProgressionTrack.Of(ScoreId.HpMax)] = 400 / ProgressionConstants.PowerPerImprovement, // +400 HpMax
                     },
                 });
             }
