@@ -40,7 +40,7 @@ beyond, with no way on (H3).
 
 - **Ridge Foot** states plainly that the creatures here outmatch anything in the wood (H6, D5/D30).
   It may add one concrete sign: claw marks on the stone, a broken spear shaft in the scree.
-- **Exits:** west to the Far Trail (`room.b2.far_edge`), which gains East in this drop. No exit beyond
+- **Exits:** west to the Far Trail (`room.greywood.far_edge`), which gains East in this drop. No exit beyond
   the high shelf.
 
 ## Neighbors

@@ -8,5 +8,5 @@ y: 0
 z: 0
 exits:
   East: room.pale_ridge.goat_track
-  West: room.b2.far_edge
+  West: room.greywood.far_edge
 spawnRules: 

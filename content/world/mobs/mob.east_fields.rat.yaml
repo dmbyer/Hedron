@@ -1,0 +1,25 @@
+blueprintId: mob.east_fields.rat
+name: a field rat
+description: A large brown rat with a bald, scarred tail noses through the grass for scraps.
+keywords:
+- rat
+- field
+type: Creature
+level: 0
+maxHp: 1880
+mind: 40
+body: 160
+spirit: 40
+attunement: 40
+maxMana: 0
+maxStamina: 0
+maxAstra: 0
+currencyLoot:
+  Coin:
+    min: 3
+    max: 6
+protection: 
+tier: 
+band: 1
+xpScale: 
+shop: 

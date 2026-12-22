@@ -1,0 +1,25 @@
+blueprintId: mob.east_fields.wild_dog
+name: a wild dog
+description: A lean wild dog with a torn ear and burrs matted in its coat keeps its hackles half raised.
+keywords:
+- dog
+- wild
+type: Creature
+level: 0
+maxHp: 1560
+mind: 120
+body: 200
+spirit: 120
+attunement: 120
+maxMana: 0
+maxStamina: 0
+maxAstra: 0
+currencyLoot:
+  Coin:
+    min: 7
+    max: 11
+protection: 
+tier: 
+band: 1
+xpScale: 
+shop: 

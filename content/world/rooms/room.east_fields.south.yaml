@@ -1,0 +1,21 @@
+schemaVersion: 
+id: room.east_fields.south
+name: Stone Trough
+description: A stone trough sits half-sunk in low brush, dry and crusted with lichen, left from the years when this was pasture. Crickets rasp in the brush around it. The crossing lies north, and the brush spreads east and west.
+areaId: area.east_fields
+x: 1
+y: -1
+z: 0
+exits:
+  North: room.east_fields.center
+  West: room.east_fields.southwest
+  East: room.east_fields.southeast
+spawnRules:
+- id: mob.east_fields.snake
+  blueprintId: mob.east_fields.snake
+  count: 1
+  respawnDelaySeconds: 120
+- id: item.east_fields.chipped_flint
+  blueprintId: item.east_fields.chipped_flint
+  count: 1
+  respawnDelaySeconds: 300

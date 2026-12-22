@@ -1,0 +1,25 @@
+blueprintId: mob.east_fields.boar
+name: a wild boar
+description: A stocky wild boar roots in the earth, its tusks caked with mud and a bristled ridge along its spine.
+keywords:
+- boar
+- wild
+type: Creature
+level: 0
+maxHp: 2160
+mind: 200
+body: 160
+spirit: 200
+attunement: 200
+maxMana: 0
+maxStamina: 0
+maxAstra: 0
+currencyLoot:
+  Coin:
+    min: 9
+    max: 13
+protection: 
+tier: 
+band: 1
+xpScale: 
+shop: 

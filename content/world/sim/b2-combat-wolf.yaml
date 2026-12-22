@@ -14,7 +14,7 @@ sides:
 - combatants:
   - source: MobTemplate
     policyId: melee-only
-    mobBlueprintId: mob.b2.wolf
+    mobBlueprintId: mob.greywood.wolf
     tier: 
     band: 
     inline: 

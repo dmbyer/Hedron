@@ -1,0 +1,21 @@
+schemaVersion: 
+id: room.greywood.north
+name: Fern Thicket
+description: Tall ferns hide the ground between old oaks, their fronds waist-high and always damp. The soil beneath is soft and smells of leaf mold. Paths lead west, east and south.
+areaId: area.greywood
+x: 0
+y: 1
+z: 0
+exits:
+  West: room.greywood.northwest
+  East: room.greywood.northeast
+  South: room.greywood.center
+spawnRules:
+- id: mob.greywood.lynx
+  blueprintId: mob.greywood.lynx
+  count: 1
+  respawnDelaySeconds: 120
+- id: item.greywood.tattered_pelt
+  blueprintId: item.greywood.tattered_pelt
+  count: 1
+  respawnDelaySeconds: 300

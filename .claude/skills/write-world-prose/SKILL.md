@@ -76,9 +76,9 @@ every proposal **before** you show it:
 - **Names and keywords:** room names unique within the area; article-led lowercase mob and item
   names; the first keyword is the name's head noun; single lowercase words.
 - **Character set:** plain ASCII, single line.
-- **Identity drift:** if the head noun no longer matches the id (`mob.b1.rat` becomes "a field
-  vole"), that's allowed, but flag it. The report lists every such entity for the id-rename backlog
-  entry.
+- **Identity drift:** if the head noun no longer matches the id (`mob.east_fields.rat` becomes "a field
+  vole"), that's allowed, but flag it. The report lists every such entity, so
+  the maintainer can decide whether to rename its id.
 
 Fix what you can. Flag anything you couldn't make compliant; never hide it. Write the draft set to
 `data/prose-drafts/<areaId>-<yyyyMMdd-HHmm>.md` (gitignored, survives across sessions) in the

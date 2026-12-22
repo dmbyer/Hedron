@@ -1,0 +1,12 @@
+blueprintId: item.greywood.antler_tip
+name: an antler tip
+description: The broken tip of a stag's antler, rubbed smooth, worth a few copper at Brannock's Store.
+keywords:
+- antler
+- tip
+itemType: Misc
+wornSlots: 
+statBonuses: 
+value: 8
+tier: 
+band: 

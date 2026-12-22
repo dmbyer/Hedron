@@ -16,7 +16,7 @@ Credentials come only from the environment: HEDRON_PROSE_ADMIN_USER and HEDRON_P
 See README.md in this folder for the full procedure.
 
 .EXAMPLE
-.\apply.ps1 -Plan ..\..\..\..\data\prose-drafts\area.b1-20261216-1405.apply.json -DryRun
+.\apply.ps1 -Plan ..\..\..\..\data\prose-drafts\area.east_fields-20261216-1405.apply.json -DryRun
 #>
 [CmdletBinding()]
 param(

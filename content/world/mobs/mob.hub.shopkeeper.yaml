@@ -27,13 +27,13 @@ shop:
   tillSeed: 0
   ratioOverride: 
   baseStock:
-  - blueprintId: item.b1.short_sword
+  - blueprintId: item.east_fields.short_sword
     quantity: 2
-  - blueprintId: item.b1.leather_vest
+  - blueprintId: item.east_fields.leather_vest
     quantity: 2
-  - blueprintId: item.b2.iron_hand_axe
+  - blueprintId: item.greywood.iron_hand_axe
     quantity: 2
-  - blueprintId: item.b2.studded_jerkin
+  - blueprintId: item.greywood.studded_jerkin
     quantity: 2
   - blueprintId: item.pale_ridge.steel_spear
     quantity: 2

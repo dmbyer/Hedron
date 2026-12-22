@@ -1,0 +1,21 @@
+schemaVersion: 
+id: room.greywood.south
+name: Stony Stream
+description: A shallow stream runs clear over brown stones through the undergrowth, and it makes no sound at all. Its banks are soft mud printed with tracks and smell of wet earth. Paths lead west, east and north.
+areaId: area.greywood
+x: 0
+y: -1
+z: 0
+exits:
+  West: room.greywood.southwest
+  East: room.greywood.southeast
+  North: room.greywood.center
+spawnRules:
+- id: mob.greywood.badger
+  blueprintId: mob.greywood.badger
+  count: 1
+  respawnDelaySeconds: 150
+- id: item.greywood.leather_cap
+  blueprintId: item.greywood.leather_cap
+  count: 1
+  respawnDelaySeconds: 900

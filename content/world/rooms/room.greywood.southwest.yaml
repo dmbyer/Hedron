@@ -1,0 +1,20 @@
+schemaVersion: 
+id: room.greywood.southwest
+name: Moss Bank
+description: Thick moss covers the ground and the roots of low bushes, damp and springy underfoot. Woodpecker holes stitch the nearest trunk in a crooked line. Paths lead north and east.
+areaId: area.greywood
+x: -1
+y: -1
+z: 0
+exits:
+  North: room.greywood.west
+  East: room.greywood.south
+spawnRules:
+- id: mob.greywood.badger
+  blueprintId: mob.greywood.badger
+  count: 1
+  respawnDelaySeconds: 150
+- id: item.greywood.feathers
+  blueprintId: item.greywood.feathers
+  count: 1
+  respawnDelaySeconds: 300

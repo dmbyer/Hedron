@@ -1,0 +1,17 @@
+blueprintId: item.east_fields.short_sword
+name: a short sword
+description: A plain short sword with a sharp edge and a leather-wrapped grip, the honest weapon of a new hunter.
+keywords:
+- sword
+- short
+- blade
+- weapon
+itemType: Weapon
+wornSlots:
+- mainhand
+statBonuses:
+- targetScore: attackpower
+  magnitude: 2
+value: 35
+tier: 
+band: 1

@@ -1,0 +1,12 @@
+blueprintId: item.east_fields.chipped_flint
+name: a chipped flint
+description: A palm-sized flint with one chipped edge, the sort Brannock's Store will pay a few copper for.
+keywords:
+- flint
+- chipped
+itemType: Misc
+wornSlots: 
+statBonuses: 
+value: 3
+tier: 
+band: 

@@ -1,0 +1,20 @@
+schemaVersion: 
+id: room.east_fields.far_edge
+name: Turf Ridge
+description: A low ridge of turf marks the end of the fields, and the first trees of the wood stand dark along its eastern side, smelling of resin. Drag marks in the turf lead in under the branches. The creatures in the woods are quicker, stronger, and more dangerous than anything in the fields. The fields lie west, and a trail enters the trees east.
+areaId: area.east_fields
+x: 3
+y: 0
+z: 0
+exits:
+  West: room.east_fields.east
+  East: room.greywood.entrance
+spawnRules:
+- id: item.east_fields.padded_gloves
+  blueprintId: item.east_fields.padded_gloves
+  count: 1
+  respawnDelaySeconds: 900
+- id: mob.east_fields.boar
+  blueprintId: mob.east_fields.boar
+  count: 1
+  respawnDelaySeconds: 240

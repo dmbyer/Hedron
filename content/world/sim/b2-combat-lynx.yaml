@@ -14,7 +14,7 @@ sides:
 - combatants:
   - source: MobTemplate
     policyId: melee-only
-    mobBlueprintId: mob.b2.lynx
+    mobBlueprintId: mob.greywood.lynx
     tier: 
     band: 
     inline: 

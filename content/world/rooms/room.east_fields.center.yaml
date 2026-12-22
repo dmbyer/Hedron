@@ -1,0 +1,18 @@
+schemaVersion: 
+id: room.east_fields.center
+name: Trail Crossing
+description: Game trails cross here in the long grass, beaten hard and bare by paws and hooves. A waymarker stone stands at the crossing with Faen's mark cut into it, the last sign of the city. Crushed clover scents the trails. They run west to the gate, east toward rising ground, and north and south into the grass.
+areaId: area.east_fields
+x: 1
+y: 0
+z: 0
+exits:
+  West: room.east_fields.entrance
+  East: room.east_fields.east
+  North: room.east_fields.north
+  South: room.east_fields.south
+spawnRules:
+- id: mob.east_fields.snake
+  blueprintId: mob.east_fields.snake
+  count: 1
+  respawnDelaySeconds: 120

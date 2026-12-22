@@ -75,7 +75,7 @@ namespace Hedron.Tests.World
             var (relative, player) = FreshCharacter();
             var readout = new MobPowerReadoutSystem(Oracle(), new MobPowerProjectionSystem(), new BalanceStandardsRegistry(_world.Standards));
             var b1 = _world.Registry.AllBlueprintIds()
-                .Where(id => id.StartsWith("mob.b1.", System.StringComparison.Ordinal))
+                .Where(id => id.StartsWith("mob.east_fields.", System.StringComparison.Ordinal))
                 .Select(id => _world.Registry.TryGet(id, out var t) ? t : null)
                 .OfType<MobTemplate>()
                 .ToList();

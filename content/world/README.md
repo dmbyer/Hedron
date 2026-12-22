@@ -1,6 +1,6 @@
 # The game world
 
-**Hedron's one committed world.** A plain `dotnet run --project Server` boots it, and acceptance tests, CI goldens, playtest automation and the editor run on it. Its Band 1–2 content came from the former dev-world. Its prose was re-themed into the world's setting (Faenhold, the East Fields and Greywood) with the [write-world-prose](../../.claude/skills/write-world-prose/SKILL.md) skill; blueprint ids keep their functional names. Lore and setting are allowed.
+**Hedron's one committed world.** A plain `dotnet run --project Server` boots it, and acceptance tests, CI goldens, playtest automation and the editor run on it. Its Band 1–2 content came from the former dev-world. Its prose was re-themed into the world's setting (Faenhold, the East Fields and Greywood) with the [write-world-prose](../../.claude/skills/write-world-prose/SKILL.md) skill. Blueprint ids are themed by area (`<kind>.<area>.<name>`, such as `room.east_fields.center`), while scenario files under `sim/` and `playtest/` keep their band prefix. Lore and setting are allowed.
 
 `world.yaml` declares the starting room (`room.hub.square`, in the non-PvP `area.hub`). Every room carries `x`/`y`/`z` and is reachable from the start and back; `GameWorldFixtureTests` guards both.
 
@@ -36,7 +36,7 @@ Committed playtest scenarios over this world, in the `playtest` scenario format 
 
 Each band's target numbers are recorded here in prose. The `playtestExpectations` standards family has landed (PT-2); Phase 5 slice 9 ports these targets into `balance/standards.yaml` (PT-2 resolved decision 5). A number marked *descriptive* records what the band does today. It is not yet a target anyone has signed off.
 
-### Band 1 — the East Fields (`area.b1`, Tier 0)
+### Band 1 — the East Fields (`area.east_fields`, Tier 0)
 
 Through the onboarding loop: Faen's Square → the Ropewalk → Muster Yard → Buckle Row → Brannock's Store → Tallow Row → East Gate → Gate Pasture. Gate Road returns from the gate to the square.
 
@@ -47,7 +47,7 @@ Through the onboarding loop: Faen's Square → the Ropewalk → Muster Yard → 
 - **Deaths per hour:** *descriptive*, with no deaths in the walk. A fresh character at full HP loses about one fight in ten to one in five (the ladder's in-cell rung), so deaths come from hunting without resting.
 - **Pacing:** a fight is about 75–100 s (37–51 ticks) and resting back to full is up to about 2 min (20 HP per 2-second tick, for a typical post-fight deficit). Rest is still most of the hunting time. *Descriptive* — PT-2 owns pacing. The field refills about 3× faster than one hunter can clear it.
 
-### Band 2 — Greywood (`area.b2`, Tier 0)
+### Band 2 — Greywood (`area.greywood`, Tier 0)
 
 East of the East Fields: Turf Ridge → Woods Edge. That is the only way in, so a character crosses the whole of the fields first. Greywood is 12 rooms: Woods Edge, a 3×3 grid of thickets around the Trampled Clearing, then the Deep Wood and the Far Trail, which warns that the country beyond is more dangerous.
 

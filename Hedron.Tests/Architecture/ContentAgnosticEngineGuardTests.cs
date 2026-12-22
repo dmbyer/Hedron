@@ -95,13 +95,13 @@ namespace Hedron.Tests.Architecture
         }
 
         [Theory]
-        [InlineData("var x = \"mob.b1.rat\";", "mob.b1.rat")]
+        [InlineData("var x = \"mob.east_fields.rat\";", "mob.east_fields.rat")]
         [InlineData("Resolve(\"room.hub.square\");", "room.hub.square")]
-        [InlineData("const string A = \"area.b2\";", "area.b2")]
-        [InlineData("var i = \"item.b1.old_bone\";", "item.b1.old_bone")]
+        [InlineData("const string A = \"area.greywood\";", "area.greywood")]
+        [InlineData("var i = \"item.east_fields.old_bone\";", "item.east_fields.old_bone")]
         [InlineData("var prefix = \"room.adhoc.\";", null)]
         [InlineData("/// <c>\"room.hub.square\"</c>", null)]
-        [InlineData("    // \"mob.b1.rat\"", null)]
+        [InlineData("    // \"mob.east_fields.rat\"", null)]
         [InlineData("var y = \"roomy.thing\";", null)]
         [InlineData("var z = \"room\";", null)]
         public void Matcher_flags_world_ids_and_ignores_prefixes_and_comments(string line, string? expected)

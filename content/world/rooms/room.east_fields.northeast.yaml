@@ -1,0 +1,16 @@
+schemaVersion: 
+id: room.east_fields.northeast
+name: Lone Thorn
+description: A lone thorn tree leans out of the grass, bent east by years of wind, its grey bark snagged with tufts of fur. Insects drone in the grass around its roots. Open field lies west and south.
+areaId: area.east_fields
+x: 2
+y: 1
+z: 0
+exits:
+  West: room.east_fields.north
+  South: room.east_fields.east
+spawnRules:
+- id: mob.east_fields.wild_dog
+  blueprintId: mob.east_fields.wild_dog
+  count: 1
+  respawnDelaySeconds: 180

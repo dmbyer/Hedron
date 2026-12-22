@@ -74,9 +74,9 @@ namespace Hedron.Tests.Commands
         public void Builder_verb_shape_binds_id_property_and_the_whole_sentence()
         {
             var args = ParseOk(BuilderVerb,
-                "item.b1.old_bone description A gnawed bone, dry and cracked; it smells faintly of earth.");
+                "item.east_fields.old_bone description A gnawed bone, dry and cracked; it smells faintly of earth.");
 
-            Assert.Equal("item.b1.old_bone", args.Get<string>("blueprintId"));
+            Assert.Equal("item.east_fields.old_bone", args.Get<string>("blueprintId"));
             Assert.Equal("description", args.Get<string>("property"));
             Assert.Equal("A gnawed bone, dry and cracked; it smells faintly of earth.", args.Get<string>("value"));
         }
@@ -84,7 +84,7 @@ namespace Hedron.Tests.Commands
         [Fact]
         public void Builder_verb_shape_passes_space_separated_keywords_as_one_value()
         {
-            var args = ParseOk(BuilderVerb, "mob.b1.rat keywords vole field");
+            var args = ParseOk(BuilderVerb, "mob.east_fields.rat keywords vole field");
 
             Assert.Equal("vole field", args.Get<string>("value"));
         }
@@ -92,7 +92,7 @@ namespace Hedron.Tests.Commands
         [Fact]
         public void Missing_required_rest_of_line_fails()
         {
-            var result = new CommandArgumentParser().Parse(BuilderVerb, "mob.b1.rat name", default);
+            var result = new CommandArgumentParser().Parse(BuilderVerb, "mob.east_fields.rat name", default);
 
             Assert.IsType<ParseResult.Failure>(result);
         }

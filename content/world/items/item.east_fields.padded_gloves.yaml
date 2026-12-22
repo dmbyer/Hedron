@@ -1,0 +1,16 @@
+blueprintId: item.east_fields.padded_gloves
+name: a pair of padded gloves
+description: Thick gloves of quilted cloth and leather that soften a bite or a blow.
+keywords:
+- gloves
+- padded
+- armor
+itemType: Armor
+wornSlots:
+- hands
+statBonuses:
+- targetScore: defense
+  magnitude: 1
+value: 15
+tier: 
+band: 1

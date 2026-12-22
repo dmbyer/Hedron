@@ -46,7 +46,7 @@ the gate's lower boards.
 
 ## Neighbors
 
-- **East:** the East Fields (`area.b1`), through the gate. It is the only way out of the city
+- **East:** the East Fields (`area.east_fields`), through the gate. It is the only way out of the city
   today.
 - Every other direction is the city itself, implied but not built. The prose never promises an
   exit the room lacks (H3).
