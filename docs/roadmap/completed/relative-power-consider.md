@@ -1,6 +1,6 @@
 # Relative power + `consider` — Phase 5 slice 5 (completed)
 
-> Implemented on branch `claude/refine-slice-5-relative-power-5fc409`, 2026-10-31. Living docs: [`progression`](../../features/progression/progression.md) ([`relative-power-system`](../../features/progression/relative-power-system.md), [`progression-system`](../../features/progression/progression-system.md), [`power-budget-system`](../../features/progression/power-budget-system.md)), [flow-17](../../architecture/flows/flow-17-kill-mob-combat-initiation.md) (`consider` leg), [flow-31](../../architecture/flows/flow-31-progression-award.md) (ratio gather), [flow-33](../../architecture/flows/flow-33-simulation-run.md) (sandbox gather), [`balance.md`](../../design/balance.md) (cut-points, Known gaps). Program: [`phase-5-content-baseline-program.md`](../../implementation-plans/phase-5-content-baseline-program.md) (R20–R22).
+> Implemented on branch `claude/refine-slice-5-relative-power-5fc409`, 2026-10-31. Living docs: [`progression`](../../features/progression/progression.md) ([`relative-power-system`](../../features/progression/relative-power-system.md), [`progression-system`](../../features/progression/progression-system.md), [`power-budget-system`](../../features/progression/power-budget-system.md)), [flow-17](../../architecture/flows/flow-17-kill-mob-combat-initiation.md) (`consider` leg), [flow-31](../../architecture/flows/flow-31-progression-award.md) (ratio gather), [flow-33](../../architecture/flows/flow-33-simulation-run.md) (sandbox gather), [`balance.md`](../../design/balance.md) (cut-points, Known gaps). Program: [`phase-5-content-baseline-program.md`](phase-5-content-baseline.md) (R20–R22).
 
 ## Outcome
 
@@ -134,7 +134,7 @@ The suite went from 1796 to 1868 tests, and `dotnet test` is green (INV-25).
 - **`IPowerBudgetSystem`'s docstring and the `PowerBudgetSystem` catalog row** were repointed outside the work-package file lists. Pre-existing stale flow-24 wording ("`AbilityStrikeHandler` publishes `CombatRoundEvent`") was fixed at the code gate.
 - **Optional hardening not taken.** Mapping attacker id 0 to a null ratio in `AwardDamageTakenAsync` was skipped: id 0 can't occur on either damage event (code-review verified), and the current fallback is the conservative one.
 - **Follow-ups:**
-  - [program slice 5b](../../implementation-plans/phase-5-content-baseline-program.md#slice-decomposition), `combat-effective-scores`;
+  - [program slice 5b](phase-5-content-baseline.md#slice-decomposition), `combat-effective-scores`;
   - the floor retune, because *trivial* is unreachable in Tier 0, and label compression at higher tiers. Both are for balance closure (R24–R25) and are recorded in balance.md Known gaps;
   - dev-world mob names that encode band, for content drop 6;
   - the PT-2 recorder subscribing to `MobConsideredEvent`;

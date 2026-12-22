@@ -1,6 +1,6 @@
 # Phase 5 slice 3 — Area designation (completed)
 
-> Implemented on branch `claude/area-designation-slice-3-393e13`, 2026-10-31. Program: [`phase-5-content-baseline-program.md`](../../implementation-plans/phase-5-content-baseline-program.md) (R4, R23; the "Area designation" seam). Living docs: [`area-model.md`](../../features/world/area-model.md#area-designation) · [`world-content.md`](../../features/world/world-content.md) · [`admin-commands.md`](../../features/admin-authoring/admin-commands.md) · [`content-authoring.md`](../../features/admin-authoring/content-authoring.md) · [`content-tooling.md`](../../features/admin-authoring/content-tooling.md#iareadesignationaudit--out-of-designation-findings-on-disk).
+> Implemented on branch `claude/area-designation-slice-3-393e13`, 2026-10-31. Program: [`phase-5-content-baseline-program.md`](phase-5-content-baseline.md) (R4, R23; the "Area designation" seam). Living docs: [`area-model.md`](../../features/world/area-model.md#area-designation) · [`world-content.md`](../../features/world/world-content.md) · [`admin-commands.md`](../../features/admin-authoring/admin-commands.md) · [`content-authoring.md`](../../features/admin-authoring/content-authoring.md) · [`content-tooling.md`](../../features/admin-authoring/content-tooling.md#iareadesignationaudit--out-of-designation-findings-on-disk).
 
 ## Outcome
 

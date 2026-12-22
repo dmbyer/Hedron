@@ -59,7 +59,7 @@ Both run against seeded, replayable worlds and report against designer-stated ex
 ### Behavioral requirements
 
 **A. Harness and run mode**
-- **R1.** A designer runs `playtest` headless from the CLI with a scenario file and an optional seed override. The run boots the configured world (dev-world by default, through its `world.yaml` per the [Phase 5 brief](phase-5-content-baseline-program.md)), runs the scenario to completion, writes a report, and exits. No telnet listener and no wall-clock heartbeat.
+- **R1.** A designer runs `playtest` headless from the CLI with a scenario file and an optional seed override. The run boots the configured world (dev-world by default, through its `world.yaml` per the [Phase 5 brief](../roadmap/completed/phase-5-content-baseline.md)), runs the scenario to completion, writes a report, and exits. No telnet listener and no wall-clock heartbeat.
 - **R2.** Time in a playtest world is **stepped and fast-forwarded**: a session of hours of game time completes in a small fraction of that in real time. All chance and time inside the world come from the run's seed and stepped clock.
 - **R3.** **Determinism:** the same scenario, seed and content produce an identical report.
 - **R4.** Bots act **only through the real player command path** and see only what a player would see: room, prompt, and command output, as structured observations. Nothing reaches into world state directly.
@@ -144,7 +144,7 @@ Both run against seeded, replayable worlds and report against designer-stated ex
   - the simulator's headless run mode, YAML scenarios, JSON reports and Blazor page ([`features/simulation/`](../features/simulation/simulation.md));
   - the standards document and Standards page ([balance.md](../design/balance.md));
   - the command framework, help, and output messages ([`features/commands/`](../features/commands/commands.md), [`features/output/`](../features/output/output.md)).
-- **Consumes:** the Phase 5 program's acceptance contract R26–R29 (A1–A8) and its advisor call on golden churn ([`phase-5-content-baseline-program.md`](phase-5-content-baseline-program.md)). It also needs that program's slice 1 (dev-world foundation, `world.yaml`) before a bot can boot a world.
+- **Consumes:** the Phase 5 program's acceptance contract R26–R29 (A1–A8) and its advisor call on golden churn ([`phase-5-content-baseline-program.md`](../roadmap/completed/phase-5-content-baseline.md)). It also needs that program's slice 1 (dev-world foundation, `world.yaml`) before a bot can boot a world.
 - **Absorbs:** the backlog's balance-reviewer agent (R24).
 - **Collides with (both resolved):**
   - the 2026-07-17 no-autonomous-sweeps ruling, amended by R27;
@@ -301,9 +301,9 @@ The interleave did not happen: Phase 5 slices 1–5, 5b–5e and drops B1–B2 s
    - **Sweeps and findings:** the CLI shape (`playtest --sweep`, or a sweep file listing scenarios × seeds × bot counts), the aggregate report, and the findings-file schema PT-4's analyst will consume. All of it stays advisory (R15), never a merge gate.
    - **WP order:** the golden-enabling group first, so slice 9 is unblocked even if the advisory group splits into its own PR.
 7. ✅ **Implement PT-3**, merge (2026-12-18, #188; [record](../roadmap/completed/scripted-bots.md)). Extend the [`playtest-coverage`](../../.claude/skills/playtest-coverage/SKILL.md) skill with stuck detection, sweeps and findings in the same PR (INV-20).
-8. ✅ **Content drop B3** (Phase 5 slices 6–8, [drop plan](phase-5-content-drops.md) D21–D27; requirements refined 2026-12-20 as [D28–D40](../roadmap/completed/phase-5-content-drop-b3.md)), now checked by the bots as it is authored: a committed B3 scenario, its band expectations, and an advisory sweep, per the [bot-check rubric](../architecture/07-testing.md#bot-checks--when-a-change-gets-a-playtest).
+8. ✅ **Content drop B3** (Phase 5 slices 6–8, [drop plan](../roadmap/completed/phase-5-content-drops.md) D21–D27; requirements refined 2026-12-20 as [D28–D40](../roadmap/completed/phase-5-content-drop-b3.md)), now checked by the bots as it is authored: a committed B3 scenario, its band expectations, and an advisory sweep, per the [bot-check rubric](../architecture/07-testing.md#bot-checks--when-a-change-gets-a-playtest).
 8a. ✅ **Rename the B1–B2 blueprint ids to themed ids** (2026-12-21, [record](../roadmap/completed/band-1-2-id-rename.md)): `b1` became `east_fields` and `b2` became `greywood`, so the acceptance golden pins themed ids throughout.
-9. ⬜ **Acceptance golden** (Phase 5 slice 9; [`acceptance-golden`](acceptance-golden.md), `/refine` ✅ `/advise` ✅ `/new-plan` ✅ spec review ✅ 2026-12-21): A1–A8 on the game world. Closes Phase 5 and this program's MVP half. PT-4 and PT-5 follow, unscheduled.
+9. ✅ **Acceptance golden** (Phase 5 slice 9; [`acceptance-golden`](../roadmap/completed/acceptance-golden.md), `/refine` ✅ `/advise` ✅ `/new-plan` ✅ spec review ✅ 2026-12-21): A1–A8 on the game world. Closes Phase 5 and this program's MVP half. PT-4 and PT-5 follow, unscheduled.
 
 ### Resolved decisions (advisor intake)
 

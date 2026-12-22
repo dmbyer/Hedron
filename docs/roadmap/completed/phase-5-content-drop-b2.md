@@ -1,6 +1,6 @@
 # Phase 5 content drop B2: Band 2 Woods (completed)
 
-> Implemented on branch `claude/roadmap-priorities-e02529`, 2026-12-13. Run off the drop plan's D21–D27 checklist ([`phase-5-content-drops.md`](../../implementation-plans/phase-5-content-drops.md)); no plan-template sections, no `Core/` change. Living docs: [dev-world README](../../../content/world/README.md#band-2--greywood-areab2-tier-0) (Band 2 targets) · [world content](../../features/world/world-content.md). B3 runs off the same checklist next.
+> Implemented on branch `claude/roadmap-priorities-e02529`, 2026-12-13. Run off the drop plan's D21–D27 checklist ([`phase-5-content-drops.md`](phase-5-content-drops.md)); no plan-template sections, no `Core/` change. Living docs: [dev-world README](../../../content/world/README.md#band-2--greywood-areab2-tier-0) (Band 2 targets) · [world content](../../features/world/world-content.md). B3 runs off the same checklist next.
 
 ## Outcome
 

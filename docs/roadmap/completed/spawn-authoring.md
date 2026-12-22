@@ -1,6 +1,6 @@
 # Phase 5 slice 2 — Spawn authoring (completed)
 
-> Implemented on branch `claude/spawn-authoring-plan-01de0c`, 2026-10-30. Program: [`phase-5-content-baseline-program.md`](../../implementation-plans/phase-5-content-baseline-program.md) (R9, R12, R30; the "Spawn rule keyed by rule, with count" seam; resolved decision 4). Living docs: [`spawn-system.md`](../../features/world/spawn-system.md) · [`world-content.md`](../../features/world/world-content.md#spawn-rules) · [`admin-commands.md`](../../features/admin-authoring/admin-commands.md) · [`content-tooling.md`](../../features/admin-authoring/content-tooling.md#ispawnruleauthoring--room-spawn-rules-from-the-editors).
+> Implemented on branch `claude/spawn-authoring-plan-01de0c`, 2026-10-30. Program: [`phase-5-content-baseline-program.md`](phase-5-content-baseline.md) (R9, R12, R30; the "Spawn rule keyed by rule, with count" seam; resolved decision 4). Living docs: [`spawn-system.md`](../../features/world/spawn-system.md) · [`world-content.md`](../../features/world/world-content.md#spawn-rules) · [`admin-commands.md`](../../features/admin-authoring/admin-commands.md) · [`content-tooling.md`](../../features/admin-authoring/content-tooling.md#ispawnruleauthoring--room-spawn-rules-from-the-editors).
 
 ## Outcome
 

@@ -189,7 +189,7 @@ All four are in-cell and their prices are unchanged.
   - the default-character block in ~9 homes ([backlog](../backlog.md), "Consolidate the default character stat block");
   - persistence schema versioning (backlog).
 - **Harness gotcha recorded for future authors:** `new FakeRandom(1)` binds to the *seed* constructor. Script one value with `new FakeRandom(new[] { 1 })`.
-- **Unblocks** the B2/B3 numbers sign-off ([drop plan](../../implementation-plans/phase-5-content-drops.md)).
+- **Unblocks** the B2/B3 numbers sign-off ([drop plan](phase-5-content-drops.md)).
 
 ## Conversion guide (pre-5e worlds)
 

@@ -98,11 +98,11 @@ Acknowledged debt from Phase 3 slice 4 ([`../implementation-plans/output-framewo
 
 ### 🔵 Playtest walker debt (acknowledged at PT-3)
 
-Two small items, parked rather than blocking: `BotObservedState` hardcodes the currency id `coin` when it reads the `score` wallet (a world fact in `Core/`, INV-33's spirit; take the currency from content or standards), and the walker's `rest` phase tracks engaged/down from raw lines in its own phase state while `BotObservedState` already folds the same facts (fold them into one definition). A `repeat` with a `kills: N` goal also counts every kill by the bot, not only the phase mob. Record: [`completed/scripted-bots.md`](completed/scripted-bots.md).
+Small items, parked rather than blocking: `BotObservedState` hardcodes the currency id `coin` when it reads the `score` wallet (a world fact in `Core/`, INV-33's spirit; take the currency from content or standards), and a `repeat` with a `kills: N` goal counts every kill by the bot, not only the phase mob. There is also no general interruption framework (ambush, forced teleport): death recovery is one interrupt, nothing else starts a fight today, and a later framework can reuse it and `BotTrail`. Records: [`completed/scripted-bots.md`](completed/scripted-bots.md), [`completed/acceptance-golden.md`](completed/acceptance-golden.md).
 
 ### 🔵 Sparse save for the balance standards file (surfaced by the acceptance golden)
 
-`BalanceStandardsStore` reads a partial `standards.yaml` safely: every omitted section takes its compiled default. Its save writes the **full** document, so one edit on the Standards page pins today's weights, ladder, slot units and tolerances in the file. A calibration later adopted into the compiled defaults is then silently ignored by the game world. This starts to matter once `content/world/balance/standards.yaml` exists, holding only `playtestExpectations`. Until it is fixed, edit that file by hand, or trim it after a page save. Proposed fix: save only what differs from the compiled defaults. Decide then how the page shows an inherited value versus one deliberately pinned to the default. **Trigger:** before the next calibration adoption, or the first Standards page save against the game world. Record: [`acceptance-golden`](../implementation-plans/acceptance-golden.md).
+`BalanceStandardsStore` reads a partial `standards.yaml` safely: every omitted section takes its compiled default. Its save writes the **full** document, so one edit on the Standards page pins today's weights, ladder, slot units and tolerances in the file. A calibration later adopted into the compiled defaults is then silently ignored by the game world. This starts to matter once `content/world/balance/standards.yaml` exists, holding only `playtestExpectations`. Until it is fixed, edit that file by hand, or trim it after a page save. Proposed fix: save only what differs from the compiled defaults. Decide then how the page shows an inherited value versus one deliberately pinned to the default. **Trigger:** before the next calibration adoption, or the first Standards page save against the game world. Record: [`acceptance-golden`](completed/acceptance-golden.md).
 
 ### 🔵 Account-level automation marker for live-server bots (deferred from the playtest program)
 
@@ -571,7 +571,7 @@ The aspect-foundation generic is built to keep this additive: rows are **instanc
 
 **Update (Phase 5 planning, 2026-10-29) — trigger crossed, extraction scheduled.**
 - **Instance #3 is the world manifest** (`world.yaml`, Phase 5 slice 1 [`dev-world-foundation`](completed/dev-world-foundation.md)). It ships hand-rolled as accepted bounded debt.
-- **Instance #4 is help topics.** The extraction lands in Phase 5 slice 4 (`help-topics`, [program brief](../implementation-plans/phase-5-content-baseline-program.md)), which migrates standards, scenarios and the manifest onto the shared store.
+- **Instance #4 is help topics.** The extraction lands in Phase 5 slice 4 (`help-topics`, [program brief](completed/phase-5-content-baseline.md)), which migrates standards, scenarios and the manifest onto the shared store.
 - **Shape obligation:** the extracted store must cover the **single-document** shape (standards, the world manifest) as well as the per-file family shape (scenarios, help topics).
 - **Still open here:** Ability/Effect compiled-plus-YAML coexistence.
 
