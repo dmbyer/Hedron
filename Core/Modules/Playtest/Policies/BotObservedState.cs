@@ -39,6 +39,9 @@ namespace Hedron.Core.Modules.Playtest.Policies
         /// <summary>The bot was incapacitated or died, and has not respawned.</summary>
         public bool Down { get; private set; }
 
+        /// <summary>How many times the bot has respawned.</summary>
+        public int Respawns { get; private set; }
+
         /// <summary>The price (base units) a shop listing showed for <paramref name="itemName"/> (case-insensitive), or <c>null</c>.</summary>
         public long? ListedPrice(string itemName) =>
             _listingPrices.TryGetValue(itemName, out var price) ? price : null;
@@ -54,11 +57,17 @@ namespace Hedron.Core.Modules.Playtest.Policies
             ? (int)(current * 100L / max)
             : null;
 
-        /// <summary>Folds one step's observations, in arrival order.</summary>
+        /// <summary>
+        /// Folds one step's observations, in arrival order. A respawn naming the bot wins over a <c>died</c> line in
+        /// the same batch: the bot is up.
+        /// </summary>
         public void Fold(IEnumerable<ObservationView> views)
         {
+            var respawns = Respawns;
             foreach (var view in views)
                 Fold(view);
+            if (Respawns > respawns)
+                Down = false;
         }
 
         private void Fold(ObservationView view)
@@ -143,6 +152,7 @@ namespace Hedron.Core.Modules.Playtest.Policies
                         }
                         else if (view.Kind == "respawned")
                         {
+                            Respawns++;
                             Down = false;
                             Engaged = false;
                         }

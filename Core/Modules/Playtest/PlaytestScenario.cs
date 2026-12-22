@@ -26,6 +26,12 @@ namespace Hedron.Core.Modules.Playtest
 
         /// <summary>Run <see cref="WalkerPhase.Children"/> in order, again and again, until <see cref="WalkerPhase.Goal"/> is met or the budget runs out.</summary>
         Repeat,
+
+        /// <summary>
+        /// Walker-generated after an unplanned death: rest to full, stand, and replay the bot's own route back.
+        /// A plan cannot declare it.
+        /// </summary>
+        Recover,
     }
 
     /// <summary>What a phase goal watches (R5). Judged only from the bot's own observations.</summary>
@@ -189,6 +195,12 @@ namespace Hedron.Core.Modules.Playtest
             get => _baseName ?? Name;
             init => _baseName = value;
         }
+
+        /// <summary>
+        /// The bot walks back and resumes its phase after a death that was not a <c>seekDeath</c>'s own. Every
+        /// movement step of its plan must then name the room it moves to. YAML <c>recoverFromDeath</c>.
+        /// </summary>
+        public bool RecoverFromDeath { get; init; }
     }
 
     /// <summary>

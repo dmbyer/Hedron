@@ -184,6 +184,17 @@ namespace Hedron.Tests.Playtest
         }
 
         [Fact]
+        public void A_rest_that_starts_mid_fight_waits_the_fight_out()
+        {
+            var run = Start(Phase(WalkerPhaseKind.Wait, ticks: 1), Phase(WalkerPhaseKind.Rest));
+            Next(run, Combat("engaged", "a rat", Me));
+
+            Assert.IsType<BotDecision.Wait>(Next(run));
+            Assert.IsType<BotDecision.Wait>(Next(run));
+            Assert.Equal(string.Empty, Line(Next(run, Combat("slain", Me, "a rat"))));
+        }
+
+        [Fact]
         public void SeekDeath_keeps_fighting_until_it_respawns()
         {
             var run = Start(Phase(WalkerPhaseKind.SeekDeath, target: "mob.fx.rat"));

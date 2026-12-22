@@ -391,3 +391,11 @@ With recovery off, steps 2–4 are skipped.
 - [Content drops](phase-5-content-drops.md): B3-OQ3 (`consider` probes and `failedCommandRate`) is resolved by P11.
 - [B3 record](../roadmap/completed/phase-5-content-drop-b3.md): the cold run in which the `b1-grind` golden took 5.5 s against its 3 s share, the reason for 7 s here.
 - `GameWorldFixtureTests` guards the "no unreachable rooms" half of A8.
+
+## Deviations
+
+- WP1: a fourth existing test (`PlaytestFindingsBuilderTests`, `coinEarned` with an empty scope) also moved to an in-scope criterion.
+- WP2: `Core.csproj` gained `InternalsVisibleTo Hedron.Tests`, so `BotTrail` stays `internal` and still has its Tier 1 test.
+- WP2: in the runner, a recovery that issues no command leaves the phase's span running and drops the pending `Interrupted`.
+- WP2: a `seekDeath` respawn that arrives after the runner ended that phase `Stuck` discards the batch, so the next phase does not read the `respawned` line.
+- WP2: the trail records a move when it is typed, and replay does not wait out a fight. A refused move would leave the trail out of step; nothing in the committed scenarios refuses one.

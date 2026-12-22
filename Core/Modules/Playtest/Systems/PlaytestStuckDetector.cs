@@ -35,7 +35,7 @@ namespace Hedron.Core.Modules.Playtest.Systems
         StuckState Fold(StuckState state, IEnumerable<PlaytestFact> facts);
 
         /// <summary>
-        /// Judges the bot at <paramref name="context"/>'s tick. An exempt step (a <c>wait</c> or <c>rest</c> phase, or a
+        /// Judges the bot at <paramref name="context"/>'s tick. An exempt step (a <c>wait</c>, <c>rest</c> or <c>recover</c> phase, or a
         /// hunt whose target slot is refilling) restarts the quiet clock and is never stuck. A verdict also restarts it,
         /// so the next stuck event needs a full new window.
         /// </summary>
@@ -70,6 +70,9 @@ namespace Hedron.Core.Modules.Playtest.Systems
                         if (fact.ToRoom is { } to && !state.Visited.Contains(to) && (visited ??= new HashSet<uint>(state.Visited)).Add(to))
                             progress = true;
                         break;
+                    case FactKind.Respawned:
+                        room = fact.ToRoom ?? room; // the bot woke elsewhere: not progress
+                        break;
                     case FactKind.XpAwarded or FactKind.CoinAwarded or FactKind.Sold or FactKind.Bought
                         or FactKind.Killed or FactKind.Improved or FactKind.PickedUp:
                         progress = true;
@@ -93,7 +96,7 @@ namespace Hedron.Core.Modules.Playtest.Systems
             if (context.PhaseKind is not { } kind)
                 return (state, null); // done: never stuck
 
-            var exempt = kind is WalkerPhaseKind.Wait or WalkerPhaseKind.Rest
+            var exempt = kind is WalkerPhaseKind.Wait or WalkerPhaseKind.Rest or WalkerPhaseKind.Recover
                          || (kind is WalkerPhaseKind.Hunt or WalkerPhaseKind.SeekDeath && context.TargetRefilling);
             if (exempt)
                 return (state with { QuietSince = context.Tick }, null);
