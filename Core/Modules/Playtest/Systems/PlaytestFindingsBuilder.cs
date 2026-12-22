@@ -97,7 +97,8 @@ namespace Hedron.Core.Modules.Playtest.Systems
             }
 
             // expectationUnmet: a declared step expectation the facts do not bear out.
-            foreach (var e in trace.Expectations)
+            // Polls are always met, and can number in the thousands: skip them before any fact scan.
+            foreach (var e in trace.Expectations.Where(e => e.Expect.Kind != StepExpectationKind.Poll))
             {
                 if (!names.TryGetValue(e.Bot, out var bot))
                     continue;
@@ -106,8 +107,10 @@ namespace Hedron.Core.Modules.Playtest.Systems
                     continue;
                 var line = CommandAt(bot, e.Tick);
                 var location = e.Expect.Kind == StepExpectationKind.MovedTo && e.Expect.RoomId is { } room ? room : line ?? None;
-                var node = Node(bot, e.PhaseIndex);
-                Add(FindingCategories.ExpectationUnmet, FindingSeverity.Medium, bot, e.Tick, e.PhaseIndex, node?.Kind, location,
+                // The kind comes from the span: a recover phase's index is not in the plan.
+                var kind = trace.Phases.LastOrDefault(p => p.Bot == e.Bot && !p.IsContainer && p.Contains(e.Tick))?.Kind
+                           ?? Node(bot, e.PhaseIndex)?.Kind;
+                Add(FindingCategories.ExpectationUnmet, FindingSeverity.Medium, bot, e.Tick, e.PhaseIndex, kind, location,
                     $"step expectation '{ExpectationName(e.Expect.Kind)}' was not met", line);
             }
 

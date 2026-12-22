@@ -15,6 +15,9 @@ namespace Hedron.Core.Modules.Playtest.Policies
     {
         public const string Id = "acceptanceWalker";
 
+        /// <summary>The decisions one recovery from a death may take (rest and the walk back, restarts included).</summary>
+        public const int RecoveryMaxSteps = 200;
+
         public string PolicyId => Id;
 
         public IBotPolicyRun Start(BotPolicyContext context) => new Run(context);
@@ -31,8 +34,24 @@ namespace Hedron.Core.Modules.Playtest.Policies
             private PhaseState _state = new();
             private bool _discardViews;
 
+            // Recovery (R5): all unused unless the bot's recoverFromDeath is on.
+            private readonly bool _recovers;
+            private readonly BotTrail _trail = new();
+            private readonly WalkerPhase _recoverPhase;
+            private Recovery? _recovery;
+            private int _recoveries;
+            private int _respawnsSeen;
+
             public Run(BotPolicyContext context)
             {
+                _recovers = context.Spec.RecoverFromDeath;
+                var phases = context.Spec.Plan?.Phases ?? Array.Empty<WalkerPhase>();
+                _recoverPhase = new WalkerPhase(
+                    WalkerPhaseKind.Recover, Array.Empty<WalkerStep>(), null, null, null, 0, null, false, 0, RecoveryMaxSteps)
+                {
+                    // One past the plan's highest pre-order index.
+                    Index = WalkerPlan.Flatten(phases).Count(),
+                };
                 _me = context.Spec.Name;
                 _resolved = context.Resolved;
                 _cursor = new WalkerPlanCursor(context.Spec.Plan?.Phases ?? Array.Empty<WalkerPhase>());
@@ -52,7 +71,7 @@ namespace Hedron.Core.Modules.Playtest.Policies
 
             public void EndCurrentPhase(PhaseOutcome outcome)
             {
-                if (CurrentPhase.Index < 0)
+                if (CurrentPhase.Index < 0 || CurrentPhase.Kind == WalkerPhaseKind.Recover)
                     return;
 
                 if (CurrentPhase.Kind == WalkerPhaseKind.Repeat)
@@ -77,6 +96,26 @@ namespace Hedron.Core.Modules.Playtest.Policies
                 {
                     views.Clear();
                     _discardViews = false;
+                }
+
+                if (_recovers)
+                {
+                    if (_observed.Respawns > _respawnsSeen)
+                    {
+                        _respawnsSeen = _observed.Respawns;
+                        OnRespawn(views);
+                    }
+
+                    // A downed bot types nothing: no dispatch, goal check or new phase, and no budget spent.
+                    if (_observed.Down)
+                        return BotDecision.WaitStep;
+
+                    if (_recovery is { } recovery)
+                    {
+                        if (RecoveryStep(recovery, views) is { } back)
+                            return back;
+                        views.Clear();
+                    }
                 }
 
                 while (true)
@@ -126,7 +165,7 @@ namespace Hedron.Core.Modules.Playtest.Policies
                         WalkerPhaseKind.Sell => Sell(phase, views),
                         WalkerPhaseKind.Buy => Buy(phase, views),
                         WalkerPhaseKind.Wait => WaitPhase(phase),
-                        WalkerPhaseKind.Rest => Rest(phase, views),
+                        WalkerPhaseKind.Rest => Rest(phase, _state, views),
                         _ => null,
                     };
 
@@ -153,6 +192,8 @@ namespace Hedron.Core.Modules.Playtest.Policies
                         }
 
                         CurrentPhase = LeafPhase(phase);
+                        if (_recovers && result is BotDecision.Command { Expect.Kind: StepExpectationKind.MovedTo } move)
+                            _trail.Record(new WalkerStep(move.Line, move.Expect));
                         return result;
                     }
 
@@ -160,6 +201,86 @@ namespace Hedron.Core.Modules.Playtest.Policies
                     FinishLeaf(_state.Outcome);
                     views.Clear();
                 }
+            }
+
+            /// <summary>
+            /// A respawn: a <c>seekDeath</c>'s own is the plan's, and only forgets the route; any other starts (or
+            /// restarts) recovery. <see cref="CurrentPhase"/> is still the phase the bot fell in.
+            /// </summary>
+            private void OnRespawn(List<ObservationView> views)
+            {
+                if (_recovery is { } running)
+                {
+                    views.Clear();
+                    running.Restart();
+                    return;
+                }
+
+                if (CurrentPhase.Kind == WalkerPhaseKind.SeekDeath)
+                {
+                    _trail.Clear();
+                    // The runner may have ended the seekDeath while the bot was down: the next phase must not see it.
+                    if (_leaf is null)
+                        views.Clear();
+                    return;
+                }
+
+                if (_leaf is not null)
+                    _ended.Add(new PhaseEnd(_leaf.Index, _leafVisit, PhaseOutcome.Interrupted));
+                views.Clear();
+                _recovery = new Recovery(_recoveries++);
+            }
+
+            /// <summary>
+            /// Rest to full, stand, then replay the trail. Returns the next command, or <c>null</c> when the recovery
+            /// is over (done, or out of budget) and dispatch carries on in the same step.
+            /// </summary>
+            private BotDecision? RecoveryStep(Recovery recovery, List<ObservationView> views)
+            {
+                BotDecision? decision = null;
+                if (!recovery.Rested)
+                {
+                    decision = Rest(_recoverPhase, recovery.Rest, views);
+                    recovery.Rested = decision is null;
+                }
+
+                var replaying = decision is null && recovery.Replayed < _trail.Steps.Count;
+                if (replaying)
+                {
+                    var step = _trail.Steps[recovery.Replayed];
+                    decision = new BotDecision.Command(step.Do, step.Expect);
+                }
+
+                if (decision is not null && recovery.Spent < RecoveryMaxSteps)
+                {
+                    recovery.Spent++;
+                    if (replaying)
+                        recovery.Replayed++;
+                    // Counts against the enclosing repeat, which is only checked at the next ordinary decision.
+                    var frame = _cursor.Frame;
+                    if (frame is not null)
+                        frame.Decisions++;
+                    CurrentPhase = new PolicyPhase(
+                        _recoverPhase.Index, WalkerPhaseKind.Recover, null, null, recovery.Visit,
+                        frame?.Node.Index ?? -1, frame?.Visit ?? 0);
+                    return decision;
+                }
+
+                _recovery = null;
+                var achieved = decision is null;
+                _ended.Add(new PhaseEnd(
+                    _recoverPhase.Index, recovery.Visit, achieved ? PhaseOutcome.Achieved : PhaseOutcome.BudgetExhausted));
+                if (achieved)
+                {
+                    _state.ResetForResume();
+                }
+                else
+                {
+                    if (_leaf is not null)
+                        FinishLeaf(PhaseOutcome.Respawned);
+                    _trail.TruncateTo(recovery.Replayed); // the trail still ends where the bot stands
+                }
+                return null;
             }
 
             private PolicyPhase LeafPhase(WalkerPhase phase) =>
@@ -382,7 +503,7 @@ namespace Hedron.Core.Modules.Playtest.Policies
                 if (_state.TargetOrdinal is not { } ordinal)
                 {
                     _state.Probing = true;
-                    return new BotDecision.Command($"consider {Ordinal(_state.ProbeOrdinal, keyword)}");
+                    return new BotDecision.Command($"consider {Ordinal(_state.ProbeOrdinal, keyword)}", StepExpectation.Poll);
                 }
                 return new BotDecision.Command($"kill {Ordinal(ordinal, keyword)}");
             }
@@ -392,7 +513,7 @@ namespace Hedron.Core.Modules.Playtest.Policies
             {
                 if (views.Any(o => o.Is("itemNarration", "pickedUp") && o.Names("actorName", _me)))
                     return null;
-                return new BotDecision.Command($"get {Keyword(phase.Item)}");
+                return new BotDecision.Command($"get {Keyword(phase.Item)}", StepExpectation.Poll);
             }
 
             // sell: once; ends on the sale or a refusal.
@@ -446,7 +567,7 @@ namespace Hedron.Core.Modules.Playtest.Policies
 
             // rest: type `rest`, read the prompt by blank line until HP reaches the threshold, then `stand`.
             // A fight that breaks the rest is waited out and the rest resumed; a downed bot ends the phase.
-            private BotDecision? Rest(WalkerPhase phase, List<ObservationView> views)
+            private BotDecision? Rest(WalkerPhase phase, PhaseState state, List<ObservationView> views)
             {
                 foreach (var o in views)
                 {
@@ -455,58 +576,52 @@ namespace Hedron.Core.Modules.Playtest.Policies
                         switch (o.Kind)
                         {
                             case "engaged":
-                                _state.Engaged = true;
-                                _state.Resting = false; // combat entry breaks rest
-                                break;
-                            case "slain" or "fled":
-                                _state.Engaged = false;
+                                state.Resting = false; // combat entry breaks rest
                                 break;
                             case "incapacitated":
-                                _state.Engaged = false;
-                                _state.Down = true;
+                                state.Down = true;
                                 break;
                         }
                     }
                     else if (o.Is("deathNarration") && o.Names("subjectName", _me) && o.Kind is "incapacitated" or "bleeding" or "died")
                     {
-                        _state.Engaged = false;
-                        _state.Down = true;
+                        state.Down = true;
                     }
-                    else if (o.Is("commandRefusal", "stateBlocked") && o.Names("verb", "rest") && !_state.Engaged)
+                    else if (o.Is("commandRefusal", "stateBlocked") && o.Names("verb", "rest") && !_observed.Engaged)
                     {
-                        _state.Resting = true; // refused while not fighting: already resting
+                        state.Resting = true; // refused while not fighting: already resting
                     }
                 }
 
-                if (_state.Down)
+                if (state.Down || _observed.Down)
                 {
-                    _state.Outcome = PhaseOutcome.Downed;
+                    state.Outcome = PhaseOutcome.Downed;
                     return null;
                 }
 
-                if (_state.Stood)
+                if (state.Stood)
                     return null; // `stand` was typed last decision: achieved
 
-                if (_state.Engaged || (_state.Decisions == 1 && _observed.Engaged))
+                if (_observed.Engaged)
                     return BotDecision.WaitStep; // wait the fight out
 
                 if (_observed.HpAtLeast(phase.UntilHpPercent) == true)
                 {
-                    if (!_state.Resting)
+                    if (!state.Resting)
                         return null; // already there: achieved without resting
-                    _state.Stood = true;
+                    state.Stood = true;
                     return new BotDecision.Command("stand");
                 }
 
-                if (_observed.HpCurrent is null && !_state.ProbedPrompt)
+                if (_observed.HpCurrent is null && !state.ProbedPrompt)
                 {
-                    _state.ProbedPrompt = true;
+                    state.ProbedPrompt = true;
                     return new BotDecision.Command(string.Empty); // no HP seen yet: press Enter to flush a prompt
                 }
 
-                if (!_state.Resting)
+                if (!state.Resting)
                 {
-                    _state.Resting = true;
+                    state.Resting = true;
                     return new BotDecision.Command("rest");
                 }
 
@@ -539,6 +654,27 @@ namespace Hedron.Core.Modules.Playtest.Policies
                     return definition.Keyword;
                 var dot = blueprintId.LastIndexOf('.');
                 return dot >= 0 ? blueprintId[(dot + 1)..] : blueprintId;
+            }
+
+            /// <summary>One recovery: its visit number and spent budget survive a restart.</summary>
+            private sealed class Recovery
+            {
+                public Recovery(int visit) => Visit = visit;
+
+                public int Visit { get; }
+                public int Spent;
+                public PhaseState Rest = new();
+                public bool Rested;
+
+                /// <summary>Trail steps issued so far.</summary>
+                public int Replayed;
+
+                public void Restart()
+                {
+                    Rest = new PhaseState();
+                    Rested = false;
+                    Replayed = 0;
+                }
             }
 
             private sealed class PhaseState
@@ -578,6 +714,17 @@ namespace Hedron.Core.Modules.Playtest.Policies
 
                 /// <summary>A probe was sent and its answer has not been read yet.</summary>
                 public bool Probing;
+
+                /// <summary>Drops what belonged to the fight a death cut short; kills, baselines, script position and budget stay.</summary>
+                public void ResetForResume()
+                {
+                    Engaged = false;
+                    Down = false;
+                    WaitOne = false;
+                    Resting = false;
+                    Stood = false;
+                    RestartProbe();
+                }
 
                 public void RestartProbe()
                 {

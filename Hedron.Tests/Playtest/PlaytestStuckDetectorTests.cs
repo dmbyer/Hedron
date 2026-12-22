@@ -83,9 +83,18 @@ namespace Hedron.Tests.Playtest
         }
 
         [Fact]
+        public void A_respawn_moves_the_current_room_and_is_not_progress()
+        {
+            var state = _detector.Fold(Begin(), new[] { Fact(5, FactKind.Moved, to: 200), Fact(9, FactKind.Respawned, to: Start) });
+
+            Assert.Equal((uint?)Start, state.CurrentRoom);
+            Assert.Equal((5L, 5L), (state.LastProgressTick, state.QuietSince));
+        }
+
+        [Fact]
         public void Waiting_phases_are_exempt_and_reset_the_clock()
         {
-            foreach (var kind in new[] { WalkerPhaseKind.Wait, WalkerPhaseKind.Rest })
+            foreach (var kind in new[] { WalkerPhaseKind.Wait, WalkerPhaseKind.Rest, WalkerPhaseKind.Recover })
             {
                 var (state, verdict) = _detector.Judge(Begin(), Context(Window * 5, kind));
 

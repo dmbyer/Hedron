@@ -49,8 +49,9 @@ system), **settings** = `appsettings.json` options.
 ### Balance-standards document — Category 2 (the primary tuning surface)
 
 `content/world/balance/standards.yaml` (path via `Balance:StandardsPath`, set by the base configuration;
-the file is absent, so the game world is graded against the compiled defaults everywhere — saving
-one there commits the world's standards), loaded/validated/saved by
+the committed file states only `playtestExpectations`, so the game world is graded against the compiled
+defaults for everything else. Edit it by hand: the Standards page saves every value, which would pin
+today's defaults into the file), loaded/validated/saved by
 `IBalanceStandardsStore`, served by `IBalanceStandardsRegistry`, authored on the Blazor
 **Standards page** (`/standards`). **Restart-to-apply** (composed into the oracle's constructor
 once at boot — see [live-reload deferral](../roadmap/backlog.md)). Compiled fallback:

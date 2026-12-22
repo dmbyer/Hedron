@@ -1,6 +1,6 @@
 # Dev-world foundation — Phase 5 slice 1 (completed)
 
-> Implemented on branch `claude/wp1-implementation-plan-2606f0`, 2026-10-30. Living docs: [`world-content`](../../features/world/world-content.md#world-manifest--worldyaml) (manifest, content ownership), [`content-tooling`](../../features/admin-authoring/content-tooling.md#iworldmanifestauthoring--the-world-page) (World page, rename cascade), [`admin-commands`](../../features/admin-authoring/admin-commands.md) (`startroom`). Program: [`phase-5-content-baseline-program.md`](../../implementation-plans/phase-5-content-baseline-program.md) (R1–R3, R15).
+> Implemented on branch `claude/wp1-implementation-plan-2606f0`, 2026-10-30. Living docs: [`world-content`](../../features/world/world-content.md#world-manifest--worldyaml) (manifest, content ownership), [`content-tooling`](../../features/admin-authoring/content-tooling.md#iworldmanifestauthoring--the-world-page) (World page, rename cascade), [`admin-commands`](../../features/admin-authoring/admin-commands.md) (`startroom`). Program: [`phase-5-content-baseline-program.md`](phase-5-content-baseline.md) (R1–R3, R15).
 
 ## Outcome
 

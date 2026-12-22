@@ -1,6 +1,6 @@
 # Help topics — Phase 5 slice 4 (completed)
 
-> Implemented on branch `claude/help-topics-slice-4-refine-6a591a`, 2026-10-31. Living docs: [`help`](../../features/help/help.md) ([`help-system`](../../features/help/help-system.md), [`help-topics`](../../features/help/help-topics.md)), [`world-content`](../../features/world/world-content.md#content-reload-participants) (reload participants), [`content-tooling`](../../features/admin-authoring/content-tooling.md#ihelptopicauthoring--the-help-topics-page), [`reference/systems.md`](../../reference/systems.md) (shared YAML store). Program: [`phase-5-content-baseline-program.md`](../../implementation-plans/phase-5-content-baseline-program.md) (R18–R19).
+> Implemented on branch `claude/help-topics-slice-4-refine-6a591a`, 2026-10-31. Living docs: [`help`](../../features/help/help.md) ([`help-system`](../../features/help/help-system.md), [`help-topics`](../../features/help/help-topics.md)), [`world-content`](../../features/world/world-content.md#content-reload-participants) (reload participants), [`content-tooling`](../../features/admin-authoring/content-tooling.md#ihelptopicauthoring--the-help-topics-page), [`reference/systems.md`](../../reference/systems.md) (shared YAML store). Program: [`phase-5-content-baseline-program.md`](phase-5-content-baseline.md) (R18–R19).
 
 ## Outcome
 

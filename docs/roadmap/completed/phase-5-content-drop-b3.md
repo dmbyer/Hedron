@@ -1,6 +1,6 @@
 # Phase 5 content drop B3: Band 3 Pale Ridge (completed)
 
-> Implemented on branch `claude/phase-5-content-drop-fe784f`, 2026-12-20. Run off the drop plan's D21–D27 checklist plus the B3 requirements D28–D40 ([`phase-5-content-drops.md`](../../implementation-plans/phase-5-content-drops.md)); light path, no production C#, no `Core/` change. Living docs: [world README](../../../content/world/README.md#band-3--pale-ridge-areapale_ridge-tier-0) (Band 3 targets) · [world content](../../features/world/world-content.md).
+> Implemented on branch `claude/phase-5-content-drop-fe784f`, 2026-12-20. Run off the drop plan's D21–D27 checklist plus the B3 requirements D28–D40 ([`phase-5-content-drops.md`](phase-5-content-drops.md)); light path, no production C#, no `Core/` change. Living docs: [world README](../../../content/world/README.md#band-3--pale-ridge-areapale_ridge-tier-0) (Band 3 targets) · [world content](../../features/world/world-content.md).
 
 ## Outcome
 

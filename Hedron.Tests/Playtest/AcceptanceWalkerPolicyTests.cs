@@ -184,6 +184,17 @@ namespace Hedron.Tests.Playtest
         }
 
         [Fact]
+        public void A_rest_that_starts_mid_fight_waits_the_fight_out()
+        {
+            var run = Start(Phase(WalkerPhaseKind.Wait, ticks: 1), Phase(WalkerPhaseKind.Rest));
+            Next(run, Combat("engaged", "a rat", Me));
+
+            Assert.IsType<BotDecision.Wait>(Next(run));
+            Assert.IsType<BotDecision.Wait>(Next(run));
+            Assert.Equal(string.Empty, Line(Next(run, Combat("slain", Me, "a rat"))));
+        }
+
+        [Fact]
         public void SeekDeath_keeps_fighting_until_it_respawns()
         {
             var run = Start(Phase(WalkerPhaseKind.SeekDeath, target: "mob.fx.rat"));
@@ -237,6 +248,34 @@ namespace Hedron.Tests.Playtest
             Next(run);
 
             Assert.IsType<BotDecision.Done>(Next(run, Refusal("declined")));
+        }
+
+        // ── P11: polls are marked ──
+
+        [Theory]
+        [InlineData(WalkerPhaseKind.Hunt)]
+        [InlineData(WalkerPhaseKind.SeekDeath)]
+        public void The_consider_probe_is_a_poll_and_the_kill_is_not(WalkerPhaseKind kind)
+        {
+            var run = Start(Phase(kind, target: "mob.fx.rat"));
+
+            Assert.Equal(StepExpectation.Poll, Assert.IsType<BotDecision.Command>(Next(run)).Expect);
+            Assert.Null(Assert.IsType<BotDecision.Command>(Next(run, Considered())).Expect);
+        }
+
+        [Fact]
+        public void Collects_get_is_a_poll_and_sell_and_buy_commands_are_not()
+        {
+            var collect = Start(Phase(WalkerPhaseKind.Collect, item: "item.fx.stick"));
+            Assert.Equal(StepExpectation.Poll, Assert.IsType<BotDecision.Command>(Next(collect)).Expect);
+
+            var sell = Start(Phase(WalkerPhaseKind.Sell, item: "item.fx.stick"));
+            Assert.Null(Assert.IsType<BotDecision.Command>(Next(sell)).Expect);
+
+            var buy = Start(Phase(WalkerPhaseKind.Buy, item: "item.fx.stick"));
+            Next(buy);
+            var bought = Assert.IsType<BotDecision.Command>(Next(buy));
+            Assert.Equal(("buy stick", (StepExpectation?)null), (bought.Line, bought.Expect));
         }
 
         [Fact]

@@ -5,9 +5,9 @@ using Hedron.Core.Commands;
 namespace Hedron.Core.Modules.Playtest.Systems
 {
     /// <summary>
-    /// The two judgements over a run's trace that both the metrics and the findings read: whether a declared step
-    /// expectation was met, and whether a kill's band differs from the phase's. One definition each (INV-19), so a
-    /// metric and a finding can never disagree about the same fact. Pure.
+    /// The judgements over a run's trace that the metrics and the findings share: whether a step expectation was met,
+    /// whether a command was a refused poll, and whether a kill's band differs from the phase's. One definition each
+    /// (INV-19), so a metric and a finding can never disagree about the same fact. Pure.
     /// </summary>
     internal static class PlaytestTraceRules
     {
@@ -24,9 +24,18 @@ namespace Hedron.Core.Modules.Playtest.Systems
                 StepExpectationKind.Moved => facts.Any(f => f.Kind == FactKind.Moved && f.Tick == expectation.Tick),
                 StepExpectationKind.MovedTo => expectation.RoomEntityId is { } room
                     && facts.Any(f => f.Kind == FactKind.Moved && f.Tick == expectation.Tick && f.ToRoom == room),
+                StepExpectationKind.Poll => true,
                 _ => false,
             };
         }
+
+        /// <summary>
+        /// A poll (see <see cref="StepExpectationKind.Poll"/>) the game answered <c>Rejected</c>: the bot is waiting.
+        /// Any other outcome of a poll counts like any command's. <paramref name="botExpectations"/> are the bot's own.
+        /// </summary>
+        public static bool IsRefusedPoll(PlaytestFact command, IEnumerable<StepExpectationRecord> botExpectations) =>
+            command.Outcome == CommandOutcome.Rejected
+            && botExpectations.Any(e => e.Tick == command.Tick && e.Expect.Kind == StepExpectationKind.Poll);
 
         /// <summary>True for an acceptance criterion's verdict name (<c>A1</c>–<c>A8</c>), as opposed to a metric threshold's.</summary>
         public static bool IsCriterionName(string name) => name.Length == 2 && name[0] == 'A' && char.IsDigit(name[1]);

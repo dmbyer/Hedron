@@ -47,6 +47,30 @@ namespace Hedron.Tests.Playtest
         }
 
         [Fact]
+        public void Respawns_counts_the_bots_own_only()
+        {
+            var state = Fold(
+                new { type = "deathNarration", kind = "respawned", subjectName = Me },
+                new { type = "deathNarration", kind = "respawned", subjectName = "Botb" },
+                new { type = "deathNarration", kind = "respawned", subjectName = Me });
+
+            Assert.Equal(2, state.Respawns);
+        }
+
+        [Fact]
+        public void A_respawn_wins_over_a_died_line_in_the_same_batch()
+        {
+            var state = Fold(
+                new { type = "deathNarration", kind = "respawned", subjectName = Me },
+                new { type = "deathNarration", kind = "died", subjectName = Me });
+
+            Assert.False(state.Down);
+
+            state.Fold(new[] { View(new { type = "deathNarration", kind = "died", subjectName = Me }) });
+            Assert.True(state.Down);
+        }
+
+        [Fact]
         public void The_wallet_key_is_matched_case_insensitively_and_a_missing_wallet_is_zero()
         {
             Assert.Equal(42, Fold(new { type = "scoreDisplay", walletBalances = new Dictionary<string, long> { ["Coin"] = 42 } }).CoinBalance);

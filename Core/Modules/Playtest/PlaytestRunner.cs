@@ -317,6 +317,7 @@ namespace Hedron.Core.Modules.Playtest
             public void Track(PolicyPhase phase, long tick, List<PhaseSpan> spans)
             {
                 Collect();
+                SettleInterrupted(spans);
                 var leafKey = phase.Index >= 0 && phase.Kind is { } leafKind && leafKind != WalkerPhaseKind.Repeat
                     ? (phase.Index, phase.Visit)
                     : ((int, int)?)null;
@@ -328,9 +329,31 @@ namespace Hedron.Core.Modules.Playtest
                 _container = Advance(_container, containerKey, WalkerPhaseKind.Repeat, null, null, tick, spans);
             }
 
+            /// <summary>
+            /// A phase that was interrupted and then ended on resuming, without issuing a command, has no open span to
+            /// carry that end: it replaces the outcome of the phase's interrupted span.
+            /// </summary>
+            private void SettleInterrupted(List<PhaseSpan> spans)
+            {
+                foreach (var (key, outcome) in _outcomes.ToList())
+                {
+                    if (IsOpen(_leaf, key) || IsOpen(_container, key))
+                        continue;
+                    var at = spans.FindLastIndex(s => s.Bot == Id && s.Index == key.Index && s.Visit == key.Visit);
+                    if (at < 0 || spans[at].Outcome != PhaseOutcome.Interrupted)
+                        continue;
+                    spans[at] = spans[at] with { Outcome = outcome };
+                    _outcomes.Remove(key);
+                }
+
+                static bool IsOpen(OpenSpan? open, (int Index, int Visit) key) =>
+                    open is not null && open.Index == key.Index && open.Visit == key.Visit;
+            }
+
             public void Close(List<PhaseSpan> spans)
             {
                 Collect();
+                SettleInterrupted(spans);
                 _leaf = Advance(_leaf, null, null, null, null, 0, spans);
                 _container = Advance(_container, null, null, null, null, 0, spans);
             }
@@ -340,12 +363,16 @@ namespace Hedron.Core.Modules.Playtest
                 if (open is not null && key is { } same && open.Index == same.Index && open.Visit == same.Visit)
                 {
                     open.End = tick;
+                    // A recovery that issued nothing leaves the span running: it was not interrupted after all.
+                    if (_outcomes.TryGetValue(same, out var running) && running == PhaseOutcome.Interrupted)
+                        _outcomes.Remove(same);
                     return open;
                 }
 
                 if (open is not null)
                 {
-                    var outcome = _outcomes.TryGetValue((open.Index, open.Visit), out var found) ? found : PhaseOutcome.Unfinished;
+                    // Taken, not read: a resumed phase's later span must not inherit this one's outcome.
+                    var outcome = _outcomes.Remove((open.Index, open.Visit), out var found) ? found : PhaseOutcome.Unfinished;
                     spans.Add(new PhaseSpan(Id, open.Index, open.Kind, open.Tier, open.Band, open.Start, open.End, open.Visit, outcome));
                 }
 

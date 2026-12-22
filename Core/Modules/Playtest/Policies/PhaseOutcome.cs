@@ -15,7 +15,10 @@ namespace Hedron.Core.Modules.Playtest.Policies
         /// <summary>The game refused a <c>sell</c> or <c>buy</c> command.</summary>
         Refused,
 
-        /// <summary>A <c>hunt</c> ended because the bot died and respawned: the walker has no route back.</summary>
+        /// <summary>
+        /// The bot died and respawned and did not resume: a <c>hunt</c> with recovery off, or an interrupted phase
+        /// whose recovery ran out of budget.
+        /// </summary>
         Respawned,
 
         /// <summary>A <c>rest</c> ended because the bot was incapacitated or died.</summary>
@@ -26,6 +29,12 @@ namespace Hedron.Core.Modules.Playtest.Policies
 
         /// <summary>The phase was still running when the run, or its enclosing <c>repeat</c>, ended.</summary>
         Unfinished,
+
+        /// <summary>
+        /// The bot died and the walker began recovery with the phase still open: it resumes in a later span, so this
+        /// is how one span ended, not the phase.
+        /// </summary>
+        Interrupted,
     }
 
     /// <summary>One phase visit that ended: the node's pre-order index, which entry into it (0-based) and how it ended.</summary>

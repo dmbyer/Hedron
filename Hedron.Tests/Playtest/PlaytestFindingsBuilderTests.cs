@@ -129,6 +129,15 @@ namespace Hedron.Tests.Playtest
         }
 
         [Fact]
+        public void A_refused_poll_is_not_an_unmet_expectation()
+        {
+            var poll = new StepExpectationRecord(BotA, 5, 0, StepExpectation.Poll, null);
+            var refused = new PlaytestFact(5, 0, BotA, FactKind.Command, Verb: "consider", Args: "rat", Outcome: CommandOutcome.Rejected);
+
+            Assert.Empty(Build(Scenario(), new[] { refused }, Array.Empty<PhaseSpan>(), new[] { poll }).Findings);
+        }
+
+        [Fact]
         public void A_criterion_in_scope_that_was_not_achieved_is_a_finding_keyed_on_the_criterion()
         {
             var file = Build(Scenario(criteria: new[] { AcceptanceCriterion.A3 }), Array.Empty<PlaytestFact>(), Array.Empty<PhaseSpan>());
@@ -146,7 +155,13 @@ namespace Hedron.Tests.Playtest
                 new Dictionary<PlaytestMetricId, MetricThreshold> { [PlaytestMetricId.CoinEarned] = new MetricThreshold(100, null) },
                 Array.Empty<BandPlaytestExpectations>());
 
-            var file = Build(Scenario(), Array.Empty<PlaytestFact>(), Array.Empty<PhaseSpan>(), standards: standards);
+            var facts = new[]
+            {
+                new PlaytestFact(10, 0, BotA, FactKind.PickedUp, ItemEntityId: 4),
+                new PlaytestFact(20, 0, BotA, FactKind.Sold, ItemEntityId: 4, Amount: 1),
+            };
+
+            var file = Build(Scenario(criteria: new[] { AcceptanceCriterion.A5 }), facts, Array.Empty<PhaseSpan>(), standards: standards);
 
             var finding = Assert.Single(file.Findings);
             Assert.Equal("thresholdFailed:Bota:-:coinEarned", finding.Id);
