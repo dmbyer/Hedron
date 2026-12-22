@@ -303,7 +303,7 @@ The interleave did not happen: Phase 5 slices 1–5, 5b–5e and drops B1–B2 s
 7. ✅ **Implement PT-3**, merge (2026-12-18, #188; [record](../roadmap/completed/scripted-bots.md)). Extend the [`playtest-coverage`](../../.claude/skills/playtest-coverage/SKILL.md) skill with stuck detection, sweeps and findings in the same PR (INV-20).
 8. ✅ **Content drop B3** (Phase 5 slices 6–8, [drop plan](phase-5-content-drops.md) D21–D27; requirements refined 2026-12-20 as [D28–D40](../roadmap/completed/phase-5-content-drop-b3.md)), now checked by the bots as it is authored: a committed B3 scenario, its band expectations, and an advisory sweep, per the [bot-check rubric](../architecture/07-testing.md#bot-checks--when-a-change-gets-a-playtest).
 8a. ✅ **Rename the B1–B2 blueprint ids to themed ids** (2026-12-21, [record](../roadmap/completed/band-1-2-id-rename.md)): `b1` became `east_fields` and `b2` became `greywood`, so the acceptance golden pins themed ids throughout.
-9. ⬜ **Acceptance golden** (Phase 5 slice 9): A1–A8 on the game world. Closes Phase 5 and this program's MVP half. PT-4 and PT-5 follow, unscheduled.
+9. ⬜ **Acceptance golden** (Phase 5 slice 9; [`acceptance-golden`](acceptance-golden.md), `/refine` ✅ `/advise` ✅ 2026-12-21): A1–A8 on the game world. Closes Phase 5 and this program's MVP half. PT-4 and PT-5 follow, unscheduled.
 
 ### Resolved decisions (advisor intake)
 
