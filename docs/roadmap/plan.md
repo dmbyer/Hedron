@@ -19,7 +19,7 @@ The target remains defined by:
 
 - [`../architecture/00-overview.md`](../architecture/00-overview.md) through [`../architecture/09-documentation.md`](../architecture/09-documentation.md) — 4-layer model, ECS, events, pitfalls, configuration, persistence, testing, web host, docs discipline
 - [`../reference/`](../reference/) — catalogs of components, systems, handlers, archetypes
-- [`../design/`](../design/) — gameplay model (spines), [feature horizon](../design/feature-horizon.md) (the long-range menu), [power model](../design/power-model.md), [balance catalog](../design/balance.md), [client tier](../design/client-tier.md) (the Blazor-vs-React decision + its gate)
+- [`../design/`](../design/) — gameplay model (spines), [feature horizon](../design/feature-horizon.md) (the long-range menu), [power model](../design/power-model.md), [balance catalog](../design/balance.md), [client tier](../design/client-tier.md) (the Blazor-vs-React decision)
 
 ## Phase summary
 
@@ -35,58 +35,15 @@ The target remains defined by:
 
 Phase 3's slice queue (the full historical table of every slice and sub-slice) has retired to [`done.md`](done.md) — one row per slice, each linking to its `completed/` record. This file no longer carries it.
 
-## Current focus — the client-tier decision (Phase 5 → 6 boundary)
+## Current focus
 
-Phase 5 is complete: the committed game world has a hub and three Tier-0 hunting areas, and one bot session proves the functional MVP on every PR ([program record](completed/phase-5-content-baseline.md)). **Next is the client-tier decision gate below.** It starts as its own session on Opus.
+**Phase 6 starts with the Tier 0 power budget.** Settle how a tier's power splits between improvements, gear and skills, and whether new XP sources share one budget ([pacing target](../design/balance.md#pacing-target-provisional)). Every Phase 6 family adds power, so this comes before much more content. It is a requirements session (`/refine`, then `/advise` as needed) on Opus.
 
 Carried forward:
-- **Pacing is provisional** ([target](../design/balance.md#pacing-target-provisional)). Before much more content: how a tier's power splits between improvements, gear and skills, and whether new XP sources share one budget.
+- **Pacing is provisional** until the maintainer has playtested the slower curve.
 - **Playtest program:** persona players (PT-4) and the editor page (PT-5) remain, unscheduled ([program](../implementation-plans/playtest-automation-program.md)).
 
-### Client-tier decision gate (Phase 5 → 6 boundary)
-
-The authoring editor is clunky enough to raise a larger question — whether the web tier should move
-from Blazor Server to a React SPA over SignalR, for the editor and for the eventual browser client.
-That was analyzed adversarially and **decided as a direction with a deferred fork**, recorded in
-[`../design/client-tier.md`](../design/client-tier.md): React is the likely long-run answer for the
-*player client*, with the editor following it — but the migration does not start during Phase 5, and
-the fork is settled at a gate rather than on priors. The reasoning in one line each: most of the
-clunkiness is repairable in place; the player client that would force the fork is blocked for **both**
-routes on the world-state threading decision ([`backlog.md`](backlog.md)); and, at the time, no world content had
-been authored yet, so no authoring-friction evidence existed.
-
-**Two no-regret slices ran inside Phase 5**, both valuable whichever way the gate falls, neither
-prejudging it. **Both have now shipped.**
-
-- **`authoring-editor-repair`** ([`completed/authoring-editor-repair.md`](completed/authoring-editor-repair.md)):
-  the catalog index cache plus the editor UX ratchet, including the blueprint-id edit that silently
-  discarded an in-progress form. Note the cache benefits the *editor* only — the `generate` CLI and
-  the telnet `mk*`/`set*` verbs write through `I*ContentWriter` directly and neither benefit from nor
-  invalidate it, which is the cross-process staleness now parked in [`backlog.md`](backlog.md).
-- **`authoring-api-surface`** ([`completed/authoring-api-surface.md`](completed/authoring-api-surface.md)):
-  `INV-8` conformance for the logic that had leaked into components (including the `Standards.razor`
-  extraction the first slice deliberately left alone), then the narrow JSON surface. **This removes
-  the gate's last precondition** — the bakeoff's measurement is "port `MobEditor` to React *over the
-  JSON surface*", which now exists.
-
-The baseline is now authored against the repaired editor, so the gate can fire. One item is open
-first: the maintainer's own authoring-friction note on a content drop was not written; write it or
-waive it. The drops' friction logs are in their [records](completed/phase-5-content-drops.md).
-
-**The gate fires at the Phase 5 → 6 boundary**, once the content baseline is authored against the
-repaired editor — a one-page bakeoff measured on authoring throughput, diff size, and agent-iteration
-count. A tie is a no-go; the burden of proof sits with the migration. Criteria and method are in the
-decision doc; the two outcomes at a high level:
-
-- **Go** → the migration becomes its own `/advise`-framed program in Phase 6: React coexisting with
-  Blazor on the same host, the editor ported page-by-page (each PR deleting its `.razor` counterpart,
-  so there is never a half-finished rewrite), SignalR push rehearsed on job progress before the player
-  client, and a front-end skill + test tier landing in the first slice (`INV-20`, `INV-25`).
-  [`../architecture/08-blazor.md`](../architecture/08-blazor.md) is rewritten as the host/transport tier.
-- **No-go** → Blazor is confirmed as the editor's durable home and this decision closes. The remaining
-  React-side wins fold back into the Blazor tier (`EditForm`/validation adoption, `@key`/`Virtualize`
-  where the audit says they belong, optionally a scoped JS-interop island for the grid editor). The
-  *player client* re-opens separately at Phase 7 — a no-go decides the editor, not the client.
+**Client tier:** closed for the editor on 2026-12-22. It stays on Blazor Server, with scoped React islands allowed for critical needs; the player client stays open until Phase 7 ([decision](../design/client-tier.md)).
 
 ## Phase 6 — Full MVP: mechanics + generated content expansion
 
@@ -139,7 +96,7 @@ A slice runs in **three sessions**, not one. Each later session starts from the 
 - **Pick the model when you start the session, not partway through.** Switching mid-session rereads the whole conversation uncached.
   - The planner and reviewer agents are pinned to Opus and build subagents to Sonnet, so a Sonnet session still gets Opus planning and review.
   - An agent can't switch its own session. Once it knows which stage it is running, it says in one line if the session's model isn't the one in the table, then carries on.
-  - The **Next** pointer under [Current focus](#current-focus-phase-5--content-baseline--functional-mvp) and each session's closing message name the next stage and its model.
+  - The **Next** pointer under [Current focus](#current-focus) and each session's closing message name the next stage and its model.
 
 ## Slice-delivery obligations
 
@@ -158,7 +115,7 @@ Architectural invariants live in [`../architecture/checklist.md`](../architectur
 ## Where to look
 
 - **What's done?** → [`done.md`](done.md), then [`completed/`](completed/) for detail
-- **What's next?** → [Current focus](#current-focus-phase-5--content-baseline--functional-mvp) above, then the linked use-case doc once framed
+- **What's next?** → [Current focus](#current-focus) above, then the linked use-case doc once framed
 - **What's deferred?** → [`backlog.md`](backlog.md)
 - **What's the target architecture?** → [`../architecture/`](../architecture/)
 - **How do I plan/implement/review a slice?** → `architecture-advisor`, `new-plan`, `implementation-planner`, `implement-plan`, `architecture-reviewer` under [`../../.claude/`](../../.claude/)
