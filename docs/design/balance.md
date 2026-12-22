@@ -163,7 +163,9 @@ Stated by the maintainer 2026-12-21, before there is enough content for graded p
 
 The progression curve (`PowerPerImprovement`, `ThresholdIncrement`) was set against this with a
 melee-only scripted bot; it runs a little slow on purpose, leaving room for gear and skills to
-shorten it. No gate checks it. Revisit it when significant content, new XP sources or crafting land.
+shorten it. Baseline when it was set (scripted grind, median of 8 seeds, resting to full): the Band 3
+hill bear read *Easy* after about 5.7 hours and power reached the next tier's floor after about
+12.5 hours. No gate checks it. Revisit it when significant content, new XP sources or crafting land.
 
 Two things the curve does not account for:
 

@@ -53,7 +53,7 @@ dotnet run --project Server -- playtest --scenario content/world/playtest/hub-sm
 
 1. Run the scenario through the CLI and find the failing phase in the action log.
 2. **Find the cause first.** Did a change break the new-player path (a real regression: fix the code or content), or did it legitimately move what the scenario walks (a renamed keyword, a moved exit, a re-routed hub)?
-3. Only in the second case, **re-pin the scenario**: route steps, ids, seed. Do it in the same PR, and say why in the PR.
+3. Only in the second case, **re-pin the scenario**: route steps, ids, seed. Do it in the same PR, and say why in the PR. A maintainer-approved balance change that alters how a run unfolds (a bot now dies, say) may also move the seed: sweep the scenario before and after, and quote both counts in the PR.
 4. **Never** tune content or balance to turn a verdict green, and never loosen `criteria:` to drop a failing criterion.
 
 ## Autonomy
