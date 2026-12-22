@@ -15,7 +15,7 @@ namespace Hedron.Tests.Playtest
     /// A failure here means a game world, engine or walker change broke the new-player path.
     /// <para>Budget: the playtest goldens share one 10 s allowance (resolved decision 1). Each asserts its own
     /// boot-to-dispose bound, sized from the measured time with CI headroom, and the bounds sum to at most 10 s
-    /// (this one 3 s, <see cref="GameWorldB1GrindGolden"/> 3 s). Measured locally: well under 1 s each.</para>
+    /// (this one 3 s, <see cref="GameWorldAcceptanceGolden"/> 7 s).</para>
     /// </summary>
     public sealed class GameWorldHubSmokeGolden
     {
