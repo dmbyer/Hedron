@@ -37,7 +37,7 @@ Phase 3's slice queue (the full historical table of every slice and sub-slice) h
 
 ## Current focus
 
-**Phase 6 starts with the Tier 0 power budget.** Settle how a tier's power splits between improvements, gear and skills, and whether new XP sources share one budget ([pacing target](../design/balance.md#pacing-target-provisional)). Every Phase 6 family adds power, so this comes before much more content. It is a requirements session (`/refine`, then `/advise` as needed) on Opus.
+**Phase 6 starts with the Tier 0 power budget.** Settle how a tier's power splits between improvements, gear and skills, and whether new XP sources share one budget ([pacing target](../design/balance.md#pacing-target-provisional)). Every Phase 6 family adds power, so this comes before much more content. The requirements are written ([plan](../implementation-plans/tier-0-power-budget.md)); **next** is `/advise` on that file, on Opus.
 
 Carried forward:
 - **Pacing is provisional** until the maintainer has playtested the slower curve.
