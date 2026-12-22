@@ -154,6 +154,24 @@ program R27 (2026-10). The validation recipe in
 [`balance-tuning`](../../.claude/skills/balance-tuning/SKILL.md) stays the path for a
 deliberate, human-decided change.
 
+## Pacing target (provisional)
+
+Stated by the maintainer 2026-12-21, before there is enough content for graded playtime limits:
+
+- Tier 0 takes about **10 hours** of play.
+- A character fights Band 3 creatures with some comfort no sooner than **5–6 hours** in.
+
+The progression curve (`PowerPerImprovement`, `ThresholdIncrement`) was set against this with a
+melee-only scripted bot; it runs a little slow on purpose, leaving room for gear and skills to
+shorten it. No gate checks it. Revisit it when significant content, new XP sources or crafting land.
+
+Two things the curve does not account for:
+
+- A `Body` improvement also raises derived attack and defense, so it moves the oracle further than
+  its score step. The same holds for the ascension step (below).
+- Early fights are less forgiving than under a steeper curve, because improvements arrive as smaller
+  steps.
+
 ## Known gaps (tracked in [`backlog.md`](../roadmap/backlog.md))
 
 - **Ascension tier step is untuned** *(mechanism fixed by combat-effective-scores)* — the baseline
