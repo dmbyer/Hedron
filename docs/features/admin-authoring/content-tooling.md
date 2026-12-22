@@ -162,7 +162,7 @@ The full sequence is [Flow 29 (content-tooling journey)](../../architecture/flow
 
 - **The catalog is one facade, not per-feature services.** A single entry point over all four kinds avoids forcing every consumer to fan out across four modules and re-implement the `ContentKind → subdirectory → writer → deserializer` mapping.
 - **`CreateNew` takes the template-construction half of the builders, not the live-spawn half.** The `mk*` builders fuse (a) template construction + id generation with (b) live `EntityService.CreateEntity`. The catalog takes (a) only — generates an id and an empty template, writes YAML, stops. The live spawn half stays in the `mk*` commands.
-- **The cache is framework-independent.** It lives behind the existing interface with no call-site change, so it is equally valuable whichever way the [client-tier gate](../../design/client-tier.md) falls — a React port inherits it unchanged. That is why it ran as a Phase 5 no-regret slice.
+- **The cache is framework-independent.** It lives behind the existing interface with no call-site change, so any front end inherits it unchanged ([client-tier decision](../../design/client-tier.md)).
 - **Keyed by `GenerationProfile` for forward generalization.** The profile key lets the eventual in-game procedural-content feature (horizon §1) reuse `IContentGenerationSystem` by supplying a runtime-built profile instead of a file-loaded one, writing to a live-spawn sink instead of YAML writers.
 
 ## Related

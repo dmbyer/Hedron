@@ -91,7 +91,7 @@ Rows marked *(target)* describe locations that are rebuilt as part of Phase 2. T
 | [../design/balance.md](../design/balance.md) | Balance catalog: every tunable knob by home, observability surfaces, and the maintenance contract |
 | [../design/output-standards.md](../design/output-standards.md) | Output standard: the shape, order and voice of everything the engine says to a player (message archetypes, lexicon, known deviations) |
 | [../design/world-prose-standards.md](../design/world-prose-standards.md) | World prose standard: how authored room, area, mob and item prose is written (hard rules H1–H8, onboarding exemption, names and keywords) |
-| [../design/client-tier.md](../design/client-tier.md) | The open Blazor-vs-React + SignalR client-tier decision, its evidence base, and the Phase 5 → 6 gate that settles it |
+| [../design/client-tier.md](../design/client-tier.md) | The client-tier decision: the editor stays Blazor, the player client is open |
 | [../roadmap/plan.md](../roadmap/plan.md) | Strategy, end goal, phase summary, current focus |
 | [../roadmap/done.md](../roadmap/done.md) | Short ledger of completed phases / slices |
 | [../roadmap/completed/](../roadmap/completed/) | Per-slice history: what shipped, the as-built record, and the design decisions (the durable home for shipped-slice rationale) |

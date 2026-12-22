@@ -58,7 +58,7 @@ These are the same constraints the `architecture-reviewer` applies to a `Hedron.
 
 ### The authoring HTTP surface (`Api/`)
 
-A deliberately narrow JSON surface over `IContentDefinitionCatalog`, scoped to what the client-tier decision gate's bakeoff page actually calls ([`../design/client-tier.md`](../design/client-tier.md)) — **not** "all authoring operations":
+A deliberately narrow JSON surface over `IContentDefinitionCatalog`, scoped to what a React port of the mob editor would call (built for a bakeoff that was [never run](../design/client-tier.md)) — **not** "all authoring operations":
 
 | Route | Purpose |
 |---|---|
@@ -138,7 +138,7 @@ The seam is **partly** pre-shaped: `ISession` reserves `TransportKey = "signalr"
 
 The player and live-admin suites are deferred because they **re-introduce live-world mutation from request threads** — the concurrency-marshaling (single-threaded game loop, see [01-layers.md](01-layers.md) heartbeat constraints) that file-only authoring deliberately sidesteps — plus web auth and the full `ISession` unification (the deferred "Web / SignalR dual client" item). That blocker is **framework-independent**: it applies equally to a Blazor circuit and a React client over a hub. Crucially, they land as **additive page-suites + hosted services on this host**, not a host restructure: the split-registration seam already accommodates them.
 
-> **This table's third column is under review.** Whether the player client (and the editor with it) stays Blazor or moves to React + SignalR is an open decision with a scheduled gate at the Phase 5 → 6 boundary — [`../design/client-tier.md`](../design/client-tier.md). The two-host model, the split-registration seam, and the component discipline above are unaffected either way; what the gate decides is the *presentation* stack.
+> **The editor stays Blazor; the player client is open.** A critical feature may mount a scoped React island in a Blazor page, and the player client's framework is decided when it is framed ([`../design/client-tier.md`](../design/client-tier.md)). The two-host model, the split-registration seam and the component discipline above hold either way.
 
 ---
 
@@ -149,6 +149,6 @@ The player and live-admin suites are deferred because they **re-introduce live-w
 - [flows/README.md](flows/README.md) — Flow 29 (content-tooling journey: bulk generate + offline edit); Flow 33 (simulation run journey, incl. the editor legs); Flow 5 (content reload).
 - [../features/admin-authoring/admin-authoring.md](../features/admin-authoring/admin-authoring.md) · [content-authoring.md](../features/admin-authoring/content-authoring.md) · [content-tooling.md](../features/admin-authoring/content-tooling.md) — the feature docs for this tier; durable seam rationale in their design notes.
 - [../features/simulation/simulation.md](../features/simulation/simulation.md) — the sim-3 editor surface the background-tooling-job section above documents.
-- [../design/client-tier.md](../design/client-tier.md) — the open Blazor-vs-React + SignalR decision, its evidence base, and the Phase 5 → 6 gate that settles it.
+- [../design/client-tier.md](../design/client-tier.md) — the Blazor-vs-React decision: the editor stays Blazor, the player client is open.
 - [../reference/systems.md](../reference/systems.md) — `IContentDefinitionCatalog`, `IContentValidator`, `IContentGenerationSystem`, `SimulationRunService`.
 - [checklist.md](checklist.md) — invariants this tier answers to: INV-5, INV-8, INV-12, INV-15, INV-19, INV-22, INV-23.
