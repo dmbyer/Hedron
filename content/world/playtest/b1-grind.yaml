@@ -1,6 +1,7 @@
 # The Band 1 grind: onboard (looking over the shopkeeper's wares on the way), then hunt rats in the Fallen
 # Fence and rest between fights until a track improves (A3). Then earn until the leather vest is affordable,
-# walk back to the store, buy it and wear it (A4). A8 grades that no phase stalls. Every bot here is a scripted,
+# walk back to the store, buy it and wear it (A4). A8 grades that no phase stalls. A death is recovered from
+# (rest, then retrace its own route). Every bot here is a scripted,
 # deterministic policy; no LLM is involved. Run it with
 #   dotnet run --project Server -- playtest --scenario content/world/playtest/b1-grind.yaml
 # Paths in this file resolve against this file's directory.
@@ -15,6 +16,7 @@ setup: []
 bots:
   - name: Bota
     policy: acceptanceWalker
+    recoverFromDeath: true
     plan:
       - phase: onboard            # Faen's Square -> Gate Pasture through Faenhold; `list` shows the vest's price
         steps:

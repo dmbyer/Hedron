@@ -1,0 +1,17 @@
+# The game world's balance standards. Only playtestExpectations is stated here: every other value is the
+# compiled default, and stays one while this file does not name it.
+# EDIT THIS FILE BY HAND. The editor's Standards page saves every standards value, which would pin today's
+# compiled defaults into this file (see docs/roadmap/backlog.md, sparse save for the standards file).
+# Times are seconds of game time. Rates are 0-1. These are the limits the acceptance scenario grades.
+playtestExpectations:
+  global:
+    gameTimeToFirstKill:        { max: 300 }
+    gameTimeToFirstImprovement: { max: 1800 }
+    killsToFirstImprovement:    { max: 10 }
+    killsPerImprovement:        { max: 8 }
+    coinToFirstUpgrade:         { max: 120 }
+    recoveryTime:               { max: 300 }
+    failedCommandRate:          { max: 0.05 }
+  bands:
+    - { tier: 0, band: 1, lossRate: { max: 0.25 } }
+    - { tier: 0, band: 3, lossRate: { min: 0.3 } }
