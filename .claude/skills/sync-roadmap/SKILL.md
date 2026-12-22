@@ -17,7 +17,7 @@ Run this skill whenever a slice is complete — either at close-out step 6 of `i
 - Update the active phase's `Status` cell if the slice materially advances it (e.g. a program completing).
 
 **Current focus section**:
-- If the completed slice changes what is "next," update the current-focus prose to point at the next body of work (name its implementation plan once framed, what it unlocks, prerequisites). Keep it at strategy altitude — the per-slice spec is the single source of "what is being built right now."
+- If the completed slice changes what is "next," update the current-focus prose to point at the next body of work (name its implementation plan once framed, what it unlocks, prerequisites, and which [session and model](../../../docs/roadmap/plan.md#session-boundaries) it starts on). Keep it at strategy altitude — the per-slice spec is the single source of "what is being built right now."
 
 ### 2. `docs/roadmap/done.md`
 
