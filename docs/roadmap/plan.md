@@ -37,20 +37,25 @@ Phase 3's slice queue (the full historical table of every slice and sub-slice) h
 
 ## Current focus
 
-**Phase 6 starts by fixing the foundations, then goes back to gameplay.** A project review on 2026-12-23 found the architecture sound, two design gaps to close before adding features, and too much effort going into documentation and QA tooling. The order below replaces the one that put the Tier 0 power budget next.
+**Phase 6 starts by fixing the foundations, then goes back to gameplay.** A project review on 2026-12-23 found the architecture sound, two design gaps to close before adding features, and too much effort going into documentation and QA tooling. Content then comes before detailed balance: with five abilities and one starting kit there is too little to tune, and the combat rules still to come would undo the numbers.
 
 | # | Slice | Why here | Detail |
 |---|---|---|---|
 | 1 | **Lean delivery controls** | Every later slice pays the cost of the current doc and test rules | [brief](../implementation-plans/lean-delivery-controls.md) |
 | 2 | **Single game loop** | Live world state isn't thread-safe, and ordinary play changes it from several threads | [backlog](backlog.md#-world-state-threading-model-ecs-component-storage) |
-| 3 | **One combat round** for live play and the simulator | The simulator's own copy has drifted from the live game | [backlog](backlog.md#-one-combat-round-for-live-play-and-the-simulator) |
-| 4 | **Maintainer playtest**, an hour or two by hand | Pacing has only been judged by bots. The result decides whether the power budget keeps its scope | [pacing target](../design/balance.md#pacing-target-provisional) |
-| 5 | **Tier 0 power budget** | In simulation, a new character's starting abilities beat even the Band 3 bear 99.9% of the time, so they need retuning before more content | [plan](../implementation-plans/tier-0-power-budget.md) |
-| 6 | **Combat depth, obtainable abilities, loot** | The gameplay the engine was built for | [Phase 6](#phase-6--full-mvp-mechanics--generated-content-expansion) |
+| 3 | **One combat round** for live play and the simulator | The simulator's own copy has drifted from the live game. Includes a rough trim of `kick` and `empower`, which win almost every simulated fight | [backlog](backlog.md#-one-combat-round-for-live-play-and-the-simulator) |
+| 4 | **Maintainer playtest**, an hour or two by hand | Pacing has only been judged by bots. What it shows feeds slice 5 | [pacing target](../design/balance.md#pacing-target-provisional) |
+| 5 | **Tier 0 progression**, `/refine` then `/advise` | Decides what a character works toward, how abilities are learned and what choices a player makes | [seed](../implementation-plans/tier-0-progression.md) |
+| 6 | **Combat rules that shape abilities** | Settled before abilities are written in volume, so they aren't redone | [action economy](backlog.md#-combat-action-economy--command-queue-acknowledged-debt-from-slice-11-b), [resolution and reactions](backlog.md#-combat-depth--resolution--reactions-follow-up-to-slice-11-b) |
+| 7 | **Abilities as data, and learning them in play** | They are compiled in today, and only an admin can teach one | [backlog](backlog.md#-ability-authoring-pipeline-yaml--blazor-editor--prerequisite-for-content-volume-ability-work) |
+| 8 | **First content batch:** abilities, gear and places to use them | The gameplay the engine was built for | [Phase 6](#phase-6--full-mvp-mechanics--generated-content-expansion) |
+| 9 | **Balance pass** (Tier 0 power budget) | Starts once a player can choose between two or three real builds | [plan](../implementation-plans/tier-0-power-budget.md) |
+
+Slices 6–8 are provisional: slice 5 confirms or changes them. Until slice 9, new content aims at the budget's rough targets (about 10 hours for the tier, 1,000–1,200 power from gear and 400 from skills) without being measured precisely. Improvements still give about 2,000 of the tier's 2,400 power, not the budget's 800, so slice 5 also decides whether to shrink them before slice 9.
 
 **Next** is `/new-plan` on slice 1, in a fresh Opus session. Its policy is already decided in the brief. It changes no production C#, so it takes the light path.
 
-**Paused:** new balance and simulator tooling beyond slices 3 and 5, and the playtest program's persona layer (PT-4) and editor page (PT-5) ([program](../implementation-plans/playtest-automation-program.md)). Until PT-4 is reconsidered, one agent playing over telnet covers qualitative checks.
+**Paused:** new balance and simulator tooling beyond slices 3 and 9, and the playtest program's persona layer (PT-4) and editor page (PT-5) ([program](../implementation-plans/playtest-automation-program.md)). Until PT-4 is reconsidered, one agent playing over telnet covers qualitative checks.
 
 **Client tier:** closed for the editor on 2026-12-22. It stays on Blazor Server, with scoped React islands allowed for critical needs; the player client stays open until Phase 7 ([decision](../design/client-tier.md)).
 

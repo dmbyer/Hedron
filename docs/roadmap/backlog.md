@@ -132,9 +132,13 @@ The remaining ~170 `PlainMessage` sites convert to `NarrationMessage` subclasses
 
 ### 🔵 Combat action-economy & command queue (acknowledged debt from slice 11-b)
 
+*Slice 6 of the [current focus](plan.md#current-focus), framed by [Tier 0 progression](../implementation-plans/tier-0-progression.md).*
+
 Slice 11-b ([`../implementation-plans/ability-invocation.md`](../features/abilities/abilities.md)) lets an offensive ability fire immediately (cooldown-gated) — so an actor already in combat gets the ability strike **plus** the heartbeat auto-attack in the same ~2s tick (no one-ability-per-round metering). Intentional and bounded for 11-b's "minimal combat touch." The full action economy — a per-actor combat command **queue** (max ~10, with a `clear` verb), one-combat-ability-per-round, immediate-first-then-metered, cooldown-blocks-queue, plus the Speed-attribute / Action-Points scaling that paves the way to an optional real-time combat mode — is its own follow-up use-case (gameplay-model combat depth). Lands when combat depth is scheduled.
 
 ### 🔵 Combat depth — resolution & reactions (follow-up to slice 11-b)
+
+*Slice 6 of the [current focus](plan.md#current-focus), framed by [Tier 0 progression](../implementation-plans/tier-0-progression.md).*
 
 The combat-flavored ability mechanics 11-b deliberately deferred: **hit/miss/partial-success** resolution, distinct **offensive vs defensive ratings**, and **triggered** abilities (dodge/parry/riposte) wired into the round with a stat-scaled trigger chance. 11-b ships only a defense-mitigated landed strike (no to-hit roll) and carries the `Triggered` activation mode as data-not-wired. Lands as one or two combat-depth use-cases after the ability cluster.
 
@@ -439,6 +443,8 @@ The live round (`CombatTickHandler`) and the simulated one (`CombatScenarioExecu
 
 **Slice 3 of the [current focus](plan.md#current-focus).** Put the round in one place that both call. The live handler keeps the events and the simulator keeps batching, seeds and grading. Decide which strike-order rule is right. Then re-pin the melee goldens, re-check the 12 hunts against their win-rate windows and re-run calibration.
 
+**Includes a rough trim of the starting abilities,** so the maintainer playtest and new content can be judged fairly. Start from the [power budget's figures](../implementation-plans/tier-0-power-budget.md#new-facts-that-change-the-requirements): `kick` at 60 damage for 400 stamina, `empower` at about +5 Body (`blood_pact` shares that effect, so it shrinks too). They were measured before the regeneration fix, so check them once against the hill bear. Close is good enough: exact prices wait for the balance pass.
+
 ### 🟡 Retire the Simulation page (after one combat round)
 
 The simulator is a back-end tool. The 583-line page asks a designer to compose scenarios that the CLI and the committed YAML already cover. Remove it and show the answer where the mob is authored: one line in the mob editor, such as "reference build wins 84%, target 85%". The CLI, the scenarios and the Standards page's calibration stay. The page, its report history and the mob editor's "Simulate vs reference" button go. Two things need a new home first: the run status of jobs started from the Standards page, which links here for it, and whatever the item editor should show in place of its own "Simulate vs reference" button.
@@ -553,6 +559,8 @@ Verified counts as of prog-6: `CombatHandler` ×5, `DeathNarrationHandler` ×3, 
 Each is a mechanical swap plus dropping the now-unneeded `LocationComponent` lookup; several handlers lose their `EntityService` dependency entirely. Not folded into prog-6 because it touches seven modules' handler tests for zero behavioural gain in that slice — but it is real debt with a real correctness edge, not a style preference.
 
 ### 🔵 Ability authoring pipeline (YAML + Blazor editor) — prerequisite for content-volume ability work
+
+*Slice 7 of the [current focus](plan.md#current-focus), together with learning abilities in play.*
 
 `AbilityRegistry` is a hardcoded `DefinitionRegistry` of **five** compiled rows. There is no ability YAML file, no ability deserializer, and no `Hedron.Web` ability editor (the editors are Area/AreaGrid/Room/Item/Mob). Slice prog-6 added two authored fields to `AbilityDefinition` (`XpScale`, `XpAttributeTrack`) and deliberately shipped them as compiled rows inspected via `defs ability <id>`, because standing up a content pipeline is a slice of its own, not a bullet inside a progression slice.
 

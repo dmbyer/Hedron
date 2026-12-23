@@ -57,7 +57,8 @@ A small quick-fix or minor enhancement that warrants no slice-sized record updat
 | `planned` | [`lean-delivery-controls.md`](lean-delivery-controls.md) | **Next** — fewer required docs, a comment policy, a gameplay-first test rubric and a bug review (policy decided — awaiting `/new-plan`) |
 | `deferred` | [`playtest-automation-program.md`](playtest-automation-program.md) | Agentic playtest harness — scripted bots shipped; the persona layer (PT-4) and editor page (PT-5) are paused |
 | `planned` | [`tiered-overworld-program.md`](tiered-overworld-program.md) | Phase 6 world program (requirements seed — awaiting `/advise`) |
-| `planned` | [`tier-0-power-budget.md`](tier-0-power-budget.md) | Phase 6, slice 5 — Tier 0 power budget (requirements + architecture brief — awaiting one combat round and the maintainer playtest) |
+| `planned` | [`tier-0-progression.md`](tier-0-progression.md) | Phase 6, slice 5 — Tier 0 progression (seed — awaiting `/refine` after the maintainer playtest) |
+| `deferred` | [`tier-0-power-budget.md`](tier-0-power-budget.md) | Phase 6, slice 9 — the balance pass (requirements + architecture brief — awaiting content) |
 | `deferred` | [`admin-privilege-elevation.md`](admin-privilege-elevation.md) | Future (TBD) — placeholder |
 
 > The legacy `implemented` plans that predated disintegrate-on-ship have all been disintegrated into the living docs ([`../features/`](../features/), [`../architecture/flows/`](../architecture/flows/), [`../reference/`](../reference/)) and removed — see the completed docs-refinement program in [`../roadmap/backlog.md`](../roadmap/backlog.md). This folder now holds only the in-flight plans listed above.

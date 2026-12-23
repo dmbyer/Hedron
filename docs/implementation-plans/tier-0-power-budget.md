@@ -1,8 +1,9 @@
 # Tier 0 power budget
 
-- **Status:** planned
+- **Status:** deferred until content exists (2026-12-23). It is the balance pass, slice 9 of the [current focus](../roadmap/plan.md#current-focus), and starts once a player can choose between two or three real builds. Re-refine it then: the figures and the ability list will have changed.
+- **In force until then:** the pace (R4, R5) and the gear and skills shares (R2, R3) as rough targets for new content, and the XP source rule (R14–R16, relaxed to a rough estimate). The improvements share isn't met until R13 lands; [Tier 0 progression](tier-0-progression.md) decides whether that happens earlier. The rough trim of `kick` and `empower` moves to [one combat round](../roadmap/backlog.md#-one-combat-round-for-live-play-and-the-simulator).
 - **Actors:** Administrator (designer), Player, System
-- **Depends on:** [one combat round](../roadmap/backlog.md#-one-combat-round-for-live-play-and-the-simulator), then the maintainer playtest, which decides whether this scope still holds ([order](../roadmap/plan.md#current-focus)). The [simulator slice](../roadmap/completed/sim-ability-fidelity.md) it needed has shipped.
+- **Depends on:** [one combat round](../roadmap/backlog.md#-one-combat-round-for-live-play-and-the-simulator) and the slices before it in the [order](../roadmap/plan.md#current-focus). The [simulator slice](../roadmap/completed/sim-ability-fidelity.md) it needed has shipped.
 - **Module:** `Core/Modules/BalanceInspection` (budget targets, reference builds), `Core/Modules/Abilities` (ability prices), `Core/Modules/Progression` (the power read, the improvement step). Feature home: [`docs/features/progression/`](../features/progression/progression.md).
 
 **Description.** Tier 0 gets a stated power budget: how much of a character's growth comes from improvements, gear and skills, how much is held back for features that don't exist yet, and how fast it is earned. New XP sources share that budget instead of adding to it. The slice retunes what breaks the budget today (the improvement step and all five abilities) and makes ability power visible to the balance tools. It is a deliberately flexible starting point: few abilities and little gear exist, so the shares are targets a designer can change, not rules the game enforces.
@@ -32,7 +33,7 @@
 **In:**
 1. The Tier 0 budget (shares, reserve, pace, ability counts) recorded as designer-adjustable targets.
 2. The shared XP budget rule for present and future sources.
-3. Retuning the improvement step and `kick` to fit.
+3. Retuning the improvement step, and finishing the ability retune that one combat round starts.
 4. Ability power counted by the power model, `power`, `consider` and the simulator's reference characters.
 5. Checking the existing hunting mobs against the retuned character, and correcting any that leave their target window.
 
@@ -72,7 +73,7 @@
   | Instead of hunting | crafting, gathering | pays no more per hour than hunting in the same band |
   | One-time | quests, discoveries, trainers that award XP | all of them together at most **20%** of the tier's XP |
 
-- **R16.** A slice adding an XP source states its class and shows the resulting pace. It can't ship until simulation can model damage-taken and ability-use XP, which it can't today ([backlog](../roadmap/backlog.md)).
+- **R16.** A slice adding an XP source states its class and shows the resulting pace. *(Relaxed 2026-12-23: a rough estimate is enough. The original rule held every new source until simulation could model damage-taken and ability-use XP, which it can't today ([backlog](../roadmap/backlog.md)).)*
 
 **D. Mobs**
 - **R17.** After the retune, every hunting mob is still inside the in-cell win-rate window (75–98%) against its band's reference character, which now carries its share of skills. Mobs that fall outside are adjusted.
@@ -286,8 +287,8 @@ Bands 2 and 3 need their own references and are unmeasured. The committed combat
 
 1. **All five abilities are retuned.** *Rejected:* starters only; `kick` only, which breaks R18.
 2. **Starters count inside the skills share.** *Rejected:* making them part of the base character, which moves every band; shrinking both to 100.
-3. **Two slices.** The simulator fix ships first. Pricing and retuning ship together, because pricing today's values would put a new character near 15,000 power and break every `consider` label.
-4. **Live abilities stay on top of the melee swing.** The [action-economy rework](../roadmap/backlog.md) must re-price every active ability.
+3. **Two slices.** The simulator fix ships first. Pricing and retuning ship together, because pricing today's values would put a new character near 15,000 power and break every `consider` label. *(2026-12-23: the rough trim ships earlier, without prices. Pricing still waits for this slice.)*
+4. **Live abilities stay on top of the melee swing.** The [action-economy rework](../roadmap/backlog.md) must re-price every active ability. *(2026-12-23: that rework now comes first, so prices are measured once, after it.)*
 
 ## Open questions
 
