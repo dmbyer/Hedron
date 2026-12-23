@@ -354,6 +354,32 @@ namespace Hedron.Tests.Progression
             Assert.Equal(5, world.Progression.GetXp(playerId, ScoreId.Mind));
         }
 
+        [Fact]
+        public async Task A_self_cast_empower_ignores_an_explicit_mob_target()
+        {
+            var rng = new FakeRandom(5, 5);
+            rng.EnqueueDouble(0.0);
+            rng.EnqueueDouble(0.0);
+            var world = new TestWorld(rng);
+
+            var playerId = new EntityBuilder(world.Ecs)
+                .AsPlayer().WithAttributes(mind: 200, body: 200, spirit: 200, attunement: 200).WithPools(hp: 2000, mana: 1000, stamina: 1000, astra: 200).InRoom(7u)
+                .With(new AbilitiesComponent { Known = { "empower" } })
+                .Build();
+            var mobId = MakeWoundedPeerRat(world.Ecs, 7u);
+            var bodyBefore = world.Stats.Get(mobId, ScoreId.Body);
+            var casterBodyBefore = world.Stats.Get(playerId, ScoreId.Body);
+
+            var output = new RecordingOutput();
+            await world.Pipeline.InvokeAsync(
+                playerId, "empower", new AbilityRegistry().Get("empower"), TargetSpec.Parse("rat"), output.WriterFor(playerId), "test");
+
+            var activated = Assert.Single(world.Bus.Published.OfType<Hedron.Core.Modules.Abilities.Events.AbilityActivatedEvent>());
+            Assert.Equal(playerId, activated.TargetEntityId);
+            Assert.True(world.Stats.Get(playerId, ScoreId.Body) > casterBodyBefore);
+            Assert.Equal(bodyBefore, world.Stats.Get(mobId, ScoreId.Body));
+        }
+
         /// <summary>
         /// SR11 / Post 12 — live/sandbox parity: the same killer/victim pair, composed in a live
         /// world (production contributor set; a mob's tier on <c>MobDataComponent.Tier</c>) and in

@@ -44,6 +44,12 @@ namespace Hedron.Core.Modules.Abilities.Systems
         /// </summary>
         bool IsOffensive(string abilityId);
 
+        /// <summary>
+        /// The target the ability's own definition fixes: the actor for <see cref="Targeting.Self"/>.
+        /// <c>null</c> when the caller must supply a target, or the id is unknown.
+        /// </summary>
+        uint? GetFixedTarget(uint actorEntityId, string abilityId);
+
         bool Learn(uint entityId, string abilityId);
         bool Teach(uint teacherEntityId, uint studentEntityId, string abilityId);
         IReadOnlyList<string> GetKnown(uint entityId);

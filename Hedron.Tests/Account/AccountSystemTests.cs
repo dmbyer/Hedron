@@ -61,6 +61,7 @@ namespace Hedron.Tests.Account
             public bool Teach(uint t, uint s, string a) => false;
             public bool IsKnown(uint e, string a) => false;
             public bool IsOffensive(string a) => false;
+            public uint? GetFixedTarget(uint e, string a) => null;
             public IReadOnlyList<string> GetKnown(uint e) => Array.Empty<string>();
             public float GetCooldownRemaining(uint e, string a) => 0f;
             public IReadOnlyList<(string AbilityId, float CooldownRemaining)> GetCooldowns(uint e)
@@ -608,6 +609,7 @@ namespace Hedron.Tests.Account
             public bool Teach(uint t, uint s, string a) => false;
             public bool IsKnown(uint e, string a) => false;
             public bool IsOffensive(string a) => false;
+            public uint? GetFixedTarget(uint e, string a) => null;
             public IReadOnlyList<string> GetKnown(uint e) => Array.Empty<string>();
             public float GetCooldownRemaining(uint e, string a) => 0f;
             public IReadOnlyList<(string AbilityId, float CooldownRemaining)> GetCooldowns(uint e) => Array.Empty<(string, float)>();
@@ -707,6 +709,7 @@ namespace Hedron.Tests.Account
             public bool Teach(uint t, uint s, string a) => false;
             public bool IsKnown(uint e, string a) => Learned.Contains(a);
             public bool IsOffensive(string a) => false;
+            public uint? GetFixedTarget(uint e, string a) => null;
             public IReadOnlyList<string> GetKnown(uint e) => Learned;
             public float GetCooldownRemaining(uint e, string a) => 0f;
             public IReadOnlyList<(string AbilityId, float CooldownRemaining)> GetCooldowns(uint e)

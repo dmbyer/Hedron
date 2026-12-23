@@ -54,6 +54,11 @@ namespace Hedron.Core.Modules.Abilities.Systems
             return false;
         }
 
+        public uint? GetFixedTarget(uint actorEntityId, string abilityId) =>
+            _abilityRegistry.TryGet(abilityId, out var definition) && definition.Targeting == Targeting.Self
+                ? actorEntityId
+                : null;
+
         public AbilityActivationResult Activate(uint actorEntityId, string abilityId, uint? targetEntityId = null, bool resolveOffensiveExternally = false)
         {
             // 1. Resolve definition
@@ -80,7 +85,7 @@ namespace Hedron.Core.Modules.Abilities.Systems
             // 6. Resource check (atomic — spend nothing if any fails)
             foreach (var cost in definition.Costs)
             {
-                var current = GetCurrentPool(actorEntityId, cost.Resource);
+                var current = _attributeSystem.GetCurrent(actorEntityId, cost.Resource);
                 if (current < cost.Amount)
                     return Fail(AbilityActivationOutcome.InsufficientResources, abilityId, cost.Resource.ToString());
             }
@@ -225,33 +230,8 @@ namespace Hedron.Core.Modules.Abilities.Systems
             return comp;
         }
 
-        private int GetCurrentPool(uint entityId, ResourceType resource) => resource switch
-        {
-            ResourceType.Hp      => _attributeSystem.GetCurrentHp(entityId),
-            ResourceType.Mana    => _attributeSystem.GetCurrentMana(entityId),
-            ResourceType.Stamina => _attributeSystem.GetCurrentStamina(entityId),
-            ResourceType.Astra   => _attributeSystem.GetCurrentAstra(entityId),
-            _                    => 0,
-        };
-
-        private void SpendPool(uint entityId, ResourceType resource, int amount)
-        {
-            switch (resource)
-            {
-                case ResourceType.Hp:
-                    _attributeSystem.SetCurrentHp(entityId, _attributeSystem.GetCurrentHp(entityId) - amount);
-                    break;
-                case ResourceType.Mana:
-                    _attributeSystem.SetCurrentMana(entityId, _attributeSystem.GetCurrentMana(entityId) - amount);
-                    break;
-                case ResourceType.Stamina:
-                    _attributeSystem.SetCurrentStamina(entityId, _attributeSystem.GetCurrentStamina(entityId) - amount);
-                    break;
-                case ResourceType.Astra:
-                    _attributeSystem.SetCurrentAstra(entityId, _attributeSystem.GetCurrentAstra(entityId) - amount);
-                    break;
-            }
-        }
+        private void SpendPool(uint entityId, ResourceType resource, int amount) =>
+            _attributeSystem.SetCurrent(entityId, resource, _attributeSystem.GetCurrent(entityId, resource) - amount);
 
         private void ApplyInstantMagnitude(uint entityId, ScoreId scoreId, int power)
         {

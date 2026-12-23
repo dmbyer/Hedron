@@ -250,6 +250,22 @@ namespace Hedron.Tests.Abilities
         }
 
         // ═══════════════════════════════════════════════════════════════════════════
+        // Fixed target
+        // ═══════════════════════════════════════════════════════════════════════════
+
+        [Theory]
+        [InlineData("empower", true)]            // Targeting.Self
+        [InlineData("kick", false)]              // Targeting.Target
+        [InlineData("nonexistent_ability", false)]
+        public void GetFixedTarget_is_the_actor_only_for_a_self_ability(string abilityId, bool isActor)
+        {
+            var (system, ecs, _, _, _) = Build();
+            var actor = new EntityBuilder(ecs).AsPlayer().Build();
+
+            Assert.Equal(isActor ? actor : (uint?)null, system.GetFixedTarget(actor, abilityId));
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
         // Validation order — unknown ability
         // ═══════════════════════════════════════════════════════════════════════════
 
