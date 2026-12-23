@@ -96,33 +96,42 @@ tier, residuals and the ability kit are attached, so a tier or passive `HpMax` b
 ### Policies — pure, stateless, shared across concurrent worlds
 
 `ISimCombatantPolicy.ChooseAction(world, selfId, opponentId, roundIndex)` returns `SimAction.Melee`
-or `SimAction.Ability(id)`. Because a policy instance is DI-shared across every concurrently-running
+(swing only) or `SimAction.Ability(id)` (use this, then swing). Because a policy instance is DI-shared across every concurrently-running
 world, it holds **no mutable state** — `RoundRobinPolicy`'s cycle position is `roundIndex % known.Count`,
 not an instance counter. Three built-ins ship day one: `MeleeOnlyPolicy`, `RoundRobinPolicy` (cycles
 known abilities in `Known` order), `CooldownFirstPolicy` (first known ability that is off cooldown,
-`Activation.Active`, and affordable; melee otherwise). A future `IAISystem` adapter binds behind this
+`Activation.Active`, affordable and not a wasted heal; melee otherwise). A **pure heal** is a
+`Targeting.Self` ability with at least one effect, whose effects are all `Instant`, target a
+`*Current` score and have a positive `BaseMagnitude`. It is skipped, and the next known ability
+tried, if for any of its effects the effective maximum minus current is less than `BaseMagnitude`.
+No other ability is skipped by this rule. A future `IAISystem` adapter binds behind this
 same seam (backlogged, not built).
 
 ### The executor — a synthetic heartbeat with no bus
 
-`CombatScenarioExecutor.ExecuteRun` drives one 1v1 run to completion, mirroring the live heartbeat's
-per-tick order (effects → cooldowns → actions → regen) by calling system methods directly:
+`CombatScenarioExecutor.ExecuteRun` drives one 1v1 run to completion by calling system methods
+directly. The live game is the reference: abilities are used between ticks, so they resolve first,
+and an ability comes on top of the swing. Each round:
 
-1. `IEffectSystem.AdvanceTick` + apply due periodics directly (no `EffectExpiredEvent` — no bus).
-2. `IAbilitySystem.AdvanceCooldowns`.
-3. Draw a **randomized** initiative order from the run's own `IRandom` — a fixed order would give
+1. Draw a **randomized** initiative order from the run's own `IRandom` — a fixed order would give
    one side a structural first-strike advantage, silently biasing the equal-cell 50% expectation the
    CI invariant exists to catch.
-4. Each living combatant's policy chooses an action; melee calls `ICombatSystem.ExecuteRound`
-   directly, an ability calls `IAbilitySystem.Activate(resolveOffensiveExternally: isOffensive)` then
-   `ICombatSystem.ResolveAbilityStrike` for an offensive hit — mirroring `AbilityInvocationPipeline`'s
-   steps 3 and 5 minus every event publish. A failed activation (cooldown/cost) is a passed action,
-   matching live UX.
-5. `IRegenerationSystem.ApplyTickRegen` (suppressed while `InCombat` — near-free, included for
-   fidelity with the live order).
+2. **Abilities**, in initiative order: each living combatant's policy may use at most one. The
+   target is `IAbilitySystem.GetFixedTarget`, else the opponent. The executor calls `Activate`, then
+   `ICombatSystem.ResolveAbilityStrike` with the ability's aspect for an offensive one, mirroring
+   `AbilityInvocationPipeline` minus every event publish. A failed activation spends nothing and
+   does not cost the swing.
+3. `IEffectSystem.AdvanceTick`, apply due periodics directly (no `EffectExpiredEvent` — no bus),
+   check for a combatant at 0 HP, then `IAbilitySystem.AdvanceCooldowns`.
+4. **Swings**, in the same order: each living combatant calls `ICombatSystem.ExecuteRound`.
+5. `IRegenerationSystem.ApplyTickRegen`, then `IAttributeSystem.ReconcileAllPools`. Nothing in the
+   sandbox sets `InCombat`, so both sides regenerate mid-fight, which live players don't
+   ([backlog](../../roadmap/backlog.md)).
 
-Ends on a `MobDied` `CombatRoundOutcome` (or a periodic dropping either side to ≤0 HP) or the
-scenario's `maxTicksPerRun` (a draw). Both combatants are mob-archetype entities — including
+The round length is the configured heartbeat interval (`HeartbeatOptions`), passed to the executor's
+constructor. It drives effect durations and cooldowns. A kill ends the run at once, whether by
+ability or swing. So does a periodic, or an ability's HP cost, leaving either side at 0 HP or less.
+Reaching the scenario's `maxTicksPerRun` is a draw. Both combatants are mob-archetype entities — including
 "synthetic players" built from a reference build — so there is no `IDeathSystem` in the sandbox
 graph and no incapacitate/bleed/respawn lifecycle to simulate.
 

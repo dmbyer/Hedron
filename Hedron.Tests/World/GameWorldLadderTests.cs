@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using Hedron.Core.ECS;
 using Hedron.Core.Modules.Abilities;
+using Hedron.Core.Modules.Effects;
 using Hedron.Core.Modules.Account;
 using Hedron.Core.Modules.Attributes.Systems;
 using Hedron.Core.Modules.BalanceInspection.Standards;
@@ -122,7 +123,7 @@ namespace Hedron.Tests.World
         }
 
         private SimScenarioStore Store() => new(
-            new ISimCombatantPolicy[] { new MeleeOnlyPolicy(), new RoundRobinPolicy(), new CooldownFirstPolicy(new AbilityRegistry()) },
+            new ISimCombatantPolicy[] { new MeleeOnlyPolicy(), new RoundRobinPolicy(), new CooldownFirstPolicy(new AbilityRegistry(), new EffectRegistry()) },
             Options.Create(new SimulationOptions { ScenarioDirectory = _world.ScenarioDirectory }));
 
         private SimulationTestFixtures.InMemoryContentCatalog Catalog()

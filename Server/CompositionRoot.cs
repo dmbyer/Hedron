@@ -99,6 +99,10 @@ public static partial class CompositionRoot
             configuration.GetSection("Help"));
         services.Configure<PlaytestOptions>(
             configuration.GetSection("Playtest"));
+        // Validated on first read of .Value, not at host startup: a bad interval fails only what uses it.
+        services.AddOptions<HeartbeatOptions>()
+            .Bind(configuration.GetSection(HeartbeatOptions.SectionName))
+            .Validate(HeartbeatOptions.IsValid, HeartbeatOptions.InvalidIntervalMessage);
         // One rule for every data location (Paths:DataDirectory + per-location overrides,
         // relative to the Hedron root) — see DataPaths.
         services.AddDataPaths(configuration, AppContext.BaseDirectory);

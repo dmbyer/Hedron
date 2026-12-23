@@ -3,8 +3,8 @@ namespace Hedron.Core.Modules.Simulation.Systems
     /// <summary>
     /// Cycles through the actor's known abilities in <c>Known</c> order, one per round
     /// (<c>roundIndex % known.Count</c>); degrades to melee with an empty kit. Does not check
-    /// cooldown/affordability itself — a chosen-but-unusable ability is a no-op activation the
-    /// executor treats as a passed action, matching the live activation-failure UX.
+    /// cooldown/affordability itself — a chosen-but-unusable ability is a no-op activation that
+    /// spends nothing and does not cost the swing, matching the live activation-failure UX.
     /// </summary>
     public sealed class RoundRobinPolicy : ISimCombatantPolicy
     {

@@ -13,9 +13,11 @@ using Hedron.Core.Modules.Effects;
 using Hedron.Core.Modules.Simulation;
 using Hedron.Core.Modules.Simulation.Systems;
 using Hedron.Core.Modules.Stats;
+using Hedron.Core.Modules.Time;
 using Hedron.Core.Modules.World.Templates;
 using Hedron.Core.Systems;
 using Hedron.Tests.Harness;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace Hedron.Tests.Simulation
@@ -103,27 +105,55 @@ namespace Hedron.Tests.Simulation
             public CalibrationItem? Find(string itemBlueprintId) => null;
         }
 
+        /// <summary>A real sandbox world, over the default registries unless one is given.</summary>
+        public static SandboxWorld NewSandboxWorld(
+            IRandom random, IAbilityRegistry? abilities = null, IEffectRegistry? effects = null) => new SandboxWorldFactory(
+            abilities ?? new AbilityRegistry(), effects ?? new EffectRegistry(),
+            new PowerBudgetSystem(PowerBudgetTunables.Default), Options.Create(new DeathOptions())).Create(random);
+
+        /// <summary>The one place a test that does not care about the constructor builds an executor.</summary>
+        public static CombatScenarioExecutor NewExecutor(TimeSpan? roundLength = null, IAbilityRegistry? abilities = null) => new(
+            roundLength ?? new HeartbeatOptions().Interval, abilities ?? new AbilityRegistry());
+
+        /// <summary>The one place a test that does not care about the constructor builds the cooldown-first policy.</summary>
+        public static ISimCombatantPolicy NewCooldownFirstPolicy() =>
+            new CooldownFirstPolicy(new AbilityRegistry(), new EffectRegistry());
+
+        /// <summary>Heartbeat options validated as the composition root validates them.</summary>
+        public static IOptions<HeartbeatOptions> Heartbeat(int intervalMs)
+        {
+            var services = new ServiceCollection();
+            services.AddOptions<HeartbeatOptions>()
+                .Configure(o => o.IntervalMs = intervalMs)
+                .Validate(HeartbeatOptions.IsValid, HeartbeatOptions.InvalidIntervalMessage);
+            return services.BuildServiceProvider().GetRequiredService<IOptions<HeartbeatOptions>>();
+        }
+
         public static ISimulationRunner NewRunner(
             FakeClock clock,
             BalanceStandardsDocument? standards = null,
-            IContentDefinitionCatalog? catalog = null)
+            IContentDefinitionCatalog? catalog = null,
+            int heartbeatMs = HeartbeatOptions.DefaultIntervalMs,
+            Func<ISimCombatantFactory, ISimCombatantFactory>? wrapCombatantFactory = null)
         {
             var abilityRegistry = new AbilityRegistry();
             var standardsRegistry = new BalanceStandardsRegistry(standards ?? BalanceStandardsDefaults.Document);
-            var combatantFactory = new SimCombatantFactory(catalog ?? new UnusedContentCatalog(), standardsRegistry, abilityRegistry);
+            ISimCombatantFactory combatantFactory =
+                new SimCombatantFactory(catalog ?? new UnusedContentCatalog(), standardsRegistry, abilityRegistry);
+            combatantFactory = wrapCombatantFactory?.Invoke(combatantFactory) ?? combatantFactory;
             var itemSource = catalog is null ? new NoCalibrationItems() : ItemSource(catalog, standardsRegistry);
             var sandboxFactory = new SandboxWorldFactory(
                 abilityRegistry, new EffectRegistry(), new PowerBudgetSystem(PowerBudgetTunables.Default),
                 Options.Create(new DeathOptions()));
             var policies = new ISimCombatantPolicy[]
             {
-                new MeleeOnlyPolicy(), new RoundRobinPolicy(), new CooldownFirstPolicy(abilityRegistry),
+                new MeleeOnlyPolicy(), new RoundRobinPolicy(), new CooldownFirstPolicy(abilityRegistry, new EffectRegistry()),
             };
             var evaluator = new SimOutcomeEvaluator(standardsRegistry);
 
             return new SimulationRunner(
                 combatantFactory, sandboxFactory, policies, evaluator, standardsRegistry,
-                itemSource, clock);
+                itemSource, clock, Heartbeat(heartbeatMs), abilityRegistry);
         }
 
         public static ScenarioDefinition ReferenceBuildScenario(

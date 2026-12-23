@@ -74,7 +74,7 @@ sequenceDiagram
 1. `CommandDispatcher` — Phase 1 (exact) and Phase 2 (prefix) miss.
 2. Phase 3: calls `IAbilityVerbResolver.TryResolve("kick", actorId)` → unique hit.
 3. Dispatcher routes to `SkillInvocationCommand`, which delegates to `AbilityInvocationPipeline`.
-4. Pipeline: actor is `InCombat`, no explicit token → `CombatStateComponent.OpponentEntityId`. Already fighting — no combat-entry step.
+4. Pipeline resolves the target. `IAbilitySystem.GetFixedTarget` returns the actor for a `Targeting.Self` ability, and any typed target is ignored. `kick` has no fixed target, so: actor is `InCombat`, no explicit token → `CombatStateComponent.OpponentEntityId`. Already fighting — no combat-entry step.
 5. Calls `Activate(actorId, "kick", goblinId, resolveOffensiveExternally: true)` — spends Stamina, sets cooldown, skips raw damage effect, returns `OffensivePower`.
 6. Publishes `AbilityActivatedEvent` with `IsOffensive = true` (the pipeline's already-computed offensive flag). `AbilityInvocationHandler` (p=80) writes room narrative.
 7. Calls `ICombatSystem.ResolveAbilityStrike(actorId, goblinId, OffensivePower)` — defense-mitigated HP deduction.

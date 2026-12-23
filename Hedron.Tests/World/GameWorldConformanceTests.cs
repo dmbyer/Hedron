@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Hedron.Core.Modules.BalanceInspection;
 using Hedron.Core.Modules.Abilities;
+using Hedron.Core.Modules.Effects;
 using Hedron.Core.Modules.Simulation;
 using Hedron.Core.Modules.Simulation.Systems;
 using Microsoft.Extensions.Options;
@@ -76,7 +77,7 @@ namespace Hedron.Tests.World
         public void Every_committed_scenario_resolves()
         {
             var store = new SimScenarioStore(
-                new ISimCombatantPolicy[] { new MeleeOnlyPolicy(), new RoundRobinPolicy(), new CooldownFirstPolicy(new AbilityRegistry()) },
+                new ISimCombatantPolicy[] { new MeleeOnlyPolicy(), new RoundRobinPolicy(), new CooldownFirstPolicy(new AbilityRegistry(), new EffectRegistry()) },
                 Options.Create(new SimulationOptions { ScenarioDirectory = _world.ScenarioDirectory }));
 
             AssertConforms(GameWorldConformanceRules.EveryCommittedScenarioResolves(_world.Registry, store, _world.ScenarioDirectory));

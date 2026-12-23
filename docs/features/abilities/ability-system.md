@@ -68,7 +68,7 @@ The player path is handled by `AbilityInvocationPipeline` (shared by `CastComman
 
 | Step | Detail |
 |---|---|
-| Target resolution | `Self` → actor; explicit `TargetSpec` (`cast <spell> 2.rat`, `kick 2.rat` — a bare skill verb's tail goes through `TargetSpec.Parse`) → `IRoomContentsSystem.TryFindMob`, then `ICombatSystem.CanBeAttacked` (refused, never skipped); `InCombat` + no token → `CombatStateComponent.OpponentEntityId`; offensive + no token + not in combat → "{ability} whom?" prompt |
+| Target resolution | `IAbilitySystem.GetFixedTarget` → the actor for a `Self` ability (any token is ignored); otherwise: explicit `TargetSpec` (`cast <spell> 2.rat`, `kick 2.rat` — a bare skill verb's tail goes through `TargetSpec.Parse`) → `IRoomContentsSystem.TryFindMob`, then `ICombatSystem.CanBeAttacked` (refused, never skipped); `InCombat` + no token → `CombatStateComponent.OpponentEntityId`; offensive + no token + not in combat → "{ability} whom?" prompt |
 | Combat entry | If offensive and actor not already fighting the target: `TryEnterState(InCombat)` on both, `StartCombat`, publish `CombatStartedEvent` |
 | Activation | `IAbilitySystem.Activate(actor, abilityId, target, resolveOffensiveExternally: true)` |
 | Offensive strike | `ICombatSystem.ResolveAbilityStrike(actor, target, OffensivePower)` — defense-mitigated; result returned via `AbilityStrikeResolvedEvent` to `AbilityStrikeHandler` |
@@ -82,7 +82,7 @@ The player path is handled by `AbilityInvocationPipeline` (shared by `CastComman
 
 The seam self-documents in code — behavior described here, not signatures:
 
-- [`IAbilitySystem.cs`](../../../Core/Modules/Abilities/Systems/IAbilitySystem.cs) — `Activate` / `IsOffensive` / `Learn` / `Teach` / `GetKnown` / `IsKnown` / `GetCooldownRemaining` / `GetCooldowns` / `AdvanceCooldowns`. Pure: returns results, never touches the event bus or persistence, never calls a handler (INV-5).
+- [`IAbilitySystem.cs`](../../../Core/Modules/Abilities/Systems/IAbilitySystem.cs) — `Activate` / `IsOffensive` / `GetFixedTarget` / `Learn` / `Teach` / `GetKnown` / `IsKnown` / `GetCooldownRemaining` / `GetCooldowns` / `AdvanceCooldowns`. `GetFixedTarget` is the one home of the self-target rule: the actor for a `Targeting.Self` ability, `null` when the caller must supply a target or the id is unknown. Live invocation and the simulator both call it; `Activate` does not enforce it, so admin `useability` can aim a self ability at someone else. Pure: returns results, never touches the event bus or persistence, never calls a handler (INV-5).
 - [`AbilityVerbResolver.cs`](../../../Core/Modules/Abilities/AbilityVerbResolver.cs) — `IAbilityVerbResolver` seam (`TryResolve` / `GetInvocableVerbs`); used by `CommandDispatcher` Phase 3. Read-only; no mutations or events.
 - [`AbilityEffectContributor.cs`](../../../Core/Modules/Abilities/AbilityEffectContributor.cs) — implements `IEffectContributor`; derives `WhileKnown` passive modifiers on read.
 

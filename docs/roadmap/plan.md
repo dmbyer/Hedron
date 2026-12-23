@@ -30,14 +30,14 @@ The target remains defined by:
 | **3 — Vertical slices (engine + tooling + progression/balance)** | ✅ complete — ~45 slices from persistence through the Progression & Balance program (`prog-5` closed it 2026-07-17) | ledger: [`done.md`](done.md); per-slice records: [`completed/`](completed/) |
 | **4 — Hardening** | ✅ resolved as standing discipline — testing + CI live and enforced per-slice; thread-safety converted to invariant INV-31; perf remains a profiling-triggered backlog item | [`../architecture/07-testing.md`](../architecture/07-testing.md) · [`../architecture/checklist.md`](../architecture/checklist.md) · [`backlog.md`](backlog.md) |
 | **5 — Content baseline → functional MVP** | ✅ complete — the acceptance golden proves A1–A8 per PR | [`completed/phase-5-content-baseline.md`](completed/phase-5-content-baseline.md) |
-| **6 — Full MVP: mechanics + generated content expansion** | 🔵 next | [Phase 6](#phase-6--full-mvp-mechanics--generated-content-expansion) below |
+| **6 — Full MVP: mechanics + generated content expansion** | 🔵 active — slice 1 of the Tier 0 power budget complete | [Phase 6](#phase-6--full-mvp-mechanics--generated-content-expansion) below |
 | **7 — Scale out** | 🔵 after full MVP | [`../design/feature-horizon.md`](../design/feature-horizon.md) |
 
 Phase 3's slice queue (the full historical table of every slice and sub-slice) has retired to [`done.md`](done.md) — one row per slice, each linking to its `completed/` record. This file no longer carries it.
 
 ## Current focus
 
-**Phase 6 starts with the Tier 0 power budget.** Settle how a tier's power splits between improvements, gear and skills, and whether new XP sources share one budget ([pacing target](../design/balance.md#pacing-target-provisional)). Every Phase 6 family adds power, so this comes before much more content. The architecture is framed as two slices: first [simulated abilities match live play](../implementation-plans/sim-ability-fidelity.md), then the [budget itself](../implementation-plans/tier-0-power-budget.md). The first is planned and has passed spec review. **Next** is `implement-plan` on it, in a fresh session.
+**Phase 6 starts with the Tier 0 power budget.** Settle how a tier's power splits between improvements, gear and skills, and whether new XP sources share one budget ([pacing target](../design/balance.md#pacing-target-provisional)). Every Phase 6 family adds power, so this comes before much more content. It is two slices. The first, [simulated abilities match live play](completed/sim-ability-fidelity.md), is complete, so the simulator can measure an ability. The second is the [budget itself](../implementation-plans/tier-0-power-budget.md), which has requirements and an architecture brief. **Next** is `/new-plan` on it, in a fresh Opus session. Its first work package fixes the simulator's in-combat regeneration, before any price is measured.
 
 Carried forward:
 - **Pacing is provisional** until the maintainer has playtested the slower curve.

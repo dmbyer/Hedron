@@ -2,10 +2,11 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Hedron.Core.Events;
+using Hedron.Core.Modules.Time;
 using Hedron.Core.Modules.Time.Events;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Hedron.Server
 {
@@ -14,7 +15,7 @@ namespace Hedron.Server
     /// at a configurable interval via a <see cref="PeriodicTimer"/>.
     /// </summary>
     /// <remarks>
-    /// Interval is read from <c>IConfiguration["Heartbeat:IntervalMs"]</c>; default is 2000 ms.
+    /// Interval comes from <see cref="HeartbeatOptions"/> (<c>Heartbeat:IntervalMs</c>).
     /// Registered last in the hosted-service queue so the first tick cannot land before the world
     /// is fully seeded and the telnet listener is open.
     /// </remarks>
@@ -26,14 +27,12 @@ namespace Hedron.Server
 
         public HeartbeatBackgroundService(
             IEventBus eventBus,
-            IConfiguration configuration,
+            IOptions<HeartbeatOptions> options,
             ILogger<HeartbeatBackgroundService> logger)
         {
             _eventBus = eventBus;
             _logger = logger;
-
-            var ms = configuration.GetValue<int>("Heartbeat:IntervalMs", defaultValue: 2000);
-            _interval = TimeSpan.FromMilliseconds(ms);
+            _interval = options.Value.Interval;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)

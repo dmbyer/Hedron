@@ -154,8 +154,15 @@ The oracle's numbers are **measured**, not guessed. To re-derive them after a me
 - `simulate --calibrate [--anchor T,B]` measures each score's implied weight, the hunting offset,
   in-cell item steps and the gear set against a weight-independent yardstick — advisory; adopt per row on the
   Standards page (WP3), then re-pin goldens in the same commit.
-- Determinism: identical scenario + seed ⇒ identical report; sweep comparisons are
-  apples-to-apples only at the same seed and iteration count.
+- **Ability rounds.** Each living combatant swings every round, and its policy may add at most one
+  ability on top. Abilities resolve first, then effects and cooldowns advance by
+  `Heartbeat:IntervalMs`, then the swings. A kit only matters under a policy that uses it
+  (`melee-only` never does).
+- **Regeneration caveat.** Simulated fighters regenerate mid-fight, which live ones don't, so long
+  fights and pool-limited abilities read high. Don't price an ability until that is fixed
+  ([backlog](../../../docs/roadmap/backlog.md)).
+- Determinism: identical scenario + seed + heartbeat interval ⇒ identical report; sweep comparisons
+  are apples-to-apples only at the same seed and iteration count.
 
 ## Guardrails
 

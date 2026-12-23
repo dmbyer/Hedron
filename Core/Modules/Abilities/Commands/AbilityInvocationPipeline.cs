@@ -76,7 +76,7 @@ namespace Hedron.Core.Modules.Abilities.Commands
             bool wasInCombat = _entityStateService.IsInState(actorId, EntityStateFlags.InCombat);
 
             // 1. State-aware target resolution.
-            uint? resolvedTarget = await ResolveTargetAsync(actorId, def, target, isOffensive, output)
+            uint? resolvedTarget = await ResolveTargetAsync(actorId, abilityId, def, target, isOffensive, output)
                 .ConfigureAwait(false);
 
             if (resolvedTarget == null && def.Targeting == Targeting.Target && isOffensive)
@@ -162,13 +162,14 @@ namespace Hedron.Core.Modules.Abilities.Commands
 
         private async Task<uint?> ResolveTargetAsync(
             uint actorId,
+            string abilityId,
             AbilityDefinition def,
             TargetSpec? target,
             bool isOffensive,
             IOutputWriter output)
         {
-            if (def.Targeting == Targeting.Self)
-                return actorId; // ignore any token
+            if (_abilitySystem.GetFixedTarget(actorId, abilityId) is { } fixedTarget)
+                return fixedTarget; // ignore any token
 
             // Targeting.Target:
             if (target != null)

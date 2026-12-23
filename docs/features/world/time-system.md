@@ -10,7 +10,7 @@
 
 ### Tick loop
 
-1. `HeartbeatBackgroundService.ExecuteAsync` creates a `PeriodicTimer` with period from `IConfiguration["Heartbeat:IntervalMs"]` (default 2000 ms).
+1. `HeartbeatBackgroundService.ExecuteAsync` creates a `PeriodicTimer` with the period from [`HeartbeatOptions`](../../../Core/Modules/Time/HeartbeatOptions.cs) (`Heartbeat:IntervalMs`, default 2000 ms). The simulator and playtest worlds read the same type. A non-positive value fails when it is first read, with a message naming the key.
 2. On each `WaitForNextTickAsync`: increments `_tickId` (starts at 1; `TickId = 0` is the "no tick yet" sentinel), captures `DateTimeOffset.UtcNow` as `Timestamp`, computes `Elapsed = Timestamp - _lastTimestamp`.
 3. Publishes `HeartbeatTickEvent` to `IEventBus`.
 4. An inner `try/catch(Exception)` around `PublishAsync` logs handler exceptions at `Error` without stopping the loop — a single misbehaving handler cannot kill the heartbeat.
@@ -30,14 +30,9 @@ Omitted by design. `BackgroundService.StartAsync`/`StopAsync` are called by the 
 
 `HeartbeatBackgroundService` lives in `Server/` (a hosting abstraction). `HeartbeatTickEvent` lives in `Core/Modules/Time/Events/` so any `Core/` handler can subscribe without a `Server/` dependency. `TimeModule` (`Core/Modules/Time/TimeModule.cs`) is the Core-side DI anchor.
 
-## Heartbeat consumers (current)
+## Heartbeat consumers
 
-| Handler | Priority | What it does |
-|---|---|---|
-| `EffectTickHandler` | 20 | Advances effect timers, applies periodic pool changes, publishes expiry events |
-| `CombatTickHandler` | 20 | Drives autocombat rounds for all active pairs |
-| `RegenerationSystem` (called by handler) | — | Applies out-of-combat pool regen |
-| `SpawnSystem` | 95 | Checks spawn slots for due respawns |
+[Flow 16](../../architecture/flows/flow-16-heartbeat-tick.md) lists every subscriber, its priority and what it does.
 
 ## Event
 

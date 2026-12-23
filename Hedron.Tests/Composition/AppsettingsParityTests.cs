@@ -1,6 +1,7 @@
 using System.IO;
 using Hedron.Core.Modules.Account;
 using Hedron.Core.Modules.Death;
+using Hedron.Core.Modules.Time;
 using Hedron.Tests.Harness;
 using Microsoft.Extensions.Configuration;
 using Xunit;
@@ -9,8 +10,8 @@ namespace Hedron.Tests.Composition
 {
     /// <summary>
     /// Config characterization (gap slice 5e, Postcondition 1): the shipped <c>appsettings.json</c>
-    /// files restate the compiled <see cref="CharacterDefaultsOptions"/> and <see cref="DeathOptions"/>
-    /// defaults, and configuration overrides the compiled defaults at runtime — so a half-converted
+    /// files restate the compiled <see cref="CharacterDefaultsOptions"/>, <see cref="DeathOptions"/>
+    /// and <see cref="HeartbeatOptions"/> defaults, and configuration overrides the compiled defaults at runtime — so a half-converted
     /// pair would create old-scale characters while the standards mirror check only warns at boot.
     /// Each file must bind field-for-field equal to the compiled defaults.
     /// </summary>
@@ -43,6 +44,16 @@ namespace Hedron.Tests.Composition
             // starter list and the compiled initializer is empty: the bound list is exact, never doubled.
             Assert.Empty(compiled.StartingAbilities);
             Assert.Equal(new[] { "kick", "empower" }, bound.StartingAbilities);
+        }
+
+        [Theory]
+        [MemberData(nameof(ShippedFiles))]
+        public void Heartbeat_section_equals_the_compiled_defaults(string relativePath)
+        {
+            var bound = Load(relativePath).GetSection(HeartbeatOptions.SectionName).Get<HeartbeatOptions>();
+
+            Assert.NotNull(bound);
+            Assert.Equal(HeartbeatOptions.DefaultIntervalMs, bound!.IntervalMs);
         }
 
         [Theory]

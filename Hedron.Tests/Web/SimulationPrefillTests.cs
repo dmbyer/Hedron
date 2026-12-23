@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using Hedron.Core.ECS.Components;
 using Hedron.Core.Modules.Abilities;
+using Hedron.Core.Modules.Effects;
 using Hedron.Core.Modules.BalanceInspection.Standards;
 using Hedron.Core.Modules.Items.Systems;
 using Hedron.Core.Modules.Items.Templates;
@@ -34,7 +35,7 @@ namespace Hedron.Tests.Web
 
         private static ISimScenarioStore NewValidatingStore() =>
             new SimScenarioStore(
-                new ISimCombatantPolicy[] { new MeleeOnlyPolicy(), new RoundRobinPolicy(), new CooldownFirstPolicy(new AbilityRegistry()) },
+                new ISimCombatantPolicy[] { new MeleeOnlyPolicy(), new RoundRobinPolicy(), new CooldownFirstPolicy(new AbilityRegistry(), new EffectRegistry()) },
                 Options.Create(new SimulationOptions()));
 
         [Fact]

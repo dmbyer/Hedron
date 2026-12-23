@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Hedron.Core.ECS.Components;
 using Hedron.Core.Modules.Abilities;
+using Hedron.Core.Modules.Effects;
 using Hedron.Core.Modules.BalanceInspection.Standards;
 using Hedron.Core.Modules.Items.Templates;
 using Hedron.Core.Modules.Mobs.Templates;
@@ -92,7 +93,7 @@ namespace Hedron.Tests.Simulation
             Assert.Equal(new[] { "item.sword", "item.vest" }, scenario.Calibration!.Items);
 
             var store = new SimScenarioStore(
-                new ISimCombatantPolicy[] { new MeleeOnlyPolicy(), new RoundRobinPolicy(), new CooldownFirstPolicy(new AbilityRegistry()) },
+                new ISimCombatantPolicy[] { new MeleeOnlyPolicy(), new RoundRobinPolicy(), new CooldownFirstPolicy(new AbilityRegistry(), new EffectRegistry()) },
                 Options.Create(new SimulationOptions()));
             store.Validate(scenario); // does not throw
         }

@@ -5,9 +5,9 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Hedron.Core.Modules.Time;
 using Hedron.Core.Systems;
 using Microsoft.Data.Sqlite;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -26,8 +26,6 @@ namespace Hedron.Core.Modules.Playtest
         /// <summary>Scratch worlds live under <c>&lt;temp&gt;/hedron-playtest/&lt;worldId&gt;</c>.</summary>
         public const string ScratchFolderName = "hedron-playtest";
 
-        private const int DefaultHeartbeatIntervalMs = 2000;
-
         /// <summary>Where a named standards file (<see cref="PlaytestWorldOptions.StandardsSourcePath"/>) is copied in the scratch root.</summary>
         public const string StandardsFileName = "standards.yaml";
 
@@ -45,6 +43,7 @@ namespace Hedron.Core.Modules.Playtest
                 throw new DirectoryNotFoundException($"Playtest content source '{options.ContentSourceDirectory}' does not exist.");
             if (options.StandardsSourcePath is { } standards && !File.Exists(standards))
                 throw new FileNotFoundException($"Playtest standards file '{standards}' does not exist.", standards);
+            var interval = HeartbeatOptions.FromConfiguration(options.BaseConfiguration).Interval;
 
             var loggerFactory = options.LoggerFactory ?? NullLoggerFactory.Instance;
             var logger = loggerFactory.CreateLogger<PlaytestWorld>();
@@ -66,7 +65,6 @@ namespace Hedron.Core.Modules.Playtest
                 keeper = new SqliteConnection($"Data Source={databaseUri}");
                 keeper.Open();
 
-                var interval = TimeSpan.FromMilliseconds(HeartbeatIntervalMs(options.BaseConfiguration));
                 var overlay = BuildOverlay(options, scratchRoot, contentDirectory, databaseUri);
                 var clock = new SteppedClock();
                 var seams = new PlaytestWorldSeams(new PlaytestTickSource(), new PlaytestBotRegistry(), new PlaytestRecordBuffer());
@@ -132,14 +130,6 @@ namespace Hedron.Core.Modules.Playtest
                 overlay["World:StartingRoomBlueprintId"] = options.StartingRoomFallbackId;
 
             return overlay;
-        }
-
-        private static int HeartbeatIntervalMs(IConfiguration? configuration)
-        {
-            var raw = configuration?["Heartbeat:IntervalMs"];
-            return int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var ms) && ms > 0
-                ? ms
-                : DefaultHeartbeatIntervalMs;
         }
 
         private static void CopyDirectory(string source, string destination)
