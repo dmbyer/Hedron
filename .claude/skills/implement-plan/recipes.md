@@ -50,6 +50,7 @@ costs you more than a couple of turns. Keep each entry to the trap and the fix.
 
 ## Git and PRs
 
-- **`gh pr create` from a worktree:** push first, then pass the branch explicitly:
-  `gh pr create --base master --head <branch> --body-file <file>`. Without `--head`, `gh` can report
-  "you must push first" even after a successful push. This happened in 3 sessions.
+- **`gh pr create` says "you must first push" after a successful push:** check `git remote -v` for a
+  second remote with the same URL as `origin`. `gh` looks for the branch on a remote named `upstream`
+  first and stops when it isn't there. Remove the duplicate with `git remote remove upstream`; if it
+  is a real fork parent, keep it and pass `--head <branch>`.
