@@ -416,10 +416,20 @@ and respawning at the raw `HpMax` — not the death check. Combat now reads effe
 combat-effective-scores added `ResourceType`-keyed pool verbs to `IAttributeSystem` (`GetEffectiveMax`,
 `GetCurrent`, `SetCurrent`, `SetMax`, `RestoreToFraction`, `ReconcilePools`) and kept the typed
 per-pool members as wrappers. Several callers still switch on `ResourceType`/pool `ScoreId` to pick a
-typed member: `AbilitySystem` (×2), `EffectTickHandler`, `AffectCommand`, `SetPlayerCommand`,
-`CooldownFirstPolicy`, `CombatScenarioExecutor.ApplyPeriodicMagnitude`. They are correct today (the
-wrappers route through the keyed verbs). **On-touch ratchet:** a slice that edits one of them
-collapses its switch onto the keyed verb. No dedicated slice.
+typed member: `AbilitySystem.ApplyInstantMagnitude`, `EffectTickHandler`, `AffectCommand`,
+`SetPlayerCommand`. They are correct today (the wrappers route through the keyed verbs).
+**On-touch ratchet:** a slice that edits one of them collapses its switch onto the keyed verb. No
+dedicated slice.
+
+### 🟡 Simulated combatants regenerate mid-fight (found by the simulator ability-fidelity slice)
+
+`RegenerationSystem` skips an entity in the `InCombat` state, but nothing in the sandbox sets that state. Both sides of a simulated fight regain 20 of every pool every third round: up to 300 HP each over a 45-round fight, against 2,000 HP. It also funds abilities: a fighter with 1,000 stamina gets a sixth `kick` at about round 28 that a live one never gets. Live combatants regenerate nothing in combat.
+
+Fixing it moves every melee result and could push hunts out of their win-rate windows. **It must be fixed before any ability is priced.** **Assigned to** the first work package of the Tier 0 power budget, which re-checks every hunting mob.
+
+### 🟡 Paying an ability's HP cost down to 0 does not incapacitate (live bug)
+
+`AbilitySystem.Activate` spends HP (`blood_pact`) without telling `IDeathSystem`. A player who pays down to exactly 0 HP fights on and can still win. If the mob then lands a hit, the fight ends, but `OnHpChanged` needs a previous HP above 0, so the player is never incapacitated unless the hit reaches the HP floor. The simulator scores a combatant at 0 HP as a loss, so it does not copy this.
 
 ### 🔵 Ability/effect power on effective stats (deferred from combat-effective-scores, Phase 5 slice 5b)
 

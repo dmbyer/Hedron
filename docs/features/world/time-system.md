@@ -10,7 +10,7 @@
 
 ### Tick loop
 
-1. `HeartbeatBackgroundService.ExecuteAsync` creates a `PeriodicTimer` with period from `IConfiguration["Heartbeat:IntervalMs"]` (default 2000 ms).
+1. `HeartbeatBackgroundService.ExecuteAsync` creates a `PeriodicTimer` with the period from [`HeartbeatOptions`](../../../Core/Modules/Time/HeartbeatOptions.cs) (`Heartbeat:IntervalMs`, default 2000 ms). The simulator and playtest worlds read the same type. A non-positive value fails when it is first read, with a message naming the key.
 2. On each `WaitForNextTickAsync`: increments `_tickId` (starts at 1; `TickId = 0` is the "no tick yet" sentinel), captures `DateTimeOffset.UtcNow` as `Timestamp`, computes `Elapsed = Timestamp - _lastTimestamp`.
 3. Publishes `HeartbeatTickEvent` to `IEventBus`.
 4. An inner `try/catch(Exception)` around `PublishAsync` logs handler exceptions at `Error` without stopping the loop — a single misbehaving handler cannot kill the heartbeat.

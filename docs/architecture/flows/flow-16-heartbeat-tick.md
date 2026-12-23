@@ -1,21 +1,21 @@
 # Flow 16 — Heartbeat tick
 
-> [Back to flows index](README.md). **Trigger:** `PeriodicTimer.WaitForNextTickAsync` in `HeartbeatBackgroundService` (`Heartbeat:IntervalMs`, default 2000 ms). A playtest world has a second publisher, `PlaytestTickDriver`, once per `StepAsync` ([Flow 34](flow-34-playtest-world.md)).
+> [Back to flows index](README.md). **Trigger:** `PeriodicTimer.WaitForNextTickAsync` in `HeartbeatBackgroundService` (interval from `HeartbeatOptions`: `Heartbeat:IntervalMs`, default 2000 ms). A playtest world has a second publisher, `PlaytestTickDriver`, once per `StepAsync` ([Flow 34](flow-34-playtest-world.md)).
 
 ## Summary
 
-`HeartbeatBackgroundService` increments a monotonic tick counter, captures the timestamp and elapsed duration, and publishes `HeartbeatTickEvent` to `IEventBus`. No game logic lives in the service itself — all processing is in subscribed handlers. Priority-20 handlers run effect ticks, combat rounds, ability cooldown decrements, baseline regeneration and bleed-out. `PoolReconcileTickHandler` (p=30) then writes any pool current above its effective cap back down. `OutputFlushTickHandler` (p=85) runs last among output-producing subscribers, drains all session buffers accumulated during the tick, and appends one prompt per session.
+`HeartbeatBackgroundService` increments a monotonic tick counter, captures the timestamp and elapsed duration, and publishes `HeartbeatTickEvent` to `IEventBus`. No game logic lives in the service itself — all processing is in subscribed handlers. Priority-20 handlers run effect ticks, ability cooldown decrements, combat rounds, baseline regeneration, bleed-out, and shop restock and expiry. `PoolReconcileTickHandler` (p=30) then writes any pool current above its effective cap back down. `OutputFlushTickHandler` (p=85) runs last among output-producing subscribers, drains all session buffers accumulated during the tick, and appends one prompt per session.
 
 ```mermaid
 sequenceDiagram
     participant HBS as HeartbeatBackgroundService
     participant Bus as IEventBus
-    participant D20 as p=20 tick handlers (Effect, Combat, AbilityCooldown, Regeneration, Death)
+    participant D20 as p=20 tick handlers (Effect, AbilityCooldown, Combat, Regeneration, Death, Shop)
     participant PRTH as PoolReconcileTickHandler (p=30)
     participant OFTH as OutputFlushTickHandler (p=85)
 
     HBS->>Bus: PublishAsync(HeartbeatTickEvent{TickId, Timestamp, Elapsed})
-    Bus->>D20: effect tick (Flow 21) · combat rounds (Flow 17) · cooldowns · regen · bleed-out
+    Bus->>D20: effect tick (Flow 21) · cooldowns · combat rounds (Flow 17) · regen · bleed-out · shops
     Bus->>PRTH: ReconcileAllPools → stored current above effective cap written down
     Bus->>OFTH: FlushAllPendingAsync → drain buffers + append prompt per session
 ```
@@ -24,12 +24,15 @@ sequenceDiagram
 
 1. **Tick.** `HeartbeatBackgroundService` increments `_tickId`, captures `DateTimeOffset.UtcNow`, computes `Elapsed`, and publishes `HeartbeatTickEvent`. Uncaught handler exceptions are caught and logged; the loop continues. In a playtest world `PlaytestTickDriver` publishes instead, after dispatching the step's queued bot lines: it advances the world's `SteppedClock` by the interval, so `Elapsed` is exactly the interval and `Timestamp` is stepped game time, and applies the same catch-and-log (counted as `TickFaults`). Handler order is unchanged.
 2. **Effect tick.** `EffectTickHandler` (p=20) advances `Timed`/`Periodic` effects and publishes `EffectExpiredEvent` per expiry. See [Flow 21](flow-21-effect-tick.md).
-3. **Combat tick.** `CombatTickHandler` (p=20) runs combat round processing. See [Flow 17](flow-17-kill-mob-combat-initiation.md).
-4. **Cooldowns.** `AbilityCooldownTickHandler` (p=20) decrements per-ability cooldown timers via `IAbilitySystem.AdvanceCooldowns`.
+3. **Cooldowns.** `AbilityCooldownTickHandler` (p=20) decrements per-ability cooldown timers via `IAbilitySystem.AdvanceCooldowns`.
+4. **Combat tick.** `CombatTickHandler` (p=20) runs combat round processing. See [Flow 17](flow-17-kill-mob-combat-initiation.md).
 5. **Regeneration.** `RegenerationTickHandler` (p=20) applies baseline resource regen to all out-of-combat entities via `IRegenerationSystem.ApplyTickRegen`.
 5b. **Bleed-out.** `DeathTickHandler` (p=20) bleeds every incapacitated entity by `Death:BleedPerTick` and evaluates the death threshold. See [Flow 20](flow-20-mob-death-respawn.md).
+5c. **Shops.** `ShopRestockTickHandler` and `ShopExpiryTickHandler` (both p=20) restock shop inventory and expire buy-back entries.
 6. **Pool reconcile.** `PoolReconcileTickHandler` (p=30) calls `IAttributeSystem.ReconcileAllPools()`: any pool whose stored current exceeds its effective cap (a `<Pool>Max` buff expired in step 2, gear came off, a passive was lost) is written down to the cap. Reads were already clamped, so this keeps stored overflow from outliving the tick. Publishes nothing; never consults death (the cap is ≥ 1).
 7. **Output flush.** `OutputFlushTickHandler` (p=85) calls `ISessionBufferRegistry.FlushAllPendingAsync`: for each session with pending output, drains the buffer, formats and sends messages, then appends one prompt reflecting post-tick state.
+
+**Order within priority 20.** Steps 2–5c share priority 20. They currently run in subscription order (`CompositionRoot.Subscriptions.cs`), but that order is not guaranteed: `EventBus` sorts handlers with an unstable sort.
 
 **Overrun.** If handler execution exceeds `IntervalMs`, `PeriodicTimer` fires the next tick immediately after completion — no drift accumulation, but no backpressure. Acknowledged for Phase 4 hardening.
 

@@ -93,7 +93,7 @@ once at boot — see [live-reload deferral](../roadmap/backlog.md)). Compiled fa
 | `CharacterDefaults:` (`CharacterDefaultsOptions`) | Starting attributes, pools, starting abilities — the Tier-0 baseline the reference build mirrors |
 | `Shop:` (`ShopOptions`) | `BuyRatio`, `SellRatio`, `RestockInterval`, `BuyBackRetention`, `DefaultTillSeed` — the economy spread |
 | `Death:` (`DeathOptions`) | HP floor, bleed-out pacing |
-| `Heartbeat:IntervalMs` | Real-time length of one tick — the time base under regen, cooldowns, combat rounds, restock |
+| `Heartbeat:IntervalMs` | Real-time length of one tick — the time base under regen, cooldowns, combat rounds, restock; also the simulator's round length, so changing it changes simulated ability results |
 
 ### Authored content — Category 2 (per-definition, YAML + editors)
 
