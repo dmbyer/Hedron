@@ -52,7 +52,11 @@ namespace Hedron.Core.Modules.Simulation.Systems
         PowerBand? SpacingTo = null,
         CalibrationItem? Item = null,
         IReadOnlyList<CalibrationItem>? SetItems = null,
-        double SetSlotUnits = 0.0);
+        double SetSlotUnits = 0.0)
+    {
+        /// <summary>The opponent stands for a hunted mob (it carries no ability kit), not a character.</summary>
+        public bool OpponentIsMob => Kind == CalibrationMatchupKind.OffsetGrid;
+    }
 
     /// <summary>
     /// Pure planning for a <see cref="ScenarioKind.Calibration"/> scenario (balance-calibration). From

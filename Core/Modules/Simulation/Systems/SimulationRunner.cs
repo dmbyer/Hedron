@@ -4,9 +4,12 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Hedron.Core.Systems.Statistics;
+using Hedron.Core.Modules.Abilities;
 using Hedron.Core.Modules.BalanceInspection.Standards;
 using Hedron.Core.Modules.Progression;
+using Hedron.Core.Modules.Time;
 using Hedron.Core.Systems;
+using Microsoft.Extensions.Options;
 
 namespace Hedron.Core.Modules.Simulation.Systems
 {
@@ -23,6 +26,8 @@ namespace Hedron.Core.Modules.Simulation.Systems
         private readonly IBalanceStandardsRegistry _standardsRegistry;
         private readonly ICalibrationItemSource _calibrationItems;
         private readonly IClock _clock;
+        private readonly IOptions<HeartbeatOptions> _heartbeat;
+        private readonly IAbilityRegistry _abilityRegistry;
 
         public SimulationRunner(
             ISimCombatantFactory combatantFactory,
@@ -31,7 +36,9 @@ namespace Hedron.Core.Modules.Simulation.Systems
             ISimOutcomeEvaluator outcomeEvaluator,
             IBalanceStandardsRegistry standardsRegistry,
             ICalibrationItemSource calibrationItems,
-            IClock clock)
+            IClock clock,
+            IOptions<HeartbeatOptions> heartbeat,
+            IAbilityRegistry abilityRegistry)
         {
             _combatantFactory = combatantFactory;
             _sandboxWorldFactory = sandboxWorldFactory;
@@ -40,6 +47,10 @@ namespace Hedron.Core.Modules.Simulation.Systems
             _standardsRegistry = standardsRegistry;
             _calibrationItems = calibrationItems;
             _clock = clock;
+            // .Value is read per combat batch, not here: an invalid interval must fail that run,
+            // not the resolution of the runner (and never a progression run).
+            _heartbeat = heartbeat;
+            _abilityRegistry = abilityRegistry;
         }
 
         public SimulationReport Run(
@@ -110,6 +121,8 @@ namespace Hedron.Core.Modules.Simulation.Systems
             // Runs land in an array slot keyed by run index — the reduce is index-ordered,
             // so the report is independent of scheduling under parallelism.
             var runRecords = new RunRecord[iterations];
+            // Read once, outside the loop, so a validation failure surfaces unwrapped.
+            var roundLength = _heartbeat.Value.Interval;
             var parallelOptions = new ParallelOptions
             {
                 MaxDegreeOfParallelism = maxParallelism ?? Environment.ProcessorCount,
@@ -125,7 +138,7 @@ namespace Hedron.Core.Modules.Simulation.Systems
                 var entityA = _combatantFactory.Materialize(world, resolvedA);
                 var entityB = _combatantFactory.Materialize(world, resolvedB);
 
-                var executor = new CombatScenarioExecutor();
+                var executor = new CombatScenarioExecutor(roundLength, _abilityRegistry);
                 runRecords[i] = executor.ExecuteRun(world, entityA, entityB, policyA, policyB, maxTicksPerRun, i);
                 onRunCompleted?.Invoke();
             });
@@ -154,7 +167,8 @@ namespace Hedron.Core.Modules.Simulation.Systems
             var resolved = plan
                 .Select(m => (
                     A: ResolveInline(m.Challenger, m.ChallengerTier, abilityKit, anchorSpec.PolicyId),
-                    B: ResolveInline(m.Opponent, m.OpponentTier, abilityKit, anchorSpec.PolicyId)))
+                    B: ResolveInline(
+                        m.Opponent, m.OpponentTier, m.OpponentIsMob ? Array.Empty<string>() : abilityKit, anchorSpec.PolicyId)))
                 .ToList();
 
             var counts = new List<BatchCounts>(plan.Count);

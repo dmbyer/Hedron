@@ -1,8 +1,9 @@
 namespace Hedron.Core.Modules.Simulation.Systems
 {
     /// <summary>
-    /// What a combatant does this round: an always-available melee attack, or an ability by id
-    /// (which the executor activates via <see cref="Abilities.Systems.IAbilitySystem.Activate"/>).
+    /// What a combatant does this round. Every living combatant swings every round, so
+    /// <see cref="MeleeAttack"/> means "swing only" and <see cref="UseAbility"/> means "use this,
+    /// then swing" (the executor activates it via <see cref="Abilities.Systems.IAbilitySystem.Activate"/>).
     /// </summary>
     public abstract record SimAction
     {

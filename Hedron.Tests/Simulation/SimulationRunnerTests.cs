@@ -13,6 +13,7 @@ using Hedron.Core.Modules.Simulation.Systems;
 using Hedron.Core.Systems;
 using Hedron.Core.Modules.Stats;
 using Hedron.Tests.Harness;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace Hedron.Tests.Simulation
@@ -367,6 +368,98 @@ namespace Hedron.Tests.Simulation
             Assert.Equal(report.SideAWinRate, grade.WinRate);
             Assert.Equal((0.75, 0.98), (grade.RungMin!.Value, grade.RungMax!.Value));
             Assert.Equal(grade.WinRate >= 0.75 && grade.WinRate <= 0.98, verdict.Passed);
+        }
+
+        // ── Ability fidelity (sim-ability-fidelity) ─────────────────────────────
+
+        private static ScenarioDefinition Duel(params string[] abilitiesOfA) => new(
+            ScenarioKind.Combat, "duel", Seed: 1234, Iterations: 200, MaxTicksPerRun: 100,
+            new[] { Fighter(abilitiesOfA), Fighter() });
+
+        private static ScenarioSide Fighter(params string[] abilities) => new(new[]
+        {
+            new CombatantSpec(CombatantSourceKind.Inline, "cooldown-first", Inline: new InlineStatBlock(
+                new Dictionary<ScoreId, int> { [ScoreId.Body] = 200, [ScoreId.AttackPower] = 100, [ScoreId.HpMax] = 2000 },
+                abilities)),
+        });
+
+        [Fact]
+        public void The_configured_round_length_moves_ability_fights_only()
+        {
+            var twoSeconds = SimulationTestFixtures.NewRunner(new FakeClock(), heartbeatMs: 2000);
+            var oneSecond = SimulationTestFixtures.NewRunner(new FakeClock(), heartbeatMs: 1000);
+
+            AssertReportsEquivalent(twoSeconds.Run(Duel()), oneSecond.Run(Duel()));
+            Assert.NotEqual(twoSeconds.Run(Duel("kick")).SideADamageDealt, oneSecond.Run(Duel("kick")).SideADamageDealt);
+        }
+
+        [Fact]
+        public void A_fighter_with_empower_wins_more_than_without_it()
+        {
+            var runner = SimulationTestFixtures.NewRunner(new FakeClock());
+
+            Assert.True(runner.Run(Duel("empower")).SideAWins > runner.Run(Duel()).SideAWins);
+        }
+
+        private sealed class RecordingCombatantFactory : ISimCombatantFactory
+        {
+            private readonly ISimCombatantFactory _inner;
+            public List<IReadOnlyList<string>> Kits { get; } = new();
+
+            public RecordingCombatantFactory(ISimCombatantFactory inner) => _inner = inner;
+
+            public ResolvedCombatant Resolve(CombatantSpec spec)
+            {
+                var resolved = _inner.Resolve(spec);
+                Kits.Add(resolved.AbilityKit);
+                return resolved;
+            }
+
+            public uint Materialize(SandboxWorld world, ResolvedCombatant resolved) => _inner.Materialize(world, resolved);
+        }
+
+        [Fact]
+        public void Calibration_gives_the_ability_kit_to_every_side_but_the_hunted_mob()
+        {
+            var standards = TwoScoreStandards() with
+            {
+                Cells = new[]
+                {
+                    new BalanceStandard(0, 1, new ReferenceBuildDefinition(
+                        new Dictionary<ScoreId, int> { [ScoreId.Body] = 200, [ScoreId.HpMax] = 2000 },
+                        new List<string> { "kick" }), null),
+                },
+            };
+            RecordingCombatantFactory? recorder = null;
+            var runner = SimulationTestFixtures.NewRunner(
+                new FakeClock(), standards, CatalogWithShop(),
+                wrapCombatantFactory: inner => recorder = new RecordingCombatantFactory(inner));
+            var scenario = SmallCalibration(items: "item.test.sword");
+
+            runner.Run(scenario);
+
+            var plan = CalibrationPlanner.Plan(
+                scenario, new BalanceStandardsRegistry(standards),
+                SimulationTestFixtures.ItemSource(CatalogWithShop(), new BalanceStandardsRegistry(standards)).Find);
+            Assert.Contains(plan, m => m.Kind == CalibrationMatchupKind.OffsetGrid);
+            // Sides are resolved challenger then opponent, in plan order.
+            Assert.Equal(
+                plan.SelectMany(m => new[] { "kick", m.Kind == CalibrationMatchupKind.OffsetGrid ? "" : "kick" }),
+                recorder!.Kits.Select(kit => string.Join(",", kit)));
+        }
+
+        [Fact]
+        public void A_non_positive_interval_fails_a_combat_run_and_nothing_else()
+        {
+            var runner = SimulationTestFixtures.NewRunner(new FakeClock(), heartbeatMs: 0);
+            var progression = SimulationTestFixtures.ProgressionScenario(
+                "no-heartbeat", seed: 7, iterations: 5, maxKillsPerRun: 200,
+                targetTrack: ScoreId.Body, targetImprovements: 1,
+                subjectTier: 2, subjectBand: 2, victimTier: 2, victimBand: 2);
+
+            Assert.NotNull(runner.Run(progression).ProgressionRate);
+            var failure = Assert.Throws<OptionsValidationException>(() => runner.Run(Duel()));
+            Assert.Contains("Heartbeat:IntervalMs", failure.Message);
         }
     }
 }

@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Hedron.Core.Modules.Abilities;
+using Hedron.Core.Modules.Effects;
 using Hedron.Core.Modules.Simulation;
 using Hedron.Core.Modules.Simulation.Systems;
 using Hedron.Core.Modules.Stats;
@@ -29,7 +30,7 @@ namespace Hedron.Tests.Simulation
         }
 
         private SimScenarioStore NewStore() =>
-            new(new ISimCombatantPolicy[] { new MeleeOnlyPolicy(), new RoundRobinPolicy(), new CooldownFirstPolicy(new AbilityRegistry()) },
+            new(new ISimCombatantPolicy[] { new MeleeOnlyPolicy(), new RoundRobinPolicy(), new CooldownFirstPolicy(new AbilityRegistry(), new EffectRegistry()) },
                 Options.Create(new SimulationOptions { ScenarioDirectory = _scenarioDir }));
 
         private string WriteScenario(string body)

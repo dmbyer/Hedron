@@ -3,6 +3,7 @@ using System.IO;
 using Hedron.Core.ECS;
 using Hedron.Core.ECS.Components;
 using Hedron.Core.Modules.Abilities;
+using Hedron.Core.Modules.Effects;
 using Hedron.Core.Modules.BalanceInspection.Systems;
 using Hedron.Core.Modules.Economy;
 using Hedron.Core.Modules.Items.Systems;
@@ -328,7 +329,7 @@ namespace Hedron.Tests.World
             Directory.CreateDirectory(dir);
             File.WriteAllText(Path.Combine(dir, "scenario.yaml"), yaml);
             var store = new SimScenarioStore(
-                new ISimCombatantPolicy[] { new MeleeOnlyPolicy(), new RoundRobinPolicy(), new CooldownFirstPolicy(new AbilityRegistry()) },
+                new ISimCombatantPolicy[] { new MeleeOnlyPolicy(), new RoundRobinPolicy(), new CooldownFirstPolicy(new AbilityRegistry(), new EffectRegistry()) },
                 Options.Create(new SimulationOptions { ScenarioDirectory = dir }));
             return (store, dir);
         }
