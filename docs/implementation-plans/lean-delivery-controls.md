@@ -176,3 +176,5 @@ Check after three slices: markdown files per production PR (30 now, aiming for u
 - WP1: SR-4 also drops "catalog entry" (now "flow or surface"), since generated catalogs have no entry to promise.
 - WP2: the reviewer cannot see whether `bug-reviewer` ran beside it, so it blocks on a confirmed, unfixed bug it is told of.
 - WP2: fixed the reviewer's INV-20 glob (`skills/*.md` matched no skill) and the "already covered at Tier 1" claim in 07 and add-tests.
+- Review: the short brief also holds the player-facing sample in Behavior and names a changed canonical flow in Surfaces and tooling (fills a gap in D6). `doc_drift.py` does not check flows named there.
+- Review: the reviewers' and `check-layers` diffs use `origin/master`, since a worktree's local `master` can be stale.

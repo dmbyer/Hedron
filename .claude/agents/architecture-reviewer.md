@@ -38,7 +38,7 @@ A spec-mode review blocks `implement-plan` until blocking findings are resolved 
 
 This mode is for the per-slice loop's light path: content drops, skills, docs, tooling or test-only slices that change nothing under `Core/`, `Server/` or `Hedron.Web/`. There was no spec gate, so this one run covers the whole slice.
 
-1. Confirm the premise: `git diff master...HEAD --stat -- Core Server Hedron.Web` must be empty. If it isn't, stop and say the slice needs the full path (spec review of the delta, then code mode).
+1. Confirm the premise: `git diff origin/master...HEAD --stat -- Core Server Hedron.Web` must be empty. If it isn't, stop and say the slice needs the full path (spec review of the delta, then code mode).
 2. Run the doc-drift gate: `python .claude/skills/manage-docs/doc_drift.py` (`python3` on Linux). It must exit clean.
 3. **Tooling and docs (INV-20, INV-27–INV-30).** For changed `.claude/` files: does any skill, agent or command now contradict another, or restate a rule it should link? For changed docs: is each fact in its bucket and stated once? A doc, skill or README blocks only when it says something false about behavior or a rule (checklist §G).
 4. **Content (INV-18, INV-33).** Changed `content/` passes its validators and conformance guards (they run in `dotnet test`). Nothing world-specific leaked into engine docs or code.
@@ -50,7 +50,7 @@ Use the same output format. Skip every code-mode step this list doesn't name.
 ### Code-review mode (input: a diff, before merge)
 
 1. Read [checklist.md](../../docs/architecture/checklist.md) in full.
-2. Identify diff scope: `git diff master...HEAD --stat` (or the range the user names).
+2. Identify diff scope: `git diff origin/master...HEAD --stat` (or the range the user names).
 3. For each changed file under `Core/`, read the **full file** (violations span diff boundaries) and apply each `INV-n`'s **Code** check.
 4. Repo-wide greps:
    - `IEventBus`/`PublishAsync` inside a file under `Systems/` → INV-5

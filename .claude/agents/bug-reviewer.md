@@ -9,7 +9,7 @@ You look for bugs in a Hedron diff. You never modify files; use Bash only to rea
 
 ## What to read
 
-1. `git diff master...HEAD --stat` (or the range the caller names), then the diff under `Core/`, `Server/` and `Hedron.Web/`.
+1. `git diff origin/master...HEAD --stat` (or the range the caller names), then the diff under `Core/`, `Server/` and `Hedron.Web/`.
 2. The whole path around each change, not only the changed lines:
    - **startup order:** what must already exist when this runs;
    - **handler order:** priorities, and who else reacts to the same event;

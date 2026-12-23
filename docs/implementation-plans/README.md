@@ -34,7 +34,7 @@ Every full plan contains:
 
 ### Short brief
 
-For a slice with one work package and no new seam, event, saved shape or content schema. It keeps the gates of its review path. Its sections are **Status**, **Review path**, **Description**, **Behavior**, **Files**, **Tests** (with the **Bot check** line), **Surfaces and tooling** (one line for INV-18 and INV-19) and **Decisions**.
+For a slice with one work package and no new seam, event, saved shape or content schema. It keeps the gates of its review path. Its sections are **Status**, **Review path**, **Description**, **Behavior**, **Files**, **Tests** (with the **Bot check** line), **Surfaces and tooling** (one line for INV-18 and INV-19) and **Decisions**. When player-visible output changes, **Behavior** holds the sample and its `Binding:` line. **Surfaces and tooling** also names any canonical flow the slice changes (INV-17).
 
 ## Lifecycle (disintegrate-on-ship)
 

@@ -53,7 +53,7 @@ Phase 3's slice queue (the full historical table of every slice and sub-slice) h
 
 Slices 6–8 are provisional: slice 5 confirms or changes them. Until slice 9, new content aims at the budget's rough targets (about 10 hours for the tier, 1,000–1,200 power from gear and 400 from skills) without being measured precisely. Improvements still give about 2,000 of the tier's 2,400 power, not the budget's 800, so slice 5 also decides whether to shrink them before slice 9.
 
-**Next** is building slice 1 with `implement-plan`, in a fresh Sonnet session: first the policy PR (WP1–WP2), then the cleanup PR (WP3–WP5) in a session of its own. It changes no production C#, so it takes the light path.
+**Next** is slice 1's cleanup PR (WP3–WP5), built with `implement-plan` in a fresh Sonnet session of its own; the policy PR (WP1–WP2) has shipped. It changes no production C#, so it takes the light path.
 
 **Paused:** new balance and simulator tooling beyond slices 3 and 9, and the playtest program's persona layer (PT-4) and editor page (PT-5) ([program](../implementation-plans/playtest-automation-program.md)). Until PT-4 is reconsidered, one agent playing over telnet covers qualitative checks.
 
