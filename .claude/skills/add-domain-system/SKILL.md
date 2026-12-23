@@ -7,7 +7,7 @@ description: Use when adding a new domain (feature) system under Core/Modules/<F
 
 A domain system is the "rules" layer for a feature — combat math, loot decisions, crafting validation, etc. It is a plain class injected via DI. It **returns results**; handlers publish events based on those results.
 
-Authoritative rules: [docs/architecture/01-layers.md](../../../docs/architecture/01-layers.md) · catalog: [docs/reference/systems.md](../../../docs/reference/systems.md).
+Authoritative rules: [docs/architecture/01-layers.md](../../../docs/architecture/01-layers.md) · catalog: [docs/reference/systems.md](../../../docs/reference/systems.md) · comments: [Code comments](../../../docs/architecture/09-documentation.md#code-comments).
 
 ## Shape
 
@@ -132,19 +132,17 @@ cache to a system, four rules apply — do **not** copy the stateless shape and 
    it), cache the raw source and re-materialize per call. Handing out a shared mutable instance
    leaks in-progress edits into the cache.
 
-Record the posture in the system's XML docs *and* its [`docs/reference/systems.md`](../../../docs/reference/systems.md)
-row, and test the invalidation — one test per mutator, plus one that asserts a *cascaded* entry is
-observed on the next read.
+Record the posture in the system's XML docs, and test a cascaded invalidation (observed on the next
+read) and the composed mutator path.
 
 ## Steps
 
 1. Create the module folder if new: `Core/Modules/<Feature>/Systems/<X>System.cs` + interface `I<X>System.cs`.
 2. Register in the feature's `AddXModule(IServiceCollection)` extension (e.g. `Core/Modules/<Feature>/<Feature>Module.cs`). The extension is called from `Server/CompositionRoot.Register` — the **shared, pure-DI engine composition every host boots** (the telnet `Server`, the Blazor authoring `Hedron.Web`, and each playtest world). Register the system once here and every host gets it. (Only *hosted services* are composed per-host — `AddGameplayHostedServices` / `AddContentBootstrapHostedServices` / `AddWorldBootstrapHostedServices` — never in `Register`. A domain system is not a hosted service.) **No mutable static state:** many worlds share a process (playtest worlds, sim sandboxes), so a static field must be `const` or `readonly`, and a `static readonly` of a non-immutable type needs an entry in `No_mutable_static_state_in_engine_assemblies`'s allowlist with a one-line rationale. A mutable class instance (a component, a list) is never allowlisted — make it an instance field.
 3. Keep the constructor's dependencies tight — core systems, `EntityService`, and same-or-lower domain reads (INV-1).
-4. Add the system's signature to [docs/reference/systems.md](../../../docs/reference/systems.md).
-5. If a use case now relies on this system, update its "Systems / handlers" list.
-6. If the system introduces new components, call **add-component** first. If it introduces new events, handlers publish them — not the system.
-7. **Does this system affect power, and how does its contribution enter the snapshot?** If the system computes or grants something that should feed the power-budget oracle (`IPowerBudgetSystem`), it never gains a reference to the oracle's internals or teaches it a domain concept — it either (a) contributes via an existing/new `ScoreId` the caller already includes in its `PowerSnapshot`, or (b) computes its own estimated contribution that the caller sums into the snapshot before calling `Estimate` (the `IEffectContributor` precedent). See [`docs/design/power-model.md`](../../../docs/design/power-model.md) — this is a hard rule, not a suggestion, and violating it breaks INV-2. A *part* judged on its own (gear; later an ability's estimated contribution) is measured through the contribution seam (`IPowerBudgetSystem.MeasureContribution`) under a `ContributionKind` key — never a domain type in the oracle, and never `Estimate(part, tier)`. A *whole* judged on a non-character scale (a mob) passes a `PowerScale` key to `Classify`/`TargetRange` — never a hand-applied offset.
+4. If a use case now relies on this system, update its "Systems / handlers" list.
+5. If the system introduces new components, call **add-component** first. If it introduces new events, handlers publish them — not the system.
+6. **Does this system affect power, and how does its contribution enter the snapshot?** If the system computes or grants something that should feed the power-budget oracle (`IPowerBudgetSystem`), it never gains a reference to the oracle's internals or teaches it a domain concept — it either (a) contributes via an existing/new `ScoreId` the caller already includes in its `PowerSnapshot`, or (b) computes its own estimated contribution that the caller sums into the snapshot before calling `Estimate` (the `IEffectContributor` precedent). See [`docs/design/power-model.md`](../../../docs/design/power-model.md) — this is a hard rule, not a suggestion, and violating it breaks INV-2. A *part* judged on its own (gear; later an ability's estimated contribution) is measured through the contribution seam (`IPowerBudgetSystem.MeasureContribution`) under a `ContributionKind` key — never a domain type in the oracle, and never `Estimate(part, tier)`. A *whole* judged on a non-character scale (a mob) passes a `PowerScale` key to `Classify`/`TargetRange` — never a hand-applied offset.
 
 ## Anti-patterns
 

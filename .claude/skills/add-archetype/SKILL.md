@@ -7,7 +7,7 @@ description: Use when adding a new entity archetype (e.g. Portal, Trigger, Mount
 
 An archetype is a named component composition used for **validation and detection** — *"does this entity carry the components a Weapon must have?"* and *"given an unknown entity, which archetype does it look like?"*. Archetypes do not build entities. Construction lives in `TemplateRegistry` (authored content) or feature-specific systems (`ItemGeneratorSystem`, `PlayerCreationSystem`, etc.).
 
-Authoritative rules: [docs/architecture/02-ecs.md](../../../docs/architecture/02-ecs.md) · catalog: [docs/reference/archetypes.md](../../../docs/reference/archetypes.md).
+Authoritative rules: [docs/architecture/02-ecs.md](../../../docs/architecture/02-ecs.md) · catalog: [docs/reference/archetypes.md](../../../docs/reference/archetypes.md) · comments: [Code comments](../../../docs/architecture/09-documentation.md#code-comments).
 
 ## Before you add one
 

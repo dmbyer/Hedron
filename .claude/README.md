@@ -22,7 +22,7 @@ Invoke via model-selected skill triggers or directly in prompts. Each one docume
 | [`add-tests`](skills/add-tests/SKILL.md) | Writing tests for a slice — picking the tier, the shared harness, the test-vs-skip rubric (INV-25/26) |
 | [`playtest-coverage`](skills/playtest-coverage/SKILL.md) | Deciding a slice's **Bot check** level (most need none), and authoring, running, reading and re-pinning committed playtest scenarios; the agent autonomy rule |
 | [`edit-progression-system`](skills/edit-progression-system/SKILL.md) | Extending or tuning experience-driven progression — adding an XP source, adjusting curves/anti-grind, adding a track, or promoting triggers to a rule table |
-| [`balance-tuning`](skills/balance-tuning/SKILL.md) | Changing any balance number or balance-affecting mechanic — knob homes, new power sources, landing content in a (Tier, Band) cell, sim-sweep validation, re-pinning CI goldens |
+| [`balance-tuning`](skills/balance-tuning/SKILL.md) | Changing any balance number or balance-affecting mechanic — knob homes, new power sources, landing content in a (Tier, Band) cell, sim-sweep validation |
 | [`implement-plan`](skills/implement-plan/SKILL.md) | Implementing a full use case end-to-end |
 | [`sync-roadmap`](skills/sync-roadmap/SKILL.md) | Updating plan.md, done.md, and completed/ after a slice merges; disintegrating the shipped plan into the living docs |
 | [`manage-docs`](skills/manage-docs/SKILL.md) | Creating/updating/moving any docs — the taxonomy, the templates, the disintegrate-on-ship lifecycle, link discipline |
@@ -42,6 +42,7 @@ Launched via the `Agent` tool with `subagent_type` set to the agent's name. The 
 | Agent | Model | Use for |
 |---|---|---|
 | [`architecture-reviewer`](agents/architecture-reviewer.md) | Opus | Reviewing a diff for 4-layer / ECS / event-bus discipline |
+| [`bug-reviewer`](agents/bug-reviewer.md) | Opus | Reading a diff with production C# for correctness bugs, beside the code-mode review |
 | [`implementation-planner`](agents/implementation-planner.md) | Opus | Turning a gameplay idea into an implementation plan + build plan |
 
 ## Slash commands (`commands/`)
@@ -51,7 +52,7 @@ Launched via the `Agent` tool with `subagent_type` set to the agent's name. The 
 | `/refine <outcome>` | Requirements intake: flesh a high-level outcome into a grounded requirements outline, seeding the implementation plan for `/advise` |
 | `/advise <description>` | Principal-architect intake: frame a feature's seams + future-proofing, seed its implementation plan |
 | `/new-plan <description>` | Spawn the implementation-planner on your idea |
-| `/check-layers [scope]` | Run architecture review on the current branch |
+| `/check-layers [scope]` | Run the pre-merge reviews on the current branch |
 | `/write-prose <mode> [args]` | World prose agent: `interview`, `brief <areaId>`, `re-theme <areaId> [override]` or `write <areaId> …` |
 
 ## Hooks (`hooks/`, registered in `settings.json`)
@@ -66,13 +67,13 @@ For a new feature end-to-end:
 
 1. `/refine <high-level outcome>` → interactive requirements intake; grounds the idea in the docs (never code), converges suppositions with the user, and seeds `docs/implementation-plans/<x>.md` with a requirements outline (skip when the requirements are already concrete)
 2. `/advise <describe the feature>` → interactive principal-architect intake; frames the seams, weighs existing + planned work, and extends the seed (or creates it) with an architectural brief (skip for a small, obvious slice)
-3. `/new-plan` → implementation-planner extends the seed into the full plan; then the spec-review gate (`architecture-reviewer` in spec mode)
+3. `/new-plan` → implementation-planner extends the seed into the plan; then the spec-review gate (`architecture-reviewer` in spec mode)
 4. In a **fresh session**, use the `implement-plan` skill → it dispatches each work package to a subagent that builds its layers with the other skills as sub-patterns (incl. `add-tests`), then integrates the packages and runs `sync-roadmap`
-5. `doc_drift.py` clean, then `/check-layers` → architecture-reviewer flags any violations before merge (incl. INV-25 test presence + `dotnet test` green)
+5. `doc_drift.py` clean, then `/check-layers` → architecture-reviewer flags any violations before merge (incl. INV-25 test presence + `dotnet test` green), and `bug-reviewer` runs in parallel on the full path
 
 Steps 1–2 share one interactive session and step 3 a second. Steps 4–5 run in a third, which starts from the plan file and not from chat history ([session boundaries](../docs/roadmap/plan.md#session-boundaries)).
 
-A slice that changes no production C# (content, skills, docs, tooling, tests) takes the **light path**. Skip step 3's spec gate, and run the reviewer once, in light mode, at step 5 ([per-slice loop](../docs/roadmap/plan.md#the-per-slice-loop)).
+A slice that changes no production C# (content, skills, docs, tooling, tests) takes the **light path**. Skip step 3's spec gate, and run the architecture reviewer once, in light mode, at step 5 ([per-slice loop](../docs/roadmap/plan.md#the-per-slice-loop)).
 
 For a bug fix or small change:
 

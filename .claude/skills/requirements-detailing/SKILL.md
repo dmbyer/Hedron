@@ -29,7 +29,7 @@ Read live, as the idea demands:
 - **[design/feature-horizon.md](../../../docs/design/feature-horizon.md)** — the long-range catalog of built / planned / backlog / net-new features. Most ideas the user brings are *already sketched here*; the entry's framing, siblings, and effort notes are ready-made grounding.
 - **[design/gameplay-model.md](../../../docs/design/gameplay-model.md)** — the spine model and substrate vocabulary, used here only to *name* what family the idea belongs to (an ability? an effect? a progression track?), not to place seams.
 - **[roadmap/plan.md](../../../docs/roadmap/plan.md) · [roadmap/backlog.md](../../../docs/roadmap/backlog.md) · [roadmap/done.md](../../../docs/roadmap/done.md)** — what is scheduled, what was explicitly deferred (and why), what already shipped. An idea that collides with a deferral rationale, or duplicates something planned, must surface that collision now.
-- **[architecture/flows/README.md](../../../docs/architecture/flows/README.md)** — the existing player journeys the new outcome would sit beside or extend.
+- **[architecture/flows/README.md](../../../docs/architecture/flows/README.md)** — the six engine-wide flows; a feature's own path is in its feature doc.
 - **[implementation-plans/](../../../docs/implementation-plans/README.md)** — in-flight work the idea might overlap.
 
 **The anti-hallucination contract.** Every statement you make about Hedron carries one of two tags, and you never blur them:

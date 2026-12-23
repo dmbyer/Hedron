@@ -1,6 +1,6 @@
 # Lean delivery controls
 
-**Status:** planned (ready to build)
+**Status:** partial (policy shipped: WP1, WP2; cleanup open: WP3–WP5)
 **Review path:** light
 **Actors:** Maintainer, agents
 **Module:** none. It changes `docs/`, `.claude/` and `CLAUDE.md` only.
@@ -174,3 +174,5 @@ Check after three slices: markdown files per production PR (30 now, aiming for u
 ## Deviations
 
 - WP1: SR-4 also drops "catalog entry" (now "flow or surface"), since generated catalogs have no entry to promise.
+- WP2: the reviewer cannot see whether `bug-reviewer` ran beside it, so it blocks on a confirmed, unfixed bug it is told of.
+- WP2: fixed the reviewer's INV-20 glob (`skills/*.md` matched no skill) and the "already covered at Tier 1" claim in 07 and add-tests.

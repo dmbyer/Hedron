@@ -21,13 +21,11 @@ Run this skill whenever a slice is complete — either at close-out step 6 of `i
 
 ### 2. `docs/roadmap/done.md`
 
-Add one row per completed slice (at the bottom of the table). The plan is deleted on ship, so the row points at the living docs, not a spec file:
+Add one row per completed slice (at the bottom of the table). The plan is deleted on ship, so the row points at the record, not a spec file:
 
 ```
-| **Phase 3 slice N — <Name>** | One-sentence outcome covering key surfaces shipped. | [`completed/<slug>.md`](completed/<slug>.md) · feature: [`features/<feature>/<feature>.md`](../features/<feature>/<feature>.md) |
+| **<Slice name>** | at most 20 words | [`completed/<slug>.md`](completed/<slug>.md) |
 ```
-
-Keep it to one sentence — detail belongs in the `completed/` file.
 
 ### 3. `docs/roadmap/completed/<slug>.md` — the single historical artifact
 
@@ -39,7 +37,7 @@ Create it from `templates/completed-record.md` (in the [`manage-docs`](../manage
 | **Outcome** | 2–3 sentence plain-English summary of what shipped |
 | **Behavior digest** | The plan's durable Pre/Postconditions + Main-flow summary (the as-specified snapshot) |
 | **Shipped pieces** | Table of every new/changed surface with its location |
-| **Tests shipped** | Tests added (tier + target) per the plan's Test plan; note on-touch backfill; the Bot check outcome (scenario added, re-pinned or run, with its verdicts, or `none`); confirm `dotnet test` green (INV-25) |
+| **Tests shipped** | Tests added (tier + target) per the plan's Test plan; the Bot check outcome (scenario added, re-pinned or run, with its verdicts, or `none`); confirm `dotnet test` green (INV-25) |
 | **Decisions** | Non-obvious design rationale — absorbs the plan's Design Notes; deferred items named. The durable home for shipped-slice "why" |
 | **Deviations / Follow-ups** | The plan's `## Deviations` list, carried over (`None` if empty); what later slices can build on; debt parked in `backlog.md` |
 
@@ -49,24 +47,23 @@ Pull the content from the implementation plan (before deleting it) and the PR di
 
 The implementation plan is transient. Distribute its durable content into the living docs, then remove the file — there is **no trimmed spec left behind**:
 
-1. **Behavior / orchestration →** the [`features/<feature>/`](../../../docs/features/) feature doc and its `<system>.md` design docs (create or update via the `manage-docs` templates).
-2. **Runtime path →** the feature's [`flows/`](../../../docs/architecture/flows/) journey (create/extend; keep it at systems+events granularity).
-3. **Catalog diffs →** the [`reference/`](../../../docs/reference/) catalogs (`INV-16`; trim interface dumps to links).
-4. **Decisions / as-built →** the `completed/<slug>.md` record above — **verify it captures the slice's decisions before deleting** (enrich if anything is missing).
-5. **Delete** `docs/implementation-plans/<slug>.md` (`git rm`). Repoint any inbound links to the new `features/` / `flows/` homes, then run the doc-drift gate ([`doc_drift.py`](../manage-docs/doc_drift.py); see `manage-docs`) until it reports `clean`. It reads the plan's flow list even after the deletion.
+1. **Behavior and design →** the [`features/<feature>/`](../../../docs/features/) feature doc (create or update via the `manage-docs` templates).
+2. **A change to one of the six canonical flows →** that [`flows/`](../../../docs/architecture/flows/) file.
+3. **Decisions / as-built →** the `completed/<slug>.md` record above — **verify it captures the slice's decisions before deleting** (enrich if anything is missing).
+4. **Delete** `docs/implementation-plans/<slug>.md` (`git rm`). Repoint any inbound links to the new `features/` / `flows/` homes, then run the doc-drift gate ([`doc_drift.py`](../manage-docs/doc_drift.py); see `manage-docs`) until it reports `clean`. It reads the plan's flow list even after the deletion.
 
 A small quick-fix that warranted no plan simply updates the living docs directly — no completed-record needed.
 
 ## Checklist
 
 - [ ] `plan.md` phase summary / current focus updated if the slice advances them
-- [ ] `done.md` row added (points at `completed/` + the live feature doc)
+- [ ] `done.md` row added (slice, at most 20 words, record link)
 - [ ] `completed/<slug>.md` created from the template, **including Behavior digest, Tests shipped, and Decisions**
 - [ ] `dotnet test` green and the plan's Test-plan tests are present (INV-25) — "ship green" = build green **and** tests green
-- [ ] Plan content distributed to `features/` / `flows/` / `reference/`; decisions verified in `completed/`; **plan deleted** (`INV-28`); inbound links repointed; `doc_drift.py` reports `clean`
+- [ ] Plan content distributed to the feature doc and any changed canonical flow; decisions verified in `completed/`; **plan deleted** (`INV-28`); inbound links repointed; `doc_drift.py` reports `clean`
 
 ## When in doubt
 
 - Don't guess at shipped pieces — read the PR diff or the plan's postconditions before deleting it.
 - If a slice was split or renamed mid-implementation, record the *as-shipped* state, not the original plan. Note the delta in "Deviations".
-- Reference-catalog and flow updates are part of the disintegration (step 4 of section 4) — they ship in the same PR, driven by the `manage-docs` rules.
+- Canonical-flow updates are part of the disintegration (section 4) — they ship in the same PR, driven by the `manage-docs` rules.

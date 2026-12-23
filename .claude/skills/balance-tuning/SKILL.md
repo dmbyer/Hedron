@@ -1,12 +1,12 @@
 ---
 name: balance-tuning
-description: Use when changing any balance number or balance-affecting mechanic — tuning oracle weights/bands, progression curves, combat/regen/economy constants, the balance-standards document, or when a slice adds a new power source, a new tunable knob, or content that must land in a (Tier, Band) cell. Covers where every knob lives, how a contribution enters the power model, validating a change with a simulation sweep, and re-pinning CI goldens. Invoke for any deliberate balance change or when adding mechanics/content the balance system must account for.
+description: Use when changing any balance number or balance-affecting mechanic — tuning oracle weights/bands, progression curves, combat/regen/economy constants, the balance-standards document, or when a slice adds a new power source, a new tunable knob, or content that must land in a (Tier, Band) cell. Covers where every knob lives, how a contribution enters the power model, and validating a change with a simulation sweep. Invoke for any deliberate balance change or when adding mechanics/content the balance system must account for.
 ---
 
 # Balance Tuning
 
 Balance in Hedron is one loop: **author → observe (power oracle) → validate (sim) → correct
-(conformance) → re-pin (CI)**. This skill is how you change a balance number — or extend the
+(conformance) → check (CI)**. This skill is how you change a balance number — or extend the
 model when a new mechanic must feed it — without the model drifting.
 
 > **Status.** Ships with slice `prog-5` of the Progression & Balance program (as-built history:
@@ -56,10 +56,10 @@ the change mechanics:
    > **not** validate that either. Until the sweep is generalized onto the `XpSource` vocabulary
    > ([backlog](../../../docs/roadmap/backlog.md) · [balance.md Known gaps](../../../docs/design/balance.md)),
    > tune those rows conservatively and say in the plan that the change is unvalidated.
-3. **Re-pin CI goldens in the same commit.** `SimulationInvariantTests` (`Hedron.Tests/Simulation/`)
-   pins win rates and kills-to-improvement at fixed seeds against current values — a deliberate
-   tuning change updates those pins; a test going red you didn't expect means the change did more
-   than intended.
+3. **Re-run the sweep.** `SimulationInvariantTests` (`Hedron.Tests/Simulation/`) still pins some
+   win rates and kills-to-improvement exactly at fixed seeds. Replace a pin your change moved with a
+   relationship (a higher band wins more often), or delete it; a test going red you didn't expect
+   means the change did more than intended.
 4. If the change alters what the balance catalog says (a new knob, a moved home, a changed
    default worth noting), update [`balance.md`](../../../docs/design/balance.md) in the same PR.
 
@@ -131,8 +131,8 @@ The oracle's numbers are **measured**, not guessed. To re-derive them after a me
 5. **Re-fit content**: mobs onto the mob-scale cell (`conform`/Integrity, then iterate `simulate
    --all` until every hunt passes its rung); `GameWorldLadderTests` and `GameWorldConformanceTests`
    are the guards.
-6. **Re-pin** the shipped-number goldens in one commit (sim pins, the standards characterization
-   golden, label fixtures). Mechanism tests run on `TestTunables.Frozen` (pinned at the pre-5e scale: `BandStep` 40, the old reference) and don't move.
+6. **Re-run the sweep**, and replace each exact shipped-number pin it moved (sim pins, the standards
+   characterization golden, label fixtures) with a relationship, or delete it. Mechanism tests run on `TestTunables.Frozen` (pinned at the pre-5e scale: `BandStep` 40, the old reference) and don't move.
 
 ## Recipe: validate with a simulation sweep
 
@@ -153,7 +153,7 @@ The oracle's numbers are **measured**, not guessed. To re-derive them after a me
   and report; a human decides any change (R27, unchanged). Reading verdicts and re-pinning: the **playtest-coverage** skill.
 - `simulate --calibrate [--anchor T,B]` measures each score's implied weight, the hunting offset,
   in-cell item steps and the gear set against a weight-independent yardstick — advisory; adopt per row on the
-  Standards page (WP3), then re-pin goldens in the same commit.
+  Standards page (WP3), then re-run the sweep.
 - **Ability rounds.** Each living combatant swings every round, and its policy may add at most one
   ability on top. Abilities resolve first, then effects and cooldowns advance by
   `Heartbeat:IntervalMs`, then the swings. A kit only matters under a policy that uses it
@@ -189,8 +189,8 @@ The oracle's numbers are **measured**, not guessed. To re-derive them after a me
   modifier) changes fights. Any slice touching `StatSystem`'s derivations, `AscensionConstants`, the
   oracle's tier projection, or the win-rate tolerances must consult the "Ascension tier tuning"
   backlog entry first — the pinned one-band-higher test encodes today's *measured* outcome, not a
-  design target. Combat-input changes move the `SimulationInvariantTests` goldens: re-pin with a
-  before/after sweep that includes ability-kit combatants.
+  design target. Combat-input changes move `SimulationInvariantTests` values: compare before and
+  after sweeps that include ability-kit combatants.
 - **Chance/time in systems resolve through `IRandom`/`IClock`** (INV-26) — sim determinism
   depends on it.
 
@@ -202,4 +202,4 @@ The oracle's numbers are **measured**, not guessed. To re-derive them after a me
   (sources, tracks, rule-table promotion).
 - [`power-budget-system.md`](../../../docs/features/progression/power-budget-system.md) ·
   [`simulation.md`](../../../docs/features/simulation/simulation.md) — the systems this skill drives.
-- [`add-tests`](../add-tests/SKILL.md) — for the re-pinned invariants and any new seams' coverage.
+- [`add-tests`](../add-tests/SKILL.md) — for the invariant tests and any new seams' coverage.

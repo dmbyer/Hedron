@@ -1,6 +1,6 @@
 ---
 name: manage-docs
-description: Use when creating, updating, moving, or trimming any Hedron documentation — feature docs, per-system design docs, runtime flows/journeys, reference catalogs, implementation plans, or roadmap/completed records. Covers the doc taxonomy (where each fact lives), which template to use, the disintegrate-on-ship plan lifecycle, and the link-don't-duplicate discipline. Invoke whenever a change touches docs/, including as the doc step of a slice.
+description: Use when creating, updating, moving, or trimming any Hedron documentation — feature docs, split-out system docs, canonical runtime flows, reference catalogs, implementation plans, or roadmap/completed records. Covers the doc taxonomy (where each fact lives), which template to use, the disintegrate-on-ship plan lifecycle, and the link-don't-duplicate discipline. Invoke whenever a change touches docs/, including as the doc step of a slice.
 ---
 
 # Manage Docs
@@ -12,9 +12,8 @@ The single entry point for documentation work in Hedron. The docs are treated li
 | You are documenting… | Home | Template |
 |---|---|---|
 | A player-facing **capability** (holistic, orchestration-level) | `docs/features/<feature>/<feature>.md` | `templates/feature.md` |
-| **How a system works** (the living design) | `docs/features/<feature>/<system>.md` | `templates/system.md` |
-| A **runtime hot path / feature journey** | `docs/architecture/flows/<name>.md` | `templates/flow.md` |
-| **What exists** (a component/system/handler/command/archetype) | `docs/reference/<catalog>.md` | `templates/reference-entry.md` |
+| **How a system works** (the living design) | the feature doc; `docs/features/<feature>/<system>.md` only when the feature doc gets too long | `templates/system.md` |
+| One of the **six engine-wide flows** (a feature's own path stays in its feature doc) | `docs/architecture/flows/<name>.md` | `templates/flow.md` |
 | The **build plan** for a slice (transient) | `docs/implementation-plans/<slug>.md` | `templates/implementation-plan.md` |
 | A shipped slice's **history + decisions** | `docs/roadmap/completed/<slice>.md` | `templates/completed-record.md` |
 | A **foundational/cross-cutting rule or concept** | `docs/architecture/00`–`08` + the rule in `checklist.md` | — (edit in place) |
@@ -25,19 +24,18 @@ If a fact doesn't fit its bucket, it moves to the bucket that owns it (`INV-30`)
 ## The four discipline rules (every doc)
 
 1. **Link, don't duplicate.** A one-line summary + link is allowed; an authoritative-sounding restatement is not (`INV-27`). Never restate an invariant outside `checklist.md` — cite `INV-n`. Never reproduce a flow's mermaid outside `flows/`.
-2. **Link interfaces; don't dump them.** An implementer will open the `.cs` anyway, and it self-documents. Reference `I<X>.cs` and describe *behavior and invariants* in words — do not paste method signatures into a system doc or a reference row. (This is the main lever for trimming the reference catalogs.)
-3. **Catalogs list what exists** (`INV-29`). Idealized/not-yet-built designs go in the matching `*-planned.md` companion, clearly labeled — never in the implemented catalog.
+2. **Link interfaces; don't dump them.** An implementer will open the `.cs` anyway, and it self-documents. Reference `I<X>.cs` and describe *behavior and invariants* in words — do not paste method signatures into a doc.
+3. **Planned is not shipped** (`INV-29`). Idealized/not-yet-built designs go in the matching `*-planned.md` companion, clearly labeled — never in the implemented catalog.
 4. **No silent staleness.** A doc is current, or explicitly marked (trimmed/superseded/archived). When code moves, its docs move in the same change.
 
 ## Disintegrate-on-ship (when a slice lands)
 
 An implementation plan is a **transient build artifact**, deleted on ship (`INV-28`). At close-out (driven by the `sync-roadmap` skill), distribute its content and delete it:
 
-1. **Behavior / orchestration →** the [`features/`](../../../docs/features/) feature doc and its `<system>.md` design docs (create or update).
-2. **Runtime path →** the feature's `flows/` journey (create/extend; de-detail to systems+events).
-3. **Catalog diffs →** the `reference/` catalogs (`INV-16`).
-4. **Decisions, rationale, as-built →** `roadmap/completed/<slice>.md` — the **single historical artifact**. *Verify it captures the slice's design decisions (enrich if missing) BEFORE deleting the plan.*
-5. **Delete** the plan from `implementation-plans/`.
+1. **Behavior and design →** the [`features/`](../../../docs/features/) feature doc (create or update).
+2. **A change to one of the six flows →** that `flows/` file.
+3. **Decisions, rationale, as-built →** `roadmap/completed/<slice>.md` — the **single historical artifact**. *Verify it captures the slice's design decisions (enrich if missing) BEFORE deleting the plan.*
+4. **Delete** the plan from `implementation-plans/`.
 
 There is no retained trimmed spec. Present truth lives in the living docs; history lives in `roadmap/completed/`.
 

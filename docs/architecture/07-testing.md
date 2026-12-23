@@ -92,7 +92,7 @@ Reflection over the `Hedron.Core` assembly turns the reviewer's most mechanical 
 
 ### Tier 6 — HTTP integration tests
 
-**Only the authoring JSON API is in this tier**, and only because it is a real out-of-process contract: status codes, header handling, and JSON shape are behavior no in-process test observes. It is *not* a general "test through HTTP" licence — everything the endpoints call is already covered at Tier 1, and re-asserting system math through a request is the same duplication Tier 2 forbids.
+**Only the authoring JSON API is in this tier**, and only because it is a real out-of-process contract: status codes, header handling, and JSON shape are behavior no in-process test observes. It is *not* a general "test through HTTP" licence — what the endpoints call is tested where it lives, and re-asserting system math through a request is the same duplication Tier 2 forbids.
 
 `WebApplicationFactory<Hedron.Web.Program>` boots the **real** host, which means `AddContentBootstrapHostedServices` runs and every write endpoint writes YAML to the configured `World:ContentDirectory`. **The factory must override that setting to a per-test temp directory** — without it a single `POST` test writes into the repository's own content tree. `Hedron.Tests/Web/Api/AuthoringApiFactory` does this and cleans up on dispose, and a test asserts the override is still in place so the requirement cannot rot silently.
 
