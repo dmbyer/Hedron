@@ -35,16 +35,18 @@ Phase 4's standing concerns resolved into per-slice discipline: **testing + CI s
 
 Becomes meaningful when profiling shows real cost — likely once content volume and population make `LocationSystem`/`CombatSystem` sweeps non-trivial. Nothing measured yet.
 
-### 🟡 World-state threading model (ECS component storage)
+### 🟢 World-state threading model (ECS component storage)
 
-The one open decision left from the retired thread-safety review (the rest became INV-31): live ECS component storage (`ComponentRepository`'s nested `Dictionary`s) is **unguarded**, while per-session command threads and the heartbeat thread both read and mutate live world state concurrently. It hasn't bitten because structural mutations cluster at startup/login/admin actions — but it is a latent race, not a proven-safe design. Two candidate fixes, one decision:
+The last item left from the retired thread-safety review (the rest became INV-31): live ECS component storage (`ComponentRepository`'s nested `Dictionary`s) is **unguarded**, while per-session command threads and the heartbeat thread both read and mutate live world state concurrently. Ordinary play makes structural changes too: every fight adds and removes `CombatStateComponent`, and kills, pickups, purchases and respawns create, destroy or re-tag entities. In a stress test on 2026-12-23 (8–20 threads starting and ending fights far faster than real players would, plus one thread listing combatants as the tick does), the dictionaries corrupted and nearly every later operation threw. How often this would happen at real play rates is unmeasured.
+
+**Decided 2026-12-23: marshal.** It is slice 2 of the [current focus](plan.md#current-focus) and needs `/advise` first, for the queue's shape and how login, `reload`, persistence flush and output fit on it. The options weighed:
 
 - **Guard:** make `ComponentRepository` internally thread-safe (fine-grained locks or `ConcurrentDictionary`), accepting that logical read-modify-write races (two threads both damaging HP) remain and are handled per-system.
 - **Marshal:** funnel all live-world mutation onto a single game-loop/queue (commands enqueue; the heartbeat thread drains), making world state single-writer by construction — the classic MUD model, also the enabler for the deferred live-edit content editor.
 
-Decide before any feature that adds a *new* concurrent writer to world state (mob AI on its own scheduler, live web editing, instanced-content workers); until then INV-31's "don't widen the exposure" clause holds the line. Marshal is the architecturally cleaner endpoint; guard is the cheaper patch.
+Guard was rejected because it leaves two threads free to interleave inside one game action. Until the slice ships, INV-31's "don't widen the exposure" clause holds the line.
 
-**Known instance — reload teardown vs heartbeat respawn** (pre-existing; recorded by spawn-authoring). `reload` runs `DestroyWorldContent` on a session thread while the heartbeat can fire `SpawnSystem.TryRespawn` against the old tracker before `WorldContentReadyEvent` rebuilds it. Mostly closed in-slice: inside the tracker lock a due slot whose room has lost its `RoomComponent` is skipped. What remains — a tick interleaved *between* individual `DestroyEntity` calls (room alive, its mobs already gone) — needs this decision. See [Flow 5](../architecture/flows/flow-05-content-reload.md).
+**Known instance — reload teardown vs heartbeat respawn** (pre-existing; recorded by spawn-authoring). `reload` runs `DestroyWorldContent` on a session thread while the heartbeat can fire `SpawnSystem.TryRespawn` against the old tracker before `WorldContentReadyEvent` rebuilds it. Mostly closed in-slice: inside the tracker lock a due slot whose room has lost its `RoomComponent` is skipped. What remains — a tick interleaved *between* individual `DestroyEntity` calls (room alive, its mobs already gone) — is closed by this slice. See [Flow 5](../architecture/flows/flow-05-content-reload.md).
 
 ### 🔵 Persistence schema versioning (deferred from combat-stat-scale, gap slice 5e)
 
@@ -76,7 +78,7 @@ Promoted to an active slice and shipped. `IHeartbeatService` + `HeartbeatTickEve
 
 If a web client becomes a goal, unify telnet sessions and web sessions behind the existing `ISession` abstraction so handlers don't care about transport. Deferred to the Phase-7 scale-out in [`plan.md`](plan.md). The admin-tooling resolution (in-game commands, not a web UI) makes this strictly optional rather than blocking.
 
-**Update (2026-08).** The client-tier analysis in [`../design/client-tier.md`](../design/client-tier.md) sharpened three things about this item. (1) **The seam is thinner than [`../architecture/08-blazor.md`](../architecture/08-blazor.md) claimed:** `TransportKey` is real, but `IOutputFormatter.Format` returns `string`, so it buys another *text* transport — a rich client needs a structured formatter emitting the typed output messages as JSON, which is additional work either way. (2) **`LoginFlow` is nearly ready:** its only `StreamReader` coupling is a single `ReadLineAsync` call, so an `ILineReader` extraction (~20 LOC) opens the whole login state machine to any transport. (3) **This item is blocked on the world-state threading decision above** — a hub invocation mutates the live world from a request thread, which is exactly what INV-31's "don't widen the exposure" clause forbids. That blocker is framework-independent: it applies equally to a Blazor and a React client, which is why the client-tier decision did not depend on resolving it.
+**Update (2026-08).** The client-tier analysis in [`../design/client-tier.md`](../design/client-tier.md) sharpened three things about this item. (1) **The seam is thinner than [`../architecture/08-blazor.md`](../architecture/08-blazor.md) claimed:** `TransportKey` is real, but `IOutputFormatter.Format` returns `string`, so it buys another *text* transport — a rich client needs a structured formatter emitting the typed output messages as JSON, which is additional work either way. (2) **`LoginFlow` is nearly ready:** its only `StreamReader` coupling is a single `ReadLineAsync` call, so an `ILineReader` extraction (~20 LOC) opens the whole login state machine to any transport. (3) **This item is blocked until the [single game loop](#-world-state-threading-model-ecs-component-storage) ships** — a hub invocation mutates the live world from a request thread, which is exactly what INV-31's "don't widen the exposure" clause forbids. That blocker is framework-independent: it applies equally to a Blazor and a React client, which is why the client-tier decision did not depend on resolving it.
 
 ### 🔵 "Apply to live" cannot reach a running game server (found by the client-tier analysis, 2026-08)
 
@@ -106,9 +108,9 @@ Small items, parked rather than blocking: `BotObservedState` hardcodes the curre
 
 ### 🔵 Account-level automation marker for live-server bots (deferred from the playtest program)
 
-Harness worlds are isolated and transport-tagged (`BotSession`, transport `playtest`; every world log line carries a `PlaytestWorld={Label} Seed={Seed}` scope), so nothing today can mistake a bot for a player. When bots ever run against a live server — after the world-state threading decision ([above](#-world-state-threading-model-ecs-component-storage)) — accounts carry an automation marker so anti-automation detection (horizon) can tell them apart. Recorded by PT-1 (playtest-world-substrate WP2, Open question 2(a)).
+Harness worlds are isolated and transport-tagged (`BotSession`, transport `playtest`; every world log line carries a `PlaytestWorld={Label} Seed={Seed}` scope), so nothing today can mistake a bot for a player. When bots ever run against a live server — after the single game loop ships ([above](#-world-state-threading-model-ecs-component-storage)) — accounts carry an automation marker so anti-automation detection (horizon) can tell them apart. Recorded by PT-1 (playtest-world-substrate WP2, Open question 2(a)).
 
-### 🔵 Seed builder-verb ad-hoc id minting through `IRandom` (before PT-4)
+### 🔵 Seed builder-verb ad-hoc id minting through `IRandom` (before PT-4, which is paused)
 
 Builder verbs (`dig`, `mkitem`, `mkmob`, `mkarea`) mint ad-hoc blueprint ids from `Guid.NewGuid()` (`AdhocBlueprintId`, `Room/Area/Item/MobBuilderSystem`), so a world that runs them is not replayable by seed. PT-1's setup verbs mint none and its determinism tests use no builder verb, but PT-4's defect overlays run builder verbs in graded, replayable worlds: route the minting through the `IRandom` seam (INV-26) **before PT-4**. Recorded by PT-1 (playtest-world-substrate WP2).
 
@@ -425,7 +427,21 @@ dedicated slice.
 
 `RegenerationSystem` skips an entity in the `InCombat` state, but nothing in the sandbox sets that state. Both sides of a simulated fight regain 20 of every pool every third round: up to 300 HP each over a 45-round fight, against 2,000 HP. It also funds abilities: a fighter with 1,000 stamina gets a sixth `kick` at about round 28 that a live one never gets. Live combatants regenerate nothing in combat.
 
-Fixing it moves every melee result and could push hunts out of their win-rate windows. **It must be fixed before any ability is priced.** **Assigned to** the first work package of the Tier 0 power budget, which re-checks every hunting mob.
+Fixing it moves every melee result and could push hunts out of their win-rate windows. **It must be fixed before any ability is priced.** **Assigned to** [one combat round](#-one-combat-round-for-live-play-and-the-simulator), below, which re-checks every hunting mob.
+
+### 🟢 One combat round for live play and the simulator
+
+The live round (`CombatTickHandler`) and the simulated one (`CombatScenarioExecutor`) are separate copies, and they have drifted:
+- **Abilities** followed different rules until [the ability-fidelity slice](completed/sim-ability-fidelity.md): `empower` won 0.2% of simulated fights before it and 97.3% after.
+- **Regeneration** still differs (the entry above).
+- **Strike order** differs: live, the lower entity id strikes first; simulated, a coin toss decides each round.
+- **A live-only bug** hid behind the split: mobs didn't die on a counterattack kill ([#173](https://github.com/dmbyer/Hedron/pull/173)).
+
+**Slice 3 of the [current focus](plan.md#current-focus).** Put the round in one place that both call. The live handler keeps the events and the simulator keeps batching, seeds and grading. Decide which strike-order rule is right. Then re-pin the melee goldens, re-check the 12 hunts against their win-rate windows and re-run calibration.
+
+### 🟡 Retire the Simulation page (after one combat round)
+
+The simulator is a back-end tool. The 583-line page asks a designer to compose scenarios that the CLI and the committed YAML already cover. Remove it and show the answer where the mob is authored: one line in the mob editor, such as "reference build wins 84%, target 85%". The CLI, the scenarios and the Standards page's calibration stay. The page, its report history and the mob editor's "Simulate vs reference" button go. Two things need a new home first: the run status of jobs started from the Standards page, which links here for it, and whatever the item editor should show in place of its own "Simulate vs reference" button.
 
 ### 🟡 Paying an ability's HP cost down to 0 does not incapacitate (live bug)
 

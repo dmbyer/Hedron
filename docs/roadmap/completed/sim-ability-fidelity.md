@@ -84,4 +84,4 @@ These still include the regeneration gap below, so they are not prices.
 
 - **Deviation (WP3):** `AbilitySystem` stays in the pool-switch ratchet entry for its third switch, `ApplyInstantMagnitude`. The plan named only two, and collapsing the third needs a shared home for the score-to-pool mapping, which is internal to the simulator today.
 - **Unlocked:** the [Tier 0 power budget](../../implementation-plans/tier-0-power-budget.md) can price abilities, once its first work package fixes the regeneration gap. Once kits fill, the offset grid's gap must also count the kit's power.
-- **Parked in [`../backlog.md`](../backlog.md):** simulated combatants regenerate mid-fight (assigned to that work package); paying an ability's HP cost down to 0 does not incapacitate (live bug).
+- **Parked in [`../backlog.md`](../backlog.md):** simulated combatants regenerate mid-fight (assigned to that work package; moved 2026-12-23 to the one-combat-round slice); paying an ability's HP cost down to 0 does not incapacitate (live bug).

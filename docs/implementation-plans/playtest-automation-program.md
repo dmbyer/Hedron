@@ -1,6 +1,7 @@
 # Playtest automation — agentic harness (program)
 
-- **Status:** planned (requirements + architecture brief — awaiting `/new-plan` per slice)
+- **Status:** deferred. PT-1 to PT-3 and the acceptance golden shipped; PT-4 and PT-5 are paused.
+- **PT-4 and PT-5 paused (2026-12-23):** the persona program (tool server, five personas, calibration, analyst, ledger) and the editor page are more machinery than the game needs yet. Start with one agent playing over telnet with the [shipped driver](../../.claude/skills/write-world-prose/apply/README.md): a scripted telnet walk like that found the worst combat bug so far ([#173](https://github.com/dmbyer/Hedron/pull/173)). Reconsider PT-4 when those sessions find more than one agent can follow up.
 - **Single-world update (2026-12-15):** Hedron is one game ([single-game-world](../roadmap/completed/single-game-world.md)). The default world is `content/world` (the absorbed dev-world, read "dev-world" below as that game world); there is no operator world to support, so requirements about running on other worlds or operator scenario directories are dropped. **PT-3 is slimmed** to stuck detection, a multi-seed sweep runner, per-run findings files, walker rest and repeat phases, and a goal-driven walker; plug-in seams for systems not yet built (crafting, spell progression) wait until those systems land. A content-generation skill `/refine` runs before PT-3's.
 - **PT-3 status check (2026-12-18):** PT-3 has **not started**: there is no plan, branch or code, and `Policies/` holds only PT-2's `AcceptanceWalkerPolicy`. Its precondition, the combat round-narration audience fix, shipped the same day as step 5c. The slimmed scope is split by what the acceptance golden needs ([slice table](#slice-decomposition), [step 6](#current-sequencing-decided-2026-12-13-re-sequenced-2026-12-15)). The five dedicated behaviours of R7 are reconciled at PT-3's `/refine`: the goal-driven walker covers them or they wait. Bot-check scope for all later work is set by the [bot-check rubric](../architecture/07-testing.md#bot-checks--when-a-change-gets-a-playtest) and the [`playtest-coverage`](../../.claude/skills/playtest-coverage/SKILL.md) skill.
 - **Actors:** System (headless harness, scripted bots, LLM persona agents), Administrator (designer reading reports), Player (simulated)
@@ -48,7 +49,7 @@ Both run against seeded, replayable worlds and report against designer-stated ex
 - **Amending the agent-autonomy ruling** (R27).
 
 **Out of scope (confirmed exclusions):**
-- **Bots on the live telnet server.** This waits for the world-state threading decision in the [backlog](../roadmap/backlog.md); harness worlds are separate and headless.
+- **Bots on the live telnet server.** This waits for the single game loop in the [backlog](../roadmap/backlog.md); harness worlds are separate and headless.
 - **A headless Claude API batch runner for personas.** It remains a later option behind the same tool surface.
 - **Judging fun or feel.** That stays with the maintainer (Tier 4).
 - **Agents making changes.** No agent changes tuning, content or code on its own; it reports, and the maintainer decides.
@@ -303,7 +304,7 @@ The interleave did not happen: Phase 5 slices 1–5, 5b–5e and drops B1–B2 s
 7. ✅ **Implement PT-3**, merge (2026-12-18, #188; [record](../roadmap/completed/scripted-bots.md)). Extend the [`playtest-coverage`](../../.claude/skills/playtest-coverage/SKILL.md) skill with stuck detection, sweeps and findings in the same PR (INV-20).
 8. ✅ **Content drop B3** (Phase 5 slices 6–8, [drop plan](../roadmap/completed/phase-5-content-drops.md) D21–D27; requirements refined 2026-12-20 as [D28–D40](../roadmap/completed/phase-5-content-drop-b3.md)), now checked by the bots as it is authored: a committed B3 scenario, its band expectations, and an advisory sweep, per the [bot-check rubric](../architecture/07-testing.md#bot-checks--when-a-change-gets-a-playtest).
 8a. ✅ **Rename the B1–B2 blueprint ids to themed ids** (2026-12-21, [record](../roadmap/completed/band-1-2-id-rename.md)): `b1` became `east_fields` and `b2` became `greywood`, so the acceptance golden pins themed ids throughout.
-9. ✅ **Acceptance golden** (Phase 5 slice 9; [`acceptance-golden`](../roadmap/completed/acceptance-golden.md), `/refine` ✅ `/advise` ✅ `/new-plan` ✅ spec review ✅ 2026-12-21): A1–A8 on the game world. Closes Phase 5 and this program's MVP half. PT-4 and PT-5 follow, unscheduled.
+9. ✅ **Acceptance golden** (Phase 5 slice 9; [`acceptance-golden`](../roadmap/completed/acceptance-golden.md), `/refine` ✅ `/advise` ✅ `/new-plan` ✅ spec review ✅ 2026-12-21): A1–A8 on the game world. Closes Phase 5 and this program's MVP half. PT-4 and PT-5 are paused (see the status above).
 
 ### Resolved decisions (advisor intake)
 

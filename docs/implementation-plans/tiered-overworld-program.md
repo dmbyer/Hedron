@@ -92,7 +92,7 @@
 
 - **Exists (live):** YAML world content + template registry + spawn slots ([`world.md`](../features/world/world.md)); area membership + aspect affinities ([`area-model.md`](../features/world/area-model.md)); Tier 0–6 × Band 1–3 authoring, power oracle, band-drift audit, conformance fitter ([`balance.md`](../design/balance.md)); authoring-side room `X/Y/Z` + grid editor ([`world-editor-grid` record](../roadmap/completed/world-editor-grid.md) — its "per-area origin offset (overworld design)" note anticipates exactly this program); warn-not-error validation warnings channel (same record).
 - **Planned/backlogged:** Instancing, Procedural/generated areas, Overworld travel, auto-map, area-property enforcement — all catalogued in [`feature-horizon.md`](../design/feature-horizon.md) §1; runtime coordinate system + multi-area world view deferred in [`backlog.md`](../roadmap/backlog.md); this program **is** the Phase 6 "generated content alongside curated" bullet of [`roadmap/plan.md`](../roadmap/plan.md), including its named INV-12 scoped-sub-world design decision.
-- **Collisions surfaced:** current focus is Phase 5 (curated starting region) — this program stays Phase 6 except the deliberate R22 pre-adoption; the backlog's world-state threading decision (guard vs. marshal) explicitly lists "instanced-content workers" as a trigger — it must be resolved no later than Stage C framing.
+- **Collisions surfaced:** current focus is the Phase 6 foundation slices ([order](../roadmap/plan.md#current-focus)), so this program waits behind them except for the deliberate R22 pre-adoption. World-state threading is decided (marshal onto a single game loop) and ships as one of those slices, before Stage C framing.
 
 ### Resolved decisions
 
@@ -115,7 +115,7 @@
 ## Open questions
 
 - **Party primitive.** Instances are party-scoped, but no grouping/following mechanism exists yet (horizon §2/§11). Does Stage C carry a minimal party primitive, or must a grouping slice precede it? *(User + advisor at framing — load-bearing for Stage C's size.)*
-- **World-state threading.** Whether instance creation/teardown introduces a new concurrent writer, and how it lands against the backlog's guard-vs-marshal decision. *(Advisor — code-level; the backlog says decide before any such feature.)*
+- **World-state threading.** How instance creation and teardown run on the single game loop. *(Advisor — code-level; needs that slice shipped first.)*
 - **Coordinate mechanics.** Global coordinates stored per room vs. per-area origin offsets composed at load (the grid-editor record anticipates offsets); how instance-local coordinate spaces relate. *(Advisor.)*
 - **Generator internals.** Algorithm, determinism/seeding contract, and how much of the offline generator is reusable for Stage D's at-entry generation. *(Advisor/planner.)*
 - **Loot-pool sequencing.** R7 depends on the general weighted-loot-table (`ILootSystem`) work also slated for Phase 6 — which program owns it? *(Advisor at framing.)*
