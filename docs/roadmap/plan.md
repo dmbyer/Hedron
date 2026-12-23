@@ -73,18 +73,18 @@ That constitutes the **full MVP**: a complete, replayable game loop with both cu
 
 ## The per-slice loop
 
-Every slice — content-program slices included when they touch systems — runs this loop. The **full path** has **two** `architecture-reviewer` gates: one before code exists, one before merge. The spec gate exists because spec-level violations are invisible to a code-only reviewer until implementation is already built on the flaw. The **light path** (below the steps) has one.
+Every slice — content-program slices included when they touch systems — runs this loop. The **full path** has **two** `architecture-reviewer` gates, one before code exists and one before merge, plus a `bug-reviewer` run beside the second. The spec gate exists because spec-level violations are invisible to a code-only reviewer until implementation is already built on the flaw. The **light path** (below the steps) has one.
 
 1. Pick or author the use-case file in [`../implementation-plans/`](../implementation-plans/).
    - For a net-new feature or a non-trivial change, **frame it first with the `architecture-advisor` skill (`/advise`)** — the interactive principal-architect intake that locates seams, weighs the feature against existing and planned work ([gameplay-model spines](../design/gameplay-model.md), [feature-horizon](../design/feature-horizon.md), [backlog](backlog.md)), and seeds the doc with an architectural brief. Skip only for a small, well-understood slice.
-2. Plan via the `implementation-planner` agent — extends the seed into the component/system/handler/event list and file plan, and fills the doc's **Cross-cutting surfaces stressed**, **Test plan / Verification** (INV-25), and **Flows introduced or modified** sections.
+2. Plan via the `implementation-planner` agent — extends the seed into the component/system/handler/event list and file plan, and fills the doc's **Cross-cutting surfaces stressed**, **Test plan / Verification** (INV-25), and **Flows introduced or modified** (the six canonical flows, INV-17) sections.
 3. Resolve open questions with the user.
 4. **Spec-review gate** — `architecture-reviewer` in **spec mode**. Blocking findings are fixed *in the doc* before any code.
    - **Re-run only after a design-level blocking finding**: one whose fix changed a seam, a layer placement, a data shape or a flow.
    - Wording, catalog and doc-site findings are applied without a second round. The doc-drift and code gates catch what is left. Past re-runs found only restatements, or a gap the first round's own fix created.
-5. Implement (`implement-plan`) against the corrected spec, in a fresh session (below). Each work package runs as its own subagent; the primary agent integrates them. This includes the Test plan's tests, with `dotnet test` green (INV-25). The on-touch ratchet covers previously-untested systems.
+5. Implement (`implement-plan`) against the corrected spec, in a fresh session (below). Each work package runs as its own subagent; the primary agent integrates them. This includes the Test plan's tests, with `dotnet test` green (INV-25).
 6. **Sync roadmap** (`sync-roadmap` skill) — update [`done.md`](done.md), add `completed/<slice>.md`, disintegrate the plan (INV-28), advance this file. Run before the code-review gate, so the gate sees the finished docs.
-7. **Code-review gate** — `architecture-reviewer` in **code mode** against the diff, before merge, once the doc-drift gate ([`doc_drift.py`](../../.claude/skills/manage-docs/doc_drift.py)) reports clean.
+7. **Code-review gate** — `architecture-reviewer` in **code mode** against the diff, before merge, once the doc-drift gate ([`doc_drift.py`](../../.claude/skills/manage-docs/doc_drift.py)) reports clean. On the full path the `bug-reviewer` runs beside it, in parallel (INV-25).
 8. Ship green — build **and** `dotnet test` green.
 
 **Light path.** It applies to a slice that changes **no production C#**: nothing under `Core/`, `Server/` or `Hedron.Web/`. Content drops, skills, docs, tooling and test-only slices qualify, and the plan says so in its **Review path** line.
@@ -102,7 +102,7 @@ A slice runs in **three sessions**, not one. Each later session starts from the 
 |---|---|---|---|
 | **1 — Requirements** | `/refine` and `/advise`, as the slice needs them | Opus | Yes: the user converges the requirements and the architecture brief |
 | **2 — Plan** | Steps 2–4: `/new-plan`, open questions, the spec-review gate (none on the light path) | Opus | Yes, for open questions |
-| **3 — Build** | Steps 5–8: implement, sync, the doc-drift gate, the code-review gate (light mode on the light path), ship green | Sonnet | Rarely: only for a decision the plan didn't settle, or a maintainer checkpoint |
+| **3 — Build** | Steps 5–8: implement, sync, the doc-drift gate, the code-review gates (architecture and bug review in parallel; one light-mode review on the light path), ship green | Sonnet | Rarely: only for a decision the plan didn't settle, or a maintainer checkpoint |
 
 - A small, well-understood slice that skips refine and advise starts at session 2.
 - A light-path slice whose plan has one small package may run sessions 2 and 3 together, on Sonnet. There is little context to save. Every other slice keeps them apart.
@@ -118,7 +118,7 @@ Architectural invariants live in [`../architecture/checklist.md`](../architectur
 
 - **Content-tooling discipline (INV-18).** Every slice that adds gameplay state ships the tooling to author and exercise it in the same PR; if prerequisite tooling is missing, it splits out as its own earlier slice.
 - **Infrastructure-discipline parity (INV-19).** A new player-facing surface, or a hand-rolled pattern repeated ≥3×, lands its framework in the same or an adjacent slice.
-- **Balance parity (the [balance catalog](../design/balance.md) maintenance contract).** A slice adding a power source, a tunable knob, or banded content follows the catalog's five rules — new power sources fold in per the [power model](../design/power-model.md); tuning changes re-validate and re-pin.
+- **Balance parity (the [balance catalog](../design/balance.md) maintenance contract).** A slice adding a power source, a tunable knob, or banded content follows the catalog's five rules — new power sources fold in per the [power model](../design/power-model.md); tuning changes re-validate by re-running the sweep.
 
 ## Resolved tickets
 

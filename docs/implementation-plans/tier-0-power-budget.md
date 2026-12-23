@@ -199,7 +199,7 @@ So the ability target is likely to use the reserve, leaving little for a special
 *(Added 2026-12-22 by the [simulator slice](../roadmap/completed/sim-ability-fidelity.md)'s planning and review.)*
 
 - **The simulator regenerates pools during a fight; live play doesn't.** Both fighters regain 20 of every pool every third round, which also pays for extra ability uses. The simulator slice leaves this alone because fixing it moves every melee result. **[One combat round](../roadmap/backlog.md#-one-combat-round-for-live-play-and-the-simulator) fixes it before this slice starts** (moved there 2026-12-23), so no price is measured on the old round.
-- That slice also re-pins `SimulationInvariantTests` and the simulator slice's melee report pin, re-runs the 12 hunts against their win-rate windows, and re-runs calibration (implied weights and hunting offset).
+- That slice also replaces any `SimulationInvariantTests` pin or simulator-slice melee report pin it moves with a relationship (or deletes it), re-runs the 12 hunts against their win-rate windows, and re-runs calibration (implied weights and hunting offset).
 - **Every simulated figure in this document predates that fix**, including the tables below. Treat them as approximate and re-measure them before using them as targets.
 - **The offset grid's gap counts tracked scores only.** From the simulator slice on, its opponent carries no ability kit. Once reference kits fill, the kit's power must be added to that gap.
 

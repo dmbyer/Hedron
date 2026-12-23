@@ -24,7 +24,7 @@ dotnet run --project Server     # boots the committed game world; agents smoke-t
 dotnet test Hedron.sln          # verification gate (INV-25) — live; enforced on every PR via CI
 ```
 
-Every merged branch leaves the build **and** `dotnet test` green (INV-25). See [`docs/roadmap/plan.md`](docs/roadmap/plan.md). The testing strategy is defined ([`docs/architecture/07-testing.md`](docs/architecture/07-testing.md)); the `Hedron.Tests` suite is **live** — full harness + architecture-guard tiers, enforced on every PR via CI — with remaining backfill draining via the on-touch ratchet ([`docs/roadmap/backlog.md`](docs/roadmap/backlog.md)).
+Every merged branch leaves the build **and** `dotnet test` green (INV-25). See [`docs/roadmap/plan.md`](docs/roadmap/plan.md). The testing strategy is defined ([`docs/architecture/07-testing.md`](docs/architecture/07-testing.md)); the `Hedron.Tests` suite is **live** — full harness + architecture-guard tiers, enforced on every PR via CI.
 
 ## Where to read next
 
@@ -38,7 +38,7 @@ Read these in order the first time:
 6. [`docs/architecture/04-pitfalls.md`](docs/architecture/04-pitfalls.md) — what to avoid and why
 7. [`docs/architecture/07-testing.md`](docs/architecture/07-testing.md) — testing strategy: the tiers, what to test vs. skip, the harness
 
-**Features** (holistic, player-facing — what a capability is and how it composes its systems; the per-system design docs live beside each one): [`docs/features/README.md`](docs/features/README.md)
+**Features** (holistic, player-facing — what a capability is and how it composes its systems, one doc per feature): [`docs/features/README.md`](docs/features/README.md)
 
 **Reference catalogs** (look up specific pieces):
 - [`docs/reference/systems.md`](docs/reference/systems.md) · [`docs/reference/handlers.md`](docs/reference/handlers.md) · [`docs/reference/components.md`](docs/reference/components.md) · [`docs/reference/archetypes.md`](docs/reference/archetypes.md)
@@ -60,13 +60,15 @@ Read these in order the first time:
 5. **One world model per composition** — every live entity is in its world's `EntityService`; authored content spawns via `TemplateRegistry`, bespoke entities are built by the owning feature; many isolated worlds may share a process, so no global world accessor or mutable static (INV-12).
 6. **Entity identity is a `uint`, wrapped as `Entity(uint Id)`** at call sites (INV-13).
 7. **Persistence is a two-level opt-in** — `PersistentEntity` opts an entity in; `[Persistent]` on a component type controls snapshot inclusion for already-opted-in entities (INV-14).
-8. **Content-tooling discipline** — a slice adding gameplay state ships the tooling to author and inspect it, declared in its implementation plan's **Content tooling impact** section (INV-18).
-9. **Infrastructure-discipline parity** — a new player-facing surface, or a pattern repeated ≥3×, lands its supporting framework in the same or an adjacent slice; any runtime flow it changes updates the canonical flows doc (INV-19, INV-17).
+8. **Content-tooling discipline** — a slice adding gameplay state ships the tooling to author and inspect it, declared in its implementation plan's **Content tooling impact** section, or the short brief's **Surfaces and tooling** line (INV-18).
+9. **Infrastructure-discipline parity** — a new player-facing surface, or a pattern repeated ≥3×, lands its supporting framework in the same or an adjacent slice; a change to one of the six canonical flows updates that flow (INV-19, INV-17).
 10. **Blueprint/instance separation** — a blueprint template is the durable spawn definition; a blueprint instance is the live entity it seeds. `BlueprintComponent` stays on the instance as an origin record (never cleared on pickup); spawn-slot vacancy is tracked by `SpawnSystem` from domain events. Admin mutations update both template and entity (INV-21).
-11. **Verification discipline** — a slice that adds/changes a system, persistence shape, validation, or Main Flow ships tests for it (the implementation plan's **Test plan** section), per the rubric in [`docs/architecture/07-testing.md`](docs/architecture/07-testing.md); chance/time-dependent system logic resolves through an injected seam (`IRandom`, heartbeat timestamp), never `Random.Shared`/`DateTime.Now` (INV-25, INV-26). "Ship green" = build **and** `dotnet test` green.
+11. **Verification discipline** — a gameplay slice proves its behavior first through the real composition; unit tests cover tricky math, edge cases, saved data and validation (the implementation plan's **Test plan** section), per the rubric in [`docs/architecture/07-testing.md`](docs/architecture/07-testing.md); chance/time-dependent system logic resolves through an injected seam (`IRandom`, heartbeat timestamp), never `Random.Shared`/`DateTime.Now` (INV-25, INV-26). "Ship green" = build **and** `dotnet test` green.
 12. **Declared concurrency posture** — cross-thread state is guarded or confined; a slice adding a background initiator, web-host call path, or shared singleton state names which in its plan, and no new thread mutates live world components outside the established session/heartbeat paths (INV-31).
 13. **Agent perception = player perception** — every public property of an output message is player-visible or `[JsonIgnore]` (never an `*EntityId`); a fact a bot must branch on is a `NarrationMessage` subclass that renders on telnet exactly as its `PlainMessage` text (INV-32).
 14. **Content-agnostic engine** — `Core/` never names a world blueprint id; world facts arrive through content or configuration (INV-33).
+
+**Code comments** say why, not what: [the comment policy](docs/architecture/09-documentation.md#code-comments).
 
 When adding a new feature:
 - New component → `Core/ECS/Components/<Feature>Component.cs` or `Core/Modules/<Feature>/Components/`
@@ -83,7 +85,7 @@ When adding a new feature:
 
 The `.claude/` directory provides Claude-Code-native helpers (skills, subagents, slash commands) tuned for this codebase. See [`.claude/README.md`](.claude/README.md) for the index.
 
-The per-slice loop runs **two** `architecture-reviewer` gates: spec-mode (against the implementation plan, before any code) and code-mode (against the diff, before merge). Both enforce [`docs/architecture/checklist.md`](docs/architecture/checklist.md). A slice with no production C# takes the light path instead, with one light-mode review. Implementation starts in a fresh session from the plan file and dispatches each work package to a subagent (`implement-plan`). The full loop is in [`docs/roadmap/plan.md`](docs/roadmap/plan.md) "The per-slice loop".
+The per-slice loop runs **two** `architecture-reviewer` gates: spec-mode (against the implementation plan, before any code) and code-mode (against the diff, before merge). Both enforce [`docs/architecture/checklist.md`](docs/architecture/checklist.md). On the full path a bug-focused `bug-reviewer` also runs before merge, in parallel with the code-mode gate. A slice with no production C# takes the light path instead, with one light-mode review. Implementation starts in a fresh session from the plan file and dispatches each work package to a subagent (`implement-plan`). The full loop is in [`docs/roadmap/plan.md`](docs/roadmap/plan.md) "The per-slice loop".
 
 ## If docs and code disagree
 

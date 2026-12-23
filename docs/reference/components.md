@@ -1,6 +1,8 @@
 # Components Reference
 
-Living catalog of the ECS components **implemented** in Hedron. Update this file whenever a component is added, removed, or materially changed.
+Living catalog of the ECS components **implemented** in Hedron.
+
+> **Frozen until the cleanup PR.** Add nothing; only fix a name or link `doc_drift.py` reports.
 
 Source of truth: `Core/ECS/Components/` (cross-cutting) and `Core/Modules/<Feature>/Components/` (feature-owned).
 
@@ -82,8 +84,7 @@ Use the `add-component` skill — see `.claude/skills/add-component/SKILL.md`. S
 4. Decide persistence — two questions (see [../architecture/06-persistence.md](../architecture/06-persistence.md)):
    - **Should entities of this type survive restart?** → controlled by `PersistentEntity` on the *entity*, not by this component. Decide when defining the construction path for this archetype.
    - **If the entity IS saved, should this component's data be included?** → tag the class `[Persistent]` if yes; leave untagged if it's transient (session ref, cached lookup, derived state). Transient is the right default for session-only state.
-5. Update this catalog (add a row to the appropriate table, including the **Persisted?** column).
-6. If required by an archetype, update `Core/ECS/ArchetypeRegistry.cs` and [archetypes.md](archetypes.md).
+5. If required by an archetype, update `Core/ECS/ArchetypeRegistry.cs` and [archetypes.md](archetypes.md).
 
 Invariants to preserve:
 - Components are pure data. No methods that perform work.

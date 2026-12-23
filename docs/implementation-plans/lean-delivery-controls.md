@@ -170,3 +170,7 @@ Deleting tests in bulk, a comment sweep, and changes to the architecture docs' c
 ## How we'll know
 
 Check after three slices: markdown files per production PR (30 now, aiming for under 10), plan size, and bugs that reach play. If more bugs reach play, the cut went too far: restore the check that would have caught them.
+
+## Deviations
+
+- WP1: SR-4 also drops "catalog entry" (now "flow or surface"), since generated catalogs have no entry to promise.

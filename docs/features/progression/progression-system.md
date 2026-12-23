@@ -74,7 +74,7 @@ The cumulative XP required to have earned the *k*-th improvement is `ThresholdBa
 
 `ProgressionEffectContributor` folds only **score** tracks. `GetModifiers` takes a `ScoreId` by signature, and `GetActive` enumerates `GetTrackedScores`, which excludes ability tracks by construction. Ability rank therefore contributes **zero** estimated power, pinned by an architecture-guard test that ranks an ability far past any threshold and asserts every score is unmoved (with a score-track control proving the contributor is not simply broken).
 
-Making rank itself scale potency or cost is a deliberate later balance slice that must fold into [`power-model.md`](../../design/power-model.md) and re-pin goldens — explicitly out of scope here.
+Making rank itself scale potency or cost is a deliberate later balance slice that must fold into [`power-model.md`](../../design/power-model.md) and re-run the sweep — explicitly out of scope here.
 
 ### Anti-grind ratio is supplied by the caller
 

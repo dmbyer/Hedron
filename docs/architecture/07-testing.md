@@ -9,9 +9,9 @@
 Two problems compound as use-cases grow:
 
 1. **Manual testing doesn't scale.** Every new or changed feature can regress a prior slice, and re-walking each flow by hand through a telnet client is infeasible.
-2. **The decisive assertions are invisible.** Use-case postconditions routinely assert internal state that a player — *or even an admin* — cannot observe. Combat alone asserts "clears `BlueprintComponent` before `DestroyEntity`," "process a pair only when `entityId < OpponentEntityId`," "clamps HP to 1," "`ICombatSystem` never touches the event bus." Today these are checkable only by reading code or stepping a debugger.
+2. **Bugs hide where the parts meet.** A system can pass its unit tests and still fail under the real startup order, command path or heartbeat.
 
-Automated tests turn invisible internal state into executable assertions. That is the whole point of the strategy: **less manual checking, and verification of the things a human can't see by playing.**
+Automated tests run those paths without a telnet client. That is the whole point of the strategy: **less manual checking, proven through the composition a player actually uses.**
 
 ## The architecture is already test-friendly
 
@@ -27,13 +27,11 @@ The one gap is **randomness**: chance-based logic must resolve through an inject
 
 ## Guiding principle
 
-**Test the decision and the invariant — not the data, the plumbing, or the prose.**
+**Prove behavior through the real composition first — and never test the data, the plumbing, or the prose.**
 
-The one-line discriminator:
+Start with a Tier 3 test in the [playtest world](../features/playtest/playtest-world.md): real startup order, commands and ticks. Try both entry orders where order can matter. Tier 1 is for tricky math, edge cases, saved data and validation.
 
-> If a bug would be invisible to **both** the player **and** a reviewer skimming the diff, it **must** be tested. If a bug would be obvious the first time you run the app (wording, layout) or is already guaranteed by the compiler, an `INV`, or startup validation, a test adds little.
-
-This is "strong but not excessive": coverage concentrates on internal state transitions and computed results, and deliberately skips presentation and plumbing.
+If a bug would be obvious the first time you run the app (wording, layout) or is already guaranteed by the compiler, an `INV`, or startup validation, a test adds little.
 
 ---
 
@@ -43,16 +41,16 @@ Six tiers, mapped onto the four layers. Each tier has a default posture — the 
 
 | Tier | Targets | Asserts | Harness needs |
 |---|---|---|---|
-| **1 — System unit** *(the core of the suite)* | Domain systems (`Modules/<F>/Systems/`), core systems (`Core/Systems/`) | The returned **result record** + the **mutated component state**. Where invisible-state postconditions live: clamps, dedup, aggregation, lifetime filtering, cooldown math, threshold crossings. | real `EntityService`; seeded `IRandom`; explicit timestamps |
+| **1 — System unit** | Domain systems (`Modules/<F>/Systems/`), core systems (`Core/Systems/`) | The returned **result record** + the **mutated component state**. For tricky math and edge cases: clamps, dedup, aggregation, lifetime filtering, cooldown math, threshold crossings. | real `EntityService`; seeded `IRandom`; explicit timestamps |
 | **2 — Handler / orchestration** | Handlers, commands (Initiators) | Correct systems called + correct **events published** (captured) + **priority-dependent ordering** where it is load-bearing (e.g. death: output before destroy). *Not* a re-derivation of system math. | `RecordingEventBus`, output capture |
-| **3 — Flow / scenario** | One per use-case **Main Flow** | command → event → handler → system → component state, across synthetic ticks. **The use-case Postconditions become the assertions.** | real systems+handlers+bus, fake transport, seeded `IRandom`, synthetic ticks |
+| **3 — Flow / scenario** *(start here)* | A gameplay slice's behavior | command → event → handler → system → component state, under the real startup order, across ticks | playtest world: whole composition, seeded `IRandom`, stepped clock, command lines |
 | **4 — Persistence round-trip** | Any `[Persistent]` shape | save → load into a fresh world → component equality; transient components **absent**; two-domain rules (world content has no row); lifetime-filtered `EffectsComponent` writes only `UntilRemoved`. | in-memory SQLite |
 | **5 — Architecture-guard** *(reflection; distinctive)* | The `Hedron.Core` assembly, plus source scans of `Core/` and `Hedron.Web/` | Mechanical invariants as automated gates — see below. | reflection over `Core`; `Server` for DI-smoke |
 | **6 — HTTP integration** *(narrow; one surface)* | The authoring JSON API (`Hedron.Web/Api/`) | Request → status code + body, against the real host: a definition round-trips, a validation failure maps to the documented status carrying the catalog's errors, and each fail-fast mitigation branch rejects. | `WebApplicationFactory`, **a per-test temp content directory** |
 
 ### Tier 1 — system unit tests
 
-The highest-value tier, because systems hold the decisions and the invisible state. A test is mechanically:
+For tricky math, edge cases, saved data and validation — not every public method or postcondition. A test is mechanically:
 
 ```
 arrange:  var ecs = new EntityService();
@@ -63,7 +61,7 @@ assert:   result.Outcome == Hit;  result.DamageDealt == <deterministic>;
           statSystem.GetCurrentHp(defender) == startHp - result.DamageDealt;
 ```
 
-If a method can't be unit-tested with constructed entities, it is doing too much — split it until it can (this is the long-standing testability heuristic, now backed by a test).
+If a method can't be unit-tested with constructed entities, it is doing too much — split it until it can.
 
 ### Tier 2 — handler / orchestration tests
 
@@ -71,7 +69,7 @@ Handlers don't compute; they decide *which events fire* and *in what order*. Tes
 
 ### Tier 3 — flow / scenario tests
 
-The executable form of a use-case's Main Flow. Wire the real systems and handlers to a real (or recording) bus, a fake transport that captures output, and a seeded `IRandom`; drive the flow with command invocations and synthetic `HeartbeatTickEvent`s; assert the Postconditions. Combat C-2, for example: start combat, pump N ticks with seeded rolls, assert the mob dies on the expected tick, `CombatEndedEvent(MobDied)` is published, `BlueprintComponent` is cleared, the entity is destroyed, and the survivor exits `InCombat`.
+Where a gameplay slice starts. Boot the playtest world (the [harness](#the-test-harness) table), drive it with command lines and stepped ticks, and assert the slice's behavior. Try both entry orders where order can matter. Combat, for example: `kill` a mob, step ticks with a seeded `IRandom`, assert the mob dies, is destroyed, and the survivor exits `InCombat`.
 
 ### Tier 4 — persistence round-trip tests
 
@@ -110,17 +108,20 @@ Its companion is a **process-level** test, `PlaytestCliDeterminismTests`: it lau
 
 ## What to test vs. skip
 
-**Always test (high signal; invisible-to-player; regression-prone):**
+**Always test:**
 
-- Every system public method that encodes a decision or computation (T1).
-- Load-bearing handler branch/ordering decisions and event fan-out (T2).
-- Each use-case Main Flow (T3).
+- A gameplay slice's behavior, first, through the real composition (T3).
+- Tricky math and edge cases (T1).
 - Each `[Persistent]` shape (T4).
 - Every fail-fast validation ("throws on a dangling reference").
+- QA tooling and the editor: the final report, file or page data, and that a repeat run matches. Not each helper.
+- Balance: relationships, such as "a higher band wins more often", over exact values.
+- Every bug that reaches play: a test through the real path. Its comment states the assumption that hid it, as a present-tense constraint, and the PR description names it.
 - The architecture-guard suite (T5).
 
 **Test selectively (only the non-trivial part):**
 
+- **Handlers** — load-bearing branch/ordering decisions and event fan-out (T2).
 - **Commands** — test argument *resolution* only when it is non-trivial (a custom `IArgumentResolver`, prefix matching). The thin parse → system → publish body is covered by the flow test; don't unit-test a 10-line command in isolation.
 - **Output** — assert the message **type / structure / audience** (e.g. "an incapacitation narrative was broadcast to the room"), never the exact prose. Exact-wording assertions are brittle and low-value.
 
@@ -148,11 +149,11 @@ A bot check is separate from Tiers 1–6. It tests a **player's path through the
 | The slice… | Level |
 |---|---|
 | changes what a committed scenario walks: a room id or exit on its route, a target mob or item id **or its first keyword** (the walker targets by it), a shop's stock, the start room | **keep green** |
-| converts or adds a typed message a bot branches on (INV-32), or changes the walker's phases | **keep green**, plus Tier 1–3 tests of the policy |
+| converts or adds a typed message a bot branches on (INV-32), or changes the walker's phases | **keep green**, plus a test of the final report and that a repeat run matches |
 | is a content drop or opens a new band or area | **add or extend**: a scenario that reaches the new band, its band expectations, then a **run and read** sweep (PT-3 onward) |
 | changes the new-player loop's mechanics: session entry, movement, combat, death and respawn, `consider`, shop buy/sell/wear, XP and improvement | **run and read** the scenario that walks it |
 | tunes balance the new-player path feels, or edits `playtestExpectations` | **run and read** (the [`balance-tuning`](../../.claude/skills/balance-tuning/SKILL.md) recipe) |
-| changes the harness itself (`Core/Modules/Playtest/`) | Tier 1–3 tests and the golden; determinism stays pinned |
+| changes the harness itself (`Core/Modules/Playtest/`) | the golden, plus a test of the final report; a repeat run matches |
 | is requested by the maintainer | as requested |
 
 **No bot check** for: admin and builder verbs, the editor and authoring API, persistence shapes, refactors with no player-visible change, prose edits that keep ids and keywords, and mechanics one system decides that Tiers 1–3 already pin.
@@ -163,12 +164,11 @@ Bot checks never replace the tiers above, and their metrics are never asserted. 
 
 **No global line-coverage percentage.** Percentage targets reward testing trivia and punish honest "skip" calls. Hedron measures **behavioral coverage** instead:
 
-- every system public method has ≥1 test of its decision;
-- every use-case Main Flow has a scenario test;
+- a gameplay slice's behavior is proven through the real composition;
 - every `[Persistent]` shape has a round-trip;
 - every fail-fast validation has a "throws on bad input" test.
 
-The use-case **Postconditions are the coverage contract** — each postcondition that asserts internal state should map to an assertion somewhere in the suite. This is what the **Test plan** section of a use-case doc records, and what the spec- and code-review gates check (INV-25).
+A method or postcondition without its own unit test is not a gap. Existing tests stay; delete one when it only repeats a number a slice meant to change. The **Test plan** section of a use-case doc records the tests, and the spec- and code-review gates check it (INV-25).
 
 ---
 
@@ -187,11 +187,9 @@ A single `Hedron.Tests` project (xUnit) referencing `Core`, `Server` (for the DI
 | playtest world (Tier 3 over real content) | `PlaytestWorldFactory` + `PlaytestFixtureContent` (`Hedron.Tests/Playtest/`): boots the **whole** engine composition (`Register` + `SubscribeGameplayHandlers` + world bootstraps) over a scratch copy of a temp fixture world or `content/world/`, with a seeded `IRandom`, a `SteppedClock` and an in-memory DB, and drives it by bot command lines; assertions read JSON observations. Bots and policies see only observations (R4); the runner alone reads the world's measurement surfaces `Record`/`RecordSince`/`Probe`/`Info`/`SpawnStatus`/`RoomBlueprintId` (entity ids for harness correlation only) and alone appends the write-only `AppendHarnessFact` (`Stuck` only); tests inspect world state through `CapturingEngineComposer`, the test-only decorator that keeps the booted container, never a new accessor. Whole-scenario runs go through `PlaytestRunner` (`PlaytestRunnerTests`), and sweeps through `PlaytestSweepRunner` (`PlaytestSweepRunnerTests`: parallel-vs-serial byte identity and a throwing-seed seam); the committed-scenario golden is Tier 7. **Parallelism:** worlds share no mutable state (per-world container, DB name and scratch path; no mutable statics, guarded), so playtest tests run in xUnit's default parallel collections; one world is confined to one logical writer. See [Flow 34](flows/flow-34-playtest-world.md). |
 | `GameWorldContentFixture` | xUnit class fixture over committed `content/world/`: copies it once per class to a temp dir, boots it through the real `WorldContentLoader`, exposes the registry, `WorldConfiguration`, a `RegistryPlacementSource`, the profile-pinned balance standards and the band-drift audit. A **content-fixture guard** (not Tier 3): read-only over the registry. Consumers: `GameWorldFixtureTests`, `GameWorldConformanceTests`. |
 
-> The harness and the test project are stood up as a dedicated follow-up; this section is its spec. Until then, the strategy and invariants are in force for *new* work and the backfill is queued in [`../roadmap/backlog.md`](../roadmap/backlog.md).
-
 **Web-host code (`Hedron.Web/`).** Two distinct things live here and they test differently.
 
-- **`Services/*`** — a background-job registry or a scenario/prefill composer (e.g. `SimulationRunService`, `BaselineSweep`, `SimulationPrefill`, sim-3) is non-presentation logic that happens to live in the web host. It gets Tier-1-style decision tests, in `Hedron.Tests/Web/`, against interface fakes — no host, no render.
+- **`Services/*`** — a background-job registry or a scenario/prefill composer (e.g. `SimulationRunService`, `BaselineSweep`, `SimulationPrefill`, sim-3) is non-presentation logic that happens to live in the web host. It is tested on its final result (the report, file or page data) and that a repeat run matches, in `Hedron.Tests/Web/`, against interface fakes — no host, no render.
 - **`Api/*`** — the authoring JSON surface is Tier 6 (above), in `Hedron.Tests/Web/Api/`, and **does** boot the real host through `WebApplicationFactory`. `Hedron.Tests` references `Microsoft.AspNetCore.Mvc.Testing` for it.
 
 Razor markup/pages themselves stay presentation-skip-tier (no bUnit harness in the repo; see [08-blazor.md](08-blazor.md)) — the discriminator is *where the decision lives*, not *which project the file sits in*. That rule's justification ("the logic they call is already covered") is only as true as the extraction discipline behind it, which is why the no-leaked-component-logic guard exists.
@@ -204,17 +202,16 @@ Chance- and time-dependent decisions inside a system resolve through an injected
 
 ## How testing plugs into the SDLC
 
-- **Plan** — the use-case doc gains a **Test plan / Verification** section (a first-class concern, parallel to Content tooling impact): which systems/flows/persistence shapes get tests, at which tier, what each asserts, and what is skipped with a rubric-backed reason; plus one **Bot check** line naming its [level](#bot-checks--when-a-change-gets-a-playtest).
-- **Spec-review gate** — confirms the Test plan is honest and complete given the Postconditions.
+- **Plan** — the use-case doc gains a **Test plan / Verification** section (a first-class concern, parallel to Content tooling impact): the real-composition test (or why none applies), then the tests for tricky math, edge cases, saved data and validation, and what is skipped; plus one **Bot check** line naming its [level](#bot-checks--when-a-change-gets-a-playtest).
+- **Spec-review gate** — confirms the Test plan meets INV-25.
 - **Implement** — write the tests named in the Test plan; run `dotnet test`.
-- **Code-review gate** — confirms the named tests are present and the suite is green (INV-25), and greps for ambient nondeterminism (INV-26). The reviewer checks test *presence and pass*, not test *logic quality*.
+- **Code-review gate** — confirms the named tests are present and the suite is green (INV-25), and greps for ambient nondeterminism (INV-26). On the full path the `bug-reviewer` also reads the diff for bugs.
 - **Ship green** — now means build green **and** `dotnet test` green.
 
-The full loop, including the **on-touch ratchet** (a slice that modifies a previously-untested system backfills that system's tests before merge), is in [`../roadmap/plan.md`](../roadmap/plan.md). The backfill of existing systems is tracked in [`../roadmap/backlog.md`](../roadmap/backlog.md).
+The full loop is in [`../roadmap/plan.md`](../roadmap/plan.md).
 
 ## Related
 
 - [checklist.md](checklist.md) — **INV-25** (verification discipline) and **INV-26** (determinism seam), the authoritative rules.
 - [01-layers.md](01-layers.md) · [02-ecs.md](02-ecs.md) · [03-events.md](03-events.md) — the layering that makes systems test-friendly.
 - [`.claude/skills/add-tests/SKILL.md`](../../.claude/skills/add-tests/SKILL.md) — the how-to for writing a test at each tier.
-- [`../roadmap/backlog.md`](../roadmap/backlog.md) — the test project, harness, and backfill waves.
