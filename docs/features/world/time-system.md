@@ -30,14 +30,9 @@ Omitted by design. `BackgroundService.StartAsync`/`StopAsync` are called by the 
 
 `HeartbeatBackgroundService` lives in `Server/` (a hosting abstraction). `HeartbeatTickEvent` lives in `Core/Modules/Time/Events/` so any `Core/` handler can subscribe without a `Server/` dependency. `TimeModule` (`Core/Modules/Time/TimeModule.cs`) is the Core-side DI anchor.
 
-## Heartbeat consumers (current)
+## Heartbeat consumers
 
-| Handler | Priority | What it does |
-|---|---|---|
-| `EffectTickHandler` | 20 | Advances effect timers, applies periodic pool changes, publishes expiry events |
-| `CombatTickHandler` | 20 | Drives autocombat rounds for all active pairs |
-| `RegenerationSystem` (called by handler) | — | Applies out-of-combat pool regen |
-| `SpawnSystem` | 95 | Checks spawn slots for due respawns |
+[Flow 16](../../architecture/flows/flow-16-heartbeat-tick.md) lists every subscriber, its priority and what it does.
 
 ## Event
 

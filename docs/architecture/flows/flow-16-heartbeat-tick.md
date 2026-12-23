@@ -4,7 +4,7 @@
 
 ## Summary
 
-`HeartbeatBackgroundService` increments a monotonic tick counter, captures the timestamp and elapsed duration, and publishes `HeartbeatTickEvent` to `IEventBus`. No game logic lives in the service itself — all processing is in subscribed handlers. Priority-20 handlers run effect ticks, ability cooldown decrements, combat rounds, baseline regeneration, bleed-out, and shop restock and expiry. `PoolReconcileTickHandler` (p=30) then writes any pool current above its effective cap back down. `OutputFlushTickHandler` (p=85) runs last among output-producing subscribers, drains all session buffers accumulated during the tick, and appends one prompt per session.
+`HeartbeatBackgroundService` increments a monotonic tick counter, captures the timestamp and elapsed duration, and publishes `HeartbeatTickEvent` to `IEventBus`. No game logic lives in the service itself — all processing is in subscribed handlers. Priority-20 handlers run effect ticks, ability cooldown decrements, combat rounds, baseline regeneration, bleed-out, and shop restock and expiry. `PoolReconcileTickHandler` (p=30) then writes any pool current above its effective cap back down. `OutputFlushTickHandler` (p=85) runs last among output-producing subscribers, drains all session buffers accumulated during the tick, and appends one prompt per session. `SpawnSystem` (p=95) then fills spawn slots that are due.
 
 ```mermaid
 sequenceDiagram
@@ -13,11 +13,13 @@ sequenceDiagram
     participant D20 as p=20 tick handlers (Effect, AbilityCooldown, Combat, Regeneration, Death, Shop)
     participant PRTH as PoolReconcileTickHandler (p=30)
     participant OFTH as OutputFlushTickHandler (p=85)
+    participant SS as SpawnSystem (p=95)
 
     HBS->>Bus: PublishAsync(HeartbeatTickEvent{TickId, Timestamp, Elapsed})
     Bus->>D20: effect tick (Flow 21) · cooldowns · combat rounds (Flow 17) · regen · bleed-out · shops
     Bus->>PRTH: ReconcileAllPools → stored current above effective cap written down
     Bus->>OFTH: FlushAllPendingAsync → drain buffers + append prompt per session
+    Bus->>SS: due respawns
 ```
 
 ## Steps
@@ -31,6 +33,7 @@ sequenceDiagram
 5c. **Shops.** `ShopRestockTickHandler` and `ShopExpiryTickHandler` (both p=20) restock shop inventory and expire buy-back entries.
 6. **Pool reconcile.** `PoolReconcileTickHandler` (p=30) calls `IAttributeSystem.ReconcileAllPools()`: any pool whose stored current exceeds its effective cap (a `<Pool>Max` buff expired in step 2, gear came off, a passive was lost) is written down to the cap. Reads were already clamped, so this keeps stored overflow from outliving the tick. Publishes nothing; never consults death (the cap is ≥ 1).
 7. **Output flush.** `OutputFlushTickHandler` (p=85) calls `ISessionBufferRegistry.FlushAllPendingAsync`: for each session with pending output, drains the buffer, formats and sends messages, then appends one prompt reflecting post-tick state.
+8. **Respawns.** `SpawnSystem` (p=95) checks spawn slots for due respawns. See [Flow 20](flow-20-mob-death-respawn.md).
 
 **Order within priority 20.** Steps 2–5c share priority 20. They currently run in subscription order (`CompositionRoot.Subscriptions.cs`), but that order is not guaranteed: `EventBus` sorts handlers with an unstable sort.
 
