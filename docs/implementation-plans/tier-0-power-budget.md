@@ -193,6 +193,15 @@ So the ability target is likely to use the reserve, leaving little for a special
 
 *(In-flight, from the `/advise` intake, 2026-12-22. The planner folds this into Design notes. Where it and the Requirements disagree, this section wins.)*
 
+### Preconditions found by the simulator slice
+
+*(Added 2026-12-22 by the [simulator slice](sim-ability-fidelity.md)'s planning and review.)*
+
+- **The simulator regenerates pools during a fight; live play doesn't.** Both fighters regain 20 of every pool every third round, which also pays for extra ability uses. The simulator slice leaves this alone because fixing it moves every melee result. **This slice's first work package fixes it, before any price is measured.**
+- That package also re-pins `SimulationInvariantTests` and the simulator slice's melee report pin, re-runs the 12 hunts against their win-rate windows, and re-runs calibration (implied weights and hunting offset).
+- **Every simulated figure in this document predates that fix**, including the tables below. Treat them as approximate and re-measure them before using them as targets.
+- **The offset grid's gap counts tracked scores only.** From the simulator slice on, its opponent carries no ability kit. Once reference kits fill, the kit's power must be added to that gap.
+
 ### New facts that change the requirements
 
 The simulator behind the Worked numbers plays abilities by the wrong rules ([details](sim-ability-fidelity.md)). Re-measured under live rules on a throwaway patch: fresh character vs. the hill bear, inline build, seed 1234, N 1000. No ability: 21.0%.
