@@ -482,6 +482,14 @@ Agent-observed while authoring B1 in the browser pane; none blocked the drop:
 - The Simulation page has no "save as / duplicate". Per-mob scenarios are made by editing the name, so it's easy to overwrite the previous one.
 - *Added by the B2 authoring (2026-12-13), where every item above recurred:* the grid's Notices banner shifts the layout after a save, so a click aimed at one cell lands on another; and rapid click-to-connect drops an exit unless clicks are about 1 s apart.
 
+### 🔵 General port for power outside the scores (deferred from tier-0-power-budget, 2026-12-22)
+
+Ability power will be the first power that doesn't reach a character through `IStatSystem`. The [Tier 0 power budget](../implementation-plans/tier-0-power-budget.md) has `RelativePowerSystem.GetEffectivePower` call the Abilities module directly, because a contributor port (the INV-24 shape) with one implementer adds indirection for nothing. Build the port when a second such source appears, most likely an ascension unlock that isn't an ability. The change is then contained: `GetEffectivePower` is the only live read to repoint.
+
+### 🔵 Tier and band targets for individual abilities (deferred from tier-0-power-budget, 2026-12-22)
+
+The [Tier 0 power budget](../implementation-plans/tier-0-power-budget.md) compares a whole loadout with the skills share, which is a sum and a division. It gives a single ability no "build toward" range, as items have. The oracle is shaped for one: an `Ability` member of `ContributionKind` plus a ladder fraction. One design point is open: `MeasureContribution` takes a score snapshot, while an ability's price is already a power number. Build it when abilities are authored to a (Tier, Band), most likely with the [ability authoring pipeline](#-ability-authoring-pipeline-yaml--blazor-editor--prerequisite-for-content-volume-ability-work).
+
 ### 🔵 Slot-class gear budgets (deferred from power-contribution-budget, 2026-11-04)
 
 Gap slice 5c gives gear **one** per-item power range per cell, keyed so a slot-class dimension (weapon / armor / accessory, or per `WornSlot`) can be added as data without reshaping the seam. Split when authored gear shows one range mis-sizing a slot class in practice (e.g. rings reading as over-budget weapons). See [`completed/power-contribution-budget.md`](completed/power-contribution-budget.md) and the [contribution ladder](../features/progression/power-budget-system.md#wholes-vs-parts--the-contribution-ladder-power-contribution-budget).

@@ -2,9 +2,17 @@
 
 - **Status:** planned
 - **Actors:** Administrator (designer), Player, System
-- **Module:** `Core/Modules/BalanceInspection` (standards, reference builds) with tuning in `Core/Modules/Progression` and `Core/Modules/Abilities`; best guess, the advisor may move it. Feature home: [`docs/features/progression/`](../features/progression/progression.md).
+- **Depends on:** [`sim-ability-fidelity.md`](sim-ability-fidelity.md), which ships first.
+- **Module:** `Core/Modules/BalanceInspection` (budget targets, reference builds), `Core/Modules/Abilities` (ability prices), `Core/Modules/Progression` (the power read, the improvement step). Feature home: [`docs/features/progression/`](../features/progression/progression.md).
 
-**Description.** Tier 0 gets a stated power budget: how much of a character's growth comes from improvements, gear and skills, how much is held back for features that don't exist yet, and how fast it is earned. New XP sources share that budget instead of adding to it. The slice retunes the two things that break the budget today (the improvement step and `kick`) and makes ability power visible to the balance tools. It is a deliberately flexible starting point: few abilities and little gear exist, so the shares are targets a designer can change, not rules the game enforces.
+**Description.** Tier 0 gets a stated power budget: how much of a character's growth comes from improvements, gear and skills, how much is held back for features that don't exist yet, and how fast it is earned. New XP sources share that budget instead of adding to it. The slice retunes what breaks the budget today (the improvement step and all five abilities) and makes ability power visible to the balance tools. It is a deliberately flexible starting point: few abilities and little gear exist, so the shares are targets a designer can change, not rules the game enforces.
+
+## Design notes
+
+- **The price belongs to the ability; the budget belongs to the standards.** An ability's price describes its own cost, cooldown and effect, so it sits beside them on `AbilityDefinition`. The shares, reserve, pace and counts are designer targets, so they sit in the balance standards document, which already has an editor page.
+- **An active ability is priced by measurement, not by formula.** Its worth depends on cost, cooldown, fight length and the minimum-damage rule together. The oracle's score weights are measured the same way.
+- **The oracle doesn't change.** Ability power is computed outside `IPowerBudgetSystem` and added by the caller, which is route (b) of the [power model](../design/power-model.md).
+- **Only unused potential is priced.** Passives and active buffs already raise the scores that `IStatSystem` reads. Pricing them as well would count them twice.
 
 ## Requirements
 
@@ -181,11 +189,100 @@ So the ability target is likely to use the reserve, leaving little for a special
 5. **Enforcement:** design targets checked by simulation, with no cap in play.
 6. **Ability counts:** R7–R9, stated by the maintainer as a flexible starting point; what counts is what applies in a given fight.
 
+## Architecture brief
+
+*(In-flight, from the `/advise` intake, 2026-12-22. The planner folds this into Design notes. Where it and the Requirements disagree, this section wins.)*
+
+### New facts that change the requirements
+
+The simulator behind the Worked numbers plays abilities by the wrong rules ([details](sim-ability-fidelity.md)). Re-measured under live rules on a throwaway patch: fresh character vs. the hill bear, inline build, seed 1234, N 1000. No ability: 21.0%.
+
+| Ability | Plan's figure | Live rules | About worth |
+|---|---|---|---|
+| `kick` | 66% | 86.1% | 1,850 |
+| `empower` | 0.2% | 98.3% | 3,000 |
+| `kick` + `empower` (every new character) | 0.8% | 99.9% | more than a tier |
+| `mend` | not measured | 94.6% | 2,500 |
+| `toughness` (passive) | 55% | 55.0% | 800 |
+| `blood_pact` | not measured | not measured | the same buff as `empower` |
+
+To convert, +10 / 20 / 30 / 40 / 50 / 60 Body and HP (33 power a point) win 31 / 46 / 61 / 73 / 83 / 88%. So 200 power is about 27%, and 100 about 24%.
+
+- **R10, R11 and scope item 3 now cover all five abilities.** Trimming `kick` alone can't meet R18.
+- **`kick` needs a cost change as well as a damage change.** At 200 stamina its strength stops falling below about 80 base damage, near 330 power: `AbilityStrikeMinDamage` applies to each of five uses. Points near the 200 target: 60 damage at 400 stamina (26.8%), 100 at 500 (26.2%).
+- **`empower` near +5 Body** gives 25.2%, a little over 100 power.
+- **The sample `power` line becomes about 10500**: `kick` 200 plus `empower` about 100.
+
+### Placement and seams
+
+| Piece | Home | Shape |
+|---|---|---|
+| Ability price | `AbilityDefinition` (Abilities) | One optional number. Empty means unpriced and is reported. 0 means deliberately worth nothing in a fight. |
+| Which abilities apply, and their total | New domain system in Abilities | Answers for a live entity **and** for a plain list of ability ids, because reference builds have no entity. |
+| Adding it to a character's power | `RelativePowerSystem.GetEffectivePower` | The only live read. `power`, `consider` and anti-grind follow from it (R12). |
+| Reference characters | `ReferenceLadder` and the existing `AbilityKit` field | The kit's power counts toward the cell floor, so gear and stat bonuses shrink to make room. |
+| Budget targets | `BalanceStandardsDocument` | A new optional family that falls back to compiled defaults, like `GearSlotUnits`. |
+| Improvement step | `ProgressionConstants.PowerPerImprovement` | 5 to 2. |
+
+**Direction.** Progression calls Abilities, a peer domain call; `AdvancementHandler` already reads `IAbilityRegistry`. Abilities must not call back into the power read. A guard test should pin that, beside the existing `RelativePowerSystem` ones.
+
+### The counting rule
+
+1. **Passive:** never added; it is already in the scores. Its designer-facing price is derived from its effect and the oracle weights (`toughness`: 400 HP x 2 = 800, against about 900 measured).
+2. **Active:** its price is added while it is known, whatever its cooldown or the caster's current mana. `power` measures the character, not the moment, just as it ignores wounds.
+3. **Active buff that is running:** its price drops out, because the real buff is now in the scores.
+4. **Abilities that can't stack count once, at the higher price.** `empower` and `blood_pact` apply the same highest-wins effect, so this rule has a real case today.
+5. **Everything else known applies.** No ability has a weapon requirement yet. When one does, it filters inside this same system and no caller changes.
+
+### How a price is measured
+
+- Under live rules, find the stat-only character with the same win rate, and take the power difference. Use at least one mob per band, since `kick` subtracts the target's defense.
+- State the conditions with the price: full pools and a fight of about 40 rounds.
+- A test re-measures every priced ability and fails when a price drifts past a tolerance. Without it, changing a cooldown would silently make `consider` wrong.
+- Prices hold for Tier 0. Potency uses base attributes ([backlog](../roadmap/backlog.md)), so a price's share of a character shrinks as they grow.
+
+### Starters and the skills share
+
+Starters count inside the 400: `kick` 200, `empower` about 100. That leaves 100, plus the 200 reserve, for 3–4 learned abilities at 75–100 each. The bands and `ReferenceBaseScores` don't move, so a new character sits about 300 above the (0,1) floor and has about 2,100 power left to grow.
+
+### Expected effect on mobs (R17)
+
+A fresh character with trimmed starters (`kick` 100 damage / 400 stamina, `empower` +6), against melee only:
+
+| Mob | Melee only | Trimmed starters | Window 75–98% |
+|---|---|---|---|
+| rat | 96.5% | 99.1% | **just over** |
+| snake | 79.6% | 91.4% | in |
+| boar | 86.8% | 95.2% | in |
+
+Bands 2 and 3 need their own references and are unmeasured. The committed combat scenarios use the `melee-only` policy, which ignores active abilities, so they must change policy before a kit has any effect.
+
+### Family, observers, ordering
+
+- **Shaped for later:** the special tiered capability, triggered abilities and weapon-bound skills all enter through the same applied-set answer.
+- **Deferred ([backlog](../roadmap/backlog.md)): a general "power contributor" port.** There is one source outside the scores. Build the port when a second one appears.
+- **Deferred ([backlog](../roadmap/backlog.md)): an `Ability` contribution kind on the oracle's ladder.** Comparing a loadout with the skills share is a sum and a division. A ladder is needed only when abilities are authored to a tier and band.
+- No new events, handlers or ordering constraints. Nothing is persisted, and the new system is stateless (INV-31).
+
+### Invariants in tension
+
+- **INV-2:** the oracle must not learn about abilities. The caller sums.
+- **INV-24:** ability power is computed on read, never stored on the character.
+- **INV-19:** one counting rule serves live reads, reference builds and the editor.
+- **INV-18:** the designer surfaces are `defs ability` (price or *unpriced*), `power` (loadout against the share) and the Standards page (targets). Going over a target is reported, never blocked.
+- **INV-20:** the slice updates `power-model.md`, `balance.md` and the `balance-tuning` skill, adding "a new ability needs a price".
+- **INV-32:** any new fact on the `power` readout is visible to the player.
+
+### Resolved decisions
+
+1. **All five abilities are retuned.** *Rejected:* starters only; `kick` only, which breaks R18.
+2. **Starters count inside the skills share.** *Rejected:* making them part of the base character, which moves every band; shrinking both to 100.
+3. **Two slices.** The simulator fix ships first. Pricing and retuning ship together, because pricing today's values would put a new character near 15,000 power and break every `consider` label.
+4. **Live abilities stay on top of the melee swing.** The [action-economy rework](../roadmap/backlog.md) must re-price every active ability.
+
 ## Open questions
 
-- **`empower`'s value.** Needs a simulated fighter that casts it sensibly. Its +100 Body for 30 s is large next to a 400-power skills share, so it may need trimming too. *(Advisor/planner.)*
-- **Does live `kick` replace a melee swing?** The simulator assumes so. If live combat lets a player do both, `kick` is worth more than measured. *(Advisor, with code access.)*
-- **How is a loadout's applied set determined** (R8), given that no ability has a weapon requirement yet? *(Advisor.)*
-- **How is an active ability priced** when its value depends on cost, cooldown and fight length? *(Advisor.)*
+- **Values for `toughness`, `mend` and `blood_pact`.** They share about 300 power with everything else a character learns, so 75–100 each. `mend` at 50 HP still wins 33.8% (about 400 power), so it needs a higher cost or cooldown as well. *(Planner proposes, maintainer approves.)*
+- **Which kit does each reference character carry?** Only about 300 power of abilities can apply together until more are learnable, against a 400 share by Band 3. *(Planner.)*
+- **How is pace checked?** The playtest bots don't use abilities, so `b1-grind` can confirm the improvement rate but not the 10 hours of mixed play. *(Planner.)*
 - **Do applied abilities accumulate across tiers?** R9 reads "5 more at tier 1" as additional, which reaches 26–33 in one fight by Tier 6. Replacing older abilities would keep the number lower. Doesn't affect Tier 0. *(User, before Tier 1 work.)*
-- **One slice or two?** Pricing abilities and retuning the numbers may be separable. *(Advisor.)*
