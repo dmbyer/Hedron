@@ -30,24 +30,33 @@ The target remains defined by:
 | **3 — Vertical slices (engine + tooling + progression/balance)** | ✅ complete — ~45 slices from persistence through the Progression & Balance program (`prog-5` closed it 2026-07-17) | ledger: [`done.md`](done.md); per-slice records: [`completed/`](completed/) |
 | **4 — Hardening** | ✅ resolved as standing discipline — testing + CI live and enforced per-slice; thread-safety converted to invariant INV-31; perf remains a profiling-triggered backlog item | [`../architecture/07-testing.md`](../architecture/07-testing.md) · [`../architecture/checklist.md`](../architecture/checklist.md) · [`backlog.md`](backlog.md) |
 | **5 — Content baseline → functional MVP** | ✅ complete — the acceptance golden proves A1–A8 per PR | [`completed/phase-5-content-baseline.md`](completed/phase-5-content-baseline.md) |
-| **6 — Full MVP: mechanics + generated content expansion** | 🔵 active — slice 1 of the Tier 0 power budget complete | [Phase 6](#phase-6--full-mvp-mechanics--generated-content-expansion) below |
+| **6 — Full MVP: mechanics + generated content expansion** | 🔵 active — foundations first, then gameplay ([order](#current-focus)) | [Phase 6](#phase-6--full-mvp-mechanics--generated-content-expansion) below |
 | **7 — Scale out** | 🔵 after full MVP | [`../design/feature-horizon.md`](../design/feature-horizon.md) |
 
 Phase 3's slice queue (the full historical table of every slice and sub-slice) has retired to [`done.md`](done.md) — one row per slice, each linking to its `completed/` record. This file no longer carries it.
 
 ## Current focus
 
-**Phase 6 starts with the Tier 0 power budget.** Settle how a tier's power splits between improvements, gear and skills, and whether new XP sources share one budget ([pacing target](../design/balance.md#pacing-target-provisional)). Every Phase 6 family adds power, so this comes before much more content. It is two slices. The first, [simulated abilities match live play](completed/sim-ability-fidelity.md), is complete, so the simulator can measure an ability. The second is the [budget itself](../implementation-plans/tier-0-power-budget.md), which has requirements and an architecture brief. **Next** is `/new-plan` on it, in a fresh Opus session. Its first work package fixes the simulator's in-combat regeneration, before any price is measured.
+**Phase 6 starts by fixing the foundations, then goes back to gameplay.** A project review on 2026-12-23 found the architecture sound, two design gaps to close before adding features, and too much effort going into documentation and QA tooling. The order below replaces the one that put the Tier 0 power budget next.
 
-Carried forward:
-- **Pacing is provisional** until the maintainer has playtested the slower curve.
-- **Playtest program:** persona players (PT-4) and the editor page (PT-5) remain, unscheduled ([program](../implementation-plans/playtest-automation-program.md)).
+| # | Slice | Why here | Detail |
+|---|---|---|---|
+| 1 | **Lean delivery controls** | Every later slice pays the cost of the current doc and test rules | [brief](../implementation-plans/lean-delivery-controls.md) |
+| 2 | **Single game loop** | Live world state isn't thread-safe, and ordinary play changes it from several threads | [backlog](backlog.md#-world-state-threading-model-ecs-component-storage) |
+| 3 | **One combat round** for live play and the simulator | The simulator's own copy has drifted from the live game | [backlog](backlog.md#-one-combat-round-for-live-play-and-the-simulator) |
+| 4 | **Maintainer playtest**, an hour or two by hand | Pacing has only been judged by bots. The result decides whether the power budget keeps its scope | [pacing target](../design/balance.md#pacing-target-provisional) |
+| 5 | **Tier 0 power budget** | In simulation, a new character's starting abilities beat even the Band 3 bear 99.9% of the time, so they need retuning before more content | [plan](../implementation-plans/tier-0-power-budget.md) |
+| 6 | **Combat depth, obtainable abilities, loot** | The gameplay the engine was built for | [Phase 6](#phase-6--full-mvp-mechanics--generated-content-expansion) |
+
+**Next** is `/new-plan` on slice 1, in a fresh Opus session. Its policy is already decided in the brief. It changes no production C#, so it takes the light path.
+
+**Paused:** new balance and simulator tooling beyond slices 3 and 5, and the playtest program's persona layer (PT-4) and editor page (PT-5) ([program](../implementation-plans/playtest-automation-program.md)). Until PT-4 is reconsidered, one agent playing over telnet covers qualitative checks.
 
 **Client tier:** closed for the editor on 2026-12-22. It stays on Blazor Server, with scoped React islands allowed for critical needs; the player client stays open until Phase 7 ([decision](../design/client-tier.md)).
 
 ## Phase 6 — Full MVP: mechanics + generated content expansion
 
-Once the curated baseline proves the loop, deepen the mechanics the content leans on — each family as its own advisor-framed program, drawing from the seams already shaped for it:
+The [current focus](#current-focus) sets the order. Once its foundation slices land, deepen the mechanics the content leans on — each family as its own advisor-framed program, drawing from the seams already shaped for it:
 
 - **Equipment & itemization** — gear variety across all worn slots and cells; item rarity/affixes (Spine D — affixes *are* effects); item flags; loot-worthy drops.
 - **Abilities, skills & spells** — expand the unified kit across aspects and tiers (aspect-gated kits, activation modes already in the substrate); starting-kit diversity; trainers/learning as the first non-combat XP sources.
@@ -110,7 +119,7 @@ Architectural invariants live in [`../architecture/checklist.md`](../architectur
 
 - **Ticket A — ECS redesign.** Resolved in Phase 1.5 (see [`completed/phase-1-strip.md`](completed/phase-1-strip.md)).
 - **Ticket B — admin tooling scope.** Resolved 2026-05: in-game admin commands first; the offline Blazor authoring editor landed later via the content-tooling platform; a live web/desktop editor remains folded into the deferred SignalR/dual-client work.
-- **Thread-safety review (Phase 4).** Resolved 2026-07-17: converted from a deferred one-time review into standing invariant **INV-31** (declared concurrency posture at every cross-thread surface, reviewer-enforced) — see [`../architecture/checklist.md`](../architecture/checklist.md) and the threading-model section of [`../architecture/04-pitfalls.md`](../architecture/04-pitfalls.md). One bounded engineering decision remains open in [`backlog.md`](backlog.md): the world-state threading model (guard vs. marshal for ECS component storage).
+- **Thread-safety review (Phase 4).** Resolved 2026-07-17: converted from a deferred one-time review into standing invariant **INV-31** (declared concurrency posture at every cross-thread surface, reviewer-enforced) — see [`../architecture/checklist.md`](../architecture/checklist.md) and the threading-model section of [`../architecture/04-pitfalls.md`](../architecture/04-pitfalls.md). The world-state threading model was decided 2026-12-23 (marshal onto a single game loop) and is slice 2 of the [current focus](#current-focus).
 
 ## Where to look
 
