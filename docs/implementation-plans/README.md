@@ -56,7 +56,8 @@ A small quick-fix or minor enhancement that warrants no slice-sized record updat
 |---|---|---|
 | `planned` | [`playtest-automation-program.md`](playtest-automation-program.md) | Phase 5 agentic playtest harness — scripted bots + LLM persona agents (requirements + architecture brief — awaiting `/new-plan` per slice) |
 | `planned` | [`tiered-overworld-program.md`](tiered-overworld-program.md) | Phase 6 world program (requirements seed — awaiting `/advise`) |
-| `planned` | [`tier-0-power-budget.md`](tier-0-power-budget.md) | Phase 6 opener — Tier 0 power budget (requirements seed — awaiting `/advise`) |
+| `planned` | [`sim-ability-fidelity.md`](sim-ability-fidelity.md) | Phase 6 opener, slice 1 — simulated abilities match live play (architecture brief — awaiting `/new-plan`) |
+| `planned` | [`tier-0-power-budget.md`](tier-0-power-budget.md) | Phase 6 opener, slice 2 — Tier 0 power budget (requirements + architecture brief — awaiting `/new-plan`, after slice 1) |
 | `deferred` | [`admin-privilege-elevation.md`](admin-privilege-elevation.md) | Future (TBD) — placeholder |
 
 > The legacy `implemented` plans that predated disintegrate-on-ship have all been disintegrated into the living docs ([`../features/`](../features/), [`../architecture/flows/`](../architecture/flows/), [`../reference/`](../reference/)) and removed — see the completed docs-refinement program in [`../roadmap/backlog.md`](../roadmap/backlog.md). This folder now holds only the in-flight plans listed above.
