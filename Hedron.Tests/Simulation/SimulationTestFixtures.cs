@@ -103,6 +103,17 @@ namespace Hedron.Tests.Simulation
             public CalibrationItem? Find(string itemBlueprintId) => null;
         }
 
+        /// <summary>A real sandbox world over the default registries.</summary>
+        public static SandboxWorld NewSandboxWorld(IRandom random) => new SandboxWorldFactory(
+            new AbilityRegistry(), new EffectRegistry(), new PowerBudgetSystem(PowerBudgetTunables.Default),
+            Options.Create(new DeathOptions())).Create(random);
+
+        /// <summary>The one place a test that does not care about the constructor builds an executor.</summary>
+        public static CombatScenarioExecutor NewExecutor() => new();
+
+        /// <summary>The one place a test that does not care about the constructor builds the cooldown-first policy.</summary>
+        public static ISimCombatantPolicy NewCooldownFirstPolicy() => new CooldownFirstPolicy(new AbilityRegistry());
+
         public static ISimulationRunner NewRunner(
             FakeClock clock,
             BalanceStandardsDocument? standards = null,
