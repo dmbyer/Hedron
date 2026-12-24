@@ -1,13 +1,13 @@
 ---
 name: add-component
-description: Use when adding a new ECS component. Handles file placement (shared vs feature-owned), shape of the component class, registration on archetypes, and updating docs/reference/components.md. Invoke when the user asks to add a component, extract state into a component, or split an existing component.
+description: Use when adding a new ECS component. Handles file placement (shared vs feature-owned), shape of the component class, persistence, and registration on archetypes. Invoke when the user asks to add a component, extract state into a component, or split an existing component.
 ---
 
 # Add a Component
 
 A component is a POCO with public fields/auto-properties. No behaviour, no cross-references, no constructors beyond default. Components are the only place runtime state lives.
 
-Authoritative rules: [docs/architecture/02-ecs.md](../../../docs/architecture/02-ecs.md) · catalog: [docs/reference/components.md](../../../docs/reference/components.md).
+Authoritative rules: [docs/architecture/02-ecs.md](../../../docs/architecture/02-ecs.md) · catalog: [docs/reference/components.md](../../../docs/reference/components.md) · comments: [Code comments](../../../docs/architecture/09-documentation.md#code-comments).
 
 ## Decision: shared vs feature-owned
 
@@ -53,12 +53,10 @@ Do **not**:
 
    **Question B — If the owning entity IS saved, should this component's data be included in the snapshot?**
    - **Yes → add `[Persistent]`** on the class. `PersistenceSystem` includes it when serializing entities that carry `PersistentEntity`.
-   - **No → omit `[Persistent]`** and note why (transient session reference, frame-only state, derived/recomputed on load, YAML-authoritative data).
+   - **No → omit `[Persistent]`** and say why in the class's summary comment (transient session reference, frame-only state, derived/recomputed on load, YAML-authoritative data).
    - **Existing components touched by this work** must have both questions confirmed, not assumed.
 3. Decide the archetype set that requires this component. Update `Core/ECS/ArchetypeRegistry.cs` so the right archetypes include it as required or optional.
-4. If it's a shared component, add a one-line row to [docs/reference/components.md](../../../docs/reference/components.md) with its shape and owner. Include the persistence decision (`[Persistent]` or "transient — reason").
-5. If any existing system will now read/write it, note the dependency in [docs/reference/systems.md](../../../docs/reference/systems.md).
-6. Archetype composition docs: update [docs/reference/archetypes.md](../../../docs/reference/archetypes.md) if a standard archetype changes.
+4. Archetype composition docs: update [docs/reference/archetypes.md](../../../docs/reference/archetypes.md) if a standard archetype changes.
 
 ## Custom dictionary-key types on a persisted component
 

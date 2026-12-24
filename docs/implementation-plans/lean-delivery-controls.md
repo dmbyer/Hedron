@@ -1,6 +1,6 @@
 # Lean delivery controls
 
-**Status:** planned (ready to build)
+**Status:** partial (policy shipped: WP1, WP2; cleanup open: WP3–WP5)
 **Review path:** light
 **Actors:** Maintainer, agents
 **Module:** none. It changes `docs/`, `.claude/` and `CLAUDE.md` only.
@@ -170,3 +170,11 @@ Deleting tests in bulk, a comment sweep, and changes to the architecture docs' c
 ## How we'll know
 
 Check after three slices: markdown files per production PR (30 now, aiming for under 10), plan size, and bugs that reach play. If more bugs reach play, the cut went too far: restore the check that would have caught them.
+
+## Deviations
+
+- WP1: SR-4 also drops "catalog entry" (now "flow or surface"), since generated catalogs have no entry to promise.
+- WP2: the reviewer cannot see whether `bug-reviewer` ran beside it, so it blocks on a confirmed, unfixed bug it is told of.
+- WP2: fixed the reviewer's INV-20 glob (`skills/*.md` matched no skill) and the "already covered at Tier 1" claim in 07 and add-tests.
+- Review: the short brief also holds the player-facing sample in Behavior and names a changed canonical flow in Surfaces and tooling (fills a gap in D6). `doc_drift.py` does not check flows named there.
+- Review: the reviewers' and `check-layers` diffs use `origin/master`, since a worktree's local `master` can be stale.

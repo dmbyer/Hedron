@@ -7,7 +7,7 @@ description: Use when adding a new event type to the event bus. Covers naming (p
 
 Events are past-tense facts published to the event bus. Handlers subscribe by priority and react. Systems *never* publish events — only Initiators (commands, scheduled ticks) and Handlers do.
 
-Authoritative rules: [docs/architecture/03-events.md](../../../docs/architecture/03-events.md) · pitfalls: [docs/architecture/04-pitfalls.md](../../../docs/architecture/04-pitfalls.md).
+Authoritative rules: [docs/architecture/03-events.md](../../../docs/architecture/03-events.md) · pitfalls: [docs/architecture/04-pitfalls.md](../../../docs/architecture/04-pitfalls.md) · comments: [Code comments](../../../docs/architecture/09-documentation.md#code-comments).
 
 ## Naming rules
 

@@ -13,7 +13,7 @@ beyond what the living docs show. Delete these comments on copy.
 What shipped, as a narrative — the capability now in the codebase.
 
 ## Behavior digest
-The durable Pre/Postconditions and a Main-flow summary the plan carried (the original required behavior, for the record). The authoritative present-truth version lives in the feature/system docs and flows; this is the as-specified snapshot.
+The durable Pre/Postconditions and a Main-flow summary the plan carried (the original required behavior, for the record). The authoritative present-truth version lives in the feature doc (and a canonical flow, if one changed); this is the as-specified snapshot.
 
 ## Shipped pieces
 | Surface | Location |

@@ -7,7 +7,7 @@ description: Use when adding a new player or admin command (wear, drink, cast, c
 
 A command is the thinnest possible layer: it declares its argument schema and privilege requirements, then delegates to a domain system or publishes an event. It does **not** contain gameplay logic and does **not** call `session.SendLineAsync` directly.
 
-Authoritative rules: [`docs/features/commands/command-framework.md`](../../../docs/features/commands/command-framework.md) · layer discipline: [`docs/architecture/01-layers.md`](../../../docs/architecture/01-layers.md) · avoid god commands: [`docs/architecture/04-pitfalls.md`](../../../docs/architecture/04-pitfalls.md).
+Authoritative rules: [`docs/features/commands/command-framework.md`](../../../docs/features/commands/command-framework.md) · layer discipline: [`docs/architecture/01-layers.md`](../../../docs/architecture/01-layers.md) · avoid god commands: [`docs/architecture/04-pitfalls.md`](../../../docs/architecture/04-pitfalls.md) · comments: [Code comments](../../../docs/architecture/09-documentation.md#code-comments).
 
 ## Shape
 

@@ -1,6 +1,6 @@
 <!--
 TEMPLATE: System design doc — docs/features/<feature>/<system>.md
-The heart of the logic for one system. Living document. Low code, low duplication.
+Only for a system split out of a feature doc that got too long. Living document. Low code, low duplication.
 Interface signatures self-document in the .cs — LINK the interface file, don't paste it.
 Cite invariants by id (INV-n); never restate them. Delete these comments on copy.
 -->
@@ -34,6 +34,5 @@ How this scales to new features — the forward hooks. What a future slice adds 
 
 ## Related
 
-- Flow: [`<feature>-journey`](../../architecture/flows/<feature>-journey.md)
-- Reference rows: [`systems.md`](../../reference/systems.md), [`components.md`](../../reference/components.md)
+- Flow: one of the six [canonical flows](../../architecture/flows/README.md), if the system is on one.
 - Design model / peer systems / `roadmap/completed/` history as relevant.

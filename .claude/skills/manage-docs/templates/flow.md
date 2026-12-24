@@ -1,10 +1,10 @@
 <!--
-TEMPLATE: Flow / journey — docs/architecture/flows/<name>.md
-A critical hot path or feature journey. Broad strokes, not a spec. Name systems and events,
-NOT every method call. One journey per feature; plus a small set of cross-cutting runtime flows.
+TEMPLATE: Flow — docs/architecture/flows/<name>.md
+Only for the six engine-wide flows, or a new one that crosses many modules (INV-17).
+Broad strokes, not a spec. Name systems and events, NOT every method call.
 The mermaid stays at systems/events granularity. Delete these comments on copy.
 -->
-# <Journey or runtime flow>
+# <Runtime flow>
 
 > [Back to flows index](README.md). **Trigger:** one line — what kicks this off.
 
@@ -32,4 +32,4 @@ sequenceDiagram
 ## Where to look
 
 - [`<EntryPoint>.cs`](../../../Core/Modules/<Feature>/...) — the entry point.
-- [`<feature>.md`](../../features/<feature>/<feature>.md) — the feature it serves; its `<system>.md` docs for the internals.
+- [`<feature>.md`](../../features/<feature>/<feature>.md) — a feature it serves, for the internals.

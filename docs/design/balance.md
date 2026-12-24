@@ -37,7 +37,7 @@ Balance in Hedron is anchored to one shared vocabulary and one oracle:
   content — the one CI use is the committed game-world fixture
   (`GameWorldConformanceTests.Band_drift_audit_is_clean`), which keeps every shipped mob and item in-cell, with no allow-list.
 
-The loop: **author → observe (oracle) → validate (sim) → correct (conformance) → re-pin (CI)**.
+The loop: **author → observe (oracle) → validate (sim) → correct (conformance) → check (CI)**.
 
 ## Knob catalog
 
@@ -77,7 +77,7 @@ once at boot — see [live-reload deferral](../roadmap/backlog.md)). Compiled fa
 
 | Home | Knobs | Notes |
 |---|---|---|
-| `Core/Modules/Progression/ProgressionConstants.cs` | `PowerPerImprovement`, `ThresholdBase`, `ThresholdIncrement`, **`GlobalXpScalar`**, `AntiGrindFloorRatio`, `AntiGrindCap`, `CombatTracks` | The progression curve — see [`progression-system.md`](../features/progression/progression-system.md). `GlobalXpScalar` is the **macro knob**: it multiplies every award from every source, so `2.0` exactly doubles progression speed. `AntiGrindFloorRatio` (0.25) / `AntiGrindCap` (1.5) bound the challenge-gating scale on the opponent ÷ earner **effective**-power ratio, applied to every opponent-bearing row (kill, offensive ability use, damage taken). Golden numbers CI-pinned in `SimulationInvariantTests`; a tuning change **re-pins in the same commit** |
+| `Core/Modules/Progression/ProgressionConstants.cs` | `PowerPerImprovement`, `ThresholdBase`, `ThresholdIncrement`, **`GlobalXpScalar`**, `AntiGrindFloorRatio`, `AntiGrindCap`, `CombatTracks` | The progression curve — see [`progression-system.md`](../features/progression/progression-system.md). `GlobalXpScalar` is the **macro knob**: it multiplies every award from every source, so `2.0` exactly doubles progression speed. `AntiGrindFloorRatio` (0.25) / `AntiGrindCap` (1.5) bound the challenge-gating scale on the opponent ÷ earner **effective**-power ratio, applied to every opponent-bearing row (kill, offensive ability use, damage taken). Some golden numbers are CI-pinned in `SimulationInvariantTests`; when a tuning change would move one, re-run the sweep and replace the pin with a relationship, or delete it |
 | `Core/Modules/Progression/ProgressionConstants.cs` — relative-power rung boundaries | `RelativeEvenFloorRung` (1), `RelativeDangerousFloorRung` (2), `RelativeDeadlyFloorRung` (3); the *trivial*/*easy* boundary **is** `AntiGrindFloorRatio` (a ratio) | Inclusive lower bounds on the **rung distance** (band steps target − subject + the target scale's offset) for the danger labels `consider` shows and `power`'s relation line prints, so the labels mean hunting-ladder outcomes: in-cell *easy*, +1 *even*, +2 *dangerous*, +3 *deadly* ([relative-power-system.md](../features/progression/relative-power-system.md)). Integers on purpose — the hunting offset lives only in `scaleOffsets`, so adopting it moves the labels with no constant change. Never add a second "easy floor" constant — *trivial* ⇔ anti-grind-ineligible. Fixtures: `RelativePowerSystemTests` (mob-cell interiors read the ladder labels at any offset), `GameWorldLadderTests` (a fresh character reads every B1 mob *easy*). Check against real mobs in-game with `power <mob>` |
 | `Core/Modules/Progression/ProgressionConstants.cs` → `Rules` | Per `XpSource` row: `BaseAwardMin`/`Max`, `BaseChance`, `ChanceDecayPerImprovement`, `SourceScale`, `StaticTracks`, `AdvancementEligibility` | The **advancement table** (prog-6) — one row per wired XP source, read through `IAdvancementRuleRegistry`. `BaseChance` and `ChanceDecayPerImprovement` are the per-action rate-slowing curve (the per-step XP cost is flat; the *cumulative* threshold grows). The `AbilityUse`/`DamageTaken` rows also flag `AppliesAntiGrindPowerRatio`, applied when the trigger names an opponent. Compiled rather than YAML precisely *because* these are golden-pinned; promotion needs the pinning contract reworked first |
 | `Core/Modules/Abilities/AbilityRegistry.cs` | Per-ability `XpScale`, `XpAttributeTrack` | Granular progression knobs on the compiled ability rows (prog-6). `XpAttributeTrack` is opt-in: an ability that names none grants **rank only** and adds no attribute power. Inspect via `defs ability <id>`; a YAML/editor pipeline is [backlogged](../roadmap/backlog.md) |
@@ -116,7 +116,7 @@ power and cell fit shows in the editor readout as it is edited.
 | `progress` (player command) | Per-track XP/improvements — the progression curve as experienced |
 | `playtest` CLI run-mode | Bots walk a scenario through the real command pipeline; a JSON + markdown report of player-experience metrics, A-criteria achievements and verdicts against `playtestExpectations` ([playtest run](../features/playtest/playtest-run.md)) |
 | `PlaytestWorld` (playtest harness, PT-1) | An isolated, seeded, stepped world that bots drive through the real command pipeline, observing typed JSON narration ([Flow 34](../architecture/flows/flow-34-playtest-world.md)); agents may launch runs and report — see [Agent autonomy](#agent-autonomy) |
-| `Hedron.Tests/Simulation/` CI invariants | Pinned golden outcomes (win rates, kills-to-improvement) that catch balance regressions on every PR |
+| `Hedron.Tests/Simulation/` CI invariants | Relationship checks (such as a higher band winning more often), plus older exact pins that stay until a change would move one; they catch balance regressions on every PR |
 
 ## Keeping balance current (the maintenance contract)
 
@@ -132,9 +132,9 @@ model or tunes against it. The rules, each enforced at the normal per-slice gate
    item ladder); for mobs `TargetRange(tier, band, Mob)` and for characters
    `TargetRange(tier, band, Character)` is the
    forward-design query (and the seam future procedural generation will consume).
-3. **A tuning change re-validates and re-pins.** Constants and standards edits run the relevant
-   sim scenario (combat sweep or progression-rate sweep) and re-pin any affected CI goldens in
-   the same commit. Recipes: [`balance-tuning`](../../.claude/skills/balance-tuning/SKILL.md).
+3. **A tuning change re-validates.** Constants and standards edits re-run the relevant
+   sim scenario (combat sweep or progression-rate sweep). Replace any exact CI pin they move with a
+   relationship, or delete it, in the same commit. Recipes: [`balance-tuning`](../../.claude/skills/balance-tuning/SKILL.md).
 4. **New expected outcomes become standards, not constants.** When a designer can state an
    expectation ("a one-band-higher build should win ≥65%"), it belongs in the standards document
    (tolerances), where the sim grades it — not hardcoded in a test. Playtest outcomes are

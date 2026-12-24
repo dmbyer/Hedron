@@ -1,6 +1,8 @@
 # Systems Reference
 
-Living catalog of the systems **implemented** in Hedron (core and domain). Update this file whenever a system is added, removed, or renamed.
+Living catalog of the systems **implemented** in Hedron (core and domain).
+
+> **Frozen until the cleanup PR.** Add nothing; only fix a name or link `doc_drift.py` reports.
 
 > Idealized designs for systems not yet built live in [`systems-planned.md`](systems-planned.md) — design intent only; do not assume anything there exists. Why implemented and planned are separated: [`../architecture/09-documentation.md`](../architecture/09-documentation.md).
 

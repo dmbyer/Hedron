@@ -1,12 +1,12 @@
 # Features
 
-Holistic, **player-facing** documentation — one folder per capability. A feature doc takes the outcomes-and-experience view and stays at the **orchestration level**: it names the systems it composes and defers their internals to the per-system design docs that live beside it. This layer sits *above* the `Core/Modules/` tree; a feature may span several modules.
+Holistic, **player-facing** documentation — one folder per capability, **one doc per feature**. A feature doc takes the outcomes-and-experience view, names the systems it composes and holds their design. This layer sits *above* the `Core/Modules/` tree; a feature may span several modules.
 
 > **Where each thing lives in a feature folder:**
-> - `<feature>.md` — the holistic feature doc (what it is, how it orchestrates its systems, the surfaces it exposes). Template + workflow: the [`manage-docs`](../../.claude/skills/manage-docs/SKILL.md) skill.
-> - `<system>.md` — per-system design doc(s); the heart of the logic. Low-code, links to the `.cs` interface rather than dumping signatures. Template via the same skill.
+> - `<feature>.md` — the feature doc (what it is, how it orchestrates its systems, how they work, the surfaces it exposes). Template + workflow: the [`manage-docs`](../../.claude/skills/manage-docs/SKILL.md) skill.
+> - `<system>.md` — split out only when the feature doc gets too long. Low-code, links to the `.cs` interface rather than dumping signatures. Existing split docs merge on touch.
 >
-> Feature docs **link down** to system docs, **out** to [`../reference/`](../reference/) catalog rows and [`../architecture/flows/`](../architecture/flows/) journeys, and **up** to [`../architecture/`](../architecture/) foundational docs. They never restate an invariant (cite the `INV` by id) or reproduce a flow diagram — see [`09-documentation.md`](../architecture/09-documentation.md).
+> Feature docs **link down** to any split system doc, **out** to [`../architecture/flows/`](../architecture/flows/) journeys, and **up** to [`../architecture/`](../architecture/) foundational docs. They never restate an invariant (cite the `INV` by id) or reproduce a flow diagram — see [`09-documentation.md`](../architecture/09-documentation.md).
 
 ## Canonical feature list
 

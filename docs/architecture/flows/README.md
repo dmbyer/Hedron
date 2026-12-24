@@ -2,7 +2,9 @@
 
 > Living catalog of end-to-end runtime flows in Hedron. The static architecture lives in [00-overview.md](../00-overview.md) through [05-configuration.md](../05-configuration.md); the inventory of components/systems/handlers lives under [`../reference/`](../../reference/). **This file traces what actually happens at runtime** — the dynamic call chains a developer or designer needs to understand "if I do X, what executes, and in what order?"
 >
-> **Update rule.** Every slice's PR must add or update the relevant flow file(s) to reflect the as-built code for any flow it introduces, modifies, or extends. CLAUDE.md ground rule 9 makes this a merge gate; the architecture-reviewer agent verifies the doc matches the diff.
+> **Update rule.** Which flows are kept current, and when to add one, is [INV-17](../checklist.md).
+>
+> **Flows 2, 6–9, 13, 20, 21, 24 and 29–34 are retiring.** Frozen until the cleanup PR. Add nothing; only fix a name or link `doc_drift.py` reports.
 
 ---
 
@@ -31,21 +33,3 @@
 | 32 | [Ascension journey (tier-up · unlock-record · baseline fold)](flow-32-ascension.md) | Privileged session issues `ascend` | Phase 3 slice prog-2; source: [../../features/progression/progression.md](../../features/progression/progression.md); extended combat-effective-scores |
 | 33 | [Simulation run journey](flow-33-simulation-run.md) | `dotnet run --project Server -- simulate --scenario <path>` / `--calibrate` / `--all` **or** the Simulation page in `Hedron.Web` | Phase 3 slice sim-2; editor legs sim-3; source: [../../features/progression/power-budget-system.md](../../features/progression/power-budget-system.md); extended combat-effective-scores; calibration leg + hunting-ladder grading balance-calibration |
 | 34 | [Playtest run journey (compose · boot · probe · setup · loop · stuck · record · grade · report · sweep)](flow-34-playtest-world.md) | `dotnet run --project Server -- playtest --scenario <path>` (tests: `PlaytestWorldFactory.CreateAsync`) | PT-1 playtest-world-substrate; run journey PT-2; stuck judging, findings and sweeps PT-3; death recovery and limit scoping with the acceptance golden; feature: [../../features/playtest/playtest.md](../../features/playtest/playtest.md) |
-
-Flows that don't yet exist (mob wander tick, etc.) get added by the slice that introduces them.
-
----
-
-## Adding a new flow
-
-When a slice introduces a recurring runtime call chain (combat round, player death, item pickup, mob wander tick, save-on-mutation pulse, etc.), create a new file `flow-NN-<slug>.md` in this directory following the format of the existing files:
-
-1. **Summary** (1–3 sentences)
-2. **Trigger**
-3. **Mermaid sequence diagram** — keep participants to ≤ 7 boxes; if the flow is too wide for that, you're describing two flows
-4. **Steps** — numbered prose with file references
-5. **Cross-references** — links to the relevant systems, handlers, and use cases
-
-Then add a row to the index table above.
-
-The implementation-planner agent surfaces flow additions as part of its workflow; the architecture-reviewer agent verifies the doc matches the diff. Drift between code and this file is a merge gate.

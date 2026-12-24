@@ -73,10 +73,10 @@ Rows marked *(target)* describe locations that are rebuilt as part of Phase 2. T
 | [03-events.md](03-events.md) | Before defining a new event or subscription |
 | [04-pitfalls.md](04-pitfalls.md) | When tempted to shortcut the layering |
 | [05-configuration.md](05-configuration.md) | Before wiring any setting to `IConfiguration` or adding a constant |
-| [../features/README.md](../features/README.md) | The feature catalog: one folder per player-facing capability, each with a holistic feature doc + its per-system design docs (commands, output, combat, effects, stats, …) |
+| [../features/README.md](../features/README.md) | The feature catalog: one folder per player-facing capability, each with one feature doc, with a system doc split out only when it gets too long (commands, output, combat, effects, stats, …) |
 | [flows/README.md](flows/README.md) | When tracing a runtime call chain (startup, command lifecycle, persistence flush, content reload, …) |
 | [06-persistence.md](06-persistence.md) | Persistence model: `PersistentEntity` marker, `[Persistent]` attribute, three save patterns (save-on-change, area-scoped flush, timestamp/lazy) |
-| [07-testing.md](07-testing.md) | Testing strategy: the 5 test tiers, what to test vs. skip, the harness, the determinism seam (INV-25/26) |
+| [07-testing.md](07-testing.md) | Testing strategy: the test tiers, what to test vs. skip, the harness, the determinism seam (INV-25/26) |
 | [08-blazor.md](08-blazor.md) | The web/UI tier: the two-host model, Blazor-component discipline (thin, no live-world mutation), hosting/config, the three-suite end-state |
 | [checklist.md](checklist.md) | **The authoritative invariant list.** Cite `INV-n` IDs in reviews. Every other doc explains; this one enforces. |
 | [09-documentation.md](09-documentation.md) | How the docs + `.claude/` tooling are organized — what each surface owns and the discipline that keeps them current (enforced via `INV-27`–`INV-30`) |
