@@ -15,7 +15,7 @@ The Chat module owns the `say` surface. There is no `IChatSystem` or domain syst
 
 ### The broadcast seam
 
-`IBroadcastSystem.SendToRoomAsync` iterates all sessions whose bound `PlayerEntityId` carries `LocationComponent.RoomEntityId == roomEntityId`, formats the message via each session's `IOutputFormatter`, and writes it. The speaker is not excluded — they see their own `say` line. See the [`BroadcastSystem` reference row](../../reference/systems.md) for the full fan-out design.
+`IBroadcastSystem.SendToRoomAsync` iterates all sessions whose bound `PlayerEntityId` carries `LocationComponent.RoomEntityId == roomEntityId`, formats the message via each session's `IOutputFormatter`, and writes it. The speaker is not excluded — they see their own `say` line. See the [broadcast model](../output/output-framework.md#broadcast-model) for the full fan-out design.
 
 ### Channel mode (deferred)
 

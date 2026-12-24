@@ -31,7 +31,7 @@ Separation keeps each entity's component set clean and avoids coupling the login
 
 ### Character creation
 
-`CreateCharacterAsync(accountEntityId, characterName)` creates the character entity (the caller has applied `ValidateCharacterName`: 2–16 letters, globally unique, case-insensitive), attaches `CharacterComponent { AccountEntityId, CharacterName, CreatedAtUtc }`, `LocationComponent { RoomEntityId, RoomBlueprintId }` from one read of the resolved `WorldConfiguration.StartingRoom` snapshot, `AttributesComponent { Level=1, Mind=10, Body=10, Spirit=10, Attunement=10 }`, `PoolsComponent { MaxHp=100, CurrentHp=100, MaxMana=50, CurrentMana=50, MaxStamina=50, CurrentStamina=50, MaxAstra=10, CurrentAstra=10 }`, `RespawnComponent { RoomBlueprintId }` (seeded from the same snapshot), `AbilitiesComponent`, `AspectAffinitiesComponent`, and `PersistentEntity`; appends the character id to `AccountComponent.CharacterEntityIds`. Returns `CharacterEntityId`. `SessionEntry.CreateCharacterAsync` saves character-first, then account (crash-safety ordering: an orphaned character file is recoverable; a dangling account pointer to a missing character is not).
+`CreateCharacterAsync(accountEntityId, characterName)` creates the character entity (the caller has applied `ValidateCharacterName`: 2–16 letters, globally unique, case-insensitive), attaches `CharacterComponent { AccountEntityId, CharacterName, CreatedAtUtc }`, `LocationComponent { RoomEntityId, RoomBlueprintId }` from one read of the resolved `WorldConfiguration.StartingRoom` snapshot, `InventoryComponent`, `EquipmentComponent`, `AttributesComponent` and `PoolsComponent` (values from `CharacterDefaults` configuration), `RespawnComponent { RoomBlueprintId }` (seeded from the same snapshot), `AbilitiesComponent`, `AspectAffinitiesComponent`, and `PersistentEntity`; appends the character id to `AccountComponent.CharacterEntityIds`. It then learns the configured starting abilities and only afterwards fills every pool to its effective cap, so a passive max bonus starts full. Returns `CharacterEntityId`. `SessionEntry.CreateCharacterAsync` saves character-first, then account (crash-safety ordering: an orphaned character file is recoverable; a dangling account pointer to a missing character is not).
 
 ### Logout recording
 
@@ -55,7 +55,7 @@ The seam self-documents in code — describe behaviour here, not signatures:
 
 ## Password hashing
 
-`IPasswordHasher` (core tier, `Core/Systems/`) uses PBKDF2-SHA256: 100,000 iterations, 16-byte random salt, 32-byte key, stored as a single Base64 string (`Base64(salt + hash)`). Verification uses `CryptographicOperations.FixedTimeEquals` to prevent timing attacks. BCrypt was the alternative; PBKDF2 was chosen for dependency minimalism (no external NuGet). See [`../../reference/systems.md`](../../reference/systems.md) for the `IPasswordHasher` catalog row.
+`IPasswordHasher` (core tier, `Core/Systems/`) uses PBKDF2-SHA256: 100,000 iterations, 16-byte random salt, 32-byte key, stored as a single Base64 string (`Base64(salt + hash)`). Verification uses `CryptographicOperations.FixedTimeEquals` to prevent timing attacks. Salts come from `RandomNumberGenerator`, not the `IRandom` seam, because security randomness must never be seedable. BCrypt was the alternative; PBKDF2 was chosen for dependency minimalism (no external NuGet). See [`../../reference/systems.md`](../../reference/systems.md) for the `IPasswordHasher` catalog row.
 
 ## Considerations
 

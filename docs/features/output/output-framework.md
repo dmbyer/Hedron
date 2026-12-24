@@ -34,7 +34,7 @@ See [`Core/Output/IOutputWriter.cs`](../../../Core/Output/IOutputWriter.cs) · [
 
 ### IOutputFormatter / IOutputFormatterRegistry
 
-`IOutputFormatterRegistry` resolves the formatter whose `TransportKey` matches `session.TransportKey`. If no exact match is registered, it falls back to the first registered formatter (safe while only telnet exists).
+`IOutputFormatterRegistry` resolves the formatter whose `TransportKey` matches `session.TransportKey`. If no exact match is registered, it falls back to the first registered formatter, so `TelnetOutputFormatter` must stay registered first.
 
 See [`Core/Output/IOutputFormatter.cs`](../../../Core/Output/IOutputFormatter.cs) · [`Core/Output/IOutputFormatterRegistry.cs`](../../../Core/Output/IOutputFormatterRegistry.cs).
 

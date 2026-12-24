@@ -95,4 +95,4 @@ Writes run under the module's own `SemaphoreSlim(1,1)` gate (last save wins). Sa
 - [`help.md`](help.md) · [`help-system.md`](help-system.md) — the feature and the lookup.
 - [`../world/world-content.md`](../world/world-content.md#content-reload-participants) — the reload-participant phase.
 - [`../../architecture/05-configuration.md`](../../architecture/05-configuration.md) — the install-relative engine help location.
-- [`../../reference/systems.md`](../../reference/systems.md) — the shared YAML store and the Help system rows.
+- [`../../reference/systems.md`](../../reference/systems.md) — the Help system rows.
