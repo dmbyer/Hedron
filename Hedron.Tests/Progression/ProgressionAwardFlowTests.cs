@@ -100,7 +100,7 @@ namespace Hedron.Tests.Progression
 
                 var deathSystem = new NoOpDeathSystem();
                 var tickHandler = new CombatTickHandler(Ecs, Combat, EntityState, deathSystem, Stats, Bus, NullLogger<CombatTickHandler>.Instance);
-                var mobDeathHandler = new CombatMobDeathHandler(Ecs, EntityState, Bus);
+                var mobDeathHandler = new CombatMobDeathHandler(Ecs, EntityState, Combat, Bus);
                 Broadcast = new RecordingBroadcastSystem();
                 Preferences = new PreferenceSystem(Ecs);
                 var advancement = new AdvancementHandler(Progression, RelativePower, new AbilityRegistry(), Bus);

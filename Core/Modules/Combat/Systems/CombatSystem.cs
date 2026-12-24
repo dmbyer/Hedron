@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Hedron.Core.ECS;
 using Hedron.Core.ECS.Components;
 using Hedron.Core.Modules.Account.Components;
@@ -50,6 +52,19 @@ namespace Hedron.Core.Modules.Combat.Systems
         {
             _entityService.RemoveComponent<CombatStateComponent>(attackerEntityId);
             _entityService.RemoveComponent<CombatStateComponent>(defenderEntityId);
+        }
+
+        public IReadOnlyList<uint> DisengageAll(uint opponentEntityId)
+        {
+            var fighters = _entityService.GetAllComponents<CombatStateComponent>()
+                .Where(c => c.Component.OpponentEntityId == opponentEntityId)
+                .Select(c => c.EntityId)
+                .ToList();
+
+            foreach (var fighterId in fighters)
+                _entityService.RemoveComponent<CombatStateComponent>(fighterId);
+
+            return fighters;
         }
 
         public CombatRoundResult ExecuteRound(uint attackerEntityId, uint defenderEntityId)

@@ -14,7 +14,7 @@ Finding the mob is not a combat rule: `kill`, `consider` and the ability pipelin
 
 ### Combat state lifecycle
 
-`StartCombat(attackerId, defenderId)` attaches `CombatStateComponent { OpponentEntityId }` to both entities — the metadata that `CombatTickHandler` uses to find active pairs each tick. `EndCombat` removes the component from both. `CombatStateComponent` is not `[Persistent]` — a crash or restart drops all active combat; mobs respawn at full HP, players reconnect with their last-flushed HP.
+`StartCombat(attackerId, defenderId)` attaches `CombatStateComponent { OpponentEntityId }` to both entities — the metadata that `CombatTickHandler` uses to find active pairs each tick. `EndCombat` removes the component from both. Several fighters can name the same mob, so on a mob's death `DisengageAll(mobId)` removes every component that names it. `CombatStateComponent` is not `[Persistent]` — a crash or restart drops all active combat; mobs respawn at full HP, players reconnect with their last-flushed HP.
 
 ### Round deduplication
 

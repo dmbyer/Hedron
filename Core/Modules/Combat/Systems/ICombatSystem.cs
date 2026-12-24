@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Hedron.Core.Modules.Aspects;
 
 namespace Hedron.Core.Modules.Combat.Systems
@@ -23,6 +24,13 @@ namespace Hedron.Core.Modules.Combat.Systems
 
         void StartCombat(uint attackerEntityId, uint defenderEntityId);
         void EndCombat(uint attackerEntityId, uint defenderEntityId);
+
+        /// <summary>
+        /// Removes every pairing that names <paramref name="opponentEntityId"/> as the opponent and
+        /// returns the fighters that held one. A pairing is one-to-one but several fighters can name
+        /// the same mob, so <see cref="EndCombat"/> alone cannot release them all.
+        /// </summary>
+        IReadOnlyList<uint> DisengageAll(uint opponentEntityId);
 
         /// <summary>
         /// Executes one round of melee combat. Composition source: the attacker's entity
