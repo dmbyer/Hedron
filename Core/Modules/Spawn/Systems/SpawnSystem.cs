@@ -29,13 +29,11 @@ namespace Hedron.Core.Modules.Spawn.Systems
     /// occupant is one this system spawned.
     /// </para>
     /// <para>
-    /// <b>Concurrency (INV-31): guarded.</b> The tracker is reached from the heartbeat thread
-    /// (tick; <c>MobDiedEvent</c> from combat) and session threads (<c>ItemPickedUpEvent</c>,
-    /// reload's <c>WorldContentReadyEvent</c>, <see cref="SyncRoom"/> via admin verbs). Every entry
-    /// point takes <see cref="_gate"/>; nothing inside re-enters this system, and
-    /// <c>ITemplateRegistry.Spawn</c> publishes nothing. A due slot whose room entity has lost its
-    /// <see cref="RoomComponent"/> (torn down mid-reload) is skipped, so a tick landing after the
-    /// room is destroyed spawns no orphan.
+    /// <b>Concurrency (INV-31): guarded.</b> The telnet host runs every entry point on its game loop;
+    /// the lock stays because other hosts share this system. Every entry point takes
+    /// <see cref="_gate"/>; nothing inside re-enters this system, and <c>ITemplateRegistry.Spawn</c>
+    /// publishes nothing. A due slot whose room entity has lost its <see cref="RoomComponent"/> is
+    /// skipped, so no orphan is spawned into a destroyed room.
     /// </para>
     /// </remarks>
     public sealed class SpawnSystem :

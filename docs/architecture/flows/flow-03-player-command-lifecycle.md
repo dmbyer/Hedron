@@ -12,6 +12,7 @@
 sequenceDiagram
     participant Client
     participant Sess as TelnetSession
+    participant Loop as GameLoop
     participant CD as CommandDispatcher
     participant ESS as IEntityStateService
     participant Auth as IAuthorizationChecker
@@ -20,7 +21,8 @@ sequenceDiagram
     participant Buf as ISessionOutputBuffer
 
     Client->>Sess: input line
-    Sess->>CD: DispatchAsync(session, input)
+    Sess->>Loop: post "command {verb}" (awaited)
+    Loop->>CD: DispatchAsync(session, input)
     Note over CD,Buf: try { ... } finally { output.FlushAsync() }
     CD->>CD: phase 1 exact / phase 2 prefix / phase 3 ability-verb
     alt no match
@@ -58,11 +60,12 @@ sequenceDiagram
     end
     CD->>Buf: FlushAsync() [finally — drain + prompt]
     Buf->>Sess: formatted messages + PromptMessage
+    Sess-->>Client: writer task drains the outgoing queue
 ```
 
 **Steps.**
 
-1. `TelnetSession` reads a line and calls `CommandDispatcher.DispatchAsync(session, input)`.
+1. `TelnetSession` reads a line, posts `CommandDispatcher.DispatchAsync(session, input)` to the game loop and awaits it before reading the next, so a session has at most one command outstanding and its commands run in typed order. Steps 2–9 run inside that item.
 2. The dispatcher obtains an `IOutputWriter` via `IOutputWriterFactory.Create(session)`. The entire dispatch body runs inside `try { ... } finally { await output.FlushAsync() }`.
 3. **Three-phase verb lookup.** Phase 1: exact match (name + aliases). Phase 2 on miss: prefix resolution across `Partial`-mode commands sorted A–Z. Phase 3 on miss: `IAbilityVerbResolver.TryResolve` for bare skill verbs. Unknown or ambiguous → enqueue error, publish `CommandExecutedEvent(ParseFailed)`, return.
 4. **Incapacitation gate.** `IEntityStateService.IsInState(Incapacitated)`. Blocked + `!UsableWhileIncapacitated` → rejection, `CommandExecutedEvent(Refused)`, return.
@@ -72,6 +75,7 @@ sequenceDiagram
 7. **Execute.** `command.ExecuteAsync(CommandContext)`. Output enqueues in the session buffer. A command refusing the request writes its typed `CommandRefusalMessage` through `CommandContext.RefuseAsync`, which also marks the dispatch's own `CommandOutcomeSink`. Uncaught exceptions are caught, logged with stack trace, a generic `PlainMessage` is enqueued, and `CommandExecutedEvent(Threw)` is published.
 8. **Publish.** `CommandExecutedEvent(outcome, canonicalVerb)` after `ExecuteAsync` returns: `Success`, or `Rejected` when the sink was marked.
 9. **Flush (`finally`).** `output.FlushAsync()` drains the buffer, formats and sends each message via `session.SendLineAsync`, then appends one `PromptMessage` from `IPromptSource`.
+10. **Socket write.** `SendLineAsync` only enqueues on the session's bounded outgoing queue (1,024 lines). The session's writer task does the socket write, off the loop. A full queue disconnects the client through the normal leave path.
 
 **Cross-references.**
 - [`Core/Commands/CommandDispatcher.cs`](../../../Core/Commands/CommandDispatcher.cs) · [`Core/Commands/ICommand.cs`](../../../Core/Commands/ICommand.cs)

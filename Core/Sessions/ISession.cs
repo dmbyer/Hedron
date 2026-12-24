@@ -35,7 +35,10 @@ namespace Hedron.Core.Sessions
         /// </summary>
         bool SupportsColor { get; }
 
-        /// <summary>Writes a single line of text to the client (newline appended).</summary>
+        /// <summary>
+        /// Writes a single line of text to the client (newline appended). Callers may be on the game
+        /// loop, so implementations must not wait on the client.
+        /// </summary>
         Task SendLineAsync(string text);
     }
 }

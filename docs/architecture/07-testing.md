@@ -88,7 +88,10 @@ Reflection over the `Hedron.Core` assembly turns the reviewer's most mechanical 
 | No-ambient-nondeterminism | INV-26 | No `Random.Shared` / `new Random()` / `DateTime[Offset].Now` referenced under `Systems/`. |
 | DI-smoke | composition integrity | The `Server` composition root builds and every registered handler/system resolves — one test covering all DI wiring and catching missing registrations. |
 | No-leaked-component-logic | INV-8 | `Hedron.Web/` contains no `DirectionExtensions.FromOffset` and no `new PowerBudgetSystem(` — the two constructs authoring-api-surface WP1 extracted. Deliberately construct-specific, not a blanket ban on `Direction` or the oracle in a razor. |
+| Game-loop access | INV-31 | A `Server` type whose constructor can reach the world (`EntityService`, `IEventBus`, the dispatcher, session entry, persistence and the like) also takes `IGameLoop`, or is allowlisted with a reason. No `Core` type implements `IHostedService`. |
 | No-CORS-policy | authoring API mitigation | `Hedron.Web/` registers no CORS policy. The API's cross-origin protection depends on preflight failing, which holds only while no policy exists — so its absence is load-bearing, not incidental. |
+
+**Host harness.** `GameHost` (`Hedron.Tests/Server/`) boots the full telnet host with every hosted service on loopback, a temp database and the playtest fixture world. Use it only for claims a playtest world cannot prove, because that world has one writer by design: interleaving, shutdown order and login races. Tests wait on signals with a timeout, never on sleeps.
 
 ### Tier 6 — HTTP integration tests
 

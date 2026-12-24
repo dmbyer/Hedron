@@ -96,8 +96,9 @@ cache to a system, four rules apply — do **not** copy the stateless shape and 
 2. **Pick population granularity against the caller's loop, not the happy path.** Whole-cache
    invalidation plus corpus-wide population makes any `Load`→write loop quadratic. Cache
    per-entry-on-demand so a read after an invalidation is one read, not a sweep.
-3. **Declare the concurrency posture (INV-31).** A DI singleton reached from multiple Blazor
-   circuits (or any background initiator) is concurrent state. **A thread-affine
+3. **Declare the concurrency posture (INV-31).** A system the telnet host calls runs on the game
+   loop and needs no lock for that. A DI singleton reached from multiple Blazor circuits (or from
+   any thread outside the loop) is concurrent state. **A thread-affine
    `ReaderWriterLockSlim` is unusable if any mutator is `async`** — it cannot be held across an
    `await`, and every write-then-invalidate path has an `await` in the middle. Use an immutable
    snapshot object swapped under a plain `lock`: readers take the reference with no lock, writers

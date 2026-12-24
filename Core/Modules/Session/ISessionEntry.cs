@@ -31,7 +31,8 @@ namespace Hedron.Core.Modules.Session
 
         /// <summary>
         /// Takes a session out of the world: publishes <c>PlayerDisconnectedEvent</c>, then
-        /// unregisters it. A no-op for a session that never bound a character.
+        /// unregisters it. A no-op unless the session manager holds this session for its character:
+        /// one that never entered, or that a newer connection replaced.
         /// </summary>
         Task LeaveWorldAsync(ISession session, string name);
     }

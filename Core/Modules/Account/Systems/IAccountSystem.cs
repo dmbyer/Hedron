@@ -28,11 +28,20 @@ namespace Hedron.Core.Modules.Account.Systems
         /// </summary>
         string? ValidateCharacterName(string characterName);
 
-        /// <summary>Creates an account entity and returns its id.</summary>
-        Task<uint> CreateAccountAsync(string username, string password, CancellationToken ct = default);
+        /// <summary>
+        /// Creates an account entity and returns its id, or <c>null</c> when the username is taken.
+        /// Takes a finished hash so that hashing can happen away from the world's writer.
+        /// </summary>
+        uint? TryCreateAccount(string username, string passwordHash);
 
-        /// <summary>Returns a success result with the account entity id, or failure.</summary>
-        Task<AuthResult> AuthenticateAsync(string username, string password, CancellationToken ct = default);
+        /// <summary>The account id and stored hash for a username, or <c>null</c> when unknown.</summary>
+        AccountCredentials? FindCredentials(string username);
+
+        /// <summary>
+        /// Hashes and creates in one call, for callers with no game loop (playtest, tests).
+        /// Throws <see cref="System.InvalidOperationException"/> when the username is taken.
+        /// </summary>
+        Task<uint> CreateAccountAsync(string username, string password, CancellationToken ct = default);
 
         /// <summary>
         /// Creates a character entity (attaches <c>CharacterComponent</c> and
@@ -48,6 +57,6 @@ namespace Hedron.Core.Modules.Account.Systems
         void RecordLogout(uint characterEntityId);
     }
 
-    public readonly record struct AuthResult(bool Success, uint AccountEntityId);
+    public readonly record struct AccountCredentials(uint AccountEntityId, string PasswordHash);
     public readonly record struct CharacterSummary(uint CharacterEntityId, string CharacterName);
 }

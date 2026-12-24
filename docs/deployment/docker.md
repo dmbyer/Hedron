@@ -14,8 +14,8 @@ Containerises the Hedron .NET 8 MUD server. The migration is non-breaking: confi
 
 ## Pre-requisites — two code changes before shipping the Docker files
 
-**1. Make the telnet port configurable.**
-`Server/Sessions/TelnetServer.cs` currently hardcodes `Port = 4000`. Wire it to `IConfiguration["Telnet:Port"]` (default 4000) so `docker-compose.yml` can override it via environment variable. This is a one-line constructor change.
+**1. Telnet port (done).**
+The listener reads `Server:Port` (default 4000) and `Server:BindAddress`, so `docker-compose.yml` can override the port with `HEDRON_Server__Port`.
 
 **2. Point the data directory at the volume.**
 *(Superseded by the data-location rule, see [`../architecture/05-configuration.md`](../architecture/05-configuration.md#data-locations--one-rule): set `HEDRON_Paths__DataDirectory=/app/data` and mount that one folder; content, database and the rest follow. The original per-path snippet is kept below for history.)*
@@ -33,7 +33,7 @@ Containerises the Hedron .NET 8 MUD server. The migration is non-breaking: confi
   },
   "Admin": { "PrivilegedNames": ["admin"] },
   "Heartbeat": { "IntervalMs": 2000 },
-  "Telnet": { "Port": 4000 },
+  "Server": { "Port": 4000 },
   "Logging": {
     "LogLevel": {
       "Default": "Information",
@@ -45,7 +45,6 @@ Containerises the Hedron .NET 8 MUD server. The migration is non-breaking: confi
 
 Notes:
 - `Persistence:DataDirectory` (old JSON entity directory) is removed when persistence-reform Stage A ships; `Persistence:DatabasePath` replaces it.
-- `Server:Port` renamed to `Telnet:Port` to match the code fix above.
 
 ---
 
@@ -112,7 +111,7 @@ services:
     environment:
       DOTNET_ENVIRONMENT: Production
       HEDRON_Paths__DataDirectory: /app/data
-      Telnet__Port: 4000
+      HEDRON_Server__Port: 4000
       Logging__LogLevel__Default: Information
 
 volumes:
@@ -227,8 +226,7 @@ services:
 
 ## Implementation checklist
 
-- [ ] Fix `TelnetServer.cs`: read port from `IConfiguration["Telnet:Port"]`
-- [ ] Update `appsettings.json`: absolute paths, `Telnet:Port`, `Persistence:DatabasePath`
+- [ ] Update `appsettings.json`: absolute paths, `Persistence:DatabasePath`
 - [ ] Add `Dockerfile` to repo root
 - [ ] Add `docker-compose.yml` to repo root
 - [ ] Add `.dockerignore` to repo root

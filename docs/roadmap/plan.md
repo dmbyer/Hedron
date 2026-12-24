@@ -42,7 +42,7 @@ Phase 3's slice queue (the full historical table of every slice and sub-slice) h
 | # | Slice | Why here | Detail |
 |---|---|---|---|
 | 1 | ✅ **Lean delivery controls** | Every later slice pays the cost of the current doc and test rules | [record](completed/lean-delivery-controls.md) |
-| 2 | **Single game loop** | Live world state isn't thread-safe, and ordinary play changes it from several threads | [plan](../implementation-plans/single-game-loop.md) |
+| 2 | ✅ **Single game loop** | Live world state isn't thread-safe, and ordinary play changes it from several threads | [record](completed/single-game-loop.md) |
 | 3 | **One combat round** for live play and the simulator | The simulator's own copy has drifted from the live game. Includes a rough trim of `kick` and `empower`, which win almost every simulated fight | [backlog](backlog.md#-one-combat-round-for-live-play-and-the-simulator) |
 | 4 | **Maintainer playtest**, an hour or two by hand | Pacing has only been judged by bots. What it shows feeds slice 5 | [pacing target](../design/balance.md#pacing-target-provisional) |
 | 5 | **Tier 0 progression**, `/refine` then `/advise` | Decides what a character works toward, how abilities are learned and what choices a player makes | [seed](../implementation-plans/tier-0-progression.md) |
@@ -53,7 +53,7 @@ Phase 3's slice queue (the full historical table of every slice and sub-slice) h
 
 Slices 6–8 are provisional: slice 5 confirms or changes them. Until slice 9, new content aims at the budget's rough targets (about 10 hours for the tier, 1,000–1,200 power from gear and 400 from skills) without being measured precisely. Improvements still give about 2,000 of the tier's 2,400 power, not the budget's 800, so slice 5 also decides whether to shrink them before slice 9.
 
-**Next** is slice 2, the single game loop: its [plan](../implementation-plans/single-game-loop.md) is written and has been through the spec-review gate. Build it with `implement-plan` in a fresh Sonnet session.
+**Next** is slice 3, one combat round for live play and the simulator ([backlog](backlog.md#-one-combat-round-for-live-play-and-the-simulator)). It has no plan yet: start with `/advise` in a fresh Opus session.
 
 **Paused:** new balance and simulator tooling beyond slices 3 and 9, and the playtest program's persona layer (PT-4) and editor page (PT-5) ([program](../implementation-plans/playtest-automation-program.md)). Until PT-4 is reconsidered, one agent playing over telnet covers qualitative checks.
 
@@ -124,7 +124,7 @@ Architectural invariants live in [`../architecture/checklist.md`](../architectur
 
 - **Ticket A — ECS redesign.** Resolved in Phase 1.5 (see [`completed/phase-1-strip.md`](completed/phase-1-strip.md)).
 - **Ticket B — admin tooling scope.** Resolved 2026-05: in-game admin commands first; the offline Blazor authoring editor landed later via the content-tooling platform; a live web/desktop editor remains folded into the deferred SignalR/dual-client work.
-- **Thread-safety review (Phase 4).** Resolved 2026-07-17: converted from a deferred one-time review into standing invariant **INV-31** (declared concurrency posture at every cross-thread surface, reviewer-enforced) — see [`../architecture/checklist.md`](../architecture/checklist.md) and the threading-model section of [`../architecture/04-pitfalls.md`](../architecture/04-pitfalls.md). The world-state threading model was decided 2026-12-23 (marshal onto a single game loop) and is slice 2 of the [current focus](#current-focus).
+- **Thread-safety review (Phase 4).** Resolved 2026-07-17: converted from a deferred one-time review into standing invariant **INV-31** (declared concurrency posture at every cross-thread surface, reviewer-enforced) — see [`../architecture/checklist.md`](../architecture/checklist.md) and the threading-model section of [`../architecture/04-pitfalls.md`](../architecture/04-pitfalls.md). The world-state threading model was decided 2026-12-23 (marshal onto a single game loop) and shipped as the [single game loop](completed/single-game-loop.md).
 
 ## Where to look
 

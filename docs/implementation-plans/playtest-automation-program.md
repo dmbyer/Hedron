@@ -49,7 +49,7 @@ Both run against seeded, replayable worlds and report against designer-stated ex
 - **Amending the agent-autonomy ruling** (R27).
 
 **Out of scope (confirmed exclusions):**
-- **Bots on the live telnet server.** This waits for the single game loop in the [backlog](../roadmap/backlog.md); harness worlds are separate and headless.
+- **Bots on the live telnet server.** The single game loop this waited for has [shipped](../roadmap/completed/single-game-loop.md); harness worlds are separate and headless.
 - **A headless Claude API batch runner for personas.** It remains a later option behind the same tool surface.
 - **Judging fun or feel.** That stays with the maintainer (Tier 4).
 - **Agents making changes.** No agent changes tuning, content or code on its own; it reports, and the maintainer decides.
@@ -150,7 +150,7 @@ Both run against seeded, replayable worlds and report against designer-stated ex
 - **Collides with (both resolved):**
   - the 2026-07-17 no-autonomous-sweeps ruling, amended by R27;
   - the horizon's anti-cheat/automation detection, covered by R28.
-- **Depends on, but stays clear of:** the world-state threading decision. Headless harness worlds sidestep it; live-server bots stay out of scope until it lands.
+- **Depends on, but stays clear of:** the single game loop, which has shipped. Headless harness worlds don't use it; live-server bots stay out of scope until framed.
 
 ### Resolved decisions
 
@@ -378,7 +378,7 @@ Those are exactly what the Phase 5 acceptance test asks about, and what manual p
 3. **No world-boot helper.** Nothing loads content, runs bootstraps, and connects a player without hosted services. `PersistenceTestHarness` (in-memory SQLite) is a starting point.
 4. **Much combat and death output is still `PlainMessage` prose,** and `IOutputFormatter.Format` returns `string`. A JSON agent formatter would also be the structured-output path [`design/client-tier.md`](../design/client-tier.md) already calls for, so it isn't throwaway work.
 5. **Output is buffered per tick** (`SessionOutputBuffer`), so an agent needs an explicit turn boundary (flush + prompt). `LoginFlow` is bound to a `StreamReader`.
-6. **Concurrency.** `ComponentRepository` is unguarded, and the world-state threading decision is open ([`backlog.md`](../roadmap/backlog.md), INV-31). Many bots in one live world, over telnet or otherwise, widen that race.
+6. **Concurrency.** The telnet server runs all live-world work on one game loop (INV-31). Bots in a live world must enter through it.
 
 ## Proposed approach
 

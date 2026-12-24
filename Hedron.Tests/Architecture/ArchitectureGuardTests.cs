@@ -3,11 +3,20 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using Hedron.Core;
+using Hedron.Core.Commands;
 using Hedron.Core.ECS;
 using Hedron.Core.Events;
+using Hedron.Core.Modules.Account.Systems;
+using Hedron.Core.Modules.Session;
+using Hedron.Core.Modules.World.Systems;
+using Hedron.Core.Output;
+using Hedron.Core.Sessions;
+using Hedron.Core.Systems;
 using Hedron.Server;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Xunit;
 
 namespace Hedron.Tests.Architecture
@@ -42,6 +51,67 @@ namespace Hedron.Tests.Architecture
                 typeof(IComponent).IsAssignableFrom(t) &&
                 t != typeof(IComponent) &&
                 t.IsClass);
+        }
+
+        // ── INV-31: one writer for the live world ────────────────────────────
+
+        // What a Server type needs in hand to reach the live world from a thread of its own.
+        private static readonly Type[] WorldAccessTypes =
+        {
+            typeof(EntityService), typeof(IEventBus), typeof(ICommandDispatcher), typeof(ISessionEntry),
+            typeof(IAccountSystem), typeof(IPersistenceSystem), typeof(IWorldContentLoader),
+            typeof(ISessionManager), typeof(IOutputWriterFactory), typeof(IServiceProvider),
+        };
+
+        // Each entry says why it may hold world access without the game loop.
+        private static readonly Dictionary<string, string> RunsWithoutTheGameLoop = new()
+        {
+            ["PersistenceBootstrap"] = "loads before the loop starts; flushes after it has stopped",
+            ["WorldContentBootstrap"] = "loads content before the loop starts",
+        };
+
+        /// <summary>
+        /// INV-31: a Server type that can reach the live world also takes <see cref="IGameLoop"/>,
+        /// so that it has the means to post its work, or is listed with a reason.
+        /// </summary>
+        [Fact]
+        public void Server_types_that_reach_the_world_take_the_game_loop()
+        {
+            var reaching = typeof(IGameLoop).Assembly.GetTypes()
+                .Select(type => (Type: type, Parameters: type
+                    .GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                    .SelectMany(ctor => ctor.GetParameters())
+                    .Select(p => p.ParameterType)
+                    .ToList()))
+                .Where(t => t.Parameters.Any(WorldAccessTypes.Contains))
+                .ToList();
+
+            var violations = reaching
+                .Where(t => !t.Parameters.Contains(typeof(IGameLoop)))
+                .Select(t => t.Type.Name)
+                .Where(name => !RunsWithoutTheGameLoop.ContainsKey(name))
+                .ToList();
+            var stale = RunsWithoutTheGameLoop.Keys.Except(reaching.Select(t => t.Type.Name)).ToList();
+
+            Assert.True(
+                violations.Count == 0,
+                "INV-31 violated — these Server types can reach the world but not post to the game loop:\n" +
+                string.Join("\n", violations));
+            Assert.True(stale.Count == 0, "INV-31 allowlist names types it no longer covers: " + string.Join(", ", stale));
+        }
+
+        /// <summary>INV-31: Core starts no hosted work of its own against a live world.</summary>
+        [Fact]
+        public void Core_types_are_not_hosted_services()
+        {
+            var violations = CoreAssembly.GetTypes()
+                .Where(typeof(IHostedService).IsAssignableFrom)
+                .Select(type => type.FullName)
+                .ToList();
+
+            Assert.True(
+                violations.Count == 0,
+                "INV-31 violated — hosted services in Core:\n" + string.Join("\n", violations));
         }
 
         // ── INV-5: no-bus-in-systems ──────────────────────────────────────────

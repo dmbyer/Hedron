@@ -35,7 +35,8 @@ namespace Hedron.Tests.Session
             public string? ValidatePassword(string password) => null;
             public string? ValidateCharacterName(string characterName) => null;
             public Task<uint> CreateAccountAsync(string u, string p, CancellationToken ct = default) => Task.FromResult(AccountId);
-            public Task<AuthResult> AuthenticateAsync(string u, string p, CancellationToken ct = default) => Task.FromResult(new AuthResult(true, AccountId));
+            public uint? TryCreateAccount(string u, string h) => AccountId;
+            public AccountCredentials? FindCredentials(string u) => new AccountCredentials(AccountId, "");
             public Task<uint> CreateCharacterAsync(uint a, string n, CancellationToken ct = default) => Task.FromResult(CharacterId);
             public IReadOnlyList<CharacterSummary> GetCharacterList(uint a) => Array.Empty<CharacterSummary>();
             public void RecordLogout(uint c) { }
@@ -184,6 +185,26 @@ namespace Hedron.Tests.Session
             Assert.True(probe.RegisteredOnDisconnect);
             Assert.Null(sessions.GetSession(CharacterId));
             Assert.IsType<PlayerDisconnectedEvent>(bus.Published.Last());
+        }
+
+        [Fact]
+        public async Task LeaveWorldAsync_by_a_replaced_session_keeps_the_newer_one_and_publishes_nothing()
+        {
+            var (entry, bus, _, sessions, _) = Build();
+            var older = new StubSession { PlayerEntityId = CharacterId };
+            var newer = new StubSession { PlayerEntityId = CharacterId };
+            await entry.EnterWorldAsync(older, AccountId, "Thorn");
+            await entry.EnterWorldAsync(newer, AccountId, "Thorn");
+
+            await entry.LeaveWorldAsync(older, "Thorn");
+
+            Assert.Same(newer, sessions.GetSession(CharacterId));
+            Assert.DoesNotContain(bus.Published, e => e is PlayerDisconnectedEvent);
+
+            await entry.LeaveWorldAsync(newer, "Thorn");
+            await entry.LeaveWorldAsync(older, "Thorn");
+
+            Assert.Single(bus.Published.OfType<PlayerDisconnectedEvent>());
         }
 
         [Fact]

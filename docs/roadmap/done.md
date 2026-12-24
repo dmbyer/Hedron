@@ -81,3 +81,4 @@
 | **Phase 5 slice 9 — Acceptance golden** | One bot session proves A1-A8 per PR; closes Phase 5. | [acceptance-golden](completed/acceptance-golden.md) |
 | **Phase 6 slice 1 — Simulated abilities match live play** | Simulated abilities now match live play. | [sim-ability-fidelity](completed/sim-ability-fidelity.md) |
 | **Phase 6 — Lean delivery controls** | Lighter doc and test rules, generated catalogs, six flows and a bug-focused review. | [lean-delivery-controls](completed/lean-delivery-controls.md) |
+| **Phase 6 slice 2 — Single game loop** | All live-world work runs on one loop; each telnet session has its own outgoing queue. | [single-game-loop](completed/single-game-loop.md) |
