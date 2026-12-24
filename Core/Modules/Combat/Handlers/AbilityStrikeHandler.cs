@@ -12,7 +12,8 @@ namespace Hedron.Core.Modules.Combat.Handlers
 {
     /// <summary>
     /// Renders the fused ability-hit narrative for <see cref="AbilityStrikeResolvedEvent"/> and
-    /// conditionally publishes <see cref="CombatEndedEvent"/> for terminal outcomes.
+    /// conditionally publishes <see cref="CombatEndedEvent"/> for terminal outcomes,
+    /// unpairing the fight first when the current opponent died.
     /// Priority <see cref="HandlerPriority.Domain"/> — same tier as <see cref="CombatHandler"/>,
     /// ensuring narrative lands before <see cref="CombatMobDeathHandler"/> (priority 80) destroys
     /// the entity.
