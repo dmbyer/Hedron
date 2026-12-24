@@ -82,20 +82,21 @@ namespace Hedron.Core.Modules.Abilities.Commands
             if (resolvedTarget == null && def.Targeting == Targeting.Target && isOffensive)
                 return; // friendly error already written inside ResolveTargetAsync
 
+            // Gate A — protection check, for every offensive use (fighting or not): refuse before
+            // any state change, cost, cooldown or strike.
+            if (isOffensive && resolvedTarget.HasValue && !_combatSystem.CanBeAttacked(resolvedTarget.Value))
+            {
+                var targetName = GetEntityName(resolvedTarget.Value);
+                await output.WriteAsync(new PlainMessage(
+                    $"{targetName} is protected and cannot be attacked.",
+                    OutputSeverity.System, OutputCategory.System)).ConfigureAwait(false);
+                return;
+            }
+
             // 2. Offensive opens combat if not already fighting.
             if (isOffensive && resolvedTarget.HasValue
                 && !_entityStateService.IsInState(actorId, EntityStateFlags.InCombat))
             {
-                // Gate A — protection check: refuse BEFORE TryEnterState / StartCombat.
-                if (!_combatSystem.CanBeAttacked(resolvedTarget.Value))
-                {
-                    var targetName = GetEntityName(resolvedTarget.Value);
-                    await output.WriteAsync(new PlainMessage(
-                        $"{targetName} is protected and cannot be attacked.",
-                        OutputSeverity.System, OutputCategory.System)).ConfigureAwait(false);
-                    return;
-                }
-
                 if (!_entityStateService.TryEnterState(actorId, EntityStateFlags.InCombat, out var failReason))
                 {
                     await output.WriteAsync(new PlainMessage(failReason!, OutputSeverity.System, OutputCategory.System))
