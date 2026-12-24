@@ -91,6 +91,9 @@ public static partial class CompositionRoot
         var combatMobDeath = services.GetRequiredService<CombatMobDeathHandler>();
         bus.Subscribe<CombatEndedEvent>(combatMobDeath);
 
+        var combatReload = services.GetRequiredService<CombatReloadHandler>();
+        bus.Subscribe<WorldContentReadyEvent>(combatReload);
+
         var abilityStrike = services.GetRequiredService<AbilityStrikeHandler>();
         bus.Subscribe<AbilityStrikeResolvedEvent>(abilityStrike);
 

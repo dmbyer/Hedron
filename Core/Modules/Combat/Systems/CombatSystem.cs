@@ -54,6 +54,31 @@ namespace Hedron.Core.Modules.Combat.Systems
             _entityService.RemoveComponent<CombatStateComponent>(defenderEntityId);
         }
 
+        public void Disengage(uint fighterEntityId)
+        {
+            if (!_entityService.TryGet<CombatStateComponent>(fighterEntityId, out var leaving))
+                return;
+
+            var opponentId = leaving.OpponentEntityId;
+            _entityService.RemoveComponent<CombatStateComponent>(fighterEntityId);
+
+            if (!_entityService.TryGet<CombatStateComponent>(opponentId, out var opponent)
+                || opponent.OpponentEntityId != fighterEntityId)
+                return;
+
+            // Lowest id, so the choice does not depend on component store order.
+            var remaining = _entityService.GetAllComponents<CombatStateComponent>()
+                .Where(c => c.Component.OpponentEntityId == opponentId)
+                .Select(c => c.EntityId)
+                .OrderBy(id => id)
+                .ToList();
+
+            if (remaining.Count == 0)
+                _entityService.RemoveComponent<CombatStateComponent>(opponentId);
+            else
+                opponent.OpponentEntityId = remaining[0];
+        }
+
         public IReadOnlyList<uint> DisengageAll(uint opponentEntityId)
         {
             var fighters = _entityService.GetAllComponents<CombatStateComponent>()
