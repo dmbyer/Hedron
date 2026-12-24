@@ -711,7 +711,3 @@ The following items were on the backlog and have shipped or been superseded. Kep
 ### 🔵 Check that the lean delivery cut didn't go too far
 
 After three slices, check markdown files per production PR (30 before, aiming for under 10), plan size, and bugs that reach play. If more bugs reach play, the cut went too far: restore the check that would have caught them. Record: [lean-delivery-controls](completed/lean-delivery-controls.md).
-
-### 🟡 Abilities can hit a protected mob mid-fight
-
-`AbilityInvocationPipeline` checks `CanBeAttacked` only when the actor is not already in combat, so an offensive ability aimed by name at a protected mob during a fight appears to go through. Found by reading the code, not reproduced. The fix needs a real-path test.
