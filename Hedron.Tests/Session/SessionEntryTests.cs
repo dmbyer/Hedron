@@ -187,6 +187,26 @@ namespace Hedron.Tests.Session
         }
 
         [Fact]
+        public async Task LeaveWorldAsync_by_a_replaced_session_keeps_the_newer_one_and_publishes_nothing()
+        {
+            var (entry, bus, _, sessions, _) = Build();
+            var older = new StubSession { PlayerEntityId = CharacterId };
+            var newer = new StubSession { PlayerEntityId = CharacterId };
+            await entry.EnterWorldAsync(older, AccountId, "Thorn");
+            await entry.EnterWorldAsync(newer, AccountId, "Thorn");
+
+            await entry.LeaveWorldAsync(older, "Thorn");
+
+            Assert.Same(newer, sessions.GetSession(CharacterId));
+            Assert.DoesNotContain(bus.Published, e => e is PlayerDisconnectedEvent);
+
+            await entry.LeaveWorldAsync(newer, "Thorn");
+            await entry.LeaveWorldAsync(older, "Thorn");
+
+            Assert.Single(bus.Published.OfType<PlayerDisconnectedEvent>());
+        }
+
+        [Fact]
         public async Task LeaveWorldAsync_is_a_no_op_for_an_unbound_session()
         {
             var (entry, bus, _, _, _) = Build();

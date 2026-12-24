@@ -82,6 +82,8 @@ public static partial class CompositionRoot
     {
         services.Configure<OutputConfiguration>(
             configuration.GetSection("Output"));
+        services.Configure<TelnetOptions>(
+            configuration.GetSection(TelnetOptions.SectionName));
         services.Configure<DeathOptions>(
             configuration.GetSection("Death"));
         services.Configure<WorldOptions>(

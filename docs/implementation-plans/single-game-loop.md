@@ -228,3 +228,7 @@ Tests wait on signals, never on sleeps. Every wait has a timeout, so a hang fail
 
 - [Backlog: world-state threading model](../roadmap/backlog.md#-world-state-threading-model-ecs-component-storage) · [INV-31](../architecture/checklist.md) · [Persistence](../architecture/06-persistence.md)
 - [Playtest world](../features/playtest/playtest-world.md) · [Playtest automation program](playtest-automation-program.md) · [Tiered overworld program](tiered-overworld-program.md)
+
+## Deviations
+
+- WP1: the `Server/GameLoop/` types are in namespace `Hedron.Server` (a `.GameLoop` namespace would hide the type); the loop channel is not `SingleReader`, because `StopAsync` also drains it; a cancelled `StopAsync` token counts as an expired stop limit.

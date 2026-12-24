@@ -64,7 +64,8 @@ namespace Hedron.Core.Modules.Session
 
         public async Task LeaveWorldAsync(ISession session, string name)
         {
-            if (session.PlayerEntityId == 0) return;
+            // A connection that was replaced, or never entered, must not take another's character out.
+            if (!ReferenceEquals(_sessionManager.GetSession(session.PlayerEntityId), session)) return;
 
             await _eventBus.PublishAsync(new PlayerDisconnectedEvent(session.PlayerEntityId, name))
                 .ConfigureAwait(false);
