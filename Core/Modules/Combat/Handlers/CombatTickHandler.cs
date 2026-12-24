@@ -63,6 +63,10 @@ namespace Hedron.Core.Modules.Combat.Handlers
                 if (entityId >= state.OpponentEntityId)
                     continue;
 
+                // A kill earlier in this tick can have ended this pairing since the snapshot.
+                if (!_entityService.HasComponent<CombatStateComponent>(entityId))
+                    continue;
+
                 var firstStrikerId = entityId;
                 var secondStrikerId = state.OpponentEntityId;
 

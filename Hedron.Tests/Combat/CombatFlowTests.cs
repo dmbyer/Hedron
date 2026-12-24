@@ -103,6 +103,7 @@ namespace Hedron.Tests.Combat
                 MobDeathHandler = new CombatMobDeathHandler(
                     Ecs,
                     EntityState,
+                    Combat,
                     Bus);
 
                 // Subscribe handlers to the bus so dispatch fires them.

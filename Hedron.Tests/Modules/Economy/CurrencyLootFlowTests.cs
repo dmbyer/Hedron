@@ -100,7 +100,7 @@ namespace Hedron.Tests.Modules.Economy
                     Bus,
                     NullLogger<CombatTickHandler>.Instance);
 
-                MobDeathHandler = new CombatMobDeathHandler(Ecs, EntityState, Bus);
+                MobDeathHandler = new CombatMobDeathHandler(Ecs, EntityState, Combat, Bus);
                 CurrencyLoot = new CurrencyLootHandler(lootSystem, Wallets, Bus);
 
                 Bus.Subscribe<Hedron.Core.Modules.Time.Events.HeartbeatTickEvent>(TickHandler);
