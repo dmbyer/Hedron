@@ -71,7 +71,6 @@ Content writers serialize a template to an atomic YAML file (tmp → rename). Th
 ## Related
 
 - [`admin-authoring.md`](admin-authoring.md) — the holistic feature view.
-- [`../../architecture/flows/flow-08-admin-room-creation.md`](../../architecture/flows/flow-08-admin-room-creation.md) — the admin authoring journey: builder-verb sequences, privilege gate, YAML write, audit event.
 - [`../../architecture/checklist.md`](../../architecture/checklist.md) — INV-5, INV-8, INV-10, INV-22, INV-23.
 - [`../../reference/commands.md`](../../reference/commands.md) — full command catalog rows for all admin verbs.
-- [`../../reference/systems.md`](../../reference/systems.md) — `AdminAuthorizer`, `RoomBuilderSystem`, `AreaBuilderSystem`, `ItemBuilderSystem`, `MobBuilderSystem`, the `I*ContentWriter` family.
+- [`../../reference/systems.md`](../../reference/systems.md) — `IAdminAuthorizer`, the `I*BuilderSystem` and `I*ContentWriter` families in the generated index.

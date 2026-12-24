@@ -64,7 +64,7 @@ After raw damage is computed, `IAspectSystem.Affinity(attackerId)` returns the a
 
 - [`combat.md`](combat.md) — the holistic feature view and player surfaces.
 - [Combat journey](../../architecture/flows/flow-17-kill-mob-combat-initiation.md) — the runtime path for initiation, round pulse, and flee.
-- [`../../reference/systems.md`](../../reference/systems.md) · [`../../reference/components.md`](../../reference/components.md) — `CombatSystem`/`ICombatSystem`, `CombatStateComponent` catalog rows.
+- [`systems.md`](../../reference/systems.md) · [`components.md`](../../reference/components.md) — `ICombatSystem` and `CombatStateComponent` in the generated indexes.
 - [`../../roadmap/completed/slice-9-combat.md`](../../roadmap/completed/slice-9-combat.md) — as-built record and notable design decisions.
-- **Character stats** (not yet migrated) — `IStatSystem` is the stat aggregation seam; see the `StatSystem` row in [`../../reference/systems.md`](../../reference/systems.md).
+- **Character stats** (not yet migrated) — `IStatSystem` is the stat aggregation seam; see [`../character-stats/stat-system.md`](../character-stats/stat-system.md).
 - [`../effects/effect-system.md`](../effects/effect-system.md) — effect modifiers feed into `IStatSystem.Get`; combat reads effect-modified stats transparently.

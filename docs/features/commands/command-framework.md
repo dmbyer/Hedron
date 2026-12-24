@@ -164,7 +164,7 @@ The dispatcher resolves all `IEnumerable<ICommand>` at construction and builds t
 - [`commands.md`](commands.md) — holistic feature view and player-facing surfaces.
 - [`../../architecture/flows/flow-03-player-command-lifecycle.md`](../../architecture/flows/flow-03-player-command-lifecycle.md) — command journey: input → dispatch → resolve args → execute → output.
 - [`../../reference/commands.md`](../../reference/commands.md) — living command catalog.
-- [`../../reference/systems.md`](../../reference/systems.md) — dispatcher / parser / resolver catalog rows.
+- [`systems.md`](../../reference/systems.md) — `ICommandDispatcher` and `IArgumentResolver` in the generated indexes.
 - [`../../architecture/01-layers.md`](../../architecture/01-layers.md) — Initiators tier; why commands and the dispatcher may publish events.
 - [`../../architecture/checklist.md`](../../architecture/checklist.md) — INV-8 through INV-11 govern the command tier.
 - [`../../roadmap/completed/slice-3-command-framework.md`](../../roadmap/completed/slice-3-command-framework.md) · [`../../roadmap/completed/slice-3a-command-prefix-matching.md`](../../roadmap/completed/slice-3a-command-prefix-matching.md) — as-built history and design decisions.

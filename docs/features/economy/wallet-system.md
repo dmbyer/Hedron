@@ -6,7 +6,7 @@
 
 A **currency family** is a `CurrencyDefinition` ([`CurrencyDefinition.cs`](../../../Core/Modules/Economy/CurrencyDefinition.cs)) keyed by the `CurrencyId` enum ([`CurrencyId.cs`](../../../Core/Modules/Economy/CurrencyId.cs)). The launch family is `Coin`. A definition carries a name and an **ordered denomination ladder** — a list of `Denomination(name, baseUnits)` ascending from the base unit: copper = 1, silver = 10, gold = 100. The base-unit multiplier is always 1; the ladder is strictly ascending.
 
-`CurrencyRegistry` ([`CurrencyRegistry.cs`](../../../Core/Modules/Economy/CurrencyRegistry.cs)) is a `DefinitionRegistry<CurrencyId, CurrencyDefinition>` subclass — the same Spine F pattern as `StatRegistry`/`AspectRegistry` ([`../../reference/systems.md`](../../reference/systems.md)). It is a **core system** (generic lookup, no game semantics) and is registered as a singleton via `AddEconomyModule`. Rows are **validated at construction**: a non-ascending ladder or a base unit ≠ 1 throws (fail-fast, the registry-validation idiom).
+`CurrencyRegistry` ([`CurrencyRegistry.cs`](../../../Core/Modules/Economy/CurrencyRegistry.cs)) is a `DefinitionRegistry<CurrencyId, CurrencyDefinition>` subclass — the same Spine F pattern as `StatRegistry`/`AspectRegistry` ([`DefinitionRegistry.cs`](../../../Core/Systems/DefinitionRegistry.cs)). It is a **core system** (generic lookup, no game semantics) and is registered as a singleton via `AddEconomyModule`. Rows are **validated at construction**: a non-ascending ladder or a base unit ≠ 1 throws (fail-fast, the registry-validation idiom).
 
 **Why a registry, not constants.** "New currencies as the game expands" has two axes, both pure data: a new *denomination* (e.g. platinum above gold) is a ladder row; a new *family* (e.g. an Astral currency or faction marks, which do **not** convert into Coin) is a new `CurrencyId` + registry row + wallet-dictionary entry. No code path grows per currency.
 
@@ -46,5 +46,5 @@ A **currency family** is a `CurrencyDefinition` ([`CurrencyDefinition.cs`](../..
 
 - [`economy.md`](economy.md) — holistic feature doc and the extensibility narrative.
 - [`currency-loot-system.md`](currency-loot-system.md) — the first `Deposit` consumer.
-- [`../../reference/systems.md`](../../reference/systems.md) · [`../../reference/components.md`](../../reference/components.md) — catalog rows.
+- [`systems.md`](../../reference/systems.md) · [`components.md`](../../reference/components.md) — `IWalletSystem`, `ICurrencyRegistry` and `WalletComponent` in the generated indexes.
 - [`../character-stats/stat-system.md`](../character-stats/stat-system.md) — the `DefinitionRegistry` precedent.

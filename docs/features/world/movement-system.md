@@ -48,6 +48,6 @@
 ## Related
 
 - [`world.md`](world.md) — holistic feature view.
-- [`../../reference/systems.md`](../../reference/systems.md) — `IMovementSystem` catalog row (see WorldContentLoader section).
+- [`systems.md`](../../reference/systems.md) — `IMovementSystem` in the generated indexes.
 - [`../../reference/components.md`](../../reference/components.md) — `LocationComponent`, `RoomComponent` rows.
 - [`../../architecture/03-events.md`](../../architecture/03-events.md) — `PlayerMovedEvent` and `PlayerTeleportedByAdminEvent`.

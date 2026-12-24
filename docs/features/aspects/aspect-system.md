@@ -8,7 +8,7 @@ The aspects feature delivers two shipped spines.
 
 **Spine A — Aspect vocabulary.** `AspectId` (enum: `Fire`, `Ice`, `Lightning`, `Void`, `Nature`, `Light`) + `AspectDefinition` + `AspectRegistry` define the fixed elemental vocabulary. `IAspectSystem` resolves an aspect-typed magnitude against a source's affinity and a target's resistance — pure math, no game-rule branching per element (no FireSystem). Adding a new element is one registry row and a new enum value; no switch-case, no behavior change (INV-15).
 
-**Spine F — Registry layer.** A generic `IRegistry<TKey, TDef>` + `DefinitionRegistry<TKey, TDef>` base was extracted from three hand-rolled registries (INV-19 rule-of-three threshold); `AbilityRegistry`, `EffectRegistry`, and `StatRegistry` all subclass it. `AspectRegistry` is the fourth consumer that anchored the extraction. See [`../../reference/systems.md`](../../reference/systems.md) for the `DefinitionRegistry` entry.
+**Spine F — Registry layer.** A generic `IRegistry<TKey, TDef>` + `DefinitionRegistry<TKey, TDef>` base was extracted from three hand-rolled registries (INV-19 rule-of-three threshold); `AbilityRegistry`, `EffectRegistry`, and `StatRegistry` all subclass it. `AspectRegistry` is the fourth consumer that anchored the extraction. The base is [`DefinitionRegistry.cs`](../../../Core/Systems/DefinitionRegistry.cs).
 
 ## How it works
 
@@ -96,7 +96,7 @@ No new events. `CombatRoundEvent` and `AbilityStrikeResolvedEvent` carry `Aspect
 - [`aspects.md`](aspects.md) — holistic feature view and player-facing surfaces.
 - [`../../architecture/flows/flow-17-kill-mob-combat-initiation.md`](../../architecture/flows/flow-17-kill-mob-combat-initiation.md) — combat journey where aspect resolution runs.
 - [`../../design/gameplay-model.md`](../../design/gameplay-model.md) — Spine A (Aspect), Spine F (Registry layer), and decisions R1–R7.
-- [`../../reference/systems.md`](../../reference/systems.md) · [`../../reference/components.md`](../../reference/components.md) — `IAspectSystem` / `AspectRegistry` / `AspectAffinitiesComponent` catalog rows.
+- [`systems.md`](../../reference/systems.md) · [`components.md`](../../reference/components.md) — `IAspectSystem`, `IAspectRegistry` and `AspectAffinitiesComponent` in the generated indexes.
 - [`../../roadmap/completed/aspect-foundation.md`](../../roadmap/completed/aspect-foundation.md) — as-built record and decision history (slice 11-d).
 - **Combat** — [`../combat/combat-system.md`](../combat/combat-system.md) for how `IAspectSystem.Resolve` is called in `ExecuteRound` / `ResolveAbilityStrike`.
-- **Registry infrastructure** — [`../../reference/systems.md`](../../reference/systems.md) `DefinitionRegistry / IRegistry` entry; the skill doc in [`.claude/skills/add-core-system/SKILL.md`](../../../.claude/skills/add-core-system/SKILL.md) for the enum-vs-string key rule.
+- **Registry infrastructure** — [`DefinitionRegistry.cs`](../../../Core/Systems/DefinitionRegistry.cs); the skill doc in [`.claude/skills/add-core-system/SKILL.md`](../../../.claude/skills/add-core-system/SKILL.md) for the enum-vs-string key rule.

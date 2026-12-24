@@ -15,7 +15,7 @@ The Chat module owns the `say` surface. There is no `IChatSystem` or domain syst
 
 ### The broadcast seam
 
-`IBroadcastSystem.SendToRoomAsync` iterates all sessions whose bound `PlayerEntityId` carries `LocationComponent.RoomEntityId == roomEntityId`, formats the message via each session's `IOutputFormatter`, and writes it. The speaker is not excluded — they see their own `say` line. See the [`BroadcastSystem` reference row](../../reference/systems.md) for the full fan-out design.
+`IBroadcastSystem.SendToRoomAsync` iterates all sessions whose bound `PlayerEntityId` carries `LocationComponent.RoomEntityId == roomEntityId`, formats the message via each session's `IOutputFormatter`, and writes it. The speaker is not excluded — they see their own `say` line. See the [broadcast model](../output/output-framework.md#broadcast-model) for the full fan-out design.
 
 ### Channel mode (deferred)
 
@@ -44,7 +44,7 @@ The module ships no `IChat` seam — the command→event→handler path is the i
 ## Related
 
 - [`communication.md`](communication.md) — holistic feature view.
-- [`../../reference/systems.md`](../../reference/systems.md) — `BroadcastSystem` row.
-- [`../../reference/handlers.md`](../../reference/handlers.md) — `PlayerSaidHandler` is not yet a named catalog entry; Chat ships no dedicated handler row (the handler is documented here).
+- [`systems.md`](../../reference/systems.md) — `IBroadcastSystem` in the generated indexes.
+- [`../../reference/handlers.md`](../../reference/handlers.md) — `PlayerSaidHandler` row.
 - [`../../features/output/output-framework.md`](../output/output-framework.md) — `IBroadcastSystem` design and `OutputCategory` table.
 - [`../../roadmap/backlog.md`](../../roadmap/backlog.md) — channel-mode backlog entry.

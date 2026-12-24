@@ -1,6 +1,6 @@
 # Playtest PT-3 — Scripted bots (completed)
 
-> Implemented on branch `claude/scripted-bots-implementation-b730a8`, 2026-12-18 (WP1+WP2 in `c8b64aa`, WP3 after it). Living docs: [`features/playtest/playtest-run.md`](../../features/playtest/playtest-run.md) · [`playtest-world.md`](../../features/playtest/playtest-world.md) · [`playtest.md`](../../features/playtest/playtest.md) · [Flow 34](../../architecture/flows/flow-34-playtest-world.md) · [`systems.md`](../../reference/systems.md).
+> Implemented on branch `claude/scripted-bots-implementation-b730a8`, 2026-12-18 (WP1+WP2 in `c8b64aa`, WP3 after it). Living docs: [`features/playtest/playtest-run.md`](../../features/playtest/playtest-run.md) · [`playtest-world.md`](../../features/playtest/playtest-world.md) · [`playtest.md`](../../features/playtest/playtest.md) · [Flow 34](../../architecture/flows/README.md#retired-flows) · [`systems.md`](../../reference/systems.md).
 
 ## Outcome
 

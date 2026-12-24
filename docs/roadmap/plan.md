@@ -41,7 +41,7 @@ Phase 3's slice queue (the full historical table of every slice and sub-slice) h
 
 | # | Slice | Why here | Detail |
 |---|---|---|---|
-| 1 | **Lean delivery controls** | Every later slice pays the cost of the current doc and test rules | [plan](../implementation-plans/lean-delivery-controls.md) |
+| 1 | ✅ **Lean delivery controls** | Every later slice pays the cost of the current doc and test rules | [record](completed/lean-delivery-controls.md) |
 | 2 | **Single game loop** | Live world state isn't thread-safe, and ordinary play changes it from several threads | [backlog](backlog.md#-world-state-threading-model-ecs-component-storage) |
 | 3 | **One combat round** for live play and the simulator | The simulator's own copy has drifted from the live game. Includes a rough trim of `kick` and `empower`, which win almost every simulated fight | [backlog](backlog.md#-one-combat-round-for-live-play-and-the-simulator) |
 | 4 | **Maintainer playtest**, an hour or two by hand | Pacing has only been judged by bots. What it shows feeds slice 5 | [pacing target](../design/balance.md#pacing-target-provisional) |
@@ -53,7 +53,7 @@ Phase 3's slice queue (the full historical table of every slice and sub-slice) h
 
 Slices 6–8 are provisional: slice 5 confirms or changes them. Until slice 9, new content aims at the budget's rough targets (about 10 hours for the tier, 1,000–1,200 power from gear and 400 from skills) without being measured precisely. Improvements still give about 2,000 of the tier's 2,400 power, not the budget's 800, so slice 5 also decides whether to shrink them before slice 9.
 
-**Next** is slice 1's cleanup PR (WP3–WP5), built with `implement-plan` in a fresh Sonnet session of its own; the policy PR (WP1–WP2) has shipped. It changes no production C#, so it takes the light path.
+**Next** is slice 2, the single game loop: start it with `/advise` in a fresh Opus session, from its [backlog entry](backlog.md#-world-state-threading-model-ecs-component-storage).
 
 **Paused:** new balance and simulator tooling beyond slices 3 and 9, and the playtest program's persona layer (PT-4) and editor page (PT-5) ([program](../implementation-plans/playtest-automation-program.md)). Until PT-4 is reconsidered, one agent playing over telnet covers qualitative checks.
 

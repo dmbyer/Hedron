@@ -17,7 +17,7 @@ An item entity carries:
 | `ItemDataComponent` | `Name`, `Description`, `Keywords`, `ItemType`, `WornSlots?`, `StatBonuses` (`List<EquipmentStatBonus>`) — all `[Persistent]` |
 | `LocationComponent` | Set when on the ground; absent when in inventory |
 | `InventoryComponent` (on holder) | `ItemEntityIds` — the item id list on the character or mob |
-| `BlueprintComponent` | Cleared at pickup (`MoveToInventory`) per INV-21 |
+| `BlueprintComponent` | Origin record; kept through pickup (INV-21) |
 | `PersistentEntity` | Added at pickup (`ItemContextHandler`), removed at drop |
 
 `ItemType` enum (`None`, `Weapon`, `Armor`, `Consumable`, `Container`, `Misc`) is data only; slot validation reads `WornSlots`, not `ItemType`. `StatBonuses` is a list of `EquipmentStatBonus(ScoreId, int)` rows — the worn-gear stat contributions folded into `IStatSystem.Get` by `EquipmentEffectContributor` while the item is equipped (see [`equipment-system.md`](equipment-system.md#worn-gear-stat-contributions)).
@@ -31,9 +31,9 @@ An item entity carries:
 
 ### MoveToInventory and DropToRoom
 
-`MoveToInventory(itemEntityId, holderEntityId)` — removes `LocationComponent` from the item (no-op if absent — handles race condition), appends item id to holder's `InventoryComponent.ItemEntityIds`, and unconditionally clears `BlueprintComponent` (INV-21: item is now independent of its template spawn slot).
+`MoveToInventory(itemEntityId, holderEntityId)` — removes `LocationComponent` from the item (no-op if absent — handles race condition), appends item id to holder's `InventoryComponent.ItemEntityIds`. `BlueprintComponent` is kept as an origin record (INV-21); the spawn slot is vacated by `ItemPickedUpEvent`.
 
-`DropToRoom(itemEntityId, holderEntityId, roomEntityId)` — removes item id from `InventoryComponent`, attaches `LocationComponent { RoomEntityId, RoomBlueprintId }`. `DropCommand` saves only the player entity; the item is intentionally **not** saved (drop-and-vanish policy, see [items.md](items.md)).
+`DropToRoom(itemEntityId, holderEntityId, roomEntityId)` — removes item id from `InventoryComponent`, attaches `LocationComponent { RoomEntityId, RoomBlueprintId }`. `DropCommand` saves nothing itself; the item is intentionally **not** saved (drop-and-vanish policy, see [items.md](items.md)).
 
 ### Targeting
 
@@ -67,7 +67,7 @@ The seam self-documents in code — describe behaviour here, not signatures:
 
 ## Considerations
 
-- **`InventoryComponent` migration guard.** `CharacterHydrationHandler` attaches an empty `InventoryComponent` to characters persisted before slice 6. The component is persisted on the character's next save-on-change event, not immediately.
+- **`InventoryComponent` migration guard.** `CharacterHydrationHandler` attaches an empty `InventoryComponent` to characters persisted before slice 6. The component is persisted by the next periodic flush that finds the character dirty, not immediately.
 - **Shared keywords are not ambiguous.** Two items sharing a keyword are told apart by ordinal (`2.sword`); one item matching on several words counts once.
 - **Placement is by room spawn rule.** An item template carries no spawn location; a room's `spawnRules` places it and `SpawnSystem` respawns it after pickup. A non-blank legacy `spawnRoomId` is a fail-fast load error; a blank one is ignored.
 - **`setitem slot` writes YAML (INV-5).** After `IItemBuilderSystem.SetItemSlots` mutates ECS and template state, `SetitemCommand` writes the YAML file via `IItemContentWriter` to keep disk and in-memory state in sync. Without this, a reload drops the slot assignment.
@@ -80,7 +80,6 @@ The seam self-documents in code — describe behaviour here, not signatures:
 ## Related
 
 - [`items.md`](items.md) — the holistic feature view and player surfaces.
-- [Items journey](../../architecture/flows/flow-09-item-pickup.md) — the runtime path for pickup, drop, and inventory display.
-- [`../../reference/systems.md`](../../reference/systems.md) · [`../../reference/components.md`](../../reference/components.md) — `ItemSystem`/`IItemSystem`, `ItemDataComponent`/`InventoryComponent` catalog rows.
+- [`systems.md`](../../reference/systems.md) · [`components.md`](../../reference/components.md) — `IItemSystem`, `ItemDataComponent` and `InventoryComponent` in the generated indexes.
 - [`../../roadmap/completed/slice-6-items-and-inventory.md`](../../roadmap/completed/slice-6-items-and-inventory.md) — as-built record and design decisions.
 - [`equipment-system.md`](equipment-system.md) — the worn-slot lifecycle that builds on the item model here.

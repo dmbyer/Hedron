@@ -1,6 +1,6 @@
 ﻿# Authoring editor repair — catalog index + editor UX ratchet (completed)
 
-> Implemented on branch `claude/authoring-editor-repair-5a63f4`, 2026-08-05. Living docs: [`admin-authoring`](../../features/admin-authoring/admin-authoring.md) · [`content-tooling`](../../features/admin-authoring/content-tooling.md) · [Flow 29](../../architecture/flows/flow-29-bulk-content-generation.md) · [`reference/systems.md`](../../reference/systems.md).
+> Implemented on branch `claude/authoring-editor-repair-5a63f4`, 2026-08-05. Living docs: [`admin-authoring`](../../features/admin-authoring/admin-authoring.md) · [`content-tooling`](../../features/admin-authoring/content-tooling.md) · [Flow 29](../../architecture/flows/README.md#retired-flows) · [`reference/systems.md`](../../reference/systems.md).
 
 The first of the two **no-regret Phase 5 slices** recorded in [`../../design/client-tier.md`](../../design/client-tier.md) — valuable whichever way the client-tier gate falls, and deliberately framework-independent: a React port inherits the catalog cache unchanged.
 

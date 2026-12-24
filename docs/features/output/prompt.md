@@ -53,5 +53,5 @@ PoolDisplay(Name: string, Current: int, Max: int)
 
 - [`output.md`](output.md) — holistic output feature; flush boundaries and the session buffer.
 - [`output-framework.md`](output-framework.md) — how `FlushAsync` calls `IPromptSource` and appends the result.
-- [`../../reference/systems.md`](../../reference/systems.md) — `PromptComposerSystem` catalog row.
+- [`PromptComposerSystem.cs`](../../../Core/Modules/Prompt/Systems/PromptComposerSystem.cs) — the composer.
 - [`../../roadmap/completed/output-batching.md`](../../roadmap/completed/output-batching.md) — as-built record including the `IPromptSource` port design rationale.

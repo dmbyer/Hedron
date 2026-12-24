@@ -20,7 +20,7 @@ It is a **domain system**: it returns results and holds the roll *mechanic*; the
 
 ## The auto-award path
 
-The headline runtime path is the [Death & respawn journey](../../architecture/flows/flow-20-mob-death-respawn.md):
+The headline runtime path (see [death system](../combat/death-system.md)):
 
 1. `CombatMobDeathHandler` publishes `MobDiedEvent { MobEntityId, BlueprintId, KillerEntityId }` while the mob is **still live**, then destroys it. Because it `await`s `PublishAsync` before `DestroyEntity`, every `MobDiedEvent` subscriber reads the live mob.
 2. **`CurrencyLootHandler`** ([`CurrencyLootHandler.cs`](../../../Core/Modules/Economy/Handlers/CurrencyLootHandler.cs)) — priority 20 (`HandlerPriority.Domain`). If `KillerEntityId == 0` (no attributable killer) it discards — no deposit, no event. Otherwise it calls `RollLoot`, and for each `(currency, amount)` calls `IWalletSystem.Deposit(KillerEntityId, …)` then publishes `CurrencyAwardedEvent(KillerEntityId, currency, amount)` **per currency**. It holds **no game rule** — the roll is in the system, the mutation in the wallet system (INV-8).
@@ -37,6 +37,6 @@ The deposit rides the periodic persistence flush (the killer carries `Persistent
 ## Related
 
 - [`economy.md`](economy.md) · [`wallet-system.md`](wallet-system.md) — the wallet seam this deposits through.
-- [`../../architecture/flows/flow-20-mob-death-respawn.md`](../../architecture/flows/flow-20-mob-death-respawn.md) — the runtime journey.
+- [`../combat/death-system.md`](../combat/death-system.md) — the mob-death path the loot roll hangs off.
 - [`../mobs/mob-system.md`](../mobs/mob-system.md) — `MobTemplate` + the YAML/editor authoring path the loot range extends.
-- [`../../reference/handlers.md`](../../reference/handlers.md) · [`../../reference/systems.md`](../../reference/systems.md) · [`../../reference/components.md`](../../reference/components.md) — catalog rows.
+- [`handlers.md`](../../reference/handlers.md) · [`systems.md`](../../reference/systems.md) · [`components.md`](../../reference/components.md) — generated indexes of the handlers, `ICurrencyLootSystem` and `CurrencyLootComponent`.

@@ -99,7 +99,7 @@ The authoring backend — `IContentDefinitionCatalog`, `IContentValidator`, `ICo
 - **Config reuse.** The web host consumes the same `appsettings.json` sections via `CompositionRoot` (see [05-configuration.md](05-configuration.md)); only `Web:BindUrl` is web-specific. The `HEDRON_`-prefixed env-var override applies identically.
 - **Hosted services.** Exactly two — `WorldContentBootstrap` (so the catalog and validator have content to work against) and `RegistryValidationBootstrap` (fail-fast on invalid content at boot). The split is guarded by `Hedron.Tests/Composition/HostCompositionTests`.
 
-The authoring edit loop (browse → load → edit → validate → save → apply) is traced as the offline-edit leg of **Flow 29** (content-tooling journey) in [flows/README.md](flows/README.md); it reuses Flow 5 (content reload) as its apply leg.
+The authoring edit loop (browse → load → edit → validate → save → apply) is described in [content tooling](../features/admin-authoring/content-tooling.md); it reuses Flow 5 (content reload, [flows/README.md](flows/README.md)) as its apply leg.
 
 ---
 
@@ -117,7 +117,7 @@ The Simulation page (`/simulation`) introduced the web host's **first background
 
 **Trigger examined and not fired (authoring-editor-repair).** `ContentIntegritySweepService` runs the Integrity page's three corpus sweeps (`IContentReferenceIndex.SweepBroken`, `IBalanceAuditSystem.Audit`, and, since area-designation, `IAreaDesignationAudit.Findings`) on a background `Task` and exposes a status snapshot the page polls — the same *snapshot* shape, but **progress-only: no queue, no cancellation**. It therefore does not meet the trigger's shape and was written standalone. The bulk conformance apply on that same page still runs blocking on the circuit thread; that is the job that fires the trigger when it moves. **Other synchronous circuit-thread corpus reads (inventory):** the area editor's out-of-designation list calls `IAreaDesignationAudit.Findings(areaBp)` on load and after save. On a cold catalog index, that sweeps the rooms directory on the circuit. It is acceptable at dev-world volume, and it is the next candidate to move off-circuit if area editing at volume feels sluggish.
 
-**Stateful, cached `Core/` systems reached from a circuit.** A page may call a `Core/` domain system that keeps a cache (`IContentDefinitionCatalog` is the first). Those are DI singletons reached concurrently from multiple circuits, so their concurrency posture is the *system's* to declare (INV-31), not the page's — see [`../reference/systems.md`](../reference/systems.md) and the `add-domain-system` skill. A component must not compensate with its own cache or its own lock.
+**Stateful, cached `Core/` systems reached from a circuit.** A page may call a `Core/` domain system that keeps a cache (`IContentDefinitionCatalog` is the first). Those are DI singletons reached concurrently from multiple circuits, so their concurrency posture is the *system's* to declare (INV-31), not the page's — see [content tooling](../features/admin-authoring/content-tooling.md) and the `add-domain-system` skill. A component must not compensate with its own cache or its own lock.
 
 ---
 
@@ -146,9 +146,9 @@ The player and live-admin suites are deferred because they **re-introduce live-w
 
 - [01-layers.md](01-layers.md) — the four layers + the Initiators tier the UI feeds.
 - [05-configuration.md](05-configuration.md) — how settings bind; `Web:BindUrl` and the `HEDRON_` override.
-- [flows/README.md](flows/README.md) — Flow 29 (content-tooling journey: bulk generate + offline edit); Flow 33 (simulation run journey, incl. the editor legs); Flow 5 (content reload).
+- [content-tooling.md](../features/admin-authoring/content-tooling.md) (bulk generate and offline edit); [simulation.md](../features/simulation/simulation.md) (simulation runs, including the editor legs); [flows/README.md](flows/README.md) (Flow 5, content reload).
 - [../features/admin-authoring/admin-authoring.md](../features/admin-authoring/admin-authoring.md) · [content-authoring.md](../features/admin-authoring/content-authoring.md) · [content-tooling.md](../features/admin-authoring/content-tooling.md) — the feature docs for this tier; durable seam rationale in their design notes.
 - [../features/simulation/simulation.md](../features/simulation/simulation.md) — the sim-3 editor surface the background-tooling-job section above documents.
 - [../design/client-tier.md](../design/client-tier.md) — the Blazor-vs-React decision: the editor stays Blazor, the player client is open.
-- [../reference/systems.md](../reference/systems.md) — `IContentDefinitionCatalog`, `IContentValidator`, `IContentGenerationSystem`, `SimulationRunService`.
+- [../features/admin-authoring/content-tooling.md](../features/admin-authoring/content-tooling.md) — `IContentDefinitionCatalog`, `IContentValidator`, `IContentGenerationSystem`; [../features/simulation/simulation.md](../features/simulation/simulation.md) — `SimulationRunService`.
 - [checklist.md](checklist.md) — invariants this tier answers to: INV-5, INV-8, INV-12, INV-15, INV-19, INV-22, INV-23.

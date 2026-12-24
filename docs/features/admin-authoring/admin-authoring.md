@@ -37,8 +37,7 @@ The feature composes three cooperating subsystems:
 
 ## Flows
 
-- [Admin authoring journey (dig · mkitem · mkmob · mkarea · areaset · spawnrule · list)](../../architecture/flows/flow-08-admin-room-creation.md) — the builder-verb loop: privilege gate → builder system → YAML write → audit event → confirmation.
-- [Content-tooling journey (bulk generate · offline edit)](../../architecture/flows/flow-29-bulk-content-generation.md) — headless `generate` run-mode and offline Blazor editor save/apply path.
+- [Command lifecycle](../../architecture/flows/flow-03-player-command-lifecycle.md) (builder verbs) · [Content reload](../../architecture/flows/flow-05-content-reload.md) (apply).
 
 ## Related
 

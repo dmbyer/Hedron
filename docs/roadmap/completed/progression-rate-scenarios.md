@@ -6,6 +6,8 @@
 
 ## Outcome
 
+Fourth sub-slice of the `prog-4` balance-simulator program.
+
 Activates the reserved `ScenarioKind.ProgressionRate` on the sim-2/sim-3 simulation engine: a
 deterministic sweep answering "how many kills / how much XP does it take a subject build to improve
 a track N times, farming a given victim?" Each run materializes a subject and a victim into an

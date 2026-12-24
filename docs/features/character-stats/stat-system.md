@@ -91,5 +91,5 @@ The seam self-documents in code — describe behaviour here, not signatures:
 - [`attribute-system.md`](attribute-system.md) — the raw component read/write layer `StatSystem` builds on.
 - [`../effects/effect-system.md`](../effects/effect-system.md) — the `StatModifier` kind and the contributor seam `StatSystem` folds.
 - [`../../design/gameplay-model.md`](../../design/gameplay-model.md) — S1 design (§3 Substrate, R3 resources, R4 attributes).
-- [`../../reference/systems.md`](../../reference/systems.md) · [`../../reference/components.md`](../../reference/components.md) — `StatSystem` / `AttributesComponent` / `PoolsComponent` catalog rows.
+- [`systems.md`](../../reference/systems.md) · [`components.md`](../../reference/components.md) — `IStatSystem`, `AttributesComponent` and `PoolsComponent` in the generated indexes.
 - [`../../roadmap/completed/slice-9c-stat-system.md`](../../roadmap/completed/slice-9c-stat-system.md) · [`../../roadmap/completed/slice-9d-stat-resource-substrate.md`](../../roadmap/completed/slice-9d-stat-resource-substrate.md) — the as-built records and decision history.

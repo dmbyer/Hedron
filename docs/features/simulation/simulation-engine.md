@@ -30,7 +30,10 @@ is a list of `CombatantSpec`s from day one — both shipped kinds validate exact
 for `Combat` the current `CombatStateComponent` model is single-opponent, for `ProgressionRate` it's
 subject vs. victim), N-vs-N is additive data for a future slice. `Progression` (a `ProgressionSettings`
 record: `TargetTrack`, `TargetImprovements`, `MaxKillsPerRun`, optional `TicksPerKill`) is populated
-only for `ProgressionRate` — kind-gated, additive, `null` on every `Combat` scenario.
+only for `ProgressionRate` — kind-gated, additive, `null` on every `Combat` scenario. A third kind,
+`Calibration`, takes exactly one side holding one `ReferenceBuild` combatant (the anchor) and requires
+a `calibration:` section, which no other kind accepts
+([Calibration](#calibration)).
 
 A `CombatantSpec` resolves through one of three sources:
 
@@ -190,6 +193,19 @@ report; pinned by
 `SimulationRunnerTests.Run_WithAndWithoutCallback_ProducesEquivalentReports_DeterminismUnperturbed`).
 Both parameters default to inert, so `SimulateRunMode` and every sim-2 call site are unchanged.
 
+### Calibration
+
+The third kind measures what each score is worth in this world's combat. `simulate --calibrate
+[--anchor T,B] [--seed N] [--iterations N]` or the Standards page's **Run calibration** asks
+`ICalibrationScenarioComposer` for a one-anchor scenario: the anchor cell's melee-only
+`ReferenceBuild`, plus the shop-stocked upgrade items at that cell (`ICalibrationItemSource`). The
+runner resolves every planned matchup before any run, plays each as a combat batch on the scenario
+seed (common random numbers), and reduces the counts to one `CalibrationResult`; progress counts
+matchups times iterations. The report carries no verdicts and is advisory: adopting a measured value
+is a Standards-page edit. The matchup set and the analysis math are documented on
+[`CalibrationPlanner`](../../../Core/Modules/Simulation/Systems/CalibrationPlanner.cs) and
+[`CalibrationAnalysis`](../../../Core/Modules/Simulation/Systems/CalibrationAnalysis.cs).
+
 ### Outcome evaluation — one interface, every kind, every surface
 
 `ISimOutcomeEvaluator.Evaluate` (combat) dispatches on the **pairing** (balance-calibration). A
@@ -211,8 +227,8 @@ Both parameters default to inert, so `SimulateRunMode` and every sim-2 call site
 
 Mob vs mob is skipped; so is any matchup with no cell on a graded side or no decisive runs. Win rate
 excludes draws (decisive-run share). A `Calibration` report carries no verdicts — its payload is the
-advisory `CalibrationResult` ([flow-33](../../architecture/flows/flow-33-simulation-run.md),
-calibration leg). **`EvaluateProgressionRate` (sim-4)** produces two verdicts for every
+advisory `CalibrationResult` ([Calibration](#calibration)).
+**`EvaluateProgressionRate` (sim-4)** produces two verdicts for every
 progression-rate report instead: `targetReached` — a real, standards-free pass (every run reached the
 target before the cap; reason names the reached share) — and `progressionRateExpectation`, which is
 **always skipped**, naming the not-yet-authored standards tolerance family. This is deliberate,
@@ -356,13 +372,12 @@ identically whether the CLI or the editor wrote it — `List` never throws on an
 ## Related
 
 - Feature: [`simulation.md`](simulation.md)
-- Flow: [Flow 33 — Simulation run journey](../../architecture/flows/flow-33-simulation-run.md)
 - [`power-budget-system.md`](../progression/power-budget-system.md) — the sim-1 standards registry
   this engine's reference builds and combat verdicts read; the tier-baseline contributor referenced in
   the calibration-gap note above.
 - [`../progression/progression-system.md`](../progression/progression-system.md) — the
   `IProgressionSystem` seam the sim-4 progression-rate executor sweeps directly.
-- Reference rows: [`systems.md`](../../reference/systems.md).
+- Reference catalogs: [`systems.md`](../../reference/systems.md).
 - The `prog-4` balance-simulator program (five sub-slices, `sim-1`–`sim-5`, all shipped) this engine
   is `sim-2`/`sim-3`/`sim-4` of; `sim-5` (template conformance tooling) lives in
   [`power-budget-system.md`](../progression/power-budget-system.md).

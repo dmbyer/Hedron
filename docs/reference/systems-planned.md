@@ -21,7 +21,7 @@ public interface IDiceSystem
 Consider a deterministic mode for testing.
 
 ### SkillSystem
-> **Superseded by `IAbilitySystem` (slice 11-a).** Skills and spells are unified into one system; `Kind` (Skill|Spell) is a discriminator on `AbilityDefinition`. See `docs/reference/systems.md`.
+> **Superseded by `IAbilitySystem` (slice 11-a).** Skills and spells are unified into one system; `Kind` (Skill|Spell) is a discriminator on `AbilityDefinition`. See [`ability-system.md`](../features/abilities/ability-system.md).
 
 **Purpose:** Resolve skill checks and opposed checks.
 **Dependencies:** `IDiceSystem`, `IAttributeCalculator`.
@@ -257,7 +257,7 @@ public interface IShopSystem
 **Rules encoded:** base prices, reputation/charisma modifiers, inventory refresh, buy/sell ratios.
 
 ### SpellSystem
-> **Superseded by `IAbilitySystem` (slice 11-a).** Skills and spells are unified into one system; `Kind` (Skill|Spell) is a discriminator on `AbilityDefinition`. See `docs/reference/systems.md`.
+> **Superseded by `IAbilitySystem` (slice 11-a).** Skills and spells are unified into one system; `Kind` (Skill|Spell) is a discriminator on `AbilityDefinition`. See [`ability-system.md`](../features/abilities/ability-system.md).
 
 **Purpose:** Spell casting and effects.
 **Dependencies:** `ISkillSystem`, `IEffectTracker`, `IVisibilitySystem`, `IAttributeCalculator`.

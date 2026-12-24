@@ -7,7 +7,7 @@ description: Use when adding a core system (DiceSystem, TimeSystem, SkillSystem,
 
 A core system is cross-cutting — many domains use it, it depends only on other core systems and primitives. Think: dice rolling, scheduling, attribute math, skill improvement rolls, random generation.
 
-Authoritative rules: [docs/architecture/01-layers.md](../../../docs/architecture/01-layers.md) · catalog: [docs/reference/systems.md](../../../docs/reference/systems.md) (core section) · comments: [Code comments](../../../docs/architecture/09-documentation.md#code-comments).
+Authoritative rules: [docs/architecture/01-layers.md](../../../docs/architecture/01-layers.md) · index: [docs/reference/systems.md](../../../docs/reference/systems.md) (`Core/Systems` headings) · comments: [Code comments](../../../docs/architecture/09-documentation.md#code-comments).
 
 ## When is a core system the right call?
 

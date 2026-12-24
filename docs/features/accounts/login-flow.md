@@ -59,5 +59,4 @@ On `null` return (aborted login): `SessionEntry.LeaveWorldAsync` is still called
 
 - [`accounts.md`](accounts.md) — holistic feature view and session lifecycle.
 - [`account-system.md`](account-system.md) — `IAccountSystem`, `CharacterHydrationHandler`, the entity and component model.
-- [`../../architecture/flows/flow-07-login-character-flow.md`](../../architecture/flows/flow-07-login-character-flow.md) — the login journey sequence diagram and step-by-step trace.
 - [`../../roadmap/completed/slice-5-account-character-creation.md`](../../roadmap/completed/slice-5-account-character-creation.md) — as-built history including spec-review provenance and the `PlayerComponent` attachment ownership clarification.

@@ -57,5 +57,5 @@ With three flags and four rule entries a general state machine framework would b
 
 - [`combat.md`](combat.md) — the primary consumer; `KillCommand` calls `TryEnterState(InCombat)`, `FleeCommand` calls `ExitState(InCombat)`.
 - [`death-system.md`](death-system.md) — `Incapacitated` flag; `IDeathSystem.OnHpChanged` calls `TryEnterState(Incapacitated)` on the service.
-- [`../../reference/systems.md`](../../reference/systems.md) · [`../../reference/components.md`](../../reference/components.md) — `EntityStateService`/`IEntityStateService`, `EntityStateComponent`/`EntityStateFlags` rows.
+- [`systems.md`](../../reference/systems.md) · [`components.md`](../../reference/components.md) — `IEntityStateService` and `EntityStateComponent` in the generated indexes.
 - [`../../roadmap/completed/slice-9a-entity-state-management.md`](../../roadmap/completed/slice-9a-entity-state-management.md) — as-built record and design decisions including the namespace/type collision resolution.

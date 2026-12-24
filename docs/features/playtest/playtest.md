@@ -35,17 +35,16 @@ Design detail and rationale: [`playtest-world.md`](playtest-world.md) · [`playt
 
 ## Surfaces
 
-- World API and catalog row: [`PlaytestWorld / PlaytestWorldFactory / PlaytestTickDriver`](../../reference/systems.md#playtestworld--playtestworldfactory--playtesttickdriver-playtest-module); clock: [`SteppedClock`](../../reference/systems.md) (under `IClock`).
-- Run mode: `dotnet run --project Server -- playtest --scenario <path>` (`--validate`, `--list`); runner, store, metrics, grader, report and policy rows in [systems](../../reference/systems.md#playtestrunner-playtest-module).
+- World API: [`playtest-world.md`](playtest-world.md#the-world-api); clock: [`SteppedClock.cs`](../../../Core/Systems/SteppedClock.cs).
+- Run mode: `dotnet run --project Server -- playtest --scenario <path>` (`--validate`, `--list`); runner, metrics, grading and report in [`playtest-run.md`](playtest-run.md).
 - Commands: none of its own — bots use every player command; setup uses admin verbs (`setwallet`, `teleport`, `dig`, …) through a privileged setup session.
-- Events: publishes `HeartbeatTickEvent` (driver); entry publishes the ordinary `AccountCreatedEvent`, `CharacterCreatedEvent`, `PlayerConnectedEvent`, `PlayerDisconnectedEvent`. Observes 16 gameplay events through [`PlaytestRecorder`](../../reference/handlers.md#playtestrecorder) (playtest worlds only).
+- Events: publishes `HeartbeatTickEvent` (driver); entry publishes the ordinary `AccountCreatedEvent`, `CharacterCreatedEvent`, `PlayerConnectedEvent`, `PlayerDisconnectedEvent`. Observes 16 gameplay events through [`PlaytestRecorder`](../../../Core/Modules/Playtest/Handlers/PlaytestRecorder.cs) (playtest worlds only).
 - Data: scenarios (`content/world/playtest/`, operator `data/playtest/scenarios/`), reports (`data/playtest/reports/`), and the standards document's `playtestExpectations` section.
 - Components: none new.
 
 ## Flows
 
-- [Flow 34 — Playtest run journey](../../architecture/flows/flow-34-playtest-world.md) — compose · boot · probe · setup · loop · record · grade · report.
-- [Flow 16 — Heartbeat tick](../../architecture/flows/flow-16-heartbeat-tick.md) (the driver as second publisher) · [Flow 6 — Output](../../architecture/flows/flow-06-output-rendering.md) (the `playtest` leg) · [Flow 7 / Flow 2](../../architecture/flows/README.md) (session entry).
+- [Flow 16 — Heartbeat tick](../../architecture/flows/flow-16-heartbeat-tick.md) (the driver as second publisher) · [Output](../output/output.md) (the `playtest` formatter) · [Accounts](../accounts/accounts.md) (session entry).
 
 ## Related
 

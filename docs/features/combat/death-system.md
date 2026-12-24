@@ -26,7 +26,7 @@ On a 0-or-below crossing for a player not already incapacitated: `OnHpChanged` c
 
 ### Bleed-out (heartbeat-driven)
 
-`DeathTickHandler` (priority 20, `HeartbeatTickEvent`) snapshots all entities with `EntityStateFlags.Incapacitated`. For each: reads current HP, subtracts `Death:BleedPerTick` (default 20), calls `IAttributeSystem.SetCurrentHp`, then calls `IDeathSystem.OnHpChanged`. On `None`: publishes `PlayerBleedingEvent`; `DeathNarrationHandler` (priority 80) sends bleed status to the player and a third-person message to the room. On `Died`: publishes `PlayerDiedEvent` to trigger respawn.
+`DeathTickHandler` (priority 20, `HeartbeatTickEvent`) snapshots all entities with `EntityStateFlags.Incapacitated`. For each: reads current HP, subtracts `Death:BleedPerTick` (default 20), calls `IAttributeSystem.SetCurrentHp`, then calls `IDeathSystem.OnHpChanged`. On `None`: publishes `PlayerBleedingEvent`; `DeathNarrationHandler` (priority 80) sends bleed status to the player and a third-person message to the room. On `Died`: publishes `PlayerDiedEvent` to trigger respawn. Bleed applies after the same tick's effect and combat writes: all three handlers sit at the Domain priority, so the order comes from `DeathTickHandler` being subscribed after the other two in `CompositionRoot.SubscribeGameplayHandlers`, and that order is not guaranteed ([flow 16](../../architecture/flows/flow-16-heartbeat-tick.md)).
 
 `IAttributeSystem.SetCurrentHp`'s clamp floor is `Death:HpFloor` (default −200), not 0, so overkill and bleed-out can drive HP negative without clamping.
 
@@ -73,7 +73,6 @@ No `SaveEntityAsync` is called in the respawn flow — pool/location/effect muta
 ## Related
 
 - [`combat.md`](combat.md) — the holistic feature view; combat round pulse feeds into this pipeline.
-- [Death & respawn journey](../../architecture/flows/flow-20-mob-death-respawn.md) — mob death, incapacitation, bleed-out, and player respawn in sequence.
-- [`../../reference/systems.md`](../../reference/systems.md) · [`../../reference/components.md`](../../reference/components.md) — `DeathSystem`/`IDeathSystem`, `RespawnComponent` rows.
+- [`systems.md`](../../reference/systems.md) · [`components.md`](../../reference/components.md) — `IDeathSystem` and `RespawnComponent` in the generated indexes.
 - [`../../roadmap/completed/slice-10-death-and-respawn.md`](../../roadmap/completed/slice-10-death-and-respawn.md) — as-built record and design decisions.
 - [`../effects/effect-system.md`](../effects/effect-system.md) — `EffectLifetime` and `RemoveImpermanent`; DoT ticks are a death-pipeline entry point.

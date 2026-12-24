@@ -41,13 +41,12 @@ The two-layer state model used throughout: `EntityStateComponent.InCombat` (the 
 ## Flows
 
 - [Combat journey (judge the fight · initiation · round pulse · flee)](../../architecture/flows/flow-17-kill-mob-combat-initiation.md) — optional `consider`, then `kill` through `flee`, including the heartbeat-driven round loop and mob death.
-- [Death & respawn journey (mob death · incapacitation · bleed-out · player death/respawn)](../../architecture/flows/flow-20-mob-death-respawn.md) — what happens after HP hits zero on either side.
 
 ## Related
 
 - [`../../architecture/03-events.md`](../../architecture/03-events.md) — event bus and handler ordering (priority 20 / 80 distinction).
 - [`../../architecture/checklist.md`](../../architecture/checklist.md) — INV-5 (systems pure), INV-21 (blueprint/instance separation on mob death), INV-22 (admin boundary save for `setrespawn`).
 - [`../../roadmap/completed/slice-9-combat.md`](../../roadmap/completed/slice-9-combat.md) · [`../../roadmap/completed/slice-10-death-and-respawn.md`](../../roadmap/completed/slice-10-death-and-respawn.md) · [`../../roadmap/completed/slice-9a-entity-state-management.md`](../../roadmap/completed/slice-9a-entity-state-management.md) — as-built history and design decisions.
-- **Character stats** (not yet migrated) — `IStatSystem` is the stat aggregation seam combat reads; see [`../../reference/systems.md`](../../reference/systems.md) for the `StatSystem` row.
+- **Character stats** (not yet migrated) — `IStatSystem` is the stat aggregation seam combat reads; see [`../character-stats/stat-system.md`](../character-stats/stat-system.md).
 - **Effects** — [`../effects/effects.md`](../effects/effects.md) — DoT ticks also enter the death pipeline via `IDeathSystem.OnHpChanged`; `EffectTickHandler` calls `OnHpChanged` after each periodic HP mutation.
 - **Mobs** — [`../mobs/mobs.md#protection-invulnerability--immunity`](../mobs/mobs.md#protection-invulnerability--immunity) — the `Untargetable` axis of `ProtectionComponent` is read by `ICombatSystem.CanBeAttacked` at attack initiation.

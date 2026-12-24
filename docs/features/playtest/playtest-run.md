@@ -114,7 +114,7 @@ Authored on the Standards page (its playtest-expectations section) or by hand; s
 
 ## Run loop
 
-`PlaytestRunner` ([Flow 34](../../architecture/flows/flow-34-playtest-world.md)): boot → probe → `setup` → add bots in file order → loop, one command per bot per step (`CommandsPerBotPerStep = 1`, so `(bot, tick)` identifies a command):
+`PlaytestRunner`: boot → probe → `setup` → add bots in file order → loop, one command per bot per step (`CommandsPerBotPerStep = 1`, so `(bot, tick)` identifies a command):
 
 1. for each bot in creation order: drain observations → `IBotPolicyRun.Next` → enqueue a command (recording its `expect`), wait, or finish;
 2. `StepAsync()`: dispatch → effect events and `CommandExecutedEvent` → recorder facts → heartbeat tick → tick-driven events → recorder → output flush.
@@ -215,7 +215,6 @@ The summary is a pure fold ordered by seed, so the same scenario, seed range, bo
 ## Related
 
 - [`playtest.md`](playtest.md) — the feature overview · [`playtest-world.md`](playtest-world.md) — the world substrate.
-- [Flow 34](../../architecture/flows/flow-34-playtest-world.md) — the playtest run journey.
-- [`../../reference/systems.md`](../../reference/systems.md#playtestrunner-playtest-module) — runner, store, metrics, grader, report and policy rows · [`../../reference/handlers.md`](../../reference/handlers.md#playtestrecorder) — the recorder.
+- [`PlaytestRunner.cs`](../../../Core/Modules/Playtest/PlaytestRunner.cs) · [`PlaytestScenarioStore.cs`](../../../Core/Modules/Playtest/Systems/PlaytestScenarioStore.cs) · [`PlaytestMetricsSystem.cs`](../../../Core/Modules/Playtest/Systems/PlaytestMetricsSystem.cs) · [`PlaytestGrader.cs`](../../../Core/Modules/Playtest/Systems/PlaytestGrader.cs) · [`PlaytestReportBuilder.cs`](../../../Core/Modules/Playtest/Systems/PlaytestReportBuilder.cs) · [`AcceptanceWalkerPolicy.cs`](../../../Core/Modules/Playtest/Policies/AcceptanceWalkerPolicy.cs) — runner, store, metrics, grader, report and policy · [`PlaytestRecorder.cs`](../../../Core/Modules/Playtest/Handlers/PlaytestRecorder.cs) — the recorder.
 - [`../../architecture/07-testing.md`](../../architecture/07-testing.md) — Tier 7, the playtest golden.
 - [`../../design/balance.md`](../../design/balance.md) — the playtest expectations knob and agent autonomy.

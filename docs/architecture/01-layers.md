@@ -343,4 +343,4 @@ services.AddScoped<IEventHandler<PlayerDeathEvent>, CombatHandler>();
 services.AddScoped<IEventHandler<PlayerDeathEvent>, NotificationHandler>();
 ```
 
-**Note:** Multiple handlers may subscribe to the same event. Each owns a distinct concern — see [../reference/handlers.md](../reference/handlers.md).
+**Note:** Multiple handlers may subscribe to the same event. Each owns a distinct concern; [../reference/handlers.md](../reference/handlers.md) lists them with their events and priorities.

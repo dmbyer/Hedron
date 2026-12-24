@@ -1,6 +1,6 @@
 # Use-based progression — skill tracks, award chance, tunable scales (completed)
 
-> Implemented on branch `claude/progression-use-based-xp-7b09fb`, 2026-08-15. Living docs: [`features/progression/progression.md`](../../features/progression/progression.md) · [`features/progression/progression-system.md`](../../features/progression/progression-system.md) · [`features/preferences/preference-system.md`](../../features/preferences/preference-system.md) · [flow-31](../../architecture/flows/flow-31-progression-award.md).
+> Implemented on branch `claude/progression-use-based-xp-7b09fb`, 2026-08-15. Living docs: [`features/progression/progression.md`](../../features/progression/progression.md) · [`features/progression/progression-system.md`](../../features/progression/progression-system.md) · [`features/preferences/preference-system.md`](../../features/preferences/preference-system.md) · [flow-31](../../architecture/flows/README.md#retired-flows).
 
 ## Outcome
 

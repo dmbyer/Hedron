@@ -1,6 +1,6 @@
 # Balance calibration — outcome-defined bands + weight calibration (Phase 5 gap slice 5d, completed)
 
-> Implemented on branch `claude/refine-slice-5d-b43c77` (WP1–WP3 in `15def59`, WP3b + WP4 after), 2026-12-12 → 2026-12-13. Living docs: [`simulation-engine.md`](../../features/simulation/simulation-engine.md) · [`power-budget-system.md`](../../features/progression/power-budget-system.md) · [`relative-power-system.md`](../../features/progression/relative-power-system.md) · [`balance.md`](../../design/balance.md) · [`power-model.md`](../../design/power-model.md) · flows [33](../../architecture/flows/flow-33-simulation-run.md), [29](../../architecture/flows/flow-29-bulk-content-generation.md), [17](../../architecture/flows/flow-17-kill-mob-combat-initiation.md).
+> Implemented on branch `claude/refine-slice-5d-b43c77` (WP1–WP3 in `15def59`, WP3b + WP4 after), 2026-12-12 → 2026-12-13. Living docs: [`simulation-engine.md`](../../features/simulation/simulation-engine.md) · [`power-budget-system.md`](../../features/progression/power-budget-system.md) · [`relative-power-system.md`](../../features/progression/relative-power-system.md) · [`balance.md`](../../design/balance.md) · [`power-model.md`](../../design/power-model.md) · flows [33](../../architecture/flows/README.md#retired-flows), [29](../../architecture/flows/README.md#retired-flows), [17](../../architecture/flows/flow-17-kill-mob-combat-initiation.md).
 
 ## Outcome
 

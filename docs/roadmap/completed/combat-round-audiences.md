@@ -26,7 +26,7 @@ Before the fix, the miss line went to the whole room in the second person, and a
 
 - `CombatHandlerTests` (T27) re-pinned: player miss, mob miss, player hit and mob hit, each with exact audiences. A new guard checks that no bystander ever reads a second-person round line.
 - `AgentOutputFormatterTests`: a Target combat line serializes `perspective: "target"`.
-- **Bot check: keep green.** No committed scenario changed. `GameWorldHubSmokeGolden` passes, and the suite is green.
+- **Bot check: keep green.** No committed scenario changed. `GameWorldHubSmokeGolden` passes, and the suite is green (2656 tests total).
 
 ## Tooling
 

@@ -1,6 +1,6 @@
 # Authoring seam — component-logic extraction + gate-enabling JSON surface (completed)
 
-> Implemented on branch `claude/authoring-api-surface-c96608`, 2026-08-16. Living docs: [`admin-authoring`](../../features/admin-authoring/admin-authoring.md) · [`08-blazor.md`](../../architecture/08-blazor.md#the-authoring-http-surface-api) · [Flow 29](../../architecture/flows/flow-29-bulk-content-generation.md).
+> Implemented on branch `claude/authoring-api-surface-c96608`, 2026-08-16. Living docs: [`admin-authoring`](../../features/admin-authoring/admin-authoring.md) · [`08-blazor.md`](../../architecture/08-blazor.md#the-authoring-http-surface-api) · [Flow 29](../../architecture/flows/README.md#retired-flows).
 
 ## Outcome
 

@@ -42,13 +42,12 @@ The room-to-area relationship uses a **bidirectional via component field + scan*
 - [Server startup (flow-01)](../../architecture/flows/flow-01-server-startup.md) — startup ordering: persistence hydrate → world content spawn → telnet → heartbeat. Cross-cutting infra; world links it.
 - [Content reload (flow-05)](../../architecture/flows/flow-05-content-reload.md) — `reload` re-scans content and seeds missing entities. Cross-cutting infra; world links it.
 - [Heartbeat tick (flow-16)](../../architecture/flows/flow-16-heartbeat-tick.md) — the tick loop that drives combat, effects, spawn, and regen. Cross-cutting infra; world links it.
-- [Admin room creation (flow-08)](../../architecture/flows/flow-08-admin-room-creation.md) — `dig` + `set` runtime room authoring.
-- [Admin authoring journey (flow-08)](../../architecture/flows/flow-08-admin-room-creation.md) — `dig`/`mkarea`/`areaset`/`mkitem`/`mkmob`/`set`/`list` builder verbs.
+- [Admin authoring](../admin-authoring/admin-authoring.md) — the builder verbs (`dig`, `mkarea`, `areaset`, `mkitem`, `mkmob`, `set`, `list`).
 
 ## Related
 
 - [`../../architecture/checklist.md`](../../architecture/checklist.md) — INV-12 (one world model), INV-21 (blueprint/instance separation), INV-23 (world content never `PersistentEntity`).
 - [`../../roadmap/completed/slice-2-world-content-and-admin-substrate.md`](../../roadmap/completed/slice-2-world-content-and-admin-substrate.md) · [`../../roadmap/completed/slice-5a-bare-bones-content-spawning.md`](../../roadmap/completed/slice-5a-bare-bones-content-spawning.md) · [`../../roadmap/completed/slice-9b-time-system.md`](../../roadmap/completed/slice-9b-time-system.md) · [`../../roadmap/completed/area-model.md`](../../roadmap/completed/area-model.md) — as-built history and design decisions.
-- **Mobs** (not yet migrated) — mob entities are spawned by world content templates; `SpawnSystem` tracks their slots. See [`../../reference/systems.md`](../../reference/systems.md) for the `MobBuilderSystem` row.
+- **Mobs** (not yet migrated) — mob entities are spawned by world content templates; `SpawnSystem` tracks their slots. See [`../mobs/mob-system.md`](../mobs/mob-system.md).
 - **Items** — [`../items/items.md`](../items/items.md) — found items are placed in rooms by room spawn rules — `SpawnSystem` fills each rule at boot and respawns a slot after pickup.
 - **Effects / Combat** — [`../effects/effects.md`](../effects/effects.md) · [`../combat/combat.md`](../combat/combat.md) — both subscribe to `HeartbeatTickEvent` as downstream consumers of the time system.

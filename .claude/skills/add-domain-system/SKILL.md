@@ -7,7 +7,7 @@ description: Use when adding a new domain (feature) system under Core/Modules/<F
 
 A domain system is the "rules" layer for a feature — combat math, loot decisions, crafting validation, etc. It is a plain class injected via DI. It **returns results**; handlers publish events based on those results.
 
-Authoritative rules: [docs/architecture/01-layers.md](../../../docs/architecture/01-layers.md) · catalog: [docs/reference/systems.md](../../../docs/reference/systems.md) · comments: [Code comments](../../../docs/architecture/09-documentation.md#code-comments).
+Authoritative rules: [docs/architecture/01-layers.md](../../../docs/architecture/01-layers.md) · index: [docs/reference/systems.md](../../../docs/reference/systems.md) · comments: [Code comments](../../../docs/architecture/09-documentation.md#code-comments).
 
 ## Shape
 

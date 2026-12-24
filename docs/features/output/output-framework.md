@@ -34,7 +34,7 @@ See [`Core/Output/IOutputWriter.cs`](../../../Core/Output/IOutputWriter.cs) · [
 
 ### IOutputFormatter / IOutputFormatterRegistry
 
-`IOutputFormatterRegistry` resolves the formatter whose `TransportKey` matches `session.TransportKey`. If no exact match is registered, it falls back to the first registered formatter (safe while only telnet exists).
+`IOutputFormatterRegistry` resolves the formatter whose `TransportKey` matches `session.TransportKey`. If no exact match is registered, it falls back to the first registered formatter, so `TelnetOutputFormatter` must stay registered first.
 
 See [`Core/Output/IOutputFormatter.cs`](../../../Core/Output/IOutputFormatter.cs) · [`Core/Output/IOutputFormatterRegistry.cs`](../../../Core/Output/IOutputFormatterRegistry.cs).
 
@@ -192,6 +192,5 @@ The atomic drain (snapshot-and-clear under lock, I/O outside lock) guarantees th
 
 - [`output.md`](output.md) — holistic feature view and player-facing surfaces.
 - [`prompt.md`](prompt.md) — `IPromptSource` port and `PromptComposerSystem` design.
-- [`../../architecture/flows/flow-06-output-rendering.md`](../../architecture/flows/flow-06-output-rendering.md) — output journey: typed message → formatter → session write.
-- [`../../reference/systems.md`](../../reference/systems.md) — `IBroadcastSystem`, Output Infrastructure catalog rows.
+- [`systems.md`](../../reference/systems.md) — `IBroadcastSystem` and the output interfaces in the generated indexes.
 - [`../../roadmap/completed/slice-4-output-framework.md`](../../roadmap/completed/slice-4-output-framework.md) · [`../../roadmap/completed/output-batching.md`](../../roadmap/completed/output-batching.md) — as-built records.
