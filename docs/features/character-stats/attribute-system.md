@@ -55,6 +55,6 @@ Governance associations (Mana↔Mind, Stamina↔Body, Astra↔Attunement) are re
 - [`character-stats.md`](character-stats.md) — the holistic feature view.
 - [`stat-system.md`](stat-system.md) — `StatSystem` aggregates over these values to produce effective stats.
 - [`regeneration-system.md`](regeneration-system.md) — writes pool deltas through `IAttributeSystem`'s clamped setters each heartbeat tick.
-- [`../../reference/components.md`](../../reference/components.md) — `AttributesComponent` and `PoolsComponent` catalog rows.
-- [`../../reference/systems.md`](../../reference/systems.md) — `AttributeSystem` catalog row.
+- [`../../reference/components.md`](../../reference/components.md) — `AttributesComponent` and `PoolsComponent` in the generated index.
+- [`systems.md`](../../reference/systems.md) — `IAttributeSystem` in the generated indexes.
 - [`../../roadmap/completed/slice-8a-attributes-and-vitals.md`](../../roadmap/completed/slice-8a-attributes-and-vitals.md) · [`../../roadmap/completed/slice-9d-stat-resource-substrate.md`](../../roadmap/completed/slice-9d-stat-resource-substrate.md) — the as-built records.

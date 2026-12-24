@@ -377,8 +377,9 @@ directly.
 - [`ITemplateConformanceSystem.cs`](../../../Core/Modules/BalanceInspection/Systems/ITemplateConformanceSystem.cs) /
   [`TemplateConformanceSystem.cs`](../../../Core/Modules/BalanceInspection/Systems/TemplateConformanceSystem.cs) —
   the sim-5 fitter: `Preview`/`PreviewFlagged`/`ApplyAsync`/`ApplyFlaggedAsync`. Ctor-shape
-  guard-tested to exactly five seams: `IContentDefinitionCatalog`, `IPowerBudgetSystem`,
-  `IItemPowerProjectionSystem`, `IMobPowerProjectionSystem`, `IBalanceAuditSystem`.
+  guard-tested to exactly six seams: `IContentDefinitionCatalog`, `IPowerBudgetSystem`,
+  `IItemPowerProjectionSystem`, `IMobPowerProjectionSystem`, `IBalanceAuditSystem` and the immutable
+  `GearBudget` (an item fits to its slot-share range).
 - [`ConformanceReport.cs`](../../../Core/Modules/BalanceInspection/ConformanceReport.cs) —
   `ConformancePreview`/`ConformanceFieldChange`/`ConformanceApplyResult`/`ConformanceBulkResult`/
   `ConformanceStatus`/`ConformanceNotFittableReason`, mirroring `BalanceAuditReport.cs`'s placement.
@@ -431,7 +432,7 @@ directly.
   the Standards page's offline-edit leg (sim-1). No dedicated flow file for `power`/`powerband`/the
   audit themselves — they plug into the existing
   [flow-03 command journey](../../architecture/flows/flow-03-player-command-lifecycle.md).
-- Reference rows: [`systems.md`](../../reference/systems.md), [`commands.md`](../../reference/commands.md),
+- Reference catalogs: [`systems.md`](../../reference/systems.md), [`commands.md`](../../reference/commands.md),
   [`components.md`](../../reference/components.md) (`ItemDataComponent`/`MobDataComponent` `Tier`/`Band`).
 - [`relative-power-system.md`](relative-power-system.md) — the live-entity read that consumes this
   oracle for `power`, `consider` and anti-grind. [`progression-system.md`](progression-system.md) —

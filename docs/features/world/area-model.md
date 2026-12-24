@@ -92,7 +92,7 @@ When an admin digs a new room, `DigCommand` reads the source room's `AreaEntityI
 - [`world.md`](world.md) — holistic feature view.
 - [`world-content.md`](world-content.md) — the `LinkRoomAreas` startup phase and YAML area file shape.
 - [`../../architecture/checklist.md`](../../architecture/checklist.md) — INV-5 (systems pure), INV-21 (blueprint/instance separation), INV-23 (world content persistence).
-- [`../../reference/systems.md`](../../reference/systems.md) — `AreaSystem` / `IAreaSystem` catalog row.
+- [`systems.md`](../../reference/systems.md) — `IAreaSystem` in the generated indexes.
 - [`../../reference/components.md`](../../reference/components.md) — `RoomComponent` (`AreaEntityId` field), `AreaComponent` rows.
 - [`../../roadmap/completed/area-model.md`](../../roadmap/completed/area-model.md) — as-built history and design decisions.
 - [`../../roadmap/completed/area-designation.md`](../../roadmap/completed/area-designation.md) — designation slice history and decisions.

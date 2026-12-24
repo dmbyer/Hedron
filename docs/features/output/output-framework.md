@@ -193,5 +193,5 @@ The atomic drain (snapshot-and-clear under lock, I/O outside lock) guarantees th
 - [`output.md`](output.md) — holistic feature view and player-facing surfaces.
 - [`prompt.md`](prompt.md) — `IPromptSource` port and `PromptComposerSystem` design.
 - [`../../architecture/flows/flow-06-output-rendering.md`](../../architecture/flows/flow-06-output-rendering.md) — output journey: typed message → formatter → session write.
-- [`../../reference/systems.md`](../../reference/systems.md) — `IBroadcastSystem`, Output Infrastructure catalog rows.
+- [`systems.md`](../../reference/systems.md) — `IBroadcastSystem` and the output interfaces in the generated indexes.
 - [`../../roadmap/completed/slice-4-output-framework.md`](../../roadmap/completed/slice-4-output-framework.md) · [`../../roadmap/completed/output-batching.md`](../../roadmap/completed/output-batching.md) — as-built records.

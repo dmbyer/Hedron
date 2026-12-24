@@ -196,7 +196,7 @@ Razor markup/pages themselves stay presentation-skip-tier (no bUnit harness in t
 
 ## Determinism (INV-26)
 
-Chance- and time-dependent decisions inside a system resolve through an injected seam — `IRandom` for randomness, the heartbeat-supplied `Elapsed`/`Timestamp` (or an injected clock) for time — never `Random.Shared`, `new Random()`, or a direct wall-clock read. This preserves the pure-system property (INV-3 / INV-5) and is what makes a chance-based outcome assertable: a test injects a `FakeRandom` with scripted rolls. `IRandom`/`SystemRandom` is the core-system seam (`Core/Systems/`, catalogued in [`../reference/systems.md`](../reference/systems.md)); see INV-26 for the rule.
+Chance- and time-dependent decisions inside a system resolve through an injected seam — `IRandom` for randomness, the heartbeat-supplied `Elapsed`/`Timestamp` (or an injected clock) for time — never `Random.Shared`, `new Random()`, or a direct wall-clock read. This preserves the pure-system property (INV-3 / INV-5) and is what makes a chance-based outcome assertable: a test injects a `FakeRandom` with scripted rolls. `IRandom`/`SystemRandom` is the core-system seam ([`IRandom.cs`](../../Core/Systems/IRandom.cs)); see INV-26 for the rule.
 
 **Current state.** Randomness is fully sealed — `CombatSystem` was the last `Random.Shared` consumer and now takes `IRandom`. Time is fully sealed: combat, effects, and regeneration advance off the heartbeat's `Elapsed`/`Timestamp`, and the systems that stamp or schedule wall-clock times (`AccountSystem`, `SpawnSystem`) read the injected `IClock`. Event records stamping `OccurredAt` are payloads, not systems, and are out of scope. See [`../roadmap/backlog.md`](../roadmap/backlog.md).
 

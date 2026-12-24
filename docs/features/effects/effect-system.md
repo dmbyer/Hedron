@@ -112,6 +112,6 @@ The seam is **dependency inversion**: a core-owned port `IEffectContributor`, DI
 - [`effects.md`](effects.md) — the holistic feature view + player/admin surfaces.
 - [`../../architecture/flows/flow-21-effect-tick.md`](../../architecture/flows/flow-21-effect-tick.md) — the effects journey (apply · tick · expire).
 - [`../../design/gameplay-model.md`](../../design/gameplay-model.md) — Spine C, R5 (stacking/Power), R6 (lifetimes); the upstream design.
-- [`../../reference/systems.md`](../../reference/systems.md) · [`../../reference/components.md`](../../reference/components.md) — `EffectSystem` / `EffectsComponent` catalog rows.
+- [`systems.md`](../../reference/systems.md) · [`components.md`](../../reference/components.md) — `IEffectSystem`, `IEffectRegistry` and `EffectsComponent` in the generated indexes.
 - [`../../roadmap/completed/slice-9e-effect-substrate.md`](../../roadmap/completed/slice-9e-effect-substrate.md) — the as-built record and decision history.
-- The stat pipeline that folds `GetModifiers` — [`../character-stats/stat-system.md`](../character-stats/stat-system.md) for the full `IStatSystem` design; [`../../reference/systems.md`](../../reference/systems.md) for the catalog row.
+- The stat pipeline that folds `GetModifiers` — [`../character-stats/stat-system.md`](../character-stats/stat-system.md) for the full `IStatSystem` design.

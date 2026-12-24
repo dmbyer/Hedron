@@ -81,6 +81,6 @@ The seam self-documents in code — describe behaviour here, not signatures:
 
 - [`items.md`](items.md) — the holistic feature view and player surfaces.
 - [Items journey](../../architecture/flows/flow-09-item-pickup.md) — the runtime path for pickup, drop, and inventory display.
-- [`../../reference/systems.md`](../../reference/systems.md) · [`../../reference/components.md`](../../reference/components.md) — `ItemSystem`/`IItemSystem`, `ItemDataComponent`/`InventoryComponent` catalog rows.
+- [`systems.md`](../../reference/systems.md) · [`components.md`](../../reference/components.md) — `IItemSystem`, `ItemDataComponent` and `InventoryComponent` in the generated indexes.
 - [`../../roadmap/completed/slice-6-items-and-inventory.md`](../../roadmap/completed/slice-6-items-and-inventory.md) — as-built record and design decisions.
 - [`equipment-system.md`](equipment-system.md) — the worn-slot lifecycle that builds on the item model here.

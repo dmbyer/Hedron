@@ -39,4 +39,4 @@ The deposit rides the periodic persistence flush (the killer carries `Persistent
 - [`economy.md`](economy.md) · [`wallet-system.md`](wallet-system.md) — the wallet seam this deposits through.
 - [`../../architecture/flows/flow-20-mob-death-respawn.md`](../../architecture/flows/flow-20-mob-death-respawn.md) — the runtime journey.
 - [`../mobs/mob-system.md`](../mobs/mob-system.md) — `MobTemplate` + the YAML/editor authoring path the loot range extends.
-- [`../../reference/handlers.md`](../../reference/handlers.md) · [`../../reference/systems.md`](../../reference/systems.md) · [`../../reference/components.md`](../../reference/components.md) — catalog rows.
+- [`handlers.md`](../../reference/handlers.md) · [`systems.md`](../../reference/systems.md) · [`components.md`](../../reference/components.md) — generated indexes of the handlers, `ICurrencyLootSystem` and `CurrencyLootComponent`.

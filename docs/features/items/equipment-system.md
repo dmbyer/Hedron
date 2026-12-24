@@ -72,6 +72,6 @@ The seam self-documents in code — describe behaviour here, not signatures:
 
 - [`items.md`](items.md) — the holistic feature view and player surfaces.
 - [Equipment journey](../../architecture/flows/flow-13-wear-item.md) — the runtime path for wear and remove.
-- [`../../reference/systems.md`](../../reference/systems.md) · [`../../reference/components.md`](../../reference/components.md) — `EquipmentSystem`/`IEquipmentSystem`, `EquipmentComponent` catalog rows.
+- [`systems.md`](../../reference/systems.md) · [`components.md`](../../reference/components.md) — `IEquipmentSystem` and `EquipmentComponent` in the generated indexes.
 - [`../../roadmap/completed/slice-7-equipment.md`](../../roadmap/completed/slice-7-equipment.md) — as-built record and design decisions.
 - [`item-inventory-system.md`](item-inventory-system.md) — the item entity model this system builds on.

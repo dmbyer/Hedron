@@ -35,7 +35,7 @@ None. `say` is a two-step initiator→handler pipeline that does not warrant a d
 
 ## Related
 
-- [`../../reference/systems.md`](../../reference/systems.md) — `BroadcastSystem` row (the core fan-out seam Chat uses).
+- [`../../reference/systems.md`](../../reference/systems.md) — `IBroadcastSystem` (the core fan-out seam Chat uses) in the generated index.
 - [`../../features/output/output-framework.md`](../output/output-framework.md) — the full broadcast model and `OutputCategory.Chat` slot design.
 - [`../help/help.md`](../help/help.md) — in-game help (`help`/`commands`, help topics).
 - [`../../roadmap/backlog.md`](../../roadmap/backlog.md) — broadcast channel-mode debt entry.

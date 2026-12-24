@@ -47,7 +47,7 @@ Add an enum member and a `PreferenceRegistry` row. Gate the behaviour on `IPrefe
 ## Related
 
 - Flow: an ordinary command on [flow-03 — player command lifecycle](../../architecture/flows/flow-03-player-command-lifecycle.md); its first consumer is step 8 of [flow-31 — Progression journey](../../architecture/flows/flow-31-progression-award.md).
-- Reference rows: [`systems.md`](../../reference/systems.md), [`components.md`](../../reference/components.md), [`commands.md`](../../reference/commands.md), [`archetypes.md`](../../reference/archetypes.md).
+- Reference catalogs: [`systems.md`](../../reference/systems.md), [`components.md`](../../reference/components.md), [`commands.md`](../../reference/commands.md), [`archetypes.md`](../../reference/archetypes.md).
 - [`../progression/progression-system.md`](../progression/progression-system.md) — the first consumer.
 - [`../output/output-framework.md`](../output/output-framework.md) — `IBroadcastSystem.SendToEntityAsync`, the direct-to-entity write the gated narration uses.
 - [`../../roadmap/completed/progression-use-based-xp.md`](../../roadmap/completed/progression-use-based-xp.md) — as-built history and design decisions.

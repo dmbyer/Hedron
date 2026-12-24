@@ -55,6 +55,6 @@ Omitted by design. `BackgroundService.StartAsync`/`StopAsync` are called by the 
 
 - [`world.md`](world.md) — holistic feature view.
 - [Heartbeat tick (flow-16)](../../architecture/flows/flow-16-heartbeat-tick.md) — the full tick lifecycle: handler dispatch ordering and what each subscriber does.
-- [`../../reference/systems.md`](../../reference/systems.md) — `HeartbeatBackgroundService` catalog row (Background Services / Initiators section).
+- [`HeartbeatBackgroundService.cs`](../../../Server/HeartbeatBackgroundService.cs) — the hosted service.
 - [`../../roadmap/completed/slice-9b-time-system.md`](../../roadmap/completed/slice-9b-time-system.md) — as-built history and design decisions.
 - **Consumers:** [`../effects/effect-system.md`](../effects/effect-system.md) (effect tick) · [`../combat/combat.md`](../combat/combat.md) (combat round pulse) · [`spawn-system.md`](spawn-system.md) (respawn).

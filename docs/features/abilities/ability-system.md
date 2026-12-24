@@ -107,5 +107,5 @@ The seam self-documents in code — behavior described here, not signatures:
 - [`abilities.md`](abilities.md) — the holistic feature view and player-facing surfaces.
 - [`../../architecture/flows/flow-24-ability-activation.md`](../../architecture/flows/flow-24-ability-activation.md) — the abilities journey (activation · bare-verb · offensive-opens-combat).
 - [`../effects/effect-system.md`](../effects/effect-system.md) — `EffectSystem` and the contributor seam this system is the first consumer of.
-- [`../../reference/systems.md`](../../reference/systems.md) · [`../../reference/components.md`](../../reference/components.md) — `AbilitySystem` / `AbilityEffectContributor` / `AbilitiesComponent` catalog rows.
+- [`systems.md`](../../reference/systems.md) · [`components.md`](../../reference/components.md) — `IAbilitySystem` and `AbilitiesComponent` in the generated indexes · [`AbilityEffectContributor.cs`](../../../Core/Modules/Abilities/AbilityEffectContributor.cs).
 - [`../../roadmap/completed/slice-11a-ability-substrate.md`](../../roadmap/completed/slice-11a-ability-substrate.md) · [`../../roadmap/completed/slice-11b-ability-invocation.md`](../../roadmap/completed/slice-11b-ability-invocation.md) — as-built records and decision history.

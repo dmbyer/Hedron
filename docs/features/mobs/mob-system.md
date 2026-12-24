@@ -63,6 +63,6 @@ The seam self-documents in code — describe behaviour here, not signatures:
 ## Related
 
 - [`mobs.md`](mobs.md) — holistic feature view, player-facing surfaces, and the combat-target surface.
-- [`../../reference/systems.md`](../../reference/systems.md) · [`../../reference/components.md`](../../reference/components.md) — `MobBuilderSystem` / `MobContentWriter` and `MobDataComponent` catalog rows.
+- [`systems.md`](../../reference/systems.md) · [`components.md`](../../reference/components.md) — `IMobBuilderSystem`, `IMobContentWriter` and `MobDataComponent` in the generated indexes.
 - [`../../roadmap/completed/slice-8-mobs.md`](../../roadmap/completed/slice-8-mobs.md) — as-built record and notable design decisions.
 - **Combat** — [`../combat/combat.md`](../combat/combat.md) and [`../combat/combat-system.md`](../combat/combat-system.md) — `IRoomContentsSystem.TryFindMob` uses `MobDataComponent.Name`/`Keywords` for target resolution; combat owns only `CanBeAttacked`.

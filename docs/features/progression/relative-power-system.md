@@ -81,5 +81,5 @@ A new opponent-bearing XP source joins anti-grind by setting `AppliesAntiGrindPo
 
 - [`progression.md`](progression.md) — the feature; [`progression-system.md`](progression-system.md) — what the ratio does to an award; [`power-budget-system.md`](power-budget-system.md) — the oracle underneath.
 - Flows: [flow-17](../../architecture/flows/flow-17-kill-mob-combat-initiation.md) (`consider`), [flow-31](../../architecture/flows/flow-31-progression-award.md) (anti-grind gather), [flow-33](../../architecture/flows/flow-33-simulation-run.md) (sandbox gather).
-- Reference rows: [`systems.md`](../../reference/systems.md), [`commands.md`](../../reference/commands.md).
+- Reference catalogs: [`systems.md`](../../reference/systems.md), [`commands.md`](../../reference/commands.md).
 - [`../../design/balance.md`](../../design/balance.md) — the rung-boundary knob rows and known gaps.

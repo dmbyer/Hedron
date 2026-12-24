@@ -55,7 +55,7 @@ The seam self-documents in code — describe behaviour here, not signatures:
 
 ## Password hashing
 
-`IPasswordHasher` (core tier, `Core/Systems/`) uses PBKDF2-SHA256: 100,000 iterations, 16-byte random salt, 32-byte key, stored as a single Base64 string (`Base64(salt + hash)`). Verification uses `CryptographicOperations.FixedTimeEquals` to prevent timing attacks. Salts come from `RandomNumberGenerator`, not the `IRandom` seam, because security randomness must never be seedable. BCrypt was the alternative; PBKDF2 was chosen for dependency minimalism (no external NuGet). See [`../../reference/systems.md`](../../reference/systems.md) for the `IPasswordHasher` catalog row.
+`IPasswordHasher` (core tier, `Core/Systems/`) uses PBKDF2-SHA256: 100,000 iterations, 16-byte random salt, 32-byte key, stored as a single Base64 string (`Base64(salt + hash)`). Verification uses `CryptographicOperations.FixedTimeEquals` to prevent timing attacks. Salts come from `RandomNumberGenerator`, not the `IRandom` seam, because security randomness must never be seedable. BCrypt was the alternative; PBKDF2 was chosen for dependency minimalism (no external NuGet).
 
 ## Considerations
 
@@ -68,5 +68,5 @@ The seam self-documents in code — describe behaviour here, not signatures:
 - [`accounts.md`](accounts.md) — the holistic feature view + player/admin surfaces.
 - [`login-flow.md`](login-flow.md) — the `LoginFlow` Initiator that calls this system and publishes events.
 - [`../../architecture/flows/flow-07-login-character-flow.md`](../../architecture/flows/flow-07-login-character-flow.md) — the login journey (connection → auth → char-select → enter world).
-- [`../../reference/systems.md`](../../reference/systems.md) · [`../../reference/components.md`](../../reference/components.md) — `AccountSystem` / `IPasswordHasher` / `AccountComponent` / `CharacterComponent` catalog rows.
+- [`systems.md`](../../reference/systems.md) · [`components.md`](../../reference/components.md) — `IAccountSystem`, `IPasswordHasher`, `AccountComponent` and `CharacterComponent` in the generated indexes.
 - [`../../roadmap/completed/slice-5-account-character-creation.md`](../../roadmap/completed/slice-5-account-character-creation.md) — as-built history and decision record.

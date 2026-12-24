@@ -32,7 +32,7 @@ Holistic, **player-facing** documentation — one folder per capability, **one d
 | [`simulation/`](simulation/) | Simulation | simulation-engine |
 | [`playtest/`](playtest/) | Playtest (`Core/Modules/Playtest/`, `Server/Playtest/`, `Server/PlaytestRunMode.cs`) | playtest-world, playtest-run |
 
-**Infrastructure that stays foundational (no feature folder):** Persistence → [`../architecture/06-persistence.md`](../architecture/06-persistence.md) + [`../reference/systems.md`](../reference/systems.md). The ECS substrate, event bus, and registry/serializer infrastructure under `Core/Systems/` are catalogued in [`../reference/`](../reference/) and explained in [`../architecture/`](../architecture/) `00`–`08`.
+**Infrastructure that stays foundational (no feature folder):** Persistence → [`../architecture/06-persistence.md`](../architecture/06-persistence.md). The ECS substrate, event bus, and registry/serializer infrastructure under `Core/Systems/` are indexed in [`../reference/`](../reference/) and explained in [`../architecture/`](../architecture/) `00`–`08`.
 
 ## Growing the taxonomy
 

@@ -134,7 +134,7 @@ lookups and a power-readout projection; see [08-blazor.md](../08-blazor.md#the-a
 **Concurrency on this leg (INV-31).** With a second caller, request threads join the Blazor circuits
 as concurrent writers. Every catalog mutator runs under one `SemaphoreSlim(1,1)` spanning the write
 cascade and the index invalidation that ends it; readers stay lock-free. See
-[`../../reference/systems.md`](../../reference/systems.md) for the full posture, including the
+the [`ContentDefinitionCatalog`](../../../Core/Modules/Authoring/Systems/ContentDefinitionCatalog.cs) doc comment for the full posture, including the
 re-entrancy shape `CreateAsync` requires and the three out-of-catalog properties (atomic publish,
 share-delete reads, thread-local deserializers) the lock-free read side depends on.
 
@@ -480,7 +480,7 @@ No event is published (INV-5); no entity is touched (INV-12/23) — help topics 
 
 ## Cross-references
 
-- Systems: [`../../reference/systems.md`](../../reference/systems.md) — `IContentGenerationSystem`, `IContentDefinitionCatalog`, `IContentValidator`, `IAreaLayoutSystem`, the four `I*ContentWriter`s, `IBalanceStandardsStore`/`IBalanceStandardsRegistry`, `IHelpTopicAuthoring` (B5).
+- Systems: [`content-tooling.md`](../../features/admin-authoring/content-tooling.md) (catalog, validator, layout, content writers), [`power-budget-system.md`](../../features/progression/power-budget-system.md) (`IBalanceStandardsStore`/`IBalanceStandardsRegistry`), [`help-topics.md`](../../features/help/help-topics.md) (`IHelpTopicAuthoring`, B5).
 - Roadmap: [`../../roadmap/completed/blueprint-id-editing.md`](../../roadmap/completed/blueprint-id-editing.md) — as-built record for the rename leg, choose-at-creation, and the two-kind spawn-rule edge.
 - Feature: [`../../features/admin-authoring/content-tooling.md`](../../features/admin-authoring/content-tooling.md) · [`../../features/admin-authoring/content-authoring.md`](../../features/admin-authoring/content-authoring.md) · [`../../features/progression/power-budget-system.md`](../../features/progression/power-budget-system.md) (the standards registry the B2 leg edits).
 - Related flow: [Flow 5 — content reload](flow-05-content-reload.md) (the apply leg the Blazor editor reuses) · [Flow 1 — server startup](flow-01-server-startup.md) (where a B2 save takes effect on next boot) · [Flow 33 — simulation run journey](flow-33-simulation-run.md) editor leg (sim-3) — a second content-tooling journey carrying an editor-surface trigger alongside its headless run-mode, mirroring this flow's own CLI/editor duality.

@@ -30,7 +30,10 @@ is a list of `CombatantSpec`s from day one — both shipped kinds validate exact
 for `Combat` the current `CombatStateComponent` model is single-opponent, for `ProgressionRate` it's
 subject vs. victim), N-vs-N is additive data for a future slice. `Progression` (a `ProgressionSettings`
 record: `TargetTrack`, `TargetImprovements`, `MaxKillsPerRun`, optional `TicksPerKill`) is populated
-only for `ProgressionRate` — kind-gated, additive, `null` on every `Combat` scenario.
+only for `ProgressionRate` — kind-gated, additive, `null` on every `Combat` scenario. A third kind,
+`Calibration`, takes exactly one side holding one `ReferenceBuild` combatant (the anchor) and requires
+a `calibration:` section, which no other kind accepts
+([flow-33](../../architecture/flows/flow-33-simulation-run.md), calibration leg).
 
 A `CombatantSpec` resolves through one of three sources:
 
@@ -362,7 +365,7 @@ identically whether the CLI or the editor wrote it — `List` never throws on an
   the calibration-gap note above.
 - [`../progression/progression-system.md`](../progression/progression-system.md) — the
   `IProgressionSystem` seam the sim-4 progression-rate executor sweeps directly.
-- Reference rows: [`systems.md`](../../reference/systems.md).
+- Reference catalogs: [`systems.md`](../../reference/systems.md).
 - The `prog-4` balance-simulator program (five sub-slices, `sim-1`–`sim-5`, all shipped) this engine
   is `sim-2`/`sim-3`/`sim-4` of; `sim-5` (template conformance tooling) lives in
   [`power-budget-system.md`](../progression/power-budget-system.md).

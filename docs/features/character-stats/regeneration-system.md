@@ -59,5 +59,5 @@ The `PoolsComponent` sweep includes mobs. A damaged mob that was left alive (e.g
 - [`attribute-system.md`](attribute-system.md) — the clamped pool setters regeneration writes through.
 - [`../../architecture/flows/flow-16-heartbeat-tick.md`](../../architecture/flows/flow-16-heartbeat-tick.md) — the heartbeat that drives the regen sweep.
 - [`../combat/entity-state.md`](../combat/entity-state.md) — `Resting` / `InCombat` flag semantics and the auto-exit table.
-- [`../../reference/systems.md`](../../reference/systems.md) — `RegenerationSystem` catalog row.
+- [`systems.md`](../../reference/systems.md) — `IRegenerationSystem` in the generated indexes.
 - [`../../roadmap/completed/slice-11c-resource-regeneration.md`](../../roadmap/completed/slice-11c-resource-regeneration.md) — the as-built record and decision history.
