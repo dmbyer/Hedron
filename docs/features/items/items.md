@@ -19,7 +19,7 @@ Commands are the Initiators: they call the appropriate system, publish a past-te
 
 **Item location model.** Items on the ground carry `LocationComponent.RoomEntityId`. Items in inventory have *no* `LocationComponent` — tracked exclusively by `InventoryComponent.ItemEntityIds` on the holder. This keeps room queries clean: "items in this room" = entities with both `ItemDataComponent` and a `LocationComponent` pointing to that room.
 
-**Drop-and-vanish persistence policy.** `DropCommand` saves only the player, not the item. The item's last persisted state has no `LocationComponent` (saved during pickup), so it appears nowhere on restart. World items are re-placed by their room spawn rule (`SpawnSystem` refills each slot at boot). If items persisting where dropped is needed, a future slice saves the item on drop. See [completed/slice-6-items-and-inventory.md](../../roadmap/completed/slice-6-items-and-inventory.md) for the full rationale.
+**Drop-and-vanish persistence policy.** `DropCommand` saves nothing itself, and dropping removes the item's `PersistentEntity`. The item's last persisted state has no `LocationComponent` (saved during pickup), so it appears nowhere on restart. World items are re-placed by their room spawn rule (`SpawnSystem` refills each slot at boot). If items persisting where dropped is needed, a future slice saves the item on drop. See [completed/slice-6-items-and-inventory.md](../../roadmap/completed/slice-6-items-and-inventory.md) for the full rationale.
 
 **Targeting.** Item commands take a `TargetSpec` and resolve it through the item finders over the player's own ordered view — the room view's item order for `get`, carried order for `drop`/`wear`/`sell`, slot order for `remove` ([Targeting](../commands/command-framework.md#targeting)). A bare keyword is the first match and `2.sword` the second; an item counts once however many of its words match. Copies of one blueprint stack in `inventory` and the room view as `(x2) a rusty sword`, and ordinals count instances, so `get 2.sword` picks the second of the stack.
 
@@ -45,8 +45,7 @@ Commands are the Initiators: they call the appropriate system, publish a past-te
 
 ## Flows
 
-- [Items journey (pickup · drop · inventory)](../../architecture/flows/flow-09-item-pickup.md) — how `get`, `drop`, and `inventory` execute end-to-end, including persistence lifecycle and spawn slot vacancy.
-- [Equipment journey (wear · remove)](../../architecture/flows/flow-13-wear-item.md) — how `wear` and `remove` move items through `EquipmentComponent.Slots`.
+- [Command lifecycle](../../architecture/flows/flow-03-player-command-lifecycle.md) · [Persistence flush](../../architecture/flows/flow-04-persistence-flush-cycle.md).
 
 ## Related
 

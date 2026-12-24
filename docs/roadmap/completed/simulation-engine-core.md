@@ -7,6 +7,8 @@
 
 ## Outcome
 
+Second sub-slice of the `prog-4` balance-simulator program.
+
 Lands the deterministic batch combat simulator as a Core module (`Core/Modules/Simulation/`) — the
 engine behind every later balance-simulator surface (CLI now; Blazor editor sim-3; progression-rate
 kind sim-4; template conformance sim-5). A designer runs `dotnet run --project Server -- simulate

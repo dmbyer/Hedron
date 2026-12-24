@@ -1,6 +1,6 @@
 # Simulated abilities match live play (Phase 6 opener, slice 1, completed)
 
-> Implemented on branch `claude/lucid-maxwell-9d7409`, 2026-12-23. Living docs: [`simulation-engine.md`](../../features/simulation/simulation-engine.md) · [`ability-system.md`](../../features/abilities/ability-system.md) · [`time-system.md`](../../features/world/time-system.md) · flows [33](../../architecture/flows/flow-33-simulation-run.md), [24](../../architecture/flows/flow-24-ability-activation.md), [16](../../architecture/flows/flow-16-heartbeat-tick.md).
+> Implemented on branch `claude/lucid-maxwell-9d7409`, 2026-12-23. Living docs: [`simulation-engine.md`](../../features/simulation/simulation-engine.md) · [`ability-system.md`](../../features/abilities/ability-system.md) · [`time-system.md`](../../features/world/time-system.md) · flows [33](../../architecture/flows/README.md#retired-flows), [24](../../architecture/flows/README.md#retired-flows), [16](../../architecture/flows/flow-16-heartbeat-tick.md).
 
 ## Outcome
 

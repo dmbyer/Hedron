@@ -32,7 +32,7 @@ The keystone design is the **contributor seam** ([INV-24](../../architecture/che
 
 ## Flows
 
-- [Effects journey (apply · tick · expire)](../../architecture/flows/flow-21-effect-tick.md) — how an effect is applied, ticked on the heartbeat in phase order, and expired.
+- [Heartbeat tick](../../architecture/flows/flow-16-heartbeat-tick.md) (the effect tick).
 
 ## Related
 

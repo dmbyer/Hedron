@@ -8,7 +8,7 @@ Two admin-only verbs closed the area-authoring gap in the telnet toolchain. `mka
 
 ## Behavior digest
 
-*As-specified snapshot (present truth lives in the admin-authoring feature docs and the [admin authoring journey](../../architecture/flows/flow-08-admin-room-creation.md)).*
+*As-specified snapshot (present truth lives in the admin-authoring feature docs and the [admin authoring journey](../../architecture/flows/README.md#retired-flows)).*
 
 **Preconditions:** the area-model slice (`AreaComponent`, `AreaTemplate`, `AreaTemplateDeserializer`, `IAreaSystem`), the room builder/writer pattern (`IRoomBuilderSystem`, `IRoomContentWriter`), and the admin privilege gate (`AdminRequirement`, `AdminAuditHandler`) exist.
 
@@ -44,5 +44,5 @@ System tier: `Hedron.Tests/Authoring/AreaBuilderSystemTests.cs` — entity/compo
 
 ## Deviations / Follow-ups
 
-- Flows were planned as new Flow 27 / Flow 28 detail files; the later docs-refinement program folded both into the consolidated [admin authoring journey](../../architecture/flows/flow-08-admin-room-creation.md).
+- Flows were planned as new Flow 27 / Flow 28 detail files; the later docs-refinement program folded both into the consolidated [admin authoring journey](../../architecture/flows/README.md#retired-flows).
 - The plan named the verb `list <type>` in places; it shipped as `listents` (the shopping slice later took `list` for shop wares).

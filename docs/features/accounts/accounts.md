@@ -46,7 +46,7 @@ A `null` return from `LoginFlow.RunAsync` (exceeded attempts, disconnect mid-log
 
 ## Flows
 
-- [Login journey (flow-07)](../../architecture/flows/flow-07-login-character-flow.md) — connection → account auth → character select/create → enter world.
+- [Login flow](login-flow.md): connection to in-world.
 
 ## Related
 

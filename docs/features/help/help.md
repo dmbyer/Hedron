@@ -32,7 +32,7 @@ Topics are short articles about how the game works. The general how-to-play set 
 ## Flows
 
 - [Flow 5 — Content reload](../../architecture/flows/flow-05-content-reload.md) and [Flow 1 — Server startup](../../architecture/flows/flow-01-server-startup.md): the reload-participant step that rebuilds topics.
-- [Flow 29 — Content-tooling journey](../../architecture/flows/flow-29-bulk-content-generation.md): the Help topics page leg.
+- [Content tooling](../admin-authoring/content-tooling.md): the Help topics page.
 
 The `help` command itself is a single synchronous read with no cross-system leg, so it has no journey of its own.
 

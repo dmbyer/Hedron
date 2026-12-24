@@ -1,6 +1,6 @@
 # Shopping — slice 12c (completed)
 
-> Implemented on branch `claude/awesome-gates-ba566f`, 2026-06-30. Living docs: [economy feature](../../features/economy/economy.md) · [`shop-system.md`](../../features/economy/shop-system.md) · [Shopping journey (flow-30)](../../architecture/flows/flow-30-shopping.md).
+> Implemented on branch `claude/awesome-gates-ba566f`, 2026-06-30. Living docs: [economy feature](../../features/economy/economy.md) · [`shop-system.md`](../../features/economy/shop-system.md) · [Shopping journey (flow-30)](../../architecture/flows/README.md#retired-flows).
 
 ## Outcome
 

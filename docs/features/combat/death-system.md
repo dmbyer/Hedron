@@ -73,7 +73,6 @@ No `SaveEntityAsync` is called in the respawn flow — pool/location/effect muta
 ## Related
 
 - [`combat.md`](combat.md) — the holistic feature view; combat round pulse feeds into this pipeline.
-- [Death & respawn journey](../../architecture/flows/flow-20-mob-death-respawn.md) — mob death, incapacitation, bleed-out, and player respawn in sequence.
 - [`systems.md`](../../reference/systems.md) · [`components.md`](../../reference/components.md) — `IDeathSystem` and `RespawnComponent` in the generated indexes.
 - [`../../roadmap/completed/slice-10-death-and-respawn.md`](../../roadmap/completed/slice-10-death-and-respawn.md) — as-built record and design decisions.
 - [`../effects/effect-system.md`](../effects/effect-system.md) — `EffectLifetime` and `RemoveImpermanent`; DoT ticks are a death-pipeline entry point.

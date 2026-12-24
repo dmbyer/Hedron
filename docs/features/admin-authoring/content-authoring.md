@@ -29,8 +29,6 @@ The Blazor host is the presentation tier over the same content-tooling systems t
 11. **Authoring throughput affordances (authoring-editor-repair).** All four editors carry a **Save & create next** action: it saves, then re-arms the same page as a New form seeded by `CreateNextFrom` — the catalog decides what carries forward per kind, so no component holds authoring policy. It re-arms *in place* rather than navigating, since the carried-forward definition cannot survive a route change without cross-page state. Alongside it: the first field autofocuses, **Enter** saves and **Esc** returns to the browser (multi-line fields stop keydown propagation so Enter still inserts a newline there), every row/cell loop carries `@key` so Blazor diffs by identity rather than position, and the room exit pickers debounce their per-direction filters — six pickers each re-filtering the whole room list per keystroke, so the component suppresses the render Blazor would otherwise do per event and repaints only on the pause.
 12. **Integrity sweep runs off the circuit thread.** The Integrity page delegates to `ContentIntegritySweepService` (`Hedron.Web/Services/`), which runs `IContentReferenceIndex.SweepBroken()`, `IBalanceAuditSystem.Audit()` and `IAreaDesignationAudit.Findings()` on a background task and exposes a status snapshot the page polls — all three are corpus scans, and neither reads through the catalog's index, so this makes the page **non-blocking, not fast**. It is progress-only (no queue, no cancellation), which is why it does not fire the `SimulationRunService` generalization trigger recorded in [`../../architecture/08-blazor.md`](../../architecture/08-blazor.md); the bulk conformance apply on that same page still blocks the circuit and remains the candidate.
 
-The full sequence is [Flow 29 (content-tooling journey)](../../architecture/flows/flow-29-bulk-content-generation.md).
-
 ## Host composition
 
 Split hosted-service registration is the seam that lets one engine DI serve multiple host shapes (INV-19):
@@ -64,7 +62,6 @@ See [`../../architecture/08-blazor.md`](../../architecture/08-blazor.md) for the
 - [`admin-authoring.md`](admin-authoring.md) — the holistic feature view.
 - [`content-tooling.md`](content-tooling.md) — `IContentDefinitionCatalog`, `IContentValidator`, `IContentGenerationSystem`.
 - [`../../architecture/08-blazor.md`](../../architecture/08-blazor.md) — Blazor discipline and the three-suite web surface roadmap.
-- [`../../architecture/flows/flow-29-bulk-content-generation.md`](../../architecture/flows/flow-29-bulk-content-generation.md) — the content-tooling journey (offline edit leg).
 - [`../../architecture/flows/flow-05-content-reload.md`](../../architecture/flows/flow-05-content-reload.md) — the apply-to-live leg reused by the editor.
 - [`../../roadmap/completed/content-tooling-platform.md`](../../roadmap/completed/content-tooling-platform.md) — as-built history: host shape decisions, split registration, loopback auth, deferred suites.
 - [`../../roadmap/completed/content-editor-integrity.md`](../../roadmap/completed/content-editor-integrity.md) — as-built history: area filters, selection fields, delete + cascade, reference integrity, bidirectional linking.

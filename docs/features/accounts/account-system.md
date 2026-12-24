@@ -67,6 +67,5 @@ The seam self-documents in code — describe behaviour here, not signatures:
 
 - [`accounts.md`](accounts.md) — the holistic feature view + player/admin surfaces.
 - [`login-flow.md`](login-flow.md) — the `LoginFlow` Initiator that calls this system and publishes events.
-- [`../../architecture/flows/flow-07-login-character-flow.md`](../../architecture/flows/flow-07-login-character-flow.md) — the login journey (connection → auth → char-select → enter world).
 - [`systems.md`](../../reference/systems.md) · [`components.md`](../../reference/components.md) — `IAccountSystem`, `IPasswordHasher`, `AccountComponent` and `CharacterComponent` in the generated indexes.
 - [`../../roadmap/completed/slice-5-account-character-creation.md`](../../roadmap/completed/slice-5-account-character-creation.md) — as-built history and decision record.

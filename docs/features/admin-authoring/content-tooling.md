@@ -157,8 +157,6 @@ Key properties:
 
 `Server` recognizes a `generate` run-mode: `dotnet run --project Server -- generate --profile <path> [--seed N]`. In this mode the host composes services via `CompositionRoot` (bootstraps-only, no telnet/heartbeat/persistence, no world-content entity spawn), calls `IContentGenerationSystem.GenerateAsync(profile)`, validates each emitted definition via `IContentValidator.Validate`, prints the `GenerationResult` summary, and exits with code `0` (clean) or non-zero (validation/write failure). It is a **no-chain Initiator** (INV-10): purely offline, publishes nothing.
 
-The full sequence is [Flow 29 (content-tooling journey)](../../architecture/flows/flow-29-bulk-content-generation.md).
-
 ## Design notes
 
 - **The catalog is one facade, not per-feature services.** A single entry point over all four kinds avoids forcing every consumer to fan out across four modules and re-implement the `ContentKind → subdirectory → writer → deserializer` mapping.
@@ -170,7 +168,6 @@ The full sequence is [Flow 29 (content-tooling journey)](../../architecture/flow
 
 - [`admin-authoring.md`](admin-authoring.md) — the holistic feature view.
 - [`content-authoring.md`](content-authoring.md) — the Blazor editor that calls `IContentDefinitionCatalog`.
-- [`../../architecture/flows/flow-29-bulk-content-generation.md`](../../architecture/flows/flow-29-bulk-content-generation.md) — the content-tooling journey: bulk `generate` + offline editor.
 - [`../../reference/systems.md`](../../reference/systems.md) — `IContentDefinitionCatalog`, `IContentValidator`, `IAreaLayoutSystem`, `IContentGenerationSystem`, the `I*ContentWriter` family.
 - [`../../roadmap/completed/content-tooling-platform.md`](../../roadmap/completed/content-tooling-platform.md) — as-built record: shipped pieces, design decisions, spec-review provenance.
 - [`../../roadmap/completed/content-editor-integrity.md`](../../roadmap/completed/content-editor-integrity.md) — as-built record for `IContentReferenceIndex`, `DeleteAsync` cascade, warn-but-allow save, and bidirectional linking.

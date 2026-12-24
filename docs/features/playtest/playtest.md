@@ -44,8 +44,7 @@ Design detail and rationale: [`playtest-world.md`](playtest-world.md) · [`playt
 
 ## Flows
 
-- [Flow 34 — Playtest run journey](../../architecture/flows/flow-34-playtest-world.md) — compose · boot · probe · setup · loop · record · grade · report.
-- [Flow 16 — Heartbeat tick](../../architecture/flows/flow-16-heartbeat-tick.md) (the driver as second publisher) · [Flow 6 — Output](../../architecture/flows/flow-06-output-rendering.md) (the `playtest` leg) · [Flow 7 / Flow 2](../../architecture/flows/README.md) (session entry).
+- [Flow 16 — Heartbeat tick](../../architecture/flows/flow-16-heartbeat-tick.md) (the driver as second publisher) · [Output](../output/output.md) (the `playtest` formatter) · [Accounts](../accounts/accounts.md) (session entry).
 
 ## Related
 

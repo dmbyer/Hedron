@@ -41,7 +41,6 @@ The two-layer state model used throughout: `EntityStateComponent.InCombat` (the 
 ## Flows
 
 - [Combat journey (judge the fight · initiation · round pulse · flee)](../../architecture/flows/flow-17-kill-mob-combat-initiation.md) — optional `consider`, then `kill` through `flee`, including the heartbeat-driven round loop and mob death.
-- [Death & respawn journey (mob death · incapacitation · bleed-out · player death/respawn)](../../architecture/flows/flow-20-mob-death-respawn.md) — what happens after HP hits zero on either side.
 
 ## Related
 

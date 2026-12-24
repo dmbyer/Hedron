@@ -114,7 +114,7 @@ Adding an XP source (a rule row), a track, or tuning the curves is the [`edit-pr
 
 ## Related
 
-- Flow: [flow-31 — Progression journey](../../architecture/flows/flow-31-progression-award.md); [flow-20](../../architecture/flows/flow-20-mob-death-respawn.md) and [flow-24](../../architecture/flows/flow-24-ability-activation.md) for the triggers.
+- Triggers: [death system](../combat/death-system.md) and [ability system](../abilities/ability-system.md).
 - Reference catalogs: [`systems.md`](../../reference/systems.md), [`components.md`](../../reference/components.md), [`handlers.md`](../../reference/handlers.md), [`commands.md`](../../reference/commands.md).
 - [`../preferences/preference-system.md`](../preferences/preference-system.md) — the preference framework the narration handler is gated on.
 - [`stat-system.md`](../character-stats/stat-system.md) · [`effect-system.md`](../effects/effect-system.md) — the read seam this contributor folds into, and the port precedent (equipment, abilities).

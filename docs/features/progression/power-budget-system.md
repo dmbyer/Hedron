@@ -426,11 +426,10 @@ directly.
 - [`../../design/power-model.md`](../../design/power-model.md) — the named snapshot-only
   extensibility principle this oracle follows (amended sim-1 to permit the single injected
   `PowerBudgetTunables` record), distinct from `gameplay-model.md` §6's effect-`Power`.
-- Flow: [flow-31 — Progression journey](../../architecture/flows/flow-31-progression-award.md) —
-  the anti-grind gather's trigger path (through the relative-power read). [flow-01 — Server startup](../../architecture/flows/flow-01-server-startup.md) —
-  the standards-load boot step (sim-1). [flow-29 — Content-tooling journey](../../architecture/flows/flow-29-bulk-content-generation.md) —
-  the Standards page's offline-edit leg (sim-1). No dedicated flow file for `power`/`powerband`/the
-  audit themselves — they plug into the existing
+- [`../admin-authoring/content-tooling.md`](../admin-authoring/content-tooling.md) — the Standards
+  page's offline-edit path (sim-1) and the conformance fitter's Integrity-page preview/apply. The
+  standards-load boot step is in [flow-01 — Server startup](../../architecture/flows/flow-01-server-startup.md);
+  `power`/`powerband`/the audit plug into the
   [flow-03 command journey](../../architecture/flows/flow-03-player-command-lifecycle.md).
 - Reference catalogs: [`systems.md`](../../reference/systems.md), [`commands.md`](../../reference/commands.md),
   [`components.md`](../../reference/components.md) (`ItemDataComponent`/`MobDataComponent` `Tier`/`Band`).
@@ -459,5 +458,3 @@ directly.
 - [`../../roadmap/completed/conformance-tooling.md`](../../roadmap/completed/conformance-tooling.md) —
   the sim-5 template-conformance-fitter history and design decisions; the final sub-slice of the
   `prog-4` balance-simulator program (now fully shipped).
-- [flow-29 — Content-tooling journey](../../architecture/flows/flow-29-bulk-content-generation.md)
-  B3 — the conformance fitter's Integrity-page preview/apply leg.

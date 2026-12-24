@@ -42,8 +42,7 @@ The room-to-area relationship uses a **bidirectional via component field + scan*
 - [Server startup (flow-01)](../../architecture/flows/flow-01-server-startup.md) — startup ordering: persistence hydrate → world content spawn → telnet → heartbeat. Cross-cutting infra; world links it.
 - [Content reload (flow-05)](../../architecture/flows/flow-05-content-reload.md) — `reload` re-scans content and seeds missing entities. Cross-cutting infra; world links it.
 - [Heartbeat tick (flow-16)](../../architecture/flows/flow-16-heartbeat-tick.md) — the tick loop that drives combat, effects, spawn, and regen. Cross-cutting infra; world links it.
-- [Admin room creation (flow-08)](../../architecture/flows/flow-08-admin-room-creation.md) — `dig` + `set` runtime room authoring.
-- [Admin authoring journey (flow-08)](../../architecture/flows/flow-08-admin-room-creation.md) — `dig`/`mkarea`/`areaset`/`mkitem`/`mkmob`/`set`/`list` builder verbs.
+- [Admin authoring](../admin-authoring/admin-authoring.md) — the builder verbs (`dig`, `mkarea`, `areaset`, `mkitem`, `mkmob`, `set`, `list`).
 
 ## Related
 

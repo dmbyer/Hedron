@@ -115,7 +115,7 @@ power and cell fit shows in the editor readout as it is edited.
 | Blazor **Simulation** page / `simulate` CLI run-mode | Batch scenario runs (combat outcome, progression rate) graded against the standards; JSON report artifacts |
 | `progress` (player command) | Per-track XP/improvements — the progression curve as experienced |
 | `playtest` CLI run-mode | Bots walk a scenario through the real command pipeline; a JSON + markdown report of player-experience metrics, A-criteria achievements and verdicts against `playtestExpectations` ([playtest run](../features/playtest/playtest-run.md)) |
-| `PlaytestWorld` (playtest harness, PT-1) | An isolated, seeded, stepped world that bots drive through the real command pipeline, observing typed JSON narration ([Flow 34](../architecture/flows/flow-34-playtest-world.md)); agents may launch runs and report — see [Agent autonomy](#agent-autonomy) |
+| `PlaytestWorld` (playtest harness, PT-1) | An isolated, seeded, stepped world that bots drive through the real command pipeline, observing typed JSON narration ([playtest world](../features/playtest/playtest-world.md)); agents may launch runs and report — see [Agent autonomy](#agent-autonomy) |
 | `Hedron.Tests/Simulation/` CI invariants | Relationship checks (such as a higher band winning more often), plus older exact pins that stay until a change would move one; they catch balance regressions on every PR |
 
 ## Keeping balance current (the maintenance contract)

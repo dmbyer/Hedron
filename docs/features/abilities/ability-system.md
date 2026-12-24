@@ -68,8 +68,8 @@ The player path is handled by `AbilityInvocationPipeline` (shared by `CastComman
 
 | Step | Detail |
 |---|---|
-| Target resolution | `IAbilitySystem.GetFixedTarget` → the actor for a `Self` ability (any token is ignored); otherwise: explicit `TargetSpec` (`cast <spell> 2.rat`, `kick 2.rat` — a bare skill verb's tail goes through `TargetSpec.Parse`) → `IRoomContentsSystem.TryFindMob`, then `ICombatSystem.CanBeAttacked` (refused, never skipped); `InCombat` + no token → `CombatStateComponent.OpponentEntityId`; offensive + no token + not in combat → "{ability} whom?" prompt |
-| Combat entry | If offensive and actor not already fighting the target: `TryEnterState(InCombat)` on both, `StartCombat`, publish `CombatStartedEvent` |
+| Target resolution | `IAbilitySystem.GetFixedTarget` → the actor for a `Self` ability (any token is ignored); otherwise: explicit `TargetSpec` (`cast <spell> 2.rat`, `kick 2.rat` — a bare skill verb's tail goes through `TargetSpec.Parse`) → `IRoomContentsSystem.TryFindMob` (a miss is refused, never skipped); `InCombat` + no token → `CombatStateComponent.OpponentEntityId`; offensive + no token + not in combat → "{ability} whom?" prompt |
+| Combat entry | Only when the ability is offensive and the actor is not already `InCombat`: `ICombatSystem.CanBeAttacked` (a protected target is refused), `TryEnterState(InCombat)` on both, `StartCombat`, publish `CombatStartedEvent`. Entry runs before activation, so a refused target or blocked state spends no cost and starts no cooldown; an activation that then fails (cooldown, resources) leaves the fight open |
 | Activation | `IAbilitySystem.Activate(actor, abilityId, target, resolveOffensiveExternally: true)` |
 | Offensive strike | `ICombatSystem.ResolveAbilityStrike(actor, target, OffensivePower)` — defense-mitigated; result returned via `AbilityStrikeResolvedEvent` to `AbilityStrikeHandler` |
 | Narrative | `AbilityInvocationHandler` subscribes to `AbilityActivatedEvent` (priority 80) for first/third-person room broadcast |
@@ -105,7 +105,6 @@ The seam self-documents in code — behavior described here, not signatures:
 ## Related
 
 - [`abilities.md`](abilities.md) — the holistic feature view and player-facing surfaces.
-- [`../../architecture/flows/flow-24-ability-activation.md`](../../architecture/flows/flow-24-ability-activation.md) — the abilities journey (activation · bare-verb · offensive-opens-combat).
 - [`../effects/effect-system.md`](../effects/effect-system.md) — `EffectSystem` and the contributor seam this system is the first consumer of.
 - [`systems.md`](../../reference/systems.md) · [`components.md`](../../reference/components.md) — `IAbilitySystem` and `AbilitiesComponent` in the generated indexes · [`AbilityEffectContributor.cs`](../../../Core/Modules/Abilities/AbilityEffectContributor.cs).
 - [`../../roadmap/completed/slice-11a-ability-substrate.md`](../../roadmap/completed/slice-11a-ability-substrate.md) · [`../../roadmap/completed/slice-11b-ability-invocation.md`](../../roadmap/completed/slice-11b-ability-invocation.md) — as-built records and decision history.

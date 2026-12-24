@@ -178,7 +178,7 @@ Do it when area auras give affinities a consumer, or when `reload`'s validation 
 
 ### 🔵 Cross-process content-cache coherence (acknowledged debt from authoring-editor-repair)
 
-`ContentDefinitionCatalog` now serves reads from an in-memory index that **every catalog mutator invalidates**. That makes the editor coherent with its own writes, but the catalog is *not* the only writer of content YAML: the `generate` CLI runs in a separate process against the same directory ([Flow 29](../architecture/flows/flow-29-bulk-content-generation.md) leg A), and the game host's `mk*`/`set*`/`dig` verbs write through the `I*ContentWriter` family directly. Neither invalidates a running editor host's index, so a long-lived editor can serve a stale listing after an out-of-process write.
+`ContentDefinitionCatalog` now serves reads from an in-memory index that **every catalog mutator invalidates**. That makes the editor coherent with its own writes, but the catalog is *not* the only writer of content YAML: the `generate` CLI runs in a separate process against the same directory ([Flow 29](../features/admin-authoring/content-tooling.md) leg A), and the game host's `mk*`/`set*`/`dig` verbs write through the `I*ContentWriter` family directly. Neither invalidates a running editor host's index, so a long-lived editor can serve a stale listing after an out-of-process write.
 
 Mitigation shipped in the slice: the content browser's **Refresh from disk** action calls `IContentDefinitionCatalog.Invalidate()`. The real fix is a `FileSystemWatcher` on the content directory (debounced, invalidating on any change), which carries its own INV-31 posture — the watcher fires on a threadpool thread and would become a second writer of the index. Deliberately out of scope while authoring is single-author and offline; lands when either the editor host is long-running alongside an active game host, or an author is bitten by the staleness in practice.
 
@@ -441,7 +441,7 @@ The live round (`CombatTickHandler`) and the simulated one (`CombatScenarioExecu
 - **Strike order** differs: live, the lower entity id strikes first; simulated, a coin toss decides each round.
 - **A live-only bug** hid behind the split: mobs didn't die on a counterattack kill ([#173](https://github.com/dmbyer/Hedron/pull/173)).
 
-**Slice 3 of the [current focus](plan.md#current-focus).** Put the round in one place that both call. The live handler keeps the events and the simulator keeps batching, seeds and grading. Decide which strike-order rule is right. Then re-pin the melee goldens, re-check the 12 hunts against their win-rate windows and re-run calibration.
+**Slice 3 of the [current focus](plan.md#current-focus).** Put the round in one place that both call. The live handler keeps the events and the simulator keeps batching, seeds and grading. Decide which strike-order rule is right. Then re-run the sweep, replace any moved exact pin in the melee goldens with a relationship or delete it, re-check the 12 hunts against their win-rate windows and re-run calibration.
 
 **Includes a rough trim of the starting abilities,** so the maintainer playtest and new content can be judged fairly. Start from the [power budget's figures](../implementation-plans/tier-0-power-budget.md#new-facts-that-change-the-requirements): `kick` at 60 damage for 400 stamina, `empower` at about +5 Body (`blood_pact` shares that effect, so it shrinks too). They were measured before the regeneration fix, so check them once against the hill bear. Close is good enough: exact prices wait for the balance pass.
 

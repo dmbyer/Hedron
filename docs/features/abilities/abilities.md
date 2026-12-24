@@ -38,7 +38,7 @@ Cooldowns are tracked in `AbilitiesComponent.CooldownRemaining` (seconds, transi
 
 ## Flows
 
-- [Abilities journey (activation · bare-verb skill invocation · offensive-opens-combat)](../../architecture/flows/flow-24-ability-activation.md) — how a player activates an ability, how a bare skill verb routes through the dispatcher, and how an offensive ability initiates combat.
+- [Player invocation routing](ability-system.md#player-invocation-routing) · [Command lifecycle](../../architecture/flows/flow-03-player-command-lifecycle.md).
 
 ## Related
 

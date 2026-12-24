@@ -34,7 +34,7 @@ This is the framework the already-documented `PlayerConfigurationComponent` was 
 ## Flows
 
 - An ordinary command on [flow-03 — player command lifecycle](../../architecture/flows/flow-03-player-command-lifecycle.md).
-- First consumer: step 8 of [flow-31 — Progression journey](../../architecture/flows/flow-31-progression-award.md).
+- First consumer: the [progression](../progression/progression.md) improvement narration.
 
 ## Extending preferences
 

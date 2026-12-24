@@ -46,7 +46,7 @@ The character-wide Tier baseline is designed as a second contribution on the sam
 
 ## Related
 
-- Flow: [flow-32 — Ascension journey](../../architecture/flows/flow-32-ascension.md); [flow-31 — Progression journey](../../architecture/flows/flow-31-progression-award.md) for the contribute-on-read leg this slice adds a second contributor to.
+- [`progression-system.md`](progression-system.md) — the contribute-on-read leg this slice adds a second contributor to.
 - Reference catalogs: [`systems.md`](../../reference/systems.md), [`components.md`](../../reference/components.md), [`handlers.md`](../../reference/handlers.md), [`commands.md`](../../reference/commands.md).
 - [`progression-system.md`](progression-system.md) — the DI-cycle guard precedent this system confirms a second time.
 - [`power-budget-system.md`](power-budget-system.md) — the core-tier oracle that mirrors `AscensionConstants` as its own constants and derives its tier bands from this system's baseline step.

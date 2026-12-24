@@ -56,8 +56,8 @@ The entity overload resolves the target's effective power and scale (`Mob` when 
 |---|---|---|
 | `consider <mob>` (player) | `Relate` → one fixed phrase per label, written as `ConsiderNarrationMessage` (the label is a structured fact, `null` when unreadable; the phrase is `Text`); publishes `MobConsideredEvent` on a successful label only | [flow-17](../../architecture/flows/flow-17-kill-mob-combat-initiation.md) · [commands.md](../../reference/commands.md#consider--con) |
 | `power [target]` (admin) | `GetEffectivePower` for live targets; `Relate(invoker, mob)` for the `vs you` relation line | [power-budget-system.md](power-budget-system.md#consumers-one-function-each-inv-19) |
-| `AdvancementHandler` (live anti-grind gather) | `Relate(earner, opponent).Ratio`: kill → victim; offensive ability use → target; damage taken → attacker | [flow-31](../../architecture/flows/flow-31-progression-award.md) |
-| `ProgressionScenarioExecutor` (sandbox) | `SandboxWorld.RelativePower.Relate(subject, victim).Ratio`, once per kill | [flow-33](../../architecture/flows/flow-33-simulation-run.md) |
+| `AdvancementHandler` (live anti-grind gather) | `Relate(earner, opponent).Ratio`: kill → victim; offensive ability use → target; damage taken → attacker | [progression](progression-system.md) |
+| `ProgressionScenarioExecutor` (sandbox) | `SandboxWorld.RelativePower.Relate(subject, victim).Ratio`, once per kill | [simulation](../simulation/simulation-engine.md) |
 
 ## Interface
 
@@ -80,6 +80,6 @@ A new opponent-bearing XP source joins anti-grind by setting `AppliesAntiGrindPo
 ## Related
 
 - [`progression.md`](progression.md) — the feature; [`progression-system.md`](progression-system.md) — what the ratio does to an award; [`power-budget-system.md`](power-budget-system.md) — the oracle underneath.
-- Flows: [flow-17](../../architecture/flows/flow-17-kill-mob-combat-initiation.md) (`consider`), [flow-31](../../architecture/flows/flow-31-progression-award.md) (anti-grind gather), [flow-33](../../architecture/flows/flow-33-simulation-run.md) (sandbox gather).
+- Related: [flow-17](../../architecture/flows/flow-17-kill-mob-combat-initiation.md) (`consider`), [progression-system.md](progression-system.md) (anti-grind gather), [simulation engine](../simulation/simulation-engine.md) (sandbox gather).
 - Reference catalogs: [`systems.md`](../../reference/systems.md), [`commands.md`](../../reference/commands.md).
 - [`../../design/balance.md`](../../design/balance.md) — the rung-boundary knob rows and known gaps.

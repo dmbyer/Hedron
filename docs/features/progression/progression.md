@@ -44,10 +44,8 @@ The power a track has earned is **never stored as a stat**. `ProgressionEffectCo
 
 ## Flows
 
-- [flow-31 — Progression journey](../../architecture/flows/flow-31-progression-award.md) — the rule-table award → chance roll → threshold-improve → narrate → contribute-on-read path.
-- [flow-32 — Ascension journey](../../architecture/flows/flow-32-ascension.md) — the tier-up → unlock-record → baseline-fold path.
-- [flow-20 — Death & respawn journey](../../architecture/flows/flow-20-mob-death-respawn.md) — the kill trigger (`MobDiedEvent`), alongside `CurrencyLootHandler` and `SpawnSystem`.
-- [flow-24 — Ability activation](../../architecture/flows/flow-24-ability-activation.md) — the ability-use trigger (`AbilityActivatedEvent`, with its `IsOffensive` flag).
+- [Death system](../combat/death-system.md) — the kill trigger (`MobDiedEvent`), alongside `CurrencyLootHandler` and `SpawnSystem`.
+- [Ability system](../abilities/ability-system.md) — the ability-use trigger (`AbilityActivatedEvent`, with its `IsOffensive` flag).
 - [flow-17 — Combat journey](../../architecture/flows/flow-17-kill-mob-combat-initiation.md) — the `consider` pre-initiation leg.
 
 ## Extending progression

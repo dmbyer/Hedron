@@ -16,7 +16,7 @@ The feature composes three pieces (the registry is core; the two systems are dom
 - **`WalletSystem`** (domain) — the single wallet-mutation seam: `GetBalance`/`GetBalances`/`Deposit`/`TryWithdraw`/`CanAfford`/`Transfer`/`SetBalance`. Operates on **any entity** carrying a `WalletComponent`; returns results, never publishes events or calls persistence (INV-5). `Transfer` is the atomic withdraw-then-deposit primitive every future economy verb (shop, bank, trade, mail) reuses.
 - **`CurrencyLootSystem`** (domain) — rolls a mob's opt-in `CurrencyLootComponent` range uniformly via injected `IRandom` (INV-26) and returns a `CurrencyLootResult`. The auto-award orchestration is a handler, not the system.
 
-The headline runtime path — mob death → loot roll → auto-award — is the [Death & respawn journey](../../architecture/flows/flow-20-mob-death-respawn.md); the wallet and registry internals are the [wallet-system design doc](wallet-system.md); the loot roll + award handlers are the [currency-loot-system design doc](currency-loot-system.md).
+The headline runtime path — mob death → loot roll → auto-award — starts in the [death system](../combat/death-system.md); the wallet and registry internals are the [wallet-system design doc](wallet-system.md); the loot roll + award handlers are the [currency-loot-system design doc](currency-loot-system.md).
 
 ## Systems
 

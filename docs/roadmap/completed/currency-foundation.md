@@ -8,7 +8,7 @@ Established the currency substrate. Entities now carry an entity-keyed `WalletCo
 
 ## Behavior digest
 
-*As-specified snapshot; authoritative present truth is in [`features/economy/`](../../features/economy/economy.md) + [flow-20](../../architecture/flows/flow-20-mob-death-respawn.md).*
+*As-specified snapshot; authoritative present truth is in [`features/economy/`](../../features/economy/economy.md) + [flow-20](../../architecture/flows/README.md#retired-flows).*
 
 - **Wallet ledger** — `Deposit` adds exactly `n` (creates `WalletComponent` on first deposit; rejects negative); balances are non-negative base-unit `long`. `TryWithdraw`/`CanAfford` atomic & non-mutating on failure.
 - **Transfer atomicity** — debits `from` + credits `to` iff affordable; neither mutated on insufficient funds (no partial transfer); self-transfer is a no-op returning `true`.

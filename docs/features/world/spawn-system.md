@@ -72,5 +72,5 @@ Picking up an item keeps its `BlueprintComponent` as an origin record (`ItemSyst
 
 - [`world.md`](world.md) — holistic feature view · [`world-content.md`](world-content.md) — `spawnRules` file shape and converting a pre-slice-2 world.
 - [`time-system.md`](time-system.md) — `HeartbeatTickEvent`.
-- [Flow 1](../../architecture/flows/flow-01-server-startup.md) (boot fill) · [Flow 5](../../architecture/flows/flow-05-content-reload.md) (reload) · [Flow 9](../../architecture/flows/flow-09-item-pickup.md) · [Flow 20](../../architecture/flows/flow-20-mob-death-respawn.md).
+- [Flow 1](../../architecture/flows/flow-01-server-startup.md) (boot fill) · [Flow 5](../../architecture/flows/flow-05-content-reload.md) (reload) · [items](../items/items.md) (pickup) · [death system](../combat/death-system.md).
 - [`../../reference/systems.md`](../../reference/systems.md) · [`../../reference/components.md`](../../reference/components.md).

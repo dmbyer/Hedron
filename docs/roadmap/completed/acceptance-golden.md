@@ -1,6 +1,6 @@
 # Acceptance golden — Phase 5 slice 9 (completed)
 
-> Implemented on branch `claude/acceptance-golden-impl-31e844`, 2026-12-21. Living docs: [playtest run](../../features/playtest/playtest-run.md) · [Flow 34](../../architecture/flows/flow-34-playtest-world.md) · [testing, Tier 7](../../architecture/07-testing.md).
+> Implemented on branch `claude/acceptance-golden-impl-31e844`, 2026-12-21. Living docs: [playtest run](../../features/playtest/playtest-run.md) · [Flow 34](../../architecture/flows/README.md#retired-flows) · [testing, Tier 7](../../architecture/07-testing.md).
 
 ## Outcome
 

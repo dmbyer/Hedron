@@ -7,6 +7,8 @@
 
 ## Outcome
 
+Third sub-slice of the `prog-4` balance-simulator program.
+
 Gives the sim-2 engine its second surface: a Blazor **Simulation page** (`/simulation`) in
 `Hedron.Web` where a designer composes any structurally valid `ScenarioDefinition`, launches it as a
 background run with live status and cancellation, and browses/opens the same JSON report artifacts

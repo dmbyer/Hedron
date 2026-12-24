@@ -1,6 +1,6 @@
 # Playtest PT-1 — Playtest world substrate (completed)
 
-> Implemented on branch `claude/b3-roadmap-priority-806a8b`, 2026-12-13 (commits b1eddd9, 60599ea, 8233816, c4b47e3, 9ad097a). Living docs: [`features/playtest/playtest.md`](../../features/playtest/playtest.md) · [`playtest-world.md`](../../features/playtest/playtest-world.md) · [Flow 34](../../architecture/flows/flow-34-playtest-world.md). Program: [`playtest-automation-program.md`](../../implementation-plans/playtest-automation-program.md) (covers R2–R6, R27–R28).
+> Implemented on branch `claude/b3-roadmap-priority-806a8b`, 2026-12-13 (commits b1eddd9, 60599ea, 8233816, c4b47e3, 9ad097a). Living docs: [`features/playtest/playtest.md`](../../features/playtest/playtest.md) · [`playtest-world.md`](../../features/playtest/playtest-world.md) · [Flow 34](../../architecture/flows/README.md#retired-flows). Program: [`playtest-automation-program.md`](../../implementation-plans/playtest-automation-program.md) (covers R2–R6, R27–R28).
 
 ## Outcome
 

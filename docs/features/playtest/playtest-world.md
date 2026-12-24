@@ -1,6 +1,6 @@
 # Playtest world
 
-> Design of the playtest substrate: one isolated, seeded, stepped engine world per instance, many per process. Feature: [`playtest.md`](playtest.md). Runtime path: [Flow 34](../../architecture/flows/flow-34-playtest-world.md). Code: [`Core/Modules/Playtest/`](../../../Core/Modules/Playtest/), [`Server/Playtest/PlaytestEngineComposer.cs`](../../../Server/Playtest/PlaytestEngineComposer.cs).
+> Design of the playtest substrate: one isolated, seeded, stepped engine world per instance, many per process. Feature: [`playtest.md`](playtest.md). Code: [`Core/Modules/Playtest/`](../../../Core/Modules/Playtest/), [`Server/Playtest/PlaytestEngineComposer.cs`](../../../Server/Playtest/PlaytestEngineComposer.cs).
 
 ## Responsibilities
 

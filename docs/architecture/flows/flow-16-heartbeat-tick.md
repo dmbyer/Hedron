@@ -1,6 +1,6 @@
 # Flow 16 — Heartbeat tick
 
-> [Back to flows index](README.md). **Trigger:** `PeriodicTimer.WaitForNextTickAsync` in `HeartbeatBackgroundService` (interval from `HeartbeatOptions`: `Heartbeat:IntervalMs`, default 2000 ms). A playtest world has a second publisher, `PlaytestTickDriver`, once per `StepAsync` ([Flow 34](flow-34-playtest-world.md)).
+> [Back to flows index](README.md). **Trigger:** `PeriodicTimer.WaitForNextTickAsync` in `HeartbeatBackgroundService` (interval from `HeartbeatOptions`: `Heartbeat:IntervalMs`, default 2000 ms). A playtest world has a second publisher, `PlaytestTickDriver`, once per `StepAsync` ([playtest world](../../features/playtest/playtest-world.md)).
 
 ## Summary
 
@@ -16,7 +16,7 @@ sequenceDiagram
     participant SS as SpawnSystem (p=95)
 
     HBS->>Bus: PublishAsync(HeartbeatTickEvent{TickId, Timestamp, Elapsed})
-    Bus->>D20: effect tick (Flow 21) · cooldowns · combat rounds (Flow 17) · regen · bleed-out · shops
+    Bus->>D20: effect tick (effects) · cooldowns · combat rounds (Flow 17) · regen · bleed-out · shops
     Bus->>PRTH: ReconcileAllPools → stored current above effective cap written down
     Bus->>OFTH: FlushAllPendingAsync → drain buffers + append prompt per session
     Bus->>SS: due respawns
@@ -25,15 +25,15 @@ sequenceDiagram
 ## Steps
 
 1. **Tick.** `HeartbeatBackgroundService` increments `_tickId`, captures `DateTimeOffset.UtcNow`, computes `Elapsed`, and publishes `HeartbeatTickEvent`. Uncaught handler exceptions are caught and logged; the loop continues. In a playtest world `PlaytestTickDriver` publishes instead, after dispatching the step's queued bot lines: it advances the world's `SteppedClock` by the interval, so `Elapsed` is exactly the interval and `Timestamp` is stepped game time, and applies the same catch-and-log (counted as `TickFaults`). Handler order is unchanged.
-2. **Effect tick.** `EffectTickHandler` (p=20) advances `Timed`/`Periodic` effects and publishes `EffectExpiredEvent` per expiry. See [Flow 21](flow-21-effect-tick.md).
+2. **Effect tick.** `EffectTickHandler` (p=20) advances `Timed`/`Periodic` effects and publishes `EffectExpiredEvent` per expiry. See [effect system](../../features/effects/effect-system.md).
 3. **Cooldowns.** `AbilityCooldownTickHandler` (p=20) decrements per-ability cooldown timers via `IAbilitySystem.AdvanceCooldowns`.
 4. **Combat tick.** `CombatTickHandler` (p=20) runs combat round processing. See [Flow 17](flow-17-kill-mob-combat-initiation.md).
 5. **Regeneration.** `RegenerationTickHandler` (p=20) applies baseline resource regen to all out-of-combat entities via `IRegenerationSystem.ApplyTickRegen`.
-5b. **Bleed-out.** `DeathTickHandler` (p=20) bleeds every incapacitated entity by `Death:BleedPerTick` and evaluates the death threshold. See [Flow 20](flow-20-mob-death-respawn.md).
+5b. **Bleed-out.** `DeathTickHandler` (p=20) bleeds every incapacitated entity by `Death:BleedPerTick` and evaluates the death threshold. See [death system](../../features/combat/death-system.md).
 5c. **Shops.** `ShopRestockTickHandler` and `ShopExpiryTickHandler` (both p=20) restock shop inventory and expire buy-back entries.
 6. **Pool reconcile.** `PoolReconcileTickHandler` (p=30) calls `IAttributeSystem.ReconcileAllPools()`: any pool whose stored current exceeds its effective cap (a `<Pool>Max` buff expired in step 2, gear came off, a passive was lost) is written down to the cap. Reads were already clamped, so this keeps stored overflow from outliving the tick. Publishes nothing; never consults death (the cap is ≥ 1).
 7. **Output flush.** `OutputFlushTickHandler` (p=85) calls `ISessionBufferRegistry.FlushAllPendingAsync`: for each session with pending output, drains the buffer, formats and sends messages, then appends one prompt reflecting post-tick state.
-8. **Respawns.** `SpawnSystem` (p=95) checks spawn slots for due respawns. See [Flow 20](flow-20-mob-death-respawn.md).
+8. **Respawns.** `SpawnSystem` (p=95) checks spawn slots for due respawns. See [death system](../../features/combat/death-system.md).
 
 **Order within priority 20.** Steps 2–5c share priority 20. They currently run in subscription order (`CompositionRoot.Subscriptions.cs`), but that order is not guaranteed: `EventBus` sorts handlers with an unstable sort.
 

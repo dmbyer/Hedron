@@ -4,7 +4,7 @@
 
 ## What it is / does
 
-`EquipmentSystem` is a **domain-tier pure system** that owns the equipment slot lifecycle. It finds worn items by name/keyword, equips an item from inventory into its declared `WornSlot` entries (displacing existing occupants silently), and removes items back to inventory. All methods are pure ECS mutations; no event publication, no persistence calls (INV-5, INV-8). Commands publish events; `WearCommand` calls `SaveEntityAsync` after `EquipItem` returns.
+`EquipmentSystem` is a **domain-tier pure system** that owns the equipment slot lifecycle. It finds worn items by name/keyword, equips an item from inventory into its declared `WornSlot` entries (displacing existing occupants silently), and removes items back to inventory. All methods are pure ECS mutations; no event publication, no persistence calls (INV-5, INV-8). Commands publish events; `WearCommand` and `RemoveCommand` call `SaveEntityAsync` after the system call succeeds.
 
 ## How it works
 
@@ -59,7 +59,7 @@ The seam self-documents in code — describe behaviour here, not signatures:
 
 - **Stat effects ship via the effect contributor, not this system.** Worn gear contributes stats through `ItemDataComponent.StatBonuses` + [`EquipmentEffectContributor`](#worn-gear-stat-contributions) (the INV-24 seam), which `IStatSystem.Get(AttackPower|Defense)` folds on read. `EquipmentSystem` does **no** stat computation — it only owns slot lifecycle. `EquipmentComponent.Slots` is the source the contributor reads.
 - **`OffHand` is deferred.** The enum value exists so YAML authors can declare it, but no player command uses it independently in slice 7. A future dual-wield or shield use-case leverages it without a schema change.
-- **`BlueprintComponent` is already cleared.** `ItemSystem.MoveToInventory` clears `BlueprintComponent` at pickup (INV-21). `WearCommand` and `EquipmentSystem` need not interact with `BlueprintComponent`.
+- **`BlueprintComponent` stays on the item.** It is an origin record that pickup never clears (INV-21). `WearCommand` and `EquipmentSystem` need not interact with it.
 - **`setitem slot` writes YAML.** `SetitemCommand` calls `IItemContentWriter.WriteAsync` after `IItemBuilderSystem.SetItemSlots` so the slot assignment survives `@reload`. This is the command's responsibility, not the system's (INV-5).
 
 ## Extensibility
@@ -71,7 +71,6 @@ The seam self-documents in code — describe behaviour here, not signatures:
 ## Related
 
 - [`items.md`](items.md) — the holistic feature view and player surfaces.
-- [Equipment journey](../../architecture/flows/flow-13-wear-item.md) — the runtime path for wear and remove.
 - [`systems.md`](../../reference/systems.md) · [`components.md`](../../reference/components.md) — `IEquipmentSystem` and `EquipmentComponent` in the generated indexes.
 - [`../../roadmap/completed/slice-7-equipment.md`](../../roadmap/completed/slice-7-equipment.md) — as-built record and design decisions.
 - [`item-inventory-system.md`](item-inventory-system.md) — the item entity model this system builds on.

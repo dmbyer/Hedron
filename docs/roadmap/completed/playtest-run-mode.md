@@ -1,6 +1,6 @@
 # Playtest PT-2 — Playtest run mode (completed)
 
-> Implemented on branch `claude/pt2-roadmap-refresh-spec-c2e63f`, 2026-12-14 (commits 044a059 … 22489b1). Living docs: [`features/playtest/playtest-run.md`](../../features/playtest/playtest-run.md) · [`playtest.md`](../../features/playtest/playtest.md) · [Flow 34](../../architecture/flows/flow-34-playtest-world.md). Program: [`playtest-automation-program.md`](../../implementation-plans/playtest-automation-program.md) (covers R1, R7, R10–R14, R25).
+> Implemented on branch `claude/pt2-roadmap-refresh-spec-c2e63f`, 2026-12-14 (commits 044a059 … 22489b1). Living docs: [`features/playtest/playtest-run.md`](../../features/playtest/playtest-run.md) · [`playtest.md`](../../features/playtest/playtest.md) · [Flow 34](../../architecture/flows/README.md#retired-flows). Program: [`playtest-automation-program.md`](../../implementation-plans/playtest-automation-program.md) (covers R1, R7, R10–R14, R25).
 
 ## Outcome
 
