@@ -4,6 +4,7 @@ using Hedron.Core.ECS.Components;
 using Hedron.Core.Events;
 using Hedron.Core.Modules.Abilities;
 using Hedron.Core.Modules.Combat.Events;
+using Hedron.Core.Modules.Combat.Systems;
 using Hedron.Core.Output;
 using Hedron.Core.Systems;
 
@@ -11,7 +12,8 @@ namespace Hedron.Core.Modules.Combat.Handlers
 {
     /// <summary>
     /// Renders the fused ability-hit narrative for <see cref="AbilityStrikeResolvedEvent"/> and
-    /// conditionally publishes <see cref="CombatEndedEvent"/> for terminal outcomes.
+    /// conditionally publishes <see cref="CombatEndedEvent"/> for terminal outcomes,
+    /// unpairing the fight first when the current opponent died.
     /// Priority <see cref="HandlerPriority.Domain"/> — same tier as <see cref="CombatHandler"/>,
     /// ensuring narrative lands before <see cref="CombatMobDeathHandler"/> (priority 80) destroys
     /// the entity.
@@ -26,6 +28,7 @@ namespace Hedron.Core.Modules.Combat.Handlers
         private readonly IBroadcastSystem _broadcast;
         private readonly IAbilityRegistry _abilityRegistry;
         private readonly IEventBus _eventBus;
+        private readonly ICombatSystem _combatSystem;
 
         public int Priority => HandlerPriority.Domain;
 
@@ -33,12 +36,14 @@ namespace Hedron.Core.Modules.Combat.Handlers
             EntityService entityService,
             IBroadcastSystem broadcast,
             IAbilityRegistry abilityRegistry,
-            IEventBus eventBus)
+            IEventBus eventBus,
+            ICombatSystem combatSystem)
         {
             _entityService = entityService;
             _broadcast = broadcast;
             _abilityRegistry = abilityRegistry;
             _eventBus = eventBus;
+            _combatSystem = combatSystem;
         }
 
         public async Task HandleAsync(AbilityStrikeResolvedEvent @event)
@@ -88,6 +93,11 @@ namespace Hedron.Core.Modules.Combat.Handlers
             // Terminal outcomes: hand off to the existing death path via CombatEndedEvent.
             if (result.Outcome == CombatRoundOutcome.MobDied)
             {
+                // An ability can name a mob other than the current opponent; that fight goes on.
+                if (_entityService.TryGet<CombatStateComponent>(@event.AttackerEntityId, out var fight)
+                    && fight.OpponentEntityId == @event.DefenderEntityId)
+                    _combatSystem.EndCombat(@event.AttackerEntityId, @event.DefenderEntityId);
+
                 await _eventBus.PublishAsync(new CombatEndedEvent(
                     @event.AttackerEntityId,
                     @event.DefenderEntityId,

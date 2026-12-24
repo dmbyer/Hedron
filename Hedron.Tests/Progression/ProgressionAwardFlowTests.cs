@@ -110,7 +110,7 @@ namespace Hedron.Tests.Progression
                     Ecs, new AbilityRegistry(), effects, new Hedron.Core.Modules.Effects.EffectRegistry(), attributes, EntityState);
                 Pipeline = new AbilityInvocationPipeline(
                     abilities, Combat, TestSelection.Rooms(Ecs), EntityState, Ecs, Bus, NullLogger<AbilityInvocationPipeline>.Instance);
-                var strikeHandler = new AbilityStrikeHandler(Ecs, Broadcast, new AbilityRegistry(), Bus);
+                var strikeHandler = new AbilityStrikeHandler(Ecs, Broadcast, new AbilityRegistry(), Bus, Combat);
 
                 Bus.Subscribe<Hedron.Core.Modules.Time.Events.HeartbeatTickEvent>(tickHandler);
                 Bus.Subscribe<CombatEndedEvent>(mobDeathHandler);
