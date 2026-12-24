@@ -31,7 +31,7 @@ namespace Hedron.Tests.Account
     ///     Equipment, Attributes, Pools, Respawn, AspectAffinities, PersistentEntity).
     ///   - CreateCharacterAsync: character id registered on the account's roster.
     ///   - RecordLogout: updates LastLoginUtc on the CharacterComponent via the clock.
-    ///   - AuthenticateAsync: correct credentials succeed; wrong credentials fail.
+    ///   - TryCreateAccount / FindCredentials: one account per username; lookup returns the stored hash.
     ///   - UsernameExists / CharacterNameExists: index reflects created entities.
     ///   - GetCharacterList: returns roster with correct ids and names.
     ///   - Index is case-insensitive for usernames.
@@ -231,53 +231,50 @@ namespace Hedron.Tests.Account
         }
 
         // ═════════════════════════════════════════════════════════════════════════
-        // AuthenticateAsync
+        // TryCreateAccount / FindCredentials
         // ═════════════════════════════════════════════════════════════════════════
 
         [Fact]
-        public async Task AuthenticateAsync_succeeds_with_correct_credentials()
+        public void TryCreateAccount_refuses_a_taken_username_in_any_case_and_creates_nothing()
         {
-            var (system, _, _) = Build();
-            var accountId = await system.CreateAccountAsync("ivan", "correctpw");
+            var (system, ecs, _) = Build();
+            var first = system.TryCreateAccount("ivan", "hash-one");
 
-            var result = await system.AuthenticateAsync("ivan", "correctpw");
+            var second = system.TryCreateAccount("IVAN", "hash-two");
 
-            Assert.True(result.Success);
-            Assert.Equal(accountId, result.AccountEntityId);
+            Assert.NotNull(first);
+            Assert.Null(second);
+            Assert.Single(ecs.GetAllComponents<AccountComponent>());
+            Assert.Equal("hash-one", system.FindCredentials("ivan")!.Value.PasswordHash);
         }
 
         [Fact]
-        public async Task AuthenticateAsync_fails_with_wrong_password()
+        public void FindCredentials_returns_the_account_and_stored_hash_for_any_case()
+        {
+            var (system, _, _) = Build();
+            var accountId = system.TryCreateAccount("Karl", "the-hash");
+
+            var found = system.FindCredentials("KARL");
+
+            Assert.Equal(new AccountCredentials(accountId!.Value, "the-hash"), found);
+        }
+
+        [Fact]
+        public void FindCredentials_returns_null_for_an_unknown_username()
+        {
+            var (system, _, _) = Build();
+
+            Assert.Null(system.FindCredentials("nobody"));
+        }
+
+        [Fact]
+        public async Task CreateAccountAsync_throws_when_the_username_is_taken()
         {
             var (system, _, _) = Build();
             await system.CreateAccountAsync("julia", "rightpw");
 
-            var result = await system.AuthenticateAsync("julia", "wrongpw");
-
-            Assert.False(result.Success);
-            Assert.Equal(0u, result.AccountEntityId);
-        }
-
-        [Fact]
-        public async Task AuthenticateAsync_fails_for_unknown_username()
-        {
-            var (system, _, _) = Build();
-
-            var result = await system.AuthenticateAsync("nobody", "pw");
-
-            Assert.False(result.Success);
-        }
-
-        [Fact]
-        public async Task AuthenticateAsync_is_case_insensitive_for_username()
-        {
-            var (system, _, _) = Build();
-            var accountId = await system.CreateAccountAsync("Karl", "pw");
-
-            var result = await system.AuthenticateAsync("KARL", "pw");
-
-            Assert.True(result.Success);
-            Assert.Equal(accountId, result.AccountEntityId);
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () => system.CreateAccountAsync("Julia", "otherpw"));
         }
 
         // ═════════════════════════════════════════════════════════════════════════

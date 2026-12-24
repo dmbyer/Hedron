@@ -232,3 +232,4 @@ Tests wait on signals, never on sleeps. Every wait has a timeout, so a hang fail
 ## Deviations
 
 - WP1: the `Server/GameLoop/` types are in namespace `Hedron.Server` (a `.GameLoop` namespace would hide the type); the loop channel is not `SingleReader`, because `StopAsync` also drains it; a cancelled `StopAsync` token counts as an expired stop limit.
+- WP3: `AuthResult` removed with `AuthenticateAsync`; the character-limit check sits inside the create item, so it also covers the registration and empty-roster paths (with `MaxCharactersPerAccount` below 1 those now re-prompt instead of creating).

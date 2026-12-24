@@ -10,6 +10,7 @@ using Hedron.Core.Modules.Session;
 using Hedron.Core.Modules.Account.Systems;
 using Hedron.Core.Output;
 using Hedron.Core.Sessions;
+using Hedron.Core.Systems;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
@@ -31,6 +32,7 @@ namespace Hedron.Server.Sessions
         private readonly ICommandDispatcher _dispatcher;
         private readonly ISessionEntry _sessionEntry;
         private readonly IAccountSystem _accountSystem;
+        private readonly IPasswordHasher _passwordHasher;
         private readonly IOutputWriterFactory _outputWriterFactory;
         private readonly IConfiguration _configuration;
         private readonly IGameLoop _loop;
@@ -68,6 +70,7 @@ namespace Hedron.Server.Sessions
             ICommandDispatcher dispatcher,
             ISessionEntry sessionEntry,
             IAccountSystem accountSystem,
+            IPasswordHasher passwordHasher,
             IOutputWriterFactory outputWriterFactory,
             IConfiguration configuration,
             IGameLoop loop,
@@ -76,7 +79,7 @@ namespace Hedron.Server.Sessions
             bool defaultColor,
             TimeProvider time)
             : this(client.GetStream(), client.Close, OutgoingCapacity, time,
-                dispatcher, sessionEntry, accountSystem, outputWriterFactory, configuration,
+                dispatcher, sessionEntry, accountSystem, passwordHasher, outputWriterFactory, configuration,
                 loop, bufferRegistry, logger, defaultColor)
         {
         }
@@ -90,6 +93,7 @@ namespace Hedron.Server.Sessions
             ICommandDispatcher dispatcher,
             ISessionEntry sessionEntry,
             IAccountSystem accountSystem,
+            IPasswordHasher passwordHasher,
             IOutputWriterFactory outputWriterFactory,
             IConfiguration configuration,
             IGameLoop loop,
@@ -104,6 +108,7 @@ namespace Hedron.Server.Sessions
             _dispatcher = dispatcher;
             _sessionEntry = sessionEntry;
             _accountSystem = accountSystem;
+            _passwordHasher = passwordHasher;
             _outputWriterFactory = outputWriterFactory;
             _configuration = configuration;
             _loop = loop;
@@ -142,7 +147,8 @@ namespace Hedron.Server.Sessions
             try
             {
                 var loginFlow = new LoginFlow(
-                    this, _reader, _accountSystem, _outputWriterFactory, _sessionEntry, _configuration);
+                    this, _reader, _accountSystem, _outputWriterFactory, _sessionEntry, _loop, _passwordHasher,
+                    _configuration);
 
                 var loginResult = await loginFlow.RunAsync(ct).ConfigureAwait(false);
                 if (loginResult is null) return;

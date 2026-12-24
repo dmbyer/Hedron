@@ -88,32 +88,40 @@ namespace Hedron.Core.Modules.Account.Systems
             return null;
         }
 
-        public Task<uint> CreateAccountAsync(string username, string password, CancellationToken ct = default)
+        public uint? TryCreateAccount(string username, string passwordHash)
         {
             var normalizedUsername = username.ToLowerInvariant();
+            if (!GetUsernameIndex().Add(normalizedUsername))
+                return null;
+
             var entity = _entityService.CreateEntity();
             _entityService.AddComponent(entity.Id, new AccountComponent
             {
                 Username = normalizedUsername,
-                PasswordHash = _passwordHasher.Hash(password),
+                PasswordHash = passwordHash,
                 CreatedAtUtc = _clock.UtcNow,
             });
             _entityService.AddComponent(entity.Id, new PersistentEntity());
 
-            GetUsernameIndex().Add(normalizedUsername);
-            return Task.FromResult(entity.Id);
+            return entity.Id;
         }
 
-        public Task<AuthResult> AuthenticateAsync(string username, string password, CancellationToken ct = default)
+        public AccountCredentials? FindCredentials(string username)
         {
             var normalizedUsername = username.ToLowerInvariant();
             foreach (var (entityId, account) in _entityService.GetAllComponents<AccountComponent>())
             {
-                if (account.Username == normalizedUsername
-                    && _passwordHasher.Verify(password, account.PasswordHash))
-                    return Task.FromResult(new AuthResult(true, entityId));
+                if (account.Username == normalizedUsername)
+                    return new AccountCredentials(entityId, account.PasswordHash);
             }
-            return Task.FromResult(new AuthResult(false, 0));
+            return null;
+        }
+
+        public Task<uint> CreateAccountAsync(string username, string password, CancellationToken ct = default)
+        {
+            var accountId = TryCreateAccount(username, _passwordHasher.Hash(password))
+                ?? throw new InvalidOperationException($"Username '{username}' is already taken.");
+            return Task.FromResult(accountId);
         }
 
         public Task<uint> CreateCharacterAsync(uint accountEntityId, string characterName, CancellationToken ct = default)

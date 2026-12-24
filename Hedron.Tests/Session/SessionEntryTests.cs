@@ -35,7 +35,8 @@ namespace Hedron.Tests.Session
             public string? ValidatePassword(string password) => null;
             public string? ValidateCharacterName(string characterName) => null;
             public Task<uint> CreateAccountAsync(string u, string p, CancellationToken ct = default) => Task.FromResult(AccountId);
-            public Task<AuthResult> AuthenticateAsync(string u, string p, CancellationToken ct = default) => Task.FromResult(new AuthResult(true, AccountId));
+            public uint? TryCreateAccount(string u, string h) => AccountId;
+            public AccountCredentials? FindCredentials(string u) => new AccountCredentials(AccountId, "");
             public Task<uint> CreateCharacterAsync(uint a, string n, CancellationToken ct = default) => Task.FromResult(CharacterId);
             public IReadOnlyList<CharacterSummary> GetCharacterList(uint a) => Array.Empty<CharacterSummary>();
             public void RecordLogout(uint c) { }

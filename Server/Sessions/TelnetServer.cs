@@ -9,6 +9,7 @@ using Hedron.Core.Commands;
 using Hedron.Core.Modules.Session;
 using Hedron.Core.Modules.Account.Systems;
 using Hedron.Core.Output;
+using Hedron.Core.Systems;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -23,6 +24,7 @@ namespace Hedron.Server.Sessions
         private readonly ICommandDispatcher _dispatcher;
         private readonly ISessionEntry _sessionEntry;
         private readonly IAccountSystem _accountSystem;
+        private readonly IPasswordHasher _passwordHasher;
         private readonly IOutputWriterFactory _outputWriterFactory;
         private readonly IConfiguration _configuration;
         private readonly IGameLoop _loop;
@@ -42,6 +44,7 @@ namespace Hedron.Server.Sessions
             ICommandDispatcher dispatcher,
             ISessionEntry sessionEntry,
             IAccountSystem accountSystem,
+            IPasswordHasher passwordHasher,
             IOutputWriterFactory outputWriterFactory,
             IConfiguration configuration,
             IGameLoop loop,
@@ -54,6 +57,7 @@ namespace Hedron.Server.Sessions
             _dispatcher = dispatcher;
             _sessionEntry = sessionEntry;
             _accountSystem = accountSystem;
+            _passwordHasher = passwordHasher;
             _outputWriterFactory = outputWriterFactory;
             _configuration = configuration;
             _loop = loop;
@@ -140,7 +144,7 @@ namespace Hedron.Server.Sessions
                 {
                     await using var session = new TelnetSession(
                         client, _dispatcher, _sessionEntry,
-                        _accountSystem, _outputWriterFactory, _configuration,
+                        _accountSystem, _passwordHasher, _outputWriterFactory, _configuration,
                         _loop, _bufferRegistry, _logger, _defaultColor, _time);
                     await session.RunAsync(stoppingToken).ConfigureAwait(false);
                 }

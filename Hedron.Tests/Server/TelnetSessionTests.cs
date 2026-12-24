@@ -265,7 +265,7 @@ namespace Hedron.Tests.GameServer
                 ISessionEntry? entry = null)
                 => new(stream, stream.Close, capacity, time ?? TimeProvider.System,
                     Get<ICommandDispatcher>(), entry ?? Get<ISessionEntry>(), Get<IAccountSystem>(),
-                    Get<IOutputWriterFactory>(), Get<IConfiguration>(), Loop,
+                    Get<IPasswordHasher>(), Get<IOutputWriterFactory>(), Get<IConfiguration>(), Loop,
                     Get<ISessionBufferRegistry>(), NullLogger.Instance, defaultColor: false);
 
             public async Task<DateTimeOffset> SavedLogoutStampAsync(uint characterId)
