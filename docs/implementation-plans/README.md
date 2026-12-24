@@ -57,6 +57,7 @@ A small quick-fix or minor enhancement that warrants no slice-sized record updat
 
 | Status | Plan | Slice |
 |---|---|---|
+| `planned` | [`single-game-loop.md`](single-game-loop.md) | Phase 6, slice 2 — all live-world access on one loop, and a bounded outgoing queue per telnet session |
 | `deferred` | [`playtest-automation-program.md`](playtest-automation-program.md) | Agentic playtest harness — scripted bots shipped; the persona layer (PT-4) and editor page (PT-5) are paused |
 | `planned` | [`tiered-overworld-program.md`](tiered-overworld-program.md) | Phase 6 world program (requirements seed — awaiting `/advise`) |
 | `planned` | [`tier-0-progression.md`](tier-0-progression.md) | Phase 6, slice 5 — Tier 0 progression (seed — awaiting `/refine` after the maintainer playtest) |

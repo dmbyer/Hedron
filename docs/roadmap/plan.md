@@ -42,7 +42,7 @@ Phase 3's slice queue (the full historical table of every slice and sub-slice) h
 | # | Slice | Why here | Detail |
 |---|---|---|---|
 | 1 | ✅ **Lean delivery controls** | Every later slice pays the cost of the current doc and test rules | [record](completed/lean-delivery-controls.md) |
-| 2 | **Single game loop** | Live world state isn't thread-safe, and ordinary play changes it from several threads | [backlog](backlog.md#-world-state-threading-model-ecs-component-storage) |
+| 2 | **Single game loop** | Live world state isn't thread-safe, and ordinary play changes it from several threads | [plan](../implementation-plans/single-game-loop.md) |
 | 3 | **One combat round** for live play and the simulator | The simulator's own copy has drifted from the live game. Includes a rough trim of `kick` and `empower`, which win almost every simulated fight | [backlog](backlog.md#-one-combat-round-for-live-play-and-the-simulator) |
 | 4 | **Maintainer playtest**, an hour or two by hand | Pacing has only been judged by bots. What it shows feeds slice 5 | [pacing target](../design/balance.md#pacing-target-provisional) |
 | 5 | **Tier 0 progression**, `/refine` then `/advise` | Decides what a character works toward, how abilities are learned and what choices a player makes | [seed](../implementation-plans/tier-0-progression.md) |
@@ -53,7 +53,7 @@ Phase 3's slice queue (the full historical table of every slice and sub-slice) h
 
 Slices 6–8 are provisional: slice 5 confirms or changes them. Until slice 9, new content aims at the budget's rough targets (about 10 hours for the tier, 1,000–1,200 power from gear and 400 from skills) without being measured precisely. Improvements still give about 2,000 of the tier's 2,400 power, not the budget's 800, so slice 5 also decides whether to shrink them before slice 9.
 
-**Next** is slice 2, the single game loop: start it with `/advise` in a fresh Opus session, from its [backlog entry](backlog.md#-world-state-threading-model-ecs-component-storage).
+**Next** is slice 2, the single game loop: its [plan](../implementation-plans/single-game-loop.md) is written and has been through the spec-review gate. Build it with `implement-plan` in a fresh Sonnet session.
 
 **Paused:** new balance and simulator tooling beyond slices 3 and 9, and the playtest program's persona layer (PT-4) and editor page (PT-5) ([program](../implementation-plans/playtest-automation-program.md)). Until PT-4 is reconsidered, one agent playing over telnet covers qualitative checks.
 
