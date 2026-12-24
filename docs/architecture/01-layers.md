@@ -69,7 +69,7 @@ The heartbeat is not built until slice 8, but the Initiator tier is shaped now s
 
 1. **It is a scheduler, not one global pulse.** Different work ticks at different cadences (combat round ≈ 2s, regen ≈ 10s, wander ≈ 30s, respawn ≈ minutes). Built on `TimeSystem.RegisterTimer(duration, callback)` (see [../reference/systems-planned.md](../reference/systems-planned.md)) — many timers, not a single `Tick()`.
 2. **Intra-tick ordering uses the multi-phase-event pattern.** "All mobs move, then combat resolves, then DoT applies" is expressed as ordered past-tense events, each phase firing the next — see [03-events.md](03-events.md#handler-priorities--ordering). The heartbeat does not contain an ordering `if`-ladder.
-3. **Single-threaded, queue-drained.** The intended concurrency shape is a single-threaded tick that drains an event queue, keeping the bus and handlers lock-free and consistent with the synchronous `EventBus`. Do not introduce locks ad hoc; revisit only if profiling forces it (tracked in [../roadmap/backlog.md](../roadmap/backlog.md)).
+3. **One writer, queue-drained.** Each tick is one item on the game loop, the same queue commands and flushes use, so handlers need no locks. Do not introduce locks ad hoc; see [04-pitfalls.md](04-pitfalls.md#threading-model--cross-thread-state).
 
 ---
 

@@ -28,7 +28,7 @@ The key invariant: `ISession.PlayerEntityId == 0` until `LoginFlow` completes an
 5. Main I/O loop runs.
 6. Disconnect → `SessionEntry.LeaveWorldAsync` publishes `PlayerDisconnectedEvent` then unregisters; `PlayerSessionHandler` calls `IAccountSystem.RecordLogout` (updates `LastLoginUtc`), force-saves the character entity, detaches `PlayerComponent`, broadcasts departure. Character entity persists.
 
-A `null` return from `LoginFlow.RunAsync` (exceeded attempts, disconnect mid-login) causes `TelnetSession` to exit without entering the I/O loop. `LeaveWorldAsync` is a no-op because `PlayerEntityId == 0`.
+A `null` return from `LoginFlow.RunAsync` (exceeded attempts, disconnect mid-login) causes `TelnetSession` to exit without entering the I/O loop. no leave step runs, because no character was bound. `LeaveWorldAsync` also does nothing unless the session manager still holds that session for the character, so an old connection ending after a reconnect leaves the new one alone.
 
 ## Systems
 

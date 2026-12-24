@@ -23,11 +23,11 @@ Separation keeps each entity's component set clean and avoids coupling the login
 
 ### Registration path
 
-`CreateAccountAsync(username, password)` validates the username (3–20 chars, alphanumeric + underscore, case-insensitive), hashes the password via `IPasswordHasher`, creates an entity, attaches `AccountComponent` + `PersistentEntity`, and returns the `AccountEntityId`. The caller (`SessionEntry.CreateCharacterAsync`, reached from `LoginFlow`) saves the entity and publishes `AccountCreatedEvent`. The shape rules are `ValidateUsername` (3–20 letters, digits or underscores) and `ValidatePassword` (≥6 chars), each returning the player-facing error text or `null`.
+`TryCreateAccount(username, passwordHash)` creates an entity, attaches `AccountComponent` + `PersistentEntity`, and returns its id, or `null` when the username is taken (case-insensitive). It takes a finished hash so that hashing happens off the game loop. `CreateAccountAsync(username, password)` hashes and calls it in one step for callers with no loop (playtest, tests), and throws when the name is taken. The caller (`SessionEntry.CreateCharacterAsync`, reached from `LoginFlow`) saves the entity and publishes `AccountCreatedEvent`. The shape rules are `ValidateUsername` (3–20 letters, digits or underscores) and `ValidatePassword` (≥6 chars), each returning the player-facing error text or `null`.
 
 ### Authentication path
 
-`AuthenticateAsync(username, password)` looks up the account entity, calls `IPasswordHasher.Verify` using constant-time comparison (PBKDF2-SHA256, `FixedTimeEquals`), and returns an `AuthResult`. Up to `MaxLoginAttempts` (3) bad attempts are managed by `LoginFlow`; no server-side lockout is implemented (acknowledged debt).
+`FindCredentials(username)` returns the account id and stored hash, or `null`. `LoginFlow` then calls `IPasswordHasher.Verify` off the game loop, using constant-time comparison (PBKDF2-SHA256, `FixedTimeEquals`). Up to `MaxLoginAttempts` (3) bad attempts are managed by `LoginFlow`; no server-side lockout is implemented (acknowledged debt).
 
 ### Character creation
 
@@ -49,7 +49,7 @@ Subscribes to `WorldContentReadyEvent` (not `WorldLoadedEvent`) and validates ea
 
 The seam self-documents in code — describe behaviour here, not signatures:
 
-- [`IAccountSystem.cs`](../../../Core/Modules/Account/Systems/IAccountSystem.cs) — `UsernameExists` / `CharacterNameExists` / `CreateAccountAsync` / `AuthenticateAsync` / `CreateCharacterAsync` / `GetCharacterList` / `RecordLogout`. Pure: returns results, never touches the event bus or persistence.
+- [`IAccountSystem.cs`](../../../Core/Modules/Account/Systems/IAccountSystem.cs) — `UsernameExists` / `CharacterNameExists` / `TryCreateAccount` / `CreateAccountAsync` / `FindCredentials` / `CreateCharacterAsync` / `GetCharacterList` / `RecordLogout`. Pure: returns results, never touches the event bus or persistence.
 - [`AccountComponent.cs`](../../../Core/Modules/Account/Components/AccountComponent.cs) — `[Persistent]`: username, password hash, character id list, created timestamp.
 - [`CharacterComponent.cs`](../../../Core/Modules/Account/Components/CharacterComponent.cs) — `[Persistent]`: account link, character name, created + last-login timestamps.
 

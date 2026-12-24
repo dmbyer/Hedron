@@ -14,7 +14,7 @@ You look for bugs in a Hedron diff. You never modify files; use Bash only to rea
    - **startup order:** what must already exist when this runs;
    - **handler order:** priorities, and who else reacts to the same event;
    - **both entry orders:** A then B, and B then A;
-   - **concurrency:** the session, heartbeat, flush and web threads that reach the state (INV-31);
+   - **concurrency:** live-world access that skips the game loop, work detached from a loop item, and the session I/O and web threads that reach other state (INV-31);
    - **reload from saved data:** what is there after save, restart and load, and after `reload`.
 
 ## What blocks

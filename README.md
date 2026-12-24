@@ -37,7 +37,7 @@ dotnet test Hedron.sln
 dotnet run --project Server
 ```
 
-Listens on `Server:Port` (default `4000`). Connect with any telnet client, e.g. `telnet localhost 4000`.
+Listens on `Server:BindAddress`:`Server:Port` (default `0.0.0.0:4000`). Connect with any telnet client, e.g. `telnet localhost 4000`.
 
 ### Content-authoring web UI
 

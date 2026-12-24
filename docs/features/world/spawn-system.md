@@ -57,8 +57,7 @@ Picking up an item keeps its `BlueprintComponent` as an origin record (`ItemSyst
 
 ## Considerations
 
-- **Concurrency (INV-31): guarded.** The tracker is reached from the heartbeat thread (tick, combat `MobDiedEvent`) and session threads (`ItemPickedUpEvent`, reload's ready event, `SyncRoom` via admin verbs). Every entry point takes one private lock; nothing inside re-enters the system and `ITemplateRegistry.Spawn` publishes nothing. ECS mutations stay on the existing session/heartbeat paths (the acknowledged `ComponentRepository` debt, not widened).
-- **Reload-teardown race — mostly closed.** `ReloadAsync` (session thread) destroys the world before the ready event rebuilds the tracker, while a heartbeat tick may fire against the old tracker. Inside the lock, a due slot whose room has lost its `RoomComponent` is skipped, so a tick landing after the room is destroyed spawns no orphan. A tick interleaved *between* individual `DestroyEntity` calls (room still alive) remains — acknowledged under the backlog's "World-state threading model" entry.
+- **Concurrency (INV-31).** In the telnet host every entry point (tick, combat and pickup events, reload, admin verbs) runs on the game loop. The system also keeps a private lock, since other hosts share it; nothing inside re-enters the system and `ITemplateRegistry.Spawn` publishes nothing. A due slot whose room has lost its `RoomComponent` is skipped.
 - **Boot fill in its own handler.** Filling on `WorldContentReadyEvent` rather than inside the loader keeps the loader's phases closed to spawn concerns — a phase-separation design choice, not an invariant.
 - **`IClock` for `UtcNow`** (INV-26). No randomness yet.
 - **Shopkeeper till on non-boot spawn** — acknowledged debt (backlog "Seed shop tills on non-boot spawn"): a shopkeeper spawned by a heartbeat respawn or `SyncRoom` has an empty till until `reload` (base stock self-heals via restock).

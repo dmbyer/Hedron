@@ -32,8 +32,8 @@ baseline was authored through it:
 **The player client is not decided by this.** The 2026-08 analysis leaned React for it, because a Blazor
 circuit is a server-side render tree per connection and a MUD client is an append-only stream with
 client-owned scrollback. That lean stays on record and is weighed when the client is framed (Phase 7).
-It is blocked under either framework until the single game loop ships
-([`../roadmap/backlog.md`](../roadmap/backlog.md), `INV-31`).
+The single game loop it waited on has shipped; a web client posts its world
+work to it ([threading model](../architecture/04-pitfalls.md#threading-model--cross-thread-state), `INV-31`).
 
 **The gate closed without its measurement.** A one-page bakeoff (`MobEditor` ported to React) had been
 scheduled for the Phase 5 → 6 boundary; it was not run. The maintainer also waived their own

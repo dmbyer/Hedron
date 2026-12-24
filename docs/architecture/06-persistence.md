@@ -102,7 +102,7 @@ Admin content creation (`dig`, `mkitem`, `mkmob`) does **not** call `SaveEntityA
 
 ### Shutdown flush
 
-`PersistenceBootstrap.StopAsync` calls `IPersistenceSystem.FlushAllAsync`, which performs the same full sweep as `FlushDirtyAsync`. Guarantees a complete snapshot on graceful shutdown regardless of the flush timer position.
+`PersistenceBootstrap.StopAsync` calls `IPersistenceSystem.FlushAllAsync`, which performs the same full sweep as `FlushDirtyAsync`. The periodic flush is a game loop item, so it never snapshots a half-applied command or tick. The shutdown flush runs after sessions have left and the loop has drained, which makes the snapshot complete. If the loop cannot drain within 5 seconds, an error is logged and the flush is best effort: it overlaps the stuck item, so it can fail or save that item's partial change.
 
 ---
 

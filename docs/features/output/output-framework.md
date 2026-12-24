@@ -177,7 +177,9 @@ There are three:
 
 ## Thread safety
 
-The atomic drain (snapshot-and-clear under lock, I/O outside lock) guarantees that concurrent enqueues from the player's read loop, other players' read loops (chat broadcasts), and the heartbeat thread never corrupt the buffer. Two concurrent flushes produce at most one extra prompt — the second drain finds an empty list and appends only the prompt. Accepted consequence; see [`../../roadmap/completed/output-batching.md`](../../roadmap/completed/output-batching.md) for the rationale.
+World output is formatted inside game loop items, but login output is written from a session's own task, so the buffer keeps its lock: the drain is an atomic snapshot-and-clear, with I/O outside the lock.
+
+**Outgoing queue.** `ISession.SendLineAsync` on a telnet session only enqueues, on a bounded queue of 1,024 lines, and never waits or throws. One writer task per session does the socket write. A full queue (a client that stopped reading) disconnects the session through the normal leave path, with no message to it. Lines queued before a normal close are sent first, waiting at most 2 seconds. The session releases its output buffer when it ends.
 
 ## Seams for future transports
 

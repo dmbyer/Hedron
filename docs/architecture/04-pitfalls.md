@@ -268,18 +268,19 @@ Handlers orchestrate; they call one of the above. They do not themselves call `C
 
 ## Threading Model & Cross-Thread State
 
-**The runtime is multi-threaded at its edges, single-logical-world in the middle.** The threads that execute engine code:
+**The runtime is multi-threaded at its edges, and the live world has one writer.** The threads that execute engine code:
 
-- **Session read-loop threads** — one per connected telnet client; commands run on the caller's session thread (there is no command queue marshaling onto a game loop).
-- **`BackgroundService` initiators** — the heartbeat (`HeartbeatBackgroundService`), the persistence flush timer; each runs on its own background thread and drives combat/effects/regen/restock through handlers.
-- **Blazor circuit threads** (`Hedron.Web`) — the offline authoring editor and tooling pages; the `SimulationRunService` drain loop runs sim jobs on a background task.
-- **Sim worker threads** — `SimulationRunner` parallelizes runs, but each run owns an **isolated sandbox `EntityService`** — confinement by construction, never the live world.
+- **The game loop** (`GameLoop`, `Server/GameLoop/`) — runs every live-world work item of the telnet host: commands, login world steps, session entry and exit, heartbeat ticks and periodic flushes. One item is awaited to completion before the next starts. This is not thread affinity: continuations inside an item may resume on any pool thread.
+- **Session tasks** — one read loop and one writer per telnet client. They read lines, hash passwords and write sockets; they post to the loop for anything that touches the world.
+- **`BackgroundService` initiators** — the heartbeat and the persistence flush timer. Each posts one item and awaits it, so ticks and flushes never pile up.
+- **Blazor circuit threads** (`Hedron.Web`) — the offline authoring editor and tooling pages; the `SimulationRunService` drain loop runs sim jobs on a background task. The web host has no game loop and no live player world.
+- **Sim worker threads** — `SimulationRunner` parallelizes runs, but each run owns an **isolated sandbox `EntityService`** — confinement by construction, never the live world. A playtest world is confined the same way.
 
-**The rule (INV-31, [checklist.md](checklist.md)):** state reachable from more than one of those threads is either **guarded** by its owning infrastructure type or **confined** to one thread/world, and new cross-thread surfaces declare which, in the plan, before implementation.
+**The rule (INV-31, [checklist.md](checklist.md)):** the live world is reached only through the loop. Code inside an item needs no locks and must not post another item (`IGameLoop` throws) or leave detached work that touches the world. Other cross-thread state is **guarded** by its owning infrastructure type or **confined** to one thread or world, and new cross-thread surfaces declare which, in the plan, before implementation.
 
-**Guarded sites (precedents):** `EventBus` (subscription/dispatch), `SessionOutputBuffer` + `SessionBufferRegistry` (three writer threads: own commands, other players' broadcasts, heartbeat output — drain-then-prompt is atomic under the buffer lock), `SessionManager`, `TelnetSession` (write lock), `TemplateRegistry`, `SimScenarioStore`. Process statics are not a concurrency surface at all: engine assemblies hold no mutable static state (guarded by `No_mutable_static_state_in_engine_assemblies`), because many worlds share a process.
+**Guarded sites (precedents):** `EventBus` (subscription/dispatch), `SessionOutputBuffer` + `SessionBufferRegistry`, `SessionManager`, `TemplateRegistry`, `SimScenarioStore`, the loop queue and each session's outgoing queue (channels). Process statics are not a concurrency surface at all: engine assemblies hold no mutable static state (guarded by `No_mutable_static_state_in_engine_assemblies`), because many worlds share a process.
 
-**The acknowledged gap — ECS component storage.** `ComponentRepository`'s nested `Dictionary` storage is **unguarded**, while session threads and the heartbeat thread both read and mutate live world components concurrently. Ordinary play makes structural changes (add/remove component, create/destroy entity) on both: every fight, kill, pickup and respawn does. This is a real race. The decided fix is to marshal world mutation onto a single game loop, scheduled in [`../roadmap/backlog.md`](../roadmap/backlog.md#-world-state-threading-model-ecs-component-storage). Until it ships, **new work must not widen the exposure**: no new thread or timer that mutates live world components outside the existing session-command and heartbeat-handler paths (a new background initiator that only *publishes events* consumed on existing paths is fine; one that reaches into `EntityService` directly is a finding).
+**Never block the loop on a client.** `ISession.SendLineAsync` only enqueues. A telnet session whose queue fills is disconnected through the normal leave path; its output is never silently dropped.
 
 ---
 

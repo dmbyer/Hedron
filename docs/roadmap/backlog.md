@@ -35,18 +35,13 @@ Phase 4's standing concerns resolved into per-slice discipline: **testing + CI s
 
 Becomes meaningful when profiling shows real cost — likely once content volume and population make `LocationSystem`/`CombatSystem` sweeps non-trivial. Nothing measured yet.
 
-### 🟢 World-state threading model (ECS component storage)
+### 🔵 Two editor tabs can Apply at once
 
-The last item left from the retired thread-safety review (the rest became INV-31): live ECS component storage (`ComponentRepository`'s nested `Dictionary`s) is **unguarded**, while per-session command threads and the heartbeat thread both read and mutate live world state concurrently. Ordinary play makes structural changes too: every fight adds and removes `CombatStateComponent`, and kills, pickups, purchases and respawns create, destroy or re-tag entities. In a stress test on 2026-12-23 (8–20 threads starting and ending fights far faster than real players would, plus one thread listing combatants as the tick does), the dictionaries corrupted and nearly every later operation threw. How often this would happen at real play rates is unmeasured.
+The web host has no game loop, so two tabs running **Apply** at the same moment reload the preview world concurrently. It affects no player or saved data, and applying again fixes it. Accepted by [single-game-loop](completed/single-game-loop.md); revisit when a web page mutates a live player world.
 
-**Decided 2026-12-23: marshal.** It is slice 2 of the [current focus](plan.md#current-focus) and needs `/advise` first, for the queue's shape and how login, `reload`, persistence flush and output fit on it. The options weighed:
+### 🔵 A replaced connection can still send commands
 
-- **Guard:** make `ComponentRepository` internally thread-safe (fine-grained locks or `ConcurrentDictionary`), accepting that logical read-modify-write races (two threads both damaging HP) remain and are handled per-system.
-- **Marshal:** funnel all live-world mutation onto a single game-loop/queue (commands enqueue; the heartbeat thread drains), making world state single-writer by construction — the classic MUD model, also the enabler for the deferred live-edit content editor.
-
-Guard was rejected because it leaves two threads free to interleave inside one game action. Until the slice ships, INV-31's "don't widen the exposure" clause holds the line.
-
-**Known instance — reload teardown vs heartbeat respawn** (pre-existing; recorded by spawn-authoring). `reload` runs `DestroyWorldContent` on a session thread while the heartbeat can fire `SpawnSystem.TryRespawn` against the old tracker before `WorldContentReadyEvent` rebuilds it. Mostly closed in-slice: inside the tracker lock a due slot whose room has lost its `RoomComponent` is skipped. What remains — a tick interleaved *between* individual `DestroyEntity` calls (room alive, its mobs already gone) — is closed by this slice. See [Flow 5](../architecture/flows/flow-05-content-reload.md).
+When a character logs in again while an older connection is open, the old connection keeps dispatching commands for that character until it drops. Its later disconnect no longer removes the new session. Closing it on replacement is a player-visible choice that has not been made.
 
 ### 🔵 Persistence schema versioning (deferred from combat-stat-scale, gap slice 5e)
 

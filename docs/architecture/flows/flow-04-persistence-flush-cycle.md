@@ -9,11 +9,13 @@
 ```mermaid
 sequenceDiagram
     participant Timer as PersistenceFlushTimer
+    participant Loop as GameLoop
     participant PSys as PersistenceSystem
     participant ES as EntityService
     participant DB as SQLite
 
-    Timer->>PSys: FlushDirtyAsync()
+    Timer->>Loop: post "persistence flush" (awaited)
+    Loop->>PSys: FlushDirtyAsync()
     PSys->>ES: GetEntitiesWith<PersistentEntity>() → ids
     PSys->>DB: BEGIN TRANSACTION
     loop per entity
@@ -24,7 +26,7 @@ sequenceDiagram
 
 ## Steps
 
-1. **Collect.** `PersistenceSystem.FlushDirtyAsync` calls `EntityService.GetEntitiesWith<PersistentEntity>()`.
+1. **Post and collect.** The timer posts one game loop item and awaits it, so the snapshot and the SQLite write both run with nothing else touching the world; an item taking 200 ms or more logs a warning. On shutdown the timer stops waiting and the loop still owns the item. `PersistenceSystem.FlushDirtyAsync` calls `EntityService.GetEntitiesWith<PersistentEntity>()`.
 2. **Transaction.** Opens a single SQLite transaction covering the entire flush; DELETE then INSERT for each entity.
 3. **Serialize.** For each entity, all components are retrieved; only those tagged `[Persistent]` are serialized (System.Text.Json, camelCase) and written. `PlayerComponent` is untagged and never written. `EffectsComponent` is tagged but its JSON converter filters to `UntilRemoved` effects only.
 4. **Commit.** Transaction commits; logs `wrote {saved}/{total}` entities.

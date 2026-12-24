@@ -32,6 +32,7 @@ Rationale: These settings are environment-specific, operator-controlled, and alr
 "World:StartingRoomBlueprintId"      (compiled default empty, INV-33; base appsettings.json sets "room.hub.square"; fallback behind world.yaml, see Category 2)
 "Admin:PrivilegedNames"              (default [], string array — bootstrap admin allowlist)
 "Server:Port"                        (default 4000)
+"Server:BindAddress"                 (default "0.0.0.0"; telnet listener address)
 ```
 
 Defaults live in `appsettings.json`. No magic numbers in C# source for these settings.
