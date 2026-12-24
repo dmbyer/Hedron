@@ -40,7 +40,7 @@ Skills and spells differ by `Kind` + `Costs` data, not by code class hierarchy. 
 3. `Activation == Active`. Fails `NotActivatable` for `Passive` / `Triggered`.
 4. `IEntityStateService.IsInState(actor, Incapacitated)` is false. Fails `StateBlocked`.
 5. `CooldownRemaining[abilityId] == 0`. Fails `OnCooldown`.
-6. All costs affordable — checked atomically before any spend. An HP cost must leave HP above 0, so no ability can take its caster to the incapacitation threshold. Fails `InsufficientResources` (carries the first failing `ResourceType`).
+6. All costs affordable — checked atomically before any spend. An HP cost must leave HP above 0, so no cost can take its caster to the incapacitation threshold. Fails `InsufficientResources` (carries the first failing `ResourceType`).
 
 On success: spends every cost via `IAttributeSystem.SetCurrentX`; sets `CooldownRemaining[abilityId] = CooldownSeconds`; calls `IEffectSystem.Apply` for each effect id. When `resolveOffensiveExternally: true`, the offensive damage effect is skipped and its computed Power is returned as `AbilityActivationResult.OffensivePower` — the caller (`AbilityInvocationPipeline`) routes it through `ICombatSystem.ResolveAbilityStrike` with defense mitigation. Returns `AbilityActivationResult { Outcome, AbilityId, AppliedEffects, Spent, CooldownSeconds, FailReason?, OffensivePower? }`.
 
