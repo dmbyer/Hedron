@@ -707,3 +707,11 @@ The following items were on the backlog and have shipped or been superseded. Kep
 - **`Hedron.Tests` harness + backfill** — shipped as Phase 4 testing slice. `Hedron.Tests` project + full shared harness, architecture-guard suite, `IClock` seam, Wave 1 + Wave 2 backfill (566 tests), CI workflow. See [`completed/testing-harness-and-backfill.md`](completed/testing-harness-and-backfill.md).
 - **CI wiring** — shipped alongside the testing harness. `.github/workflows/ci.yml` runs build + test on every PR. See above.
 - **Injected clock seam (`IClock`)** — shipped as WP-3 of the testing harness slice. `IClock`/`SystemClock` in `Core/Systems/`; `SpawnSystem` and `AccountSystem` refactored off `DateTime.UtcNow`. INV-26 time clause fully satisfied; wall-clock guard enabled in the architecture-guard suite.
+
+### 🔵 Check that the lean delivery cut didn't go too far
+
+After three slices, check markdown files per production PR (30 before, aiming for under 10), plan size, and bugs that reach play. If more bugs reach play, the cut went too far: restore the check that would have caught them. Record: [lean-delivery-controls](completed/lean-delivery-controls.md).
+
+### 🟡 Abilities can hit a protected mob mid-fight
+
+`AbilityInvocationPipeline` checks `CanBeAttacked` only when the actor is not already in combat, so an offensive ability aimed by name at a protected mob during a fight appears to go through. Found by reading the code, not reproduced. The fix needs a real-path test.
