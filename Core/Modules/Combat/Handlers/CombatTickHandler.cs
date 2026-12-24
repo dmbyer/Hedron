@@ -56,19 +56,11 @@ namespace Hedron.Core.Modules.Combat.Handlers
             // Snapshot all entities with CombatStateComponent before iterating — avoid mutation during enumeration.
             var combatants = _entityService.GetAllComponents<CombatStateComponent>().ToList();
 
-            foreach (var (entityId, state) in combatants)
+            foreach (var (firstStrikerId, secondStrikerId, mutual) in PlanExchanges(combatants))
             {
-                // Deduplicate: only process when entityId < opponentEntityId so each pair is handled once.
-                // The lower id only orders the two strikes; either strike can end the fight.
-                if (entityId >= state.OpponentEntityId)
+                // A strike earlier in this tick can have ended this pairing.
+                if (!_entityService.HasComponent<CombatStateComponent>(firstStrikerId))
                     continue;
-
-                // A kill earlier in this tick can have ended this pairing since the snapshot.
-                if (!_entityService.HasComponent<CombatStateComponent>(entityId))
-                    continue;
-
-                var firstStrikerId = entityId;
-                var secondStrikerId = state.OpponentEntityId;
 
                 if (!_entityService.TryGet<LocationComponent>(firstStrikerId, out var loc))
                     continue;
@@ -78,9 +70,34 @@ namespace Hedron.Core.Modules.Combat.Handlers
                 if (await StrikeAsync(firstStrikerId, secondStrikerId, roomEntityId).ConfigureAwait(false))
                     continue;
 
-                // Counterattack: the entity that was struck this round now strikes back.
-                await StrikeAsync(secondStrikerId, firstStrikerId, roomEntityId).ConfigureAwait(false);
+                // Counterattack: only an opponent that names the striker back strikes in return.
+                if (mutual)
+                    await StrikeAsync(secondStrikerId, firstStrikerId, roomEntityId).ConfigureAwait(false);
             }
+        }
+
+        /// <summary>
+        /// One entry per exchange this tick. A mutual pair is one exchange, opened by the lower id;
+        /// a fighter whose opponent names someone else strikes alone. Decided before any strike,
+        /// so a pairing re-pointed mid-tick cannot give anyone a second swing.
+        /// </summary>
+        private static List<(uint Striker, uint Struck, bool Mutual)> PlanExchanges(
+            IReadOnlyList<(uint EntityId, CombatStateComponent State)> combatants)
+        {
+            var opponents = combatants.ToDictionary(c => c.EntityId, c => c.State.OpponentEntityId);
+            var exchanges = new List<(uint, uint, bool)>(combatants.Count);
+
+            foreach (var (entityId, state) in combatants)
+            {
+                var opponentId = state.OpponentEntityId;
+                var mutual = opponents.TryGetValue(opponentId, out var named) && named == entityId;
+                if (mutual && entityId > opponentId)
+                    continue;
+
+                exchanges.Add((entityId, opponentId, mutual));
+            }
+
+            return exchanges;
         }
 
         /// <summary>
@@ -120,9 +137,10 @@ namespace Hedron.Core.Modules.Combat.Handlers
 
                 case CombatRoundOutcome.PlayerIncapacitated:
                 {
-                    _combatSystem.EndCombat(strikerEntityId, struckEntityId);
-                    _entityStateService.ExitState(strikerEntityId, EntityStateFlags.InCombat);
+                    _combatSystem.Disengage(struckEntityId);
                     _entityStateService.ExitState(struckEntityId, EntityStateFlags.InCombat);
+                    if (!_entityService.HasComponent<CombatStateComponent>(strikerEntityId))
+                        _entityStateService.ExitState(strikerEntityId, EntityStateFlags.InCombat);
 
                     await _eventBus.PublishAsync(new CombatEndedEvent(
                         strikerEntityId, struckEntityId,

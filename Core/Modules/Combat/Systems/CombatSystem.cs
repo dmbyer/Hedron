@@ -54,6 +54,42 @@ namespace Hedron.Core.Modules.Combat.Systems
             _entityService.RemoveComponent<CombatStateComponent>(defenderEntityId);
         }
 
+        public void Disengage(uint fighterEntityId)
+        {
+            if (!_entityService.TryGet<CombatStateComponent>(fighterEntityId, out var leaving))
+                return;
+
+            var opponentId = leaving.OpponentEntityId;
+            if (!_entityService.TryGet<CombatStateComponent>(opponentId, out var opponent)
+                || opponent.OpponentEntityId != fighterEntityId)
+            {
+                _entityService.RemoveComponent<CombatStateComponent>(fighterEntityId);
+                return;
+            }
+
+            // Chosen before any write, so a failed enumeration leaves the fight as it was.
+            // A fighter beside the opponent comes first; the id keeps the choice deterministic.
+            var next = _entityService.GetAllComponents<CombatStateComponent>()
+                .Where(c => c.EntityId != fighterEntityId && c.Component.OpponentEntityId == opponentId)
+                .Select(c => c.EntityId)
+                .OrderByDescending(id => SharesRoom(id, opponentId))
+                .ThenBy(id => id)
+                .FirstOrDefault();
+
+            _entityService.RemoveComponent<CombatStateComponent>(fighterEntityId);
+
+            // Id 0 is never allocated: no fighter remains.
+            if (next == 0)
+                _entityService.RemoveComponent<CombatStateComponent>(opponentId);
+            else
+                opponent.OpponentEntityId = next;
+        }
+
+        private bool SharesRoom(uint firstEntityId, uint secondEntityId) =>
+            _entityService.TryGet<LocationComponent>(firstEntityId, out var first)
+            && _entityService.TryGet<LocationComponent>(secondEntityId, out var second)
+            && first.RoomEntityId == second.RoomEntityId;
+
         public IReadOnlyList<uint> DisengageAll(uint opponentEntityId)
         {
             var fighters = _entityService.GetAllComponents<CombatStateComponent>()

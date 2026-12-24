@@ -14,11 +14,18 @@ Finding the mob is not a combat rule: `kill`, `consider` and the ability pipelin
 
 ### Combat state lifecycle
 
-`StartCombat(attackerId, defenderId)` attaches `CombatStateComponent { OpponentEntityId }` to both entities — the metadata that `CombatTickHandler` uses to find active pairs each tick. `EndCombat` removes the component from both. Several fighters can name the same mob, so on a mob's death `DisengageAll(mobId)` removes every component that names it. `CombatStateComponent` is not `[Persistent]` — a crash or restart drops all active combat; mobs respawn at full HP, players reconnect with their last-flushed HP.
+`StartCombat(attackerId, defenderId)` attaches `CombatStateComponent { OpponentEntityId }` to both entities — the metadata that `CombatTickHandler` uses to find active pairs each tick. `EndCombat` removes the component from both, for a fight that ends with a death.
+
+A component names one opponent, but several fighters can name the same mob, and the mob names only the latest attacker. The rule is that **while anyone names a mob, the mob names one of them**:
+
+- `Disengage(fighterId)` (flee, incapacitation) removes the leaver's component. A mob that named the leaver is re-pointed at a remaining fighter (one in its room first, then lowest id), or loses its component when none remain.
+- `DisengageAll(mobId)` removes every component that names the mob: on its death, and after a `reload` has destroyed it (`CombatReloadHandler`).
+
+The caller takes an entity out of `InCombat` when it no longer holds a component. `CombatStateComponent` is not `[Persistent]` — a crash or restart drops all active combat; mobs respawn at full HP, players reconnect with their last-flushed HP.
 
 ### Round deduplication
 
-`CombatTickHandler` processes a pair only when `entityId < opponentEntityId`. This prevents A→B and B→A from each running as separate rounds per tick. The lower entity id only orders the two strikes: it strikes first, and the other entity counterattacks in the same tick unless the first strike ended the fight. Both strikes route their terminal outcome the same way, so a mob dies (and a player is incapacitated) whichever strike lands the blow. This matters because boot-spawned mobs always hold lower ids than players who connect later, so in the live world the player's blow is usually the counterattack.
+`CombatTickHandler` treats a **mutual** pairing (each names the other) as one exchange, so A→B and B→A do not each run as separate rounds per tick. A one-sided pairing (the fighter names a mob that names someone else) is its own exchange with no counterattack, so every attacker swings each tick and the mob swings once, at the fighter it names. The exchanges are planned before the first strike, so re-pointing a mob mid-tick cannot give it a second swing. Within a mutual pair the lower entity id only orders the two strikes: it strikes first, and the other entity counterattacks in the same tick unless the first strike ended the fight. Both strikes route their terminal outcome the same way, so a mob dies (and a player is incapacitated) whichever strike lands the blow. This matters because boot-spawned mobs always hold lower ids than players who connect later, so in the live world the player's blow is usually the counterattack.
 
 ### Hit and damage formula
 
@@ -38,7 +45,7 @@ After raw damage is computed, `IAspectSystem.Affinity(attackerId)` returns the a
 
 ## Interface
 
-- [`ICombatSystem.cs`](../../../Core/Modules/Combat/Systems/ICombatSystem.cs) — `CanBeAttacked`, `StartCombat`, `EndCombat`, `DisengageAll`, `ExecuteRound`, `ResolveAbilityStrike`. Pure: returns `CombatRoundResult`; never touches the bus or persistence.
+- [`ICombatSystem.cs`](../../../Core/Modules/Combat/Systems/ICombatSystem.cs) — `CanBeAttacked`, `StartCombat`, `EndCombat`, `Disengage`, `DisengageAll`, `ExecuteRound`, `ResolveAbilityStrike`. Pure: returns `CombatRoundResult`; never touches the bus or persistence.
 
 ## Considerations
 

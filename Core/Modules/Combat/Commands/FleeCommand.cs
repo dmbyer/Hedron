@@ -63,9 +63,10 @@ namespace Hedron.Core.Modules.Combat.Commands
             if (!_entityService.TryGet<LocationComponent>(context.InvokerEntityId, out var location))
                 return;
 
-            _combatSystem.EndCombat(context.InvokerEntityId, mobEntityId);
+            _combatSystem.Disengage(context.InvokerEntityId);
             _entityStateService.ExitState(context.InvokerEntityId, EntityStateFlags.InCombat);
-            _entityStateService.ExitState(mobEntityId, EntityStateFlags.InCombat);
+            if (!_entityService.HasComponent<CombatStateComponent>(mobEntityId))
+                _entityStateService.ExitState(mobEntityId, EntityStateFlags.InCombat);
 
             await _eventBus.PublishAsync(new CombatEndedEvent(
                 context.InvokerEntityId, mobEntityId,

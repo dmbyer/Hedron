@@ -23,7 +23,15 @@ namespace Hedron.Core.Modules.Combat.Systems
         bool CanBeAttacked(uint targetEntityId);
 
         void StartCombat(uint attackerEntityId, uint defenderEntityId);
+
+        /// <summary>Removes both pairings, for a fight that ends with a death.</summary>
         void EndCombat(uint attackerEntityId, uint defenderEntityId);
+
+        /// <summary>
+        /// Removes one fighter from a fight that goes on without them. An opponent that named the
+        /// leaver is re-pointed at another fighter naming it, or unpaired when none remain.
+        /// </summary>
+        void Disengage(uint fighterEntityId);
 
         /// <summary>
         /// Removes every pairing that names <paramref name="opponentEntityId"/> as the opponent and

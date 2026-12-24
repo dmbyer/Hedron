@@ -14,6 +14,7 @@ namespace Hedron.Core.Modules.Combat
             services.AddSingleton<CombatTickHandler>();
             services.AddSingleton<CombatHandler>();
             services.AddSingleton<CombatMobDeathHandler>();
+            services.AddSingleton<CombatReloadHandler>();
             services.AddSingleton<AbilityStrikeHandler>();
 
             services.AddSingleton<ICommand, KillCommand>();

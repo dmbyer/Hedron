@@ -67,6 +67,7 @@ Lower runs first. Defined in [`HandlerPriority.cs`](../../Core/Events/HandlerPri
 | [`AbilityStrikeHandler`](../../Core/Modules/Combat/Handlers/AbilityStrikeHandler.cs) | `AbilityStrikeResolvedEvent` | Domain (20) | Renders the fused ability-hit narrative for `AbilityStrikeResolvedEvent` and conditionally publishes `CombatEndedEvent` for terminal outcomes, unpairing the fight first when the current opponent died. |
 | [`CombatHandler`](../../Core/Modules/Combat/Handlers/CombatHandler.cs) | `CombatStartedEvent`, `CombatRoundEvent`, `CombatEndedEvent` | Domain (20) | Pure output fan-out for all combat events. |
 | [`CombatMobDeathHandler`](../../Core/Modules/Combat/Handlers/CombatMobDeathHandler.cs) | `CombatEndedEvent` | Notification (80) | Finalizes the mob death path: ends every other fight against the dead mob, takes a no-longer-paired killer out of combat, publishes `MobDiedEvent` so `SpawnSystem` can mark the slot vacant, then destroys the mob entity. |
+| [`CombatReloadHandler`](../../Core/Modules/Combat/Handlers/CombatReloadHandler.cs) | `WorldContentReadyEvent` | Domain (20) | Ends every fight whose opponent no longer exists once the world is (re)built: `reload` destroys world mobs without ending combat. |
 | [`CombatTickHandler`](../../Core/Modules/Combat/Handlers/CombatTickHandler.cs) | `HeartbeatTickEvent` | Domain (20) | Bridge between the time system and the combat domain. |
 
 ## Core/Modules/Death/Handlers
