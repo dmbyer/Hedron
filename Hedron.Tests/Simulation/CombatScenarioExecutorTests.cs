@@ -307,24 +307,6 @@ namespace Hedron.Tests.Simulation
             world.Attributes.GetCurrentHp(id), world.Attributes.GetCurrentMana(id),
             world.Attributes.GetCurrentStamina(id), world.Attributes.GetCurrentAstra(id));
 
-        [Fact]
-        public void Paying_the_last_hit_points_loses_before_the_opponent_acts()
-        {
-            var random = new CountingRandom(new[] { 0 });
-            var world = NewWorld(random);
-            var a = NewCaster(world, hp: 1000, abilities: "blood_pact");
-            var b = NewCaster(world, abilities: "kick");
-            world.Attributes.SetCurrentHp(a, 200);
-
-            var record = Fight(world, a, b, CooldownFirst, CooldownFirst, rounds: 10);
-
-            Assert.Equal(1, record.WinnerSide);
-            Assert.Equal(1, record.Ticks);
-            Assert.Equal(0, world.Attributes.GetCurrentHp(a));
-            Assert.Equal(1000, world.Attributes.GetCurrentStamina(b));
-            Assert.Equal(new[] { Initiative }, random.Draws);
-        }
-
         private sealed class FireAbilities : DefinitionRegistry<string, AbilityDefinition>, IAbilityRegistry
         {
             public FireAbilities() : base(

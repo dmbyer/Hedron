@@ -86,7 +86,7 @@ namespace Hedron.Core.Modules.Abilities.Systems
             foreach (var cost in definition.Costs)
             {
                 var current = _attributeSystem.GetCurrent(actorEntityId, cost.Resource);
-                if (current < cost.Amount)
+                if (!cost.CanBePaidFrom(current))
                     return Fail(AbilityActivationOutcome.InsufficientResources, abilityId, cost.Resource.ToString());
             }
 

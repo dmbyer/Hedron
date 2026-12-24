@@ -94,7 +94,6 @@ namespace Hedron.Core.Modules.Simulation.Systems
                 foreach (var application in tickResult.DueApplications)
                     ApplyPeriodicMagnitude(world, application.EntityId, application.Effect.Params.TargetScore, application.Magnitude);
 
-                // Also ends the run when an ability's HP cost took its own caster to 0.
                 var aDown = world.Stats.GetCurrentHp(entityA) <= 0;
                 var bDown = world.Stats.GetCurrentHp(entityB) <= 0;
                 if (aDown || bDown)
