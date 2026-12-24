@@ -95,4 +95,4 @@ exclusive. `InteractiveServer` is the only correct Blazor mode for this host.
 - [`../architecture/checklist.md`](../architecture/checklist.md) — `INV-8`, `INV-19`, `INV-20`, `INV-25`, `INV-31`.
 - [`../architecture/07-testing.md`](../architecture/07-testing.md) — why Blazor components are presentation skip-tier.
 - [`../roadmap/plan.md`](../roadmap/plan.md) — the phase plan.
-- [`../roadmap/backlog.md`](../roadmap/backlog.md) — Web / SignalR dual client; REST / public content API; full-featured content editor; world-state threading model.
+- [`../roadmap/backlog.md`](../roadmap/backlog.md) — Web / SignalR dual client; REST / public content API; full-featured content editor.

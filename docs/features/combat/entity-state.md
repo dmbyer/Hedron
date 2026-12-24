@@ -45,7 +45,7 @@ With three flags and four rule entries a general state machine framework would b
 ## Considerations
 
 - **`ExitState` is unconditional** — it never returns a failure. Exiting a state the entity is not in is a benign no-op. This matters because combat ending, death, and disconnect all need to unconditionally clear state.
-- **`TryEnterState` returns `failReason`, not throws** — command bodies receive a displayable string and choose how to surface it. Consistent with other result-returning seams (e.g. `IAccountSystem.AuthenticateAsync`).
+- **`TryEnterState` returns `failReason`, not throws** — command bodies receive a displayable string and choose how to surface it. Consistent with other result-returning seams (e.g. `IAccountSystem.ValidateUsername`).
 - **Routing all state access through `IEntityStateService`** — commands that only read state could call `HasComponent<EntityStateComponent>` directly, but routing everything through the service keeps the call pattern uniform and makes the service the authoritative query surface for future rule changes.
 
 ## Extensibility
