@@ -408,6 +408,30 @@ namespace Hedron.Tests.Combat
                 "Defender must not have CombatStateComponent after EndCombat");
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Disengage_repoints_the_mob_at_a_fighter_in_its_room_before_the_lowest_id(bool someoneBeside)
+        {
+            var (combat, _, ecs) = Build(new FakeRandom(seed: 1));
+            var elsewhere = new EntityBuilder(ecs).AsPlayer().WithPools().Build();
+            var beside    = new EntityBuilder(ecs).AsPlayer().WithPools().Build();
+            var leaver    = new EntityBuilder(ecs).AsPlayer().WithPools().Build();
+            var mob       = new EntityBuilder(ecs).AsMob("goblin").WithPools().Build();
+
+            ecs.AddComponent(elsewhere, new LocationComponent { RoomEntityId = 100 });
+            ecs.AddComponent(beside, new LocationComponent { RoomEntityId = someoneBeside ? 200u : 100u });
+            ecs.AddComponent(mob, new LocationComponent { RoomEntityId = 200 });
+
+            combat.StartCombat(elsewhere, mob);
+            combat.StartCombat(beside, mob);
+            combat.StartCombat(leaver, mob);
+            combat.Disengage(leaver);
+
+            Assert.False(ecs.HasComponent<CombatStateComponent>(leaver));
+            Assert.Equal(someoneBeside ? beside : elsewhere, ecs.Get<CombatStateComponent>(mob).OpponentEntityId);
+        }
+
         // ── INV-5: CombatSystem itself does not hold IEventBus ────────────────────
 
         [Fact]

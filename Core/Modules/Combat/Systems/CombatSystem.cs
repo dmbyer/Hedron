@@ -60,24 +60,35 @@ namespace Hedron.Core.Modules.Combat.Systems
                 return;
 
             var opponentId = leaving.OpponentEntityId;
-            _entityService.RemoveComponent<CombatStateComponent>(fighterEntityId);
-
             if (!_entityService.TryGet<CombatStateComponent>(opponentId, out var opponent)
                 || opponent.OpponentEntityId != fighterEntityId)
+            {
+                _entityService.RemoveComponent<CombatStateComponent>(fighterEntityId);
                 return;
+            }
 
-            // Lowest id, so the choice does not depend on component store order.
-            var remaining = _entityService.GetAllComponents<CombatStateComponent>()
-                .Where(c => c.Component.OpponentEntityId == opponentId)
+            // Chosen before any write, so a failed enumeration leaves the fight as it was.
+            // A fighter beside the opponent comes first; the id keeps the choice deterministic.
+            var next = _entityService.GetAllComponents<CombatStateComponent>()
+                .Where(c => c.EntityId != fighterEntityId && c.Component.OpponentEntityId == opponentId)
                 .Select(c => c.EntityId)
-                .OrderBy(id => id)
-                .ToList();
+                .OrderByDescending(id => SharesRoom(id, opponentId))
+                .ThenBy(id => id)
+                .FirstOrDefault();
 
-            if (remaining.Count == 0)
+            _entityService.RemoveComponent<CombatStateComponent>(fighterEntityId);
+
+            // Id 0 is never allocated: no fighter remains.
+            if (next == 0)
                 _entityService.RemoveComponent<CombatStateComponent>(opponentId);
             else
-                opponent.OpponentEntityId = remaining[0];
+                opponent.OpponentEntityId = next;
         }
+
+        private bool SharesRoom(uint firstEntityId, uint secondEntityId) =>
+            _entityService.TryGet<LocationComponent>(firstEntityId, out var first)
+            && _entityService.TryGet<LocationComponent>(secondEntityId, out var second)
+            && first.RoomEntityId == second.RoomEntityId;
 
         public IReadOnlyList<uint> DisengageAll(uint opponentEntityId)
         {

@@ -15,7 +15,7 @@ namespace Hedron.Tests.Combat
 {
     /// <summary>
     /// Tier 3 — two players fighting one mob that survives: one fighter leaving, the round pulse,
-    /// and a world reload.
+    /// and a world reload. A mob names only its latest attacker, so a pairing is not always mutual.
     /// </summary>
     /// <remarks>
     /// <c>bootSpawned</c> picks the id order: a boot-spawned wolf has a lower id than the players,

@@ -18,7 +18,7 @@ Finding the mob is not a combat rule: `kill`, `consider` and the ability pipelin
 
 A component names one opponent, but several fighters can name the same mob, and the mob names only the latest attacker. The rule is that **while anyone names a mob, the mob names one of them**:
 
-- `Disengage(fighterId)` (flee, incapacitation) removes the leaver's component. A mob that named the leaver is re-pointed at a remaining fighter (lowest id), or loses its component when none remain.
+- `Disengage(fighterId)` (flee, incapacitation) removes the leaver's component. A mob that named the leaver is re-pointed at a remaining fighter (one in its room first, then lowest id), or loses its component when none remain.
 - `DisengageAll(mobId)` removes every component that names the mob: on its death, and after a `reload` has destroyed it (`CombatReloadHandler`).
 
 The caller takes an entity out of `InCombat` when it no longer holds a component. `CombatStateComponent` is not `[Persistent]` — a crash or restart drops all active combat; mobs respawn at full HP, players reconnect with their last-flushed HP.
