@@ -38,7 +38,7 @@ Design detail and rationale: [`playtest-world.md`](playtest-world.md) · [`playt
 - World API and catalog row: [`PlaytestWorld / PlaytestWorldFactory / PlaytestTickDriver`](../../reference/systems.md#playtestworld--playtestworldfactory--playtesttickdriver-playtest-module); clock: [`SteppedClock`](../../reference/systems.md) (under `IClock`).
 - Run mode: `dotnet run --project Server -- playtest --scenario <path>` (`--validate`, `--list`); runner, store, metrics, grader, report and policy rows in [systems](../../reference/systems.md#playtestrunner-playtest-module).
 - Commands: none of its own — bots use every player command; setup uses admin verbs (`setwallet`, `teleport`, `dig`, …) through a privileged setup session.
-- Events: publishes `HeartbeatTickEvent` (driver); entry publishes the ordinary `AccountCreatedEvent`, `CharacterCreatedEvent`, `PlayerConnectedEvent`, `PlayerDisconnectedEvent`. Observes 16 gameplay events through [`PlaytestRecorder`](../../reference/handlers.md#playtestrecorder) (playtest worlds only).
+- Events: publishes `HeartbeatTickEvent` (driver); entry publishes the ordinary `AccountCreatedEvent`, `CharacterCreatedEvent`, `PlayerConnectedEvent`, `PlayerDisconnectedEvent`. Observes 16 gameplay events through [`PlaytestRecorder`](../../../Core/Modules/Playtest/Handlers/PlaytestRecorder.cs) (playtest worlds only).
 - Data: scenarios (`content/world/playtest/`, operator `data/playtest/scenarios/`), reports (`data/playtest/reports/`), and the standards document's `playtestExpectations` section.
 - Components: none new.
 

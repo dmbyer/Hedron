@@ -14,6 +14,7 @@ It compares the working tree (commits + uncommitted + untracked) against the bas
   3. PATHS     files the diff deleted or renamed whose old name is still mentioned in living docs
   4. FLOWS     flow files the slice's plan lists under "Flows introduced or modified" that the diff
                never touched (read from the plan even if sync-roadmap already deleted it)
+  5. CATALOGS  generated reference catalogs that differ from what gen_catalogs.py writes (CRLF ignored)
 
 History is exempt: docs/roadmap/completed/, docs/roadmap/done.md, docs/archive/ and
 docs/implementation-plans/ may name what no longer exists. Exit code 0 = clean, 1 = findings.
@@ -24,6 +25,9 @@ import os
 import re
 import subprocess
 import sys
+
+sys.dont_write_bytecode = True  # the gate must not leave __pycache__ in the tree it inspects
+import gen_catalogs
 
 DOC_ROOTS = ("docs", ".claude", "content")
 DOC_FILES = ("CLAUDE.md", "README.md")
@@ -192,7 +196,7 @@ def check_flows(base, forced):
     changed |= {norm(l) for l in git("ls-files", "-o", "--exclude-standard").splitlines()}
     out = set()
     for plan, text in plan_texts(base, forced):
-        m = re.search(r"^##\s+Flows introduced or modified\s*$(.*?)(?=^##\s)", text + "\n## ", re.M | re.S)
+        m = re.search(r"^##\s+Flows introduced or modified\b[^\n]*$(.*?)(?=^##\s)", text + "\n## ", re.M | re.S)
         if not m:
             continue
         negated = False  # a lead-in such as "None. Exercised unchanged:" covers the bullets under it
@@ -211,6 +215,12 @@ def check_flows(base, forced):
     return sorted(out)
 
 
+def check_catalogs():
+    # A catalog without the generated header is still hand-written.
+    return [f"{gen_catalogs.OUTPUT_DIR}/{n}.md" for n in gen_catalogs.CATALOGS
+            if gen_catalogs.is_generated(n) and gen_catalogs.is_stale(n)]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--base", help="ref to diff against (default: merge-base with master)")
@@ -227,6 +237,7 @@ def main():
         ("PATHS", "deleted/renamed files still mentioned - repoint the mention", check_paths(base, files, docs)),
         ("FLOWS", "plan lists these flows but the diff never touched them - update body + mermaid, or fix the plan's list",
          check_flows(base, args.plan)),
+        ("CATALOGS", f"generated catalogs differ from the code - run {gen_catalogs.COMMAND}", check_catalogs()),
     ]
     total = 0
     for name, hint, items in groups:

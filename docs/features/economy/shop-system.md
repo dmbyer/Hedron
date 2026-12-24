@@ -37,6 +37,8 @@ Stock is **real item entities**, not a catalog of blueprints. Each shop-held ite
 
 **Restock and expiry are closed heartbeat sweeps.** `ShopRestockTickHandler` and `ShopExpiryTickHandler` ride `HeartbeatTickEvent`, interval-gated on accumulated `Elapsed` against `ShopOptions.RestockInterval` / `BuyBackRetention`. Each calls the matching `IShopSystem` decision then spawns (`ITemplateRegistry.Spawn`, stamping `{ Base }`) or destroys (`EntityService.DestroyEntity`) entities. They have no game-rule fan-out, so they **publish nothing** (INV-10), and are mutually independent (no ordering). Restock is **top-up**: it spawns exactly the shortfall, never wiping a surviving base item or duplicating one.
 
+**Reload.** `ShopkeeperSpawnHandler` runs again on `reload`, which re-publishes `WorldContentReadyEvent`. It does not duplicate stock because each shopkeeper is destroyed and re-spawned first.
+
 ## Persistence shape (INV-22/23)
 
 - **Shopkeeper + base stock** are world content — no `PersistentEntity`, re-spawned from `MobTemplate` / blueprint. `ShopComponent` and `ShopStockComponent` are **not** `[Persistent]`. The till `WalletComponent` is `[Persistent]`-tagged but never written (two-level opt-in) and re-seeds each spawn.

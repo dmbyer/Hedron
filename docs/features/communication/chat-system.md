@@ -45,6 +45,6 @@ The module ships no `IChat` seam — the command→event→handler path is the i
 
 - [`communication.md`](communication.md) — holistic feature view.
 - [`../../reference/systems.md`](../../reference/systems.md) — `BroadcastSystem` row.
-- [`../../reference/handlers.md`](../../reference/handlers.md) — `PlayerSaidHandler` is not yet a named catalog entry; Chat ships no dedicated handler row (the handler is documented here).
+- [`../../reference/handlers.md`](../../reference/handlers.md) — `PlayerSaidHandler` row.
 - [`../../features/output/output-framework.md`](../output/output-framework.md) — `IBroadcastSystem` design and `OutputCategory` table.
 - [`../../roadmap/backlog.md`](../../roadmap/backlog.md) — channel-mode backlog entry.

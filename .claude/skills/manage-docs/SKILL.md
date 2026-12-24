@@ -58,11 +58,23 @@ It diffs the working tree against the base and reports, exiting non-zero on any 
 - **LINKS** — dangling local Markdown links in `docs/`, `.claude/`, `content/`, `CLAUDE.md`, `README.md`.
 - **SYMBOLS** — C# types and members the diff removed that no longer exist in code but are still named in living docs, tooling or code comments.
 - **PATHS** — deleted or renamed files whose old name is still mentioned.
-- **FLOWS** — flows the slice's plan lists under **Flows introduced or modified** (and does not mark *unchanged*) that the diff never touched. This works even after `sync-roadmap` deleted the plan.
+- **FLOWS** — flows the slice's plan lists under **Flows introduced or modified** (and does not mark *unchanged*) that the diff never touched. This works even after `sync-roadmap` deleted the plan. The heading may carry a suffix.
+- **CATALOGS** — a generated reference catalog that differs from the code. Regenerate it; never edit it by hand.
 
 History is exempt from SYMBOLS and PATHS: `roadmap/completed/`, `done.md`, `archive/` and in-flight plans may name what no longer exists.
 
 Run it after every doc pass and **before the code-review gate**. Treat a clean run as a floor, not a review. It cannot tell whether a flow's prose still describes the behaviour, only that it was touched and names nothing that's gone. One run at the end replaces hand-enumerated sweep lists. Don't keep a per-file checklist of doc sites; fix what the gate reports, then do the judgment pass.
+
+## Generated catalogs
+
+[`gen_catalogs.py`](gen_catalogs.py) writes `systems.md`, `handlers.md` and `components.md` in `docs/reference/` from the code. A row's summary is the first sentence of the type's XML `<summary>`; a dash means it has none.
+
+```bash
+python .claude/skills/manage-docs/gen_catalogs.py [systems] [handlers] [components]   # no names = all three
+python .claude/skills/manage-docs/gen_catalogs.py --check                             # exit 1 if stale, writes nothing
+```
+
+The drift gate only checks a catalog that carries the generated header.
 
 ## Templates
 

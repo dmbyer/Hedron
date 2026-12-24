@@ -216,6 +216,6 @@ The summary is a pure fold ordered by seed, so the same scenario, seed range, bo
 
 - [`playtest.md`](playtest.md) — the feature overview · [`playtest-world.md`](playtest-world.md) — the world substrate.
 - [Flow 34](../../architecture/flows/flow-34-playtest-world.md) — the playtest run journey.
-- [`../../reference/systems.md`](../../reference/systems.md#playtestrunner-playtest-module) — runner, store, metrics, grader, report and policy rows · [`../../reference/handlers.md`](../../reference/handlers.md#playtestrecorder) — the recorder.
+- [`../../reference/systems.md`](../../reference/systems.md#playtestrunner-playtest-module) — runner, store, metrics, grader, report and policy rows · [`PlaytestRecorder.cs`](../../../Core/Modules/Playtest/Handlers/PlaytestRecorder.cs) — the recorder.
 - [`../../architecture/07-testing.md`](../../architecture/07-testing.md) — Tier 7, the playtest golden.
 - [`../../design/balance.md`](../../design/balance.md) — the playtest expectations knob and agent autonomy.
