@@ -15,7 +15,7 @@ Containerises the Hedron .NET 8 MUD server. The migration is non-breaking: confi
 ## Pre-requisites — two code changes before shipping the Docker files
 
 **1. Telnet port (done).**
-The listener reads `Server:Port` (default 4000) and `Server:BindAddress`, so `docker-compose.yml` can override the port with `Server__Port`.
+The listener reads `Server:Port` (default 4000) and `Server:BindAddress`, so `docker-compose.yml` can override the port with `HEDRON_Server__Port`.
 
 **2. Point the data directory at the volume.**
 *(Superseded by the data-location rule, see [`../architecture/05-configuration.md`](../architecture/05-configuration.md#data-locations--one-rule): set `HEDRON_Paths__DataDirectory=/app/data` and mount that one folder; content, database and the rest follow. The original per-path snippet is kept below for history.)*
@@ -111,7 +111,7 @@ services:
     environment:
       DOTNET_ENVIRONMENT: Production
       HEDRON_Paths__DataDirectory: /app/data
-      Server__Port: 4000
+      HEDRON_Server__Port: 4000
       Logging__LogLevel__Default: Information
 
 volumes:

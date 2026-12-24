@@ -58,3 +58,6 @@ The telnet server now runs every live-world access through one game loop, one wo
 - The `Server/GameLoop/` types are in namespace `Hedron.Server` (a `.GameLoop` namespace would hide the type); the loop channel is not `SingleReader`, because `StopAsync` also drains it; a cancelled `StopAsync` token counts as an expired stop limit.
 - `AuthResult` was removed with `AuthenticateAsync`; the character-limit check sits inside the create item, so it also covers the registration and empty-roster paths (with `Account:MaxCharactersPerAccount` below 1 those now re-prompt instead of creating).
 - Follow-ups in [`../backlog.md`](../backlog.md): two editor tabs can Apply at once; a replaced connection can still send commands.
+- Edge cases noted at review, left as they are:
+  - On shutdown, if a slow item holds the loop past the session stop limit but it still drains, a queued leave can arrive after the loop closes. The character's state is still saved by the final flush; its logout time is not recorded.
+  - If a second connection fills a brand-new account's character slots before the first names its character, `AccountCreatedEvent` is not published. Nothing subscribes to it.
