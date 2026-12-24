@@ -449,10 +449,6 @@ The live round (`CombatTickHandler`) and the simulated one (`CombatScenarioExecu
 
 The simulator is a back-end tool. The 583-line page asks a designer to compose scenarios that the CLI and the committed YAML already cover. Remove it and show the answer where the mob is authored: one line in the mob editor, such as "reference build wins 84%, target 85%". The CLI, the scenarios and the Standards page's calibration stay. The page, its report history and the mob editor's "Simulate vs reference" button go. Two things need a new home first: the run status of jobs started from the Standards page, which links here for it, and whatever the item editor should show in place of its own "Simulate vs reference" button.
 
-### 🟡 Paying an ability's HP cost down to 0 does not incapacitate (live bug)
-
-`AbilitySystem.Activate` spends HP (`blood_pact`) without telling `IDeathSystem`. A player who pays down to exactly 0 HP fights on and can still win. If the mob then lands a hit, the fight ends, but `OnHpChanged` needs a previous HP above 0, so the player is never incapacitated unless the hit reaches the HP floor. The simulator scores a combatant at 0 HP as a loss, so it does not copy this.
-
 ### 🔵 Ability/effect power on effective stats (deferred from combat-effective-scores, Phase 5 slice 5b)
 
 Phase 5 slice 5b ([`combat-effective-scores`](completed/combat-effective-scores.md)) makes melee and the pool caps read **effective** scores, so progression, passives, buffs and tier change fight outcomes. **Ability and effect potency are excluded:**

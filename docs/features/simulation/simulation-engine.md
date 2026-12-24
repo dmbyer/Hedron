@@ -133,7 +133,7 @@ and an ability comes on top of the swing. Each round:
 
 The round length is the configured heartbeat interval (`HeartbeatOptions`), passed to the executor's
 constructor. It drives effect durations and cooldowns. A kill ends the run at once, whether by
-ability or swing. So does a periodic, or an ability's HP cost, leaving either side at 0 HP or less.
+ability or swing. So does a periodic leaving either side at 0 HP or less.
 Reaching the scenario's `maxTicksPerRun` is a draw. Both combatants are mob-archetype entities — including
 "synthetic players" built from a reference build — so there is no `IDeathSystem` in the sandbox
 graph and no incapacitate/bleed/respawn lifecycle to simulate.

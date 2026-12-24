@@ -51,7 +51,7 @@ namespace Hedron.Core.Modules.Simulation.Systems
         {
             foreach (var cost in definition.Costs)
             {
-                if (world.Attributes.GetCurrent(entityId, cost.Resource) < cost.Amount)
+                if (!cost.CanBePaidFrom(world.Attributes.GetCurrent(entityId, cost.Resource)))
                     return false;
             }
             return true;

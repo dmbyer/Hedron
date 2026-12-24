@@ -14,7 +14,16 @@ namespace Hedron.Core.Modules.Abilities
     public sealed record ImprovementCurve(string Kind);
     public sealed record Requirement(string Kind, string Value);
 
-    public sealed record ResourceCost(ResourceType Resource, int Amount);
+    public sealed record ResourceCost(ResourceType Resource, int Amount)
+    {
+        /// <summary>
+        /// Whether a pool holding <paramref name="current"/> can pay this. An HP cost must leave HP
+        /// above 0: spending reports to no death system, so a caster paid down to 0 would fight on
+        /// and could not be incapacitated by later damage.
+        /// </summary>
+        public bool CanBePaidFrom(int current) =>
+            Resource == ResourceType.Hp ? current > Amount : current >= Amount;
+    }
 
     public sealed record AbilityDefinition(
         string Id,

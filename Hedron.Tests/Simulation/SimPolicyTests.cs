@@ -145,6 +145,21 @@ namespace Hedron.Tests.Simulation
             Assert.IsType<SimAction.MeleeAttack>(policy.ChooseAction(world, self, self, 0));
         }
 
+        [Theory]
+        [InlineData(200, false)]
+        [InlineData(201, true)]
+        public void CooldownFirstPolicy_PaysAnHpCostOnlyWhenHpStaysAboveZero(int hp, bool casts)
+        {
+            var world = NewWorld();
+            var self = NewCombatant(world, mana: 1000);
+            world.Abilities.Learn(self, "blood_pact"); // costs 200 HP and 300 mana
+            world.Attributes.SetCurrentHp(self, hp);
+
+            var policy = new CooldownFirstPolicy(new AbilityRegistry(), new EffectRegistry());
+
+            Assert.Equal(casts, policy.ChooseAction(world, self, self, 0) is SimAction.UseAbility);
+        }
+
         // ── CooldownFirstPolicy: the pure-heal rule (sim-ability-fidelity) ──────
 
         private static SimAction Choose(SandboxWorld world, uint self) =>
