@@ -27,7 +27,7 @@ namespace Hedron.Core.Modules.Combat.Systems
 
         /// <summary>
         /// Removes every pairing that names <paramref name="opponentEntityId"/> as the opponent and
-        /// returns the fighters that held one. A pairing is one-to-one but several fighters can name
+        /// returns the fighters that held one. Each fighter names one opponent, but several can name
         /// the same mob, so <see cref="EndCombat"/> alone cannot release them all.
         /// </summary>
         IReadOnlyList<uint> DisengageAll(uint opponentEntityId);

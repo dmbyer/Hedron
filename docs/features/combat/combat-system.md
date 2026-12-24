@@ -38,7 +38,7 @@ After raw damage is computed, `IAspectSystem.Affinity(attackerId)` returns the a
 
 ## Interface
 
-- [`ICombatSystem.cs`](../../../Core/Modules/Combat/Systems/ICombatSystem.cs) — `CanBeAttacked`, `StartCombat`, `EndCombat`, `ExecuteRound`, `ResolveAbilityStrike`. Pure: returns `CombatRoundResult`; never touches the bus or persistence.
+- [`ICombatSystem.cs`](../../../Core/Modules/Combat/Systems/ICombatSystem.cs) — `CanBeAttacked`, `StartCombat`, `EndCombat`, `DisengageAll`, `ExecuteRound`, `ResolveAbilityStrike`. Pure: returns `CombatRoundResult`; never touches the bus or persistence.
 
 ## Considerations
 
