@@ -67,7 +67,7 @@ The seam self-documents in code — describe behaviour here, not signatures:
 
 ## Considerations
 
-- **`InventoryComponent` migration guard.** `CharacterHydrationHandler` attaches an empty `InventoryComponent` to characters persisted before slice 6. The component is persisted on the character's next save-on-change event, not immediately.
+- **`InventoryComponent` migration guard.** `CharacterHydrationHandler` attaches an empty `InventoryComponent` to characters persisted before slice 6. The component is persisted by the next periodic flush that finds the character dirty, not immediately.
 - **Shared keywords are not ambiguous.** Two items sharing a keyword are told apart by ordinal (`2.sword`); one item matching on several words counts once.
 - **Placement is by room spawn rule.** An item template carries no spawn location; a room's `spawnRules` places it and `SpawnSystem` respawns it after pickup. A non-blank legacy `spawnRoomId` is a fail-fast load error; a blank one is ignored.
 - **`setitem slot` writes YAML (INV-5).** After `IItemBuilderSystem.SetItemSlots` mutates ECS and template state, `SetitemCommand` writes the YAML file via `IItemContentWriter` to keep disk and in-memory state in sync. Without this, a reload drops the slot assignment.

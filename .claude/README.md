@@ -29,7 +29,7 @@ Invoke via model-selected skill triggers or directly in prompts. Each one docume
 | [`write-world-prose`](skills/write-world-prose/SKILL.md) | Writing or re-theming world prose (room/area/mob/item names, descriptions, keywords) to the [world prose standard](../docs/design/world-prose-standards.md); the world-bible interview and area briefs; draft → per-item approval → apply via the builder verbs. Layers an optional user-level `personal-writing-style` skill (never committed) |
 
 **Shared scripts and notes.**
-- [`skills/manage-docs/doc_drift.py`](skills/manage-docs/doc_drift.py) is the **doc-drift gate**. It checks dangling links, removed C# names still mentioned, moved paths, and planned flows left untouched. Run it before every code-review gate (`python .claude/skills/manage-docs/doc_drift.py`).
+- [`skills/manage-docs/doc_drift.py`](skills/manage-docs/doc_drift.py) is the **doc-drift gate**. It checks dangling links, removed C# names still mentioned, moved paths, planned flows left untouched, and stale generated catalogs ([`gen_catalogs.py`](skills/manage-docs/gen_catalogs.py)). Run it before every code-review gate (`python .claude/skills/manage-docs/doc_drift.py`).
 - [`skills/implement-plan/recipes.md`](skills/implement-plan/recipes.md) collects the environment traps (tests, `HEDRON_` config, shell, line endings, `gh`) and their fixes.
 - [`skills/requirements-detailing/SKILL.md#how-to-probe--defaults-first-forks-only`](skills/requirements-detailing/SKILL.md#how-to-probe--defaults-first-forks-only) is the **question protocol** every interactive stage follows.
 

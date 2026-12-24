@@ -108,7 +108,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Aliases:** none  
 **MatchingMode:** `Partial`  
 **Location:** `Core/Modules/Items/Commands/DropCommand.cs`  
-**Description:** Drops a named item from the player's inventory to the ground in the current room. The `TargetSpec` resolves through `IItemSystem.TryFindItemInInventory(invoker, invoker, spec)` over the carried order the `inventory` readout shows (an ordinal picks the Nth match: [Targeting](../features/commands/command-framework.md#targeting)). On no match: "You aren't carrying that." `IItemSystem.DropToRoom` mutates ECS state; the player entity is saved immediately; the item entity is **not** saved (drop-and-vanish policy — see [`../features/items/item-inventory-system.md`](../features/items/item-inventory-system.md)). Broadcasts drop messages to the room via `ItemInteractionHandler`.  
+**Description:** Drops a named item from the player's inventory to the ground in the current room. The `TargetSpec` resolves through `IItemSystem.TryFindItemInInventory(invoker, invoker, spec)` over the carried order the `inventory` readout shows (an ordinal picks the Nth match: [Targeting](../features/commands/command-framework.md#targeting)). On no match: "You aren't carrying that." `IItemSystem.DropToRoom` mutates ECS state; the command saves nothing (the periodic flush covers the player); the item entity is **not** saved (drop-and-vanish policy — see [`../features/items/item-inventory-system.md`](../features/items/item-inventory-system.md)). Broadcasts drop messages to the room via `ItemInteractionHandler`.  
 **Usage:** `drop <item>`  
 **Schema:** `Token TargetSpec "item"` (required)  
 **Dependencies:** `IItemSystem`, `EntityService`, `IEventBus`  
@@ -161,7 +161,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Aliases:** none  
 **MatchingMode:** `Partial`  
 **Location:** `Core/Modules/Items/Commands/GetCommand.cs`  
-**Description:** Picks up a named item from the ground in the current room and adds it to the player's inventory. The `TargetSpec` resolves through `IItemSystem.TryFindItemInRoom(invoker, room, spec)` over the room view's item order (an ordinal picks the Nth match: [Targeting](../features/commands/command-framework.md#targeting)). On no match: "You don't see that here." `IItemSystem.MoveToInventory` mutates ECS state (removes `LocationComponent` from item, appends to `InventoryComponent`); both item and player entities are saved immediately. Broadcasts pickup messages to the room via `ItemInteractionHandler`.  
+**Description:** Picks up a named item from the ground in the current room and adds it to the player's inventory. The `TargetSpec` resolves through `IItemSystem.TryFindItemInRoom(invoker, room, spec)` over the room view's item order (an ordinal picks the Nth match: [Targeting](../features/commands/command-framework.md#targeting)). On no match: "You don't see that here." `IItemSystem.MoveToInventory` mutates ECS state (removes `LocationComponent` from item, appends to `InventoryComponent`); the command saves nothing; the periodic flush writes both. Broadcasts pickup messages to the room via `ItemInteractionHandler`.  
 **Usage:** `get <item>`  
 **Typed output:** refusals are `CommandRefusalMessage` (`NoLocation`, `MissingArgument`, `TargetNotFound`), written through `RefuseAsync`, so the dispatch reports `CommandOutcome.Rejected`.  
 **Schema:** `Token TargetSpec "item"` (required)  

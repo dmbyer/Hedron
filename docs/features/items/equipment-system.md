@@ -46,7 +46,7 @@ The contribution is **derived on read, never stored** (the [contributor seam](..
 
 ### Migration guard
 
-`CharacterHydrationHandler` attaches an empty `EquipmentComponent` to characters persisted before slice 7. The component is persisted on the character's next save-on-change event.
+`CharacterHydrationHandler` attaches an empty `EquipmentComponent` to characters persisted before slice 7. The component is persisted by the next periodic flush that finds the character dirty.
 
 ## Interface
 

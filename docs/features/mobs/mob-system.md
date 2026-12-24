@@ -48,7 +48,7 @@ The seam self-documents in code — describe behaviour here, not signatures:
 ## Considerations
 
 - **`MobDataComponent` is cross-cutting.** Placed under `Core/ECS/Components/` so future modules (combat, AI, dialogue) can query mob names without a domain dependency on `Core/Modules/Mobs/`. Mirrors `ItemDataComponent`.
-- **`BlueprintComponent` is retained on live mob entities.** Unlike items (which clear `BlueprintComponent` on pickup — INV-21), mobs have no pickup transition. The INV-21 obligation (clear `BlueprintComponent` from the dead entity before re-spawning) is tracked in [`../../roadmap/backlog.md`](../../roadmap/backlog.md).
+- **`BlueprintComponent` is retained on live mob entities** as an origin record, as on items (INV-21). Slot vacancy comes from `MobDiedEvent`.
 - **Event publication ordering.** `MkMobCommand` and `SetMobCommand` write YAML first, save entity second, publish event last — matching the crash-safety ordering precedent in `SessionEntry.CreateCharacterAsync` (character save before account save). This ensures the template file exists on disk before any crash window opens.
 - **Mob display.** `BroadcastSystem.SendRoomDescriptionAsync` reads the observer's `IRoomContentsSystem.GetMobs` view and populates `RoomDescriptionMessage.Mobs` with `ListingRow(Name, Count)` rows: mobs of the same blueprint and name stack. `TelnetOutputFormatter` renders one line per row, capitalized, with a leading `(xN)` for a stack: `"(x2) A field rat is here."` Mobs that only share a name never stack.
 - **`look <mob>` is out of scope.** Inspecting a specific mob by keyword belongs with `kill <mob>` argument resolution in the combat slice.
