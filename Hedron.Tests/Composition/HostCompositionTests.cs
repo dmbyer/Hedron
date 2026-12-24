@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Hedron.Tests.Harness;
 using Microsoft.Extensions.Configuration;
@@ -12,8 +13,8 @@ namespace Hedron.Tests.Composition
     /// Guards the split hosted-service registration (content-tooling S0). After the
     /// <c>AddHostedService</c> calls were factored out of <see cref="CompositionRoot.Register"/>
     /// into <see cref="CompositionRoot.AddGameplayHostedServices"/>, the full gameplay host
-    /// (the telnet <c>Server</c>) must still compose exactly the six hosted services it did
-    /// before — the split must not silently drop one. The web authoring host composes a
+    /// (the telnet <c>Server</c>) must compose exactly its seven hosted services — the split
+    /// must not silently drop one. The web authoring host composes a
     /// trimmed set, exercised by launching that host (host plumbing, not unit-tested).
     /// </summary>
     /// <remarks>
@@ -29,18 +30,36 @@ namespace Hedron.Tests.Composition
 
             services.AddGameplayHostedServices();
 
-            var implementationTypeNames = services
-                .Where(d => d.ServiceType == typeof(IHostedService))
-                .Select(d => d.ImplementationType?.Name)
-                .ToHashSet();
+            // In order: the loop starts before, and so stops after, everything that posts to it.
+            Assert.Equal(
+                new[]
+                {
+                    "PersistenceBootstrap", "WorldContentBootstrap", "RegistryValidationBootstrap",
+                    "GameLoop", "PersistenceFlushTimer", "TelnetServer", "HeartbeatBackgroundService",
+                },
+                HostedServiceNames(services));
+        }
 
-            Assert.Contains("PersistenceBootstrap", implementationTypeNames);
-            Assert.Contains("WorldContentBootstrap", implementationTypeNames);
-            Assert.Contains("RegistryValidationBootstrap", implementationTypeNames);
-            Assert.Contains("PersistenceFlushTimer", implementationTypeNames);
-            Assert.Contains("TelnetServer", implementationTypeNames);
-            Assert.Contains("HeartbeatBackgroundService", implementationTypeNames);
-            Assert.Equal(6, implementationTypeNames.Count);
+        // A factory registration has no ImplementationType; its delegate's return type names it.
+        private static List<string> HostedServiceNames(IServiceCollection services) => services
+            .Where(d => d.ServiceType == typeof(IHostedService))
+            .Select(d => d.ImplementationType?.Name ?? d.ImplementationFactory!.GetType().GenericTypeArguments[1].Name)
+            .ToList();
+
+        [Fact]
+        public void Only_the_gameplay_host_composes_a_game_loop()
+        {
+            var config = new ConfigurationBuilder().AddInMemoryCollection(TestComposition.BaseSettings).Build();
+
+            var web = new ServiceCollection();
+            web.Register(config);
+            web.AddContentBootstrapHostedServices();
+            var playtest = new ServiceCollection();
+            playtest.Register(config);
+            playtest.AddWorldBootstrapHostedServices();
+
+            Assert.DoesNotContain(web, d => d.ServiceType == typeof(IGameLoop));
+            Assert.DoesNotContain(playtest, d => d.ServiceType == typeof(IGameLoop));
         }
 
         /// <summary>

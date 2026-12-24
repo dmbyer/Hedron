@@ -72,6 +72,7 @@ using Hedron.Core.Sessions;
 using Hedron.Core.Systems;
 using Hedron.Server.Sessions;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Hedron.Server;
 
@@ -200,14 +201,20 @@ public static partial class CompositionRoot
 
     /// <summary>
     /// Composes the hosted services for the full gameplay host (the telnet server): startup
-    /// bootstraps, the periodic persistence flush, the telnet listener, and the heartbeat.
+    /// bootstraps, the game loop, the periodic persistence flush, the telnet listener, and the
+    /// heartbeat.
     /// Kept separate from <see cref="Register"/> (which is pure DI) so that other hosts — e.g.
     /// the content-authoring web host — compose their own hosted-service set without inheriting
-    /// the heartbeat/listener. Order matters: bootstraps run before the listener and heartbeat.
+    /// the heartbeat/listener. Order matters: bootstraps run before the listener and heartbeat, and
+    /// the loop starts before (so stops after) everything that posts to it.
     /// </summary>
     public static IServiceCollection AddGameplayHostedServices(this IServiceCollection services)
     {
         services.AddWorldBootstrapHostedServices();
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<GameLoop>();
+        services.AddSingleton<IGameLoop>(sp => sp.GetRequiredService<GameLoop>());
+        services.AddHostedService(sp => sp.GetRequiredService<GameLoop>());
         services.AddHostedService<PersistenceFlushTimer>();
         services.AddHostedService<TelnetServer>();
         services.AddHostedService<HeartbeatBackgroundService>();
