@@ -6,6 +6,7 @@ using Hedron.Core.Modules.Abilities;
 using Hedron.Core.Modules.Aspects;
 using Hedron.Core.Modules.Death;
 using Hedron.Core.Modules.Effects;
+using Hedron.Core.Modules.EntityState.Systems;
 using Hedron.Core.Modules.Simulation.Systems;
 using Hedron.Core.Modules.Stats;
 using Hedron.Core.Systems;
@@ -137,7 +138,7 @@ namespace Hedron.Tests.Simulation
         private static readonly Draw HitRoll = new("Next", 1, 401);
         private static readonly Draw KickStrike = new("Next", 20, 321);
 
-        /// <summary>A mob with full pools, so end-of-round regeneration changes nothing.</summary>
+        /// <summary>A mob with full pools.</summary>
         private static uint NewCaster(SandboxWorld world, int hp = 1_000_000, int stamina = 1000, params string[] abilities)
         {
             var entity = world.EntityService.CreateEntity();
@@ -339,6 +340,45 @@ namespace Hedron.Tests.Simulation
                 .ExecuteRun(world, a, b, new RoundRobinPolicy(), new MeleeOnlyPolicy(), maxTicksPerRun: 1, runIndex: 0);
 
             Assert.Equal(expectedDamage, record.SideADamageDealt);
+        }
+
+        [Fact]
+        public void No_pool_regenerates_during_a_fight()
+        {
+            const int rounds = 6; // spans two of the idle regeneration ticks
+            var world = NewWorld(new CountingRandom(
+                Enumerable.Range(0, rounds).SelectMany(_ => new[] { 0, Misses, Misses })));
+            var a = NewCaster(world);
+            var b = NewCaster(world);
+            foreach (var id in new[] { a, b })
+            {
+                var pools = world.EntityService.Get<PoolsComponent>(id);
+                pools.CurrentHp = 500;
+                pools.CurrentMana = 500;
+                pools.CurrentStamina = 500;
+                pools.CurrentAstra = 100;
+            }
+            var before = (Pools(world, a), Pools(world, b));
+
+            Fight(world, a, b, new MeleeOnlyPolicy(), new MeleeOnlyPolicy(), rounds);
+
+            Assert.Equal(before, (Pools(world, a), Pools(world, b)));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void A_fight_that_cannot_start_throws(bool sideAIncapacitated)
+        {
+            var world = NewWorld(new CountingRandom());
+            var a = NewCaster(world);
+            var b = NewCaster(world);
+            world.EntityService.AddComponent(
+                sideAIncapacitated ? a : b,
+                new EntityStateComponent { ActiveStates = EntityStateFlags.Incapacitated });
+
+            Assert.Throws<InvalidOperationException>(
+                () => Fight(world, a, b, new MeleeOnlyPolicy(), new MeleeOnlyPolicy(), rounds: 1));
         }
 
         [Theory]

@@ -412,7 +412,7 @@ and respawning at the raw `HpMax` — not the death check. Combat now reads effe
 
 **What remains (Phase 6, with Tier 1 content and the player-facing ascension trigger):**
 - **Tier step magnitude.** One tier up now wins almost every reference-build fight
-  (`SimulationInvariantTests.OneBandHigher_ReferenceBuild_WinRate_Pinned`: 197/3 at seed 2026, N 200;
+  (`SimulationInvariantTests.OneBandHigher_ReferenceBuild_WinRate_AboveFloor` guards the floor;
   2000-run sweep 98.9%, T1B1 vs T0B3 100%), and equal tier-2 fights end in ~15 ticks instead of ~44.
   Tune `AscensionConstants.TierBaselineStep`/`TrackedScores` (and its mirror in the standards
   tunables) and/or `HigherBandWinRateFloor` against Tier-1 content, under the `balance-tuning` skill.

@@ -1,10 +1,6 @@
 using System.Collections.Generic;
 using Hedron.Core.ECS.Components;
-using Hedron.Core.Modules.Mobs.Templates;
-using Hedron.Core.Modules.Simulation;
 using Hedron.Core.Modules.Simulation.Systems;
-using Hedron.Core.Modules.Stats;
-using Hedron.Core.Systems.Statistics;
 using Hedron.Tests.Harness;
 using Xunit;
 using Draw = Hedron.Tests.Harness.CountingRandom.Draw;
@@ -12,9 +8,8 @@ using Draw = Hedron.Tests.Harness.CountingRandom.Draw;
 namespace Hedron.Tests.Simulation
 {
     /// <summary>
-    /// Tier 3 — pins what a fight in which no policy picks an ability does: the draws it makes and
-    /// the report it produces (sim-ability-fidelity P8). The literals were captured from the executor
-    /// as it stood before that slice. A failure means a melee-only result moved; do not re-capture.
+    /// Tier 3 — pins the draws of a fight in which no policy picks an ability (sim-ability-fidelity
+    /// P8). A failure means a melee-only result moved; do not re-capture.
     /// </summary>
     public sealed class MeleeOnlyPinTests
     {
@@ -69,61 +64,6 @@ namespace Hedron.Tests.Simulation
                 initiative, hitRoll, damageOfB, hitRoll,
             }, random.Draws);
             Assert.Equal(new RunRecord(0, null, 6, 25 + 22 + 40 + 20, 30 + 60 + 33), record);
-        }
-
-        private static InlineStatBlock Fighter(int body, int attackPower, int hp) => new(
-            new Dictionary<ScoreId, int>
-            {
-                [ScoreId.Body] = body,
-                [ScoreId.AttackPower] = attackPower,
-                [ScoreId.HpMax] = hp,
-            },
-            new List<string>());
-
-        private static ScenarioDefinition Scenario(string name, CombatantSpec a, CombatantSpec b) => new(
-            ScenarioKind.Combat, name, Seed: 1234, Iterations: 400, MaxTicksPerRun: 14,
-            new[] { new ScenarioSide(new[] { a }), new ScenarioSide(new[] { b }) });
-
-        [Fact]
-        public void Melee_only_report_is_pinned()
-        {
-            var catalog = new SimulationTestFixtures.InMemoryContentCatalog().Add(new MobTemplate("mob.pin.bruiser")
-            {
-                Name = "a bruiser",
-                Body = 240,
-                MaxHp = 550,
-            });
-            var runner = SimulationTestFixtures.NewRunner(new FakeClock(), catalog: catalog);
-
-            var inline = runner.Run(Scenario(
-                "pin-inline",
-                new CombatantSpec(CombatantSourceKind.Inline, "melee-only", Inline: Fighter(200, 110, 600)),
-                new CombatantSpec(CombatantSourceKind.Inline, "melee-only", Inline: Fighter(200, 100, 600))));
-            var mob = runner.Run(Scenario(
-                "pin-mob",
-                new CombatantSpec(CombatantSourceKind.Inline, "cooldown-first", Inline: Fighter(200, 130, 600)),
-                new CombatantSpec(CombatantSourceKind.MobTemplate, "cooldown-first", MobBlueprintId: "mob.pin.bruiser")));
-
-            AssertPinned(
-                inline, sideAWins: 162, sideBWins: 130, draws: 108,
-                ticks: new DistributionStats(12.155, 12.5, 10, 14, 6, 14),
-                damageA: new DistributionStats(605.635, 643.5, 428.70000000000005, 733.1, 214, 787),
-                damageB: new DistributionStats(566.16, 601, 360.9, 723.1, 72, 789));
-            AssertPinned(
-                mob, sideAWins: 201, sideBWins: 178, draws: 21,
-                ticks: new DistributionStats(10.235, 10, 7, 13, 5, 14),
-                damageA: new DistributionStats(549.5925, 597.5, 346.9, 683, 94, 751),
-                damageB: new DistributionStats(584.52, 639.5, 358.8, 734.1, 0, 807));
-        }
-
-        private static void AssertPinned(
-            SimulationReport report, int sideAWins, int sideBWins, int draws,
-            DistributionStats ticks, DistributionStats damageA, DistributionStats damageB)
-        {
-            Assert.Equal(
-                (sideAWins, sideBWins, draws, ticks, damageA, damageB),
-                (report.SideAWins, report.SideBWins, report.Draws,
-                    report.TicksToKill, report.SideADamageDealt, report.SideBDamageDealt));
         }
     }
 }

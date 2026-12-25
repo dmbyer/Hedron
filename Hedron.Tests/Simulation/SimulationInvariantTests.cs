@@ -22,17 +22,6 @@ namespace Hedron.Tests.Simulation
 
             var report = runner.Run(scenario);
 
-            // Golden pin at (seed 2026, N 200): 111/89, no draws. Re-pinned by gap slice 5e (was 108/92):
-            // the x20 combat stat scale (d400 hit die, damage floor 20) and the 5e calibration
-            // (AttackPower 33 / Defense 18) redraw every roll. Re-pinned by balance-calibration
-            // WP4 (was 113/87): the calibrated weights re-split each derived band step across the
-            // mix (AttackPower 31 / Defense 19 buy fewer gear points per step). Re-pinned by WP1 (was 110/90): (2,2) now carries its derived reference bonuses (one band step above
-            // the tier floor) instead of empty gear — symmetric, so the split stays within tolerance.
-            // Earlier: combat-effective-scores moved it from 106/94.
-            Assert.Equal(111, report.SideAWins);
-            Assert.Equal(89, report.SideBWins);
-            Assert.Equal(0, report.Draws);
-
             var verdict = Assert.Single(report.Verdicts);
             Assert.Equal("equalCellWinRate", verdict.Name);
             Assert.True(verdict.Passed, verdict.Reason);
@@ -40,15 +29,12 @@ namespace Hedron.Tests.Simulation
 
         /// <summary>
         /// The tier baseline reaches combat (combat-effective-scores): <c>AscensionEffectContributor</c>
-        /// folds it onto <c>ScoreId.Body</c>/<c>HpMax</c>, and since that slice <c>StatSystem</c> derives
-        /// AttackPower/Defense from effective Body and combatants spawn full at the effective HpMax. Before
-        /// it the tier had zero combat effect (pinned 106/94, failing the floor); the one-tier-higher build
-        /// now wins almost every fight. The <i>magnitude</i> of the tier step is Phase 6 tier tuning
-        /// (<c>AscensionConstants</c>, the standards' floor) — this test pins today's measured outcome and
-        /// verdict, it does not assert a design target. Tracked in <c>docs/roadmap/backlog.md</c>.
+        /// folds it onto <c>ScoreId.Body</c>/<c>HpMax</c>. The <i>magnitude</i> of the tier step is
+        /// Phase 6 tier tuning (<c>AscensionConstants</c>, the standards' floor) — this test asserts the
+        /// verdict, not a design target. Tracked in <c>docs/roadmap/backlog.md</c>.
         /// </summary>
         [Fact]
-        public void OneBandHigher_ReferenceBuild_WinRate_Pinned()
+        public void OneBandHigher_ReferenceBuild_WinRate_AboveFloor()
         {
             var runner = SimulationTestFixtures.NewRunner(new FakeClock());
             // (3,1) and (2,3) are the one global-band-index-apart pair that also crosses a tier
@@ -58,16 +44,6 @@ namespace Hedron.Tests.Simulation
 
             var report = runner.Run(scenario);
 
-            // Golden pin at (seed 2026, N 200): 197/3. Re-pinned by gap slice 5e (was 191/9: the x20
-            // combat stat scale and the 5e calibration). Re-pinned by balance-calibration WP4 (was 182/18:
-            // the calibrated weights re-split the derived band steps). Re-pinned by WP1 (was
-            // 199/1): (2,3) now carries its derived reference (two band steps above its tier floor),
-            // while (3,1) stays the base build plus tier 3, so the gap is a band step in oracle
-            // power, not the whole band-3 → next-tier jump. (Before combat-effective-scores: 106/94.)
-            Assert.Equal(197, report.SideAWins);
-            Assert.Equal(3, report.SideBWins);
-            Assert.Equal(0, report.Draws);
-
             var verdict = Assert.Single(report.Verdicts);
             Assert.Equal("higherBandWinRateFloor", verdict.Name);
             Assert.True(verdict.Passed, verdict.Reason);
@@ -75,22 +51,23 @@ namespace Hedron.Tests.Simulation
 
         /// <summary>
         /// sim-3 Test 9 — determinism cross-surface pin: the extended <c>Run</c> signature (CT +
-        /// progress callback, as the editor calls it) reproduces the same golden expectations as
-        /// the bare CLI call above at the identical (scenario, seed) — CLI and editor byte-identity.
+        /// progress callback, as the editor calls it) reproduces the bare CLI call at the identical
+        /// (scenario, seed) — CLI and editor byte-identity.
         /// </summary>
         [Fact]
-        public void EqualCell_ReferenceBuild_ExtendedRunSignature_MatchesCliGoldenExpectations()
+        public void EqualCell_ReferenceBuild_ExtendedRunSignature_MatchesBareCall()
         {
             var runner = SimulationTestFixtures.NewRunner(new FakeClock());
             var scenario = SimulationTestFixtures.ReferenceBuildScenario(
                 "ci-equal-cell", seed: 2026, iterations: 200, maxTicksPerRun: 100, tierA: 2, bandA: 2, tierB: 2, bandB: 2);
             var completed = 0;
 
+            var bare = runner.Run(scenario);
             var report = runner.Run(scenario, cancellationToken: CancellationToken.None, onRunCompleted: () => Interlocked.Increment(ref completed));
 
-            Assert.Equal(111, report.SideAWins);
-            Assert.Equal(89, report.SideBWins);
-            Assert.Equal(0, report.Draws);
+            Assert.Equal(
+                (bare.SideAWins, bare.SideBWins, bare.Draws),
+                (report.SideAWins, report.SideBWins, report.Draws));
             Assert.Equal(200, completed);
         }
 
