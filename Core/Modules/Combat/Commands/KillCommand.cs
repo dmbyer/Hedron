@@ -11,7 +11,6 @@ using Hedron.Core.Modules.Combat.Systems;
 using Hedron.Core.Modules.EntityState.Systems;
 using Hedron.Core.Output;
 using Hedron.Core.Systems.Selection;
-using Microsoft.Extensions.Logging;
 
 namespace Hedron.Core.Modules.Combat.Commands
 {
@@ -25,7 +24,6 @@ namespace Hedron.Core.Modules.Combat.Commands
         private readonly IEntityStateService _entityStateService;
         private readonly EntityService _entityService;
         private readonly IEventBus _eventBus;
-        private readonly ILogger<KillCommand> _logger;
 
         public string Name => "kill";
         public IReadOnlyList<string> Aliases { get; } = new[] { "k" };
@@ -47,15 +45,13 @@ namespace Hedron.Core.Modules.Combat.Commands
             IRoomContentsSystem roomContents,
             IEntityStateService entityStateService,
             EntityService entityService,
-            IEventBus eventBus,
-            ILogger<KillCommand> logger)
+            IEventBus eventBus)
         {
             _combatSystem = combatSystem;
             _roomContents = roomContents;
             _entityStateService = entityStateService;
             _entityService = entityService;
             _eventBus = eventBus;
-            _logger = logger;
         }
 
         public async Task ExecuteAsync(CommandContext context)
@@ -84,7 +80,7 @@ namespace Hedron.Core.Modules.Combat.Commands
                 return;
             }
 
-            // Gate A — protection check: refuse BEFORE any state transition or StartCombat. An
+            // Gate A — protection check: refuse BEFORE any state transition or TryStartCombat. An
             // ineligible pick is refused, never skipped to the next match (ordinal targeting).
             if (!_combatSystem.CanBeAttacked(mobEntityId))
             {
@@ -96,21 +92,12 @@ namespace Hedron.Core.Modules.Combat.Commands
                 return;
             }
 
-            if (!_entityStateService.TryEnterState(context.InvokerEntityId, EntityStateFlags.InCombat, out var failReason))
+            if (!_combatSystem.TryStartCombat(context.InvokerEntityId, mobEntityId, out var failReason))
             {
                 await context.RefuseAsync(new CommandRefusalMessage(Name, RefusalKind.StateBlocked, failReason!, OutputSeverity.System))
                     .ConfigureAwait(false);
                 return;
             }
-
-            if (!_entityStateService.TryEnterState(mobEntityId, EntityStateFlags.InCombat, out _))
-            {
-                _logger.LogWarning(
-                    "KillCommand: mob {MobEntityId} rejected InCombat state; proceeding anyway.",
-                    mobEntityId);
-            }
-
-            _combatSystem.StartCombat(context.InvokerEntityId, mobEntityId);
 
             await _eventBus.PublishAsync(new CombatStartedEvent(
                 context.InvokerEntityId, mobEntityId, location.RoomEntityId))

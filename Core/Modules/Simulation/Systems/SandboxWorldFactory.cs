@@ -72,8 +72,8 @@ namespace Hedron.Core.Modules.Simulation.Systems
             var stats = new StatSystem(attributes, effects);
             var relativePower = new RelativePowerSystem(ecs, stats, _powerBudget);
             var aspects = new AspectSystem(ecs);
-            var combat = new CombatSystem(ecs, stats, attributes, aspects, random);
             var entityState = new EntityStateService(ecs);
+            var combat = new CombatSystem(ecs, stats, attributes, aspects, entityState, random);
             var abilities = new AbilitySystem(ecs, _abilityRegistry, effects, _effectRegistry, attributes, entityState);
             var regeneration = new RegenerationSystem(ecs, entityState, attributes);
 

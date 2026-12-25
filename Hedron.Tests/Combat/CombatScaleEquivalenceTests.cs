@@ -7,6 +7,7 @@ using Hedron.Core.Modules.Combat;
 using Hedron.Core.Modules.Combat.Systems;
 using Hedron.Core.Modules.Death;
 using Hedron.Core.Modules.Effects.Systems;
+using Hedron.Core.Modules.EntityState.Systems;
 using Hedron.Core.Modules.Stats;
 using Hedron.Core.Modules.Stats.Systems;
 using Hedron.Core.Systems;
@@ -50,7 +51,7 @@ namespace Hedron.Tests.Combat
             var ecs = new EntityService();
             var effects = new EffectSystem(ecs, Array.Empty<IEffectContributor>());
             var attributes = new AttributeSystem(ecs, effects, Options.Create(new DeathOptions()));
-            var combat = new CombatSystem(ecs, new StatSystem(attributes, effects), attributes, new AspectSystem(ecs), rng);
+            var combat = new CombatSystem(ecs, new StatSystem(attributes, effects), attributes, new AspectSystem(ecs), new EntityStateService(ecs), rng);
             return (combat, ecs, effects);
         }
 
@@ -81,7 +82,7 @@ namespace Hedron.Tests.Combat
                     for (var face = 1; face <= CombatConstants.HitDieSides; face++)
                     {
                         probe.Face = face;
-                        if (combat.ExecuteRound(attacker, defender).AttackerHit) hits++;
+                        if (combat.ResolveMeleeStrike(attacker, defender).AttackerHit) hits++;
                     }
 
                     var x = oldDefense - oldBody / 2;
@@ -115,7 +116,7 @@ namespace Hedron.Tests.Combat
             var attacker = new EntityBuilder(ecs).AsPlayer().WithAttributes(body: 200).WithPools(hp: 2000).Build(); // AttackPower 100
             var defender = new EntityBuilder(ecs).AsMob("dummy").WithAttributes(body: 200).WithPools(hp: 2000).Build();
 
-            var result = combat.ExecuteRound(attacker, defender);
+            var result = combat.ResolveMeleeStrike(attacker, defender);
 
             Assert.True(result.AttackerHit);
             Assert.Equal(new[] { (1, CombatConstants.HitDieSides + 1), (20, 100 + 21) }, probe.Calls);
@@ -131,7 +132,7 @@ namespace Hedron.Tests.Combat
             var defender = new EntityBuilder(ecs).AsMob("dummy").WithAttributes(body: 0).WithPools(hp: 2000).Build();
             TestEffects.ApplyStatModifier(effects, attacker, ScoreId.AttackPower, -1000); // floors at 0
 
-            combat.ExecuteRound(attacker, defender);
+            combat.ResolveMeleeStrike(attacker, defender);
 
             Assert.Equal((20, 21), probe.Calls[1]);
         }

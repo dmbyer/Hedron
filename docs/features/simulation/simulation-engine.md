@@ -114,22 +114,23 @@ same seam (backlogged, not built).
 
 `CombatScenarioExecutor.ExecuteRun` drives one 1v1 run to completion by calling system methods
 directly. The live game is the reference: abilities are used between ticks, so they resolve first,
-and an ability comes on top of the swing. Each round:
+and an ability comes on top of the swing. Before the first round, `ICombatSystem.TryStartCombat`
+starts the fight, and a refusal throws. Each round:
 
-1. Draw a **randomized** initiative order from the run's own `IRandom` — a fixed order would give
-   one side a structural first-strike advantage, silently biasing the equal-cell 50% expectation the
-   CI invariant exists to catch.
-2. **Abilities**, in initiative order: each living combatant's policy may use at most one. The
+1. `ICombatSystem.PlanExchanges` plans the round's one exchange, tossing who strikes first from the
+   run's own `IRandom` — a fixed order would give one side a structural first-strike advantage,
+   silently biasing the equal-cell 50% expectation the CI invariant exists to catch.
+2. **Abilities**, in strike order: each living combatant's policy may use at most one. The
    target is `IAbilitySystem.GetFixedTarget`, else the opponent. The executor calls `Activate`, then
    `ICombatSystem.ResolveAbilityStrike` with the ability's aspect for an offensive one, mirroring
    `AbilityInvocationPipeline` minus every event publish. A failed activation spends nothing and
    does not cost the swing.
 3. `IEffectSystem.AdvanceTick`, apply due periodics directly (no `EffectExpiredEvent` — no bus),
    check for a combatant at 0 HP, then `IAbilitySystem.AdvanceCooldowns`.
-4. **Swings**, in the same order: each living combatant calls `ICombatSystem.ExecuteRound`.
-5. `IRegenerationSystem.ApplyTickRegen`, then `IAttributeSystem.ReconcileAllPools`. Nothing in the
-   sandbox sets `InCombat`, so both sides regenerate mid-fight, which live players don't
-   ([backlog](../../roadmap/backlog.md)).
+4. **Strikes**: `ICombatSystem.ResolveExchange`, the live tick's own resolution. No counterattack
+   follows a strike that ends the fight.
+5. `IRegenerationSystem.ApplyTickRegen`, then `IAttributeSystem.ReconcileAllPools`. Both fighters
+   are `InCombat`, so baseline regeneration skips them, as live.
 
 The round length is the configured heartbeat interval (`HeartbeatOptions`), passed to the executor's
 constructor. It drives effect durations and cooldowns. A kill ends the run at once, whether by
@@ -324,7 +325,7 @@ identically whether the CLI or the editor wrote it — `List` never throws on an
   combat effect (the real gaps were the derived scores' raw-`Body` base and combatants spawning at the
   raw max — not the death check). Now `AscensionEffectContributor`'s `Body`/`HpMax` fold raises
   attack, defense and starting HP, and the promoted one-band-higher CI invariant passes the standards'
-  65% floor (pinned 197/3 at seed 2026, N 200; it was 106/94). The *magnitude* of the tier step is
+  65% floor. The *magnitude* of the tier step is
   Phase 6 tier tuning, along with the oracle's projection asymmetry (it projects the baseline onto
   `Body`/`HpMax` but not the derived scores). The sandbox executor reconciles pools after regen each
   tick, mirroring the live `PoolReconcileTickHandler`. See

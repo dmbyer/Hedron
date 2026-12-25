@@ -3,6 +3,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Hedron.Core.Events;
+using Hedron.Core.Modules.Abilities.Handlers;
+using Hedron.Core.Modules.Combat.Handlers;
+using Hedron.Core.Modules.Effects.Handlers;
+using Hedron.Core.Modules.Regeneration.Handlers;
+using Hedron.Core.Modules.Time.Events;
 using Hedron.Tests.Harness;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -67,6 +72,28 @@ namespace Hedron.Tests.Composition
             Assert.True(missing.Count == 0,
                 "Every DI-registered IEventHandler<T> must be subscribed in CompositionRoot.SubscribeGameplayHandlers " +
                 "for each T it implements:\n" + string.Join("\n", missing));
+        }
+
+        /// <summary>These four share a priority, and gameplay relies on their order.</summary>
+        [Fact]
+        public void Heartbeat_runs_effects_then_cooldowns_then_combat_then_regeneration()
+        {
+            var (_, provider) = TestComposition.Build(subscribe: true);
+            using var disposal = provider;
+
+            var bus = (EventBus)provider.GetRequiredService<IEventBus>();
+            var expected = new[]
+            {
+                typeof(EffectTickHandler), typeof(AbilityCooldownTickHandler),
+                typeof(CombatTickHandler), typeof(RegenerationTickHandler),
+            };
+
+            var dispatched = bus.GetSubscriptions()
+                .Where(s => s.EventType == typeof(HeartbeatTickEvent))
+                .Select(s => s.HandlerType)
+                .Where(expected.Contains);
+
+            Assert.Equal(expected, dispatched);
         }
 
         [Fact]

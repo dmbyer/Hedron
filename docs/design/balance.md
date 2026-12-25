@@ -178,8 +178,9 @@ Two things the curve does not account for:
 ## Known gaps (tracked in [`backlog.md`](../roadmap/backlog.md))
 
 - **Ascension tier step is untuned** *(mechanism fixed by combat-effective-scores)* — the baseline
-  now reaches combat, and one tier up wins ~99–100% of reference-build fights (one-band-higher CI
-  pin 197/3, passing the 65% floor; equal tier-2 fights end in ~15 ticks instead of ~44). The step's
+  now reaches combat, and one tier up wins ~99–100% of reference-build fights (the one-band-higher CI
+  test passes the 65% floor; equal tier-2 fights end in ~15 ticks instead of ~44, both sweep figures
+  measured before simulated fighters stopped regenerating mid-fight). The step's
   magnitude, and the oracle's projection asymmetry (it projects the baseline onto `Body`/`HpMax` but
   not onto the `AttackPower`/`Defense` that effective `Body` now raises — also why a sandbox tier-1
   combatant reads stronger than a live tier-1 mob), are Phase 6 tier tuning. Tier-0 content is

@@ -6,6 +6,7 @@ using Hedron.Core.Modules.Abilities;
 using Hedron.Core.Modules.Aspects;
 using Hedron.Core.Modules.Death;
 using Hedron.Core.Modules.Effects;
+using Hedron.Core.Modules.EntityState.Systems;
 using Hedron.Core.Modules.Simulation.Systems;
 using Hedron.Core.Modules.Stats;
 using Hedron.Core.Systems;
@@ -135,9 +136,9 @@ namespace Hedron.Tests.Simulation
 
         private static readonly Draw Initiative = new("Next", 0, 2);
         private static readonly Draw HitRoll = new("Next", 1, 401);
-        private static readonly Draw KickStrike = new("Next", 20, 321);
+        private static readonly Draw KickStrike = new("Next", 20, 171);
 
-        /// <summary>A mob with full pools, so end-of-round regeneration changes nothing.</summary>
+        /// <summary>A mob with full pools.</summary>
         private static uint NewCaster(SandboxWorld world, int hp = 1_000_000, int stamina = 1000, params string[] abilities)
         {
             var entity = world.EntityService.CreateEntity();
@@ -189,7 +190,7 @@ namespace Hedron.Tests.Simulation
 
             Fight(world, a, b, CooldownFirst, new MeleeOnlyPolicy(), rounds: 1);
 
-            Assert.Equal(140, world.Stats.Get(a, ScoreId.Body));
+            Assert.Equal(50, world.Stats.Get(a, ScoreId.Body));
             Assert.Equal(40, world.Stats.Get(b, ScoreId.Body));
         }
 
@@ -210,7 +211,7 @@ namespace Hedron.Tests.Simulation
         [Fact]
         public void Both_abilities_resolve_before_either_swing()
         {
-            var random = new CountingRandom(new[] { 1, 100, 200, Misses, Misses });
+            var random = new CountingRandom(new[] { 1, 100, 160, Misses, Misses });
             var world = NewWorld(random);
             var a = NewCaster(world, abilities: "kick");
             var b = NewCaster(world, abilities: "kick");
@@ -218,7 +219,7 @@ namespace Hedron.Tests.Simulation
             var record = Fight(world, a, b, CooldownFirst, CooldownFirst, rounds: 1);
 
             Assert.Equal(new[] { Initiative, KickStrike, KickStrike, HitRoll, HitRoll }, random.Draws);
-            Assert.Equal((190, 90), (record.SideADamageDealt, record.SideBDamageDealt)); // B drew first
+            Assert.Equal((150, 90), (record.SideADamageDealt, record.SideBDamageDealt)); // B drew first
         }
 
         [Theory]
@@ -227,7 +228,7 @@ namespace Hedron.Tests.Simulation
         public void Cooldowns_run_on_the_round_length(int roundSeconds, int[] expectedRounds)
         {
             var world = NewWorld(new FakeRandom(9));
-            var a = NewCaster(world, abilities: "kick");
+            var a = NewCaster(world, stamina: 2000, abilities: "kick"); // three kicks
             var b = NewCaster(world);
             var policy = new AbilityRounds(CooldownFirst);
 
@@ -249,7 +250,7 @@ namespace Hedron.Tests.Simulation
             Fight(world, a, b, CooldownFirst, new MeleeOnlyPolicy(), rounds: 15);
 
             var damageBounds = random.Draws.Where(d => d.MinInclusive == 20).Select(d => d.MaxExclusive).ToList();
-            Assert.Equal(Enumerable.Repeat(91, 14).Append(41), damageBounds); // AttackPower 70 buffed, 20 after
+            Assert.Equal(Enumerable.Repeat(46, 14).Append(41), damageBounds); // AttackPower 25 buffed, 20 after
         }
 
         [Theory]
@@ -258,7 +259,7 @@ namespace Hedron.Tests.Simulation
         public void A_lethal_ability_ends_the_run_at_once(int initiative, int expectedWinner)
         {
             // Two rounds of misses, then the first actor's kick (ready in round 3) kills.
-            var random = new CountingRandom(new[] { initiative, Misses, Misses, initiative, Misses, Misses, initiative, 320 });
+            var random = new CountingRandom(new[] { initiative, Misses, Misses, initiative, Misses, Misses, initiative, 170 });
             var world = NewWorld(random);
             var a = NewCaster(world, hp: 100, abilities: "kick");
             var b = NewCaster(world, hp: 100, abilities: "kick");
@@ -339,6 +340,45 @@ namespace Hedron.Tests.Simulation
                 .ExecuteRun(world, a, b, new RoundRobinPolicy(), new MeleeOnlyPolicy(), maxTicksPerRun: 1, runIndex: 0);
 
             Assert.Equal(expectedDamage, record.SideADamageDealt);
+        }
+
+        [Fact]
+        public void No_pool_regenerates_during_a_fight()
+        {
+            const int rounds = 6; // spans two of the idle regeneration ticks
+            var world = NewWorld(new CountingRandom(
+                Enumerable.Range(0, rounds).SelectMany(_ => new[] { 0, Misses, Misses })));
+            var a = NewCaster(world);
+            var b = NewCaster(world);
+            foreach (var id in new[] { a, b })
+            {
+                var pools = world.EntityService.Get<PoolsComponent>(id);
+                pools.CurrentHp = 500;
+                pools.CurrentMana = 500;
+                pools.CurrentStamina = 500;
+                pools.CurrentAstra = 100;
+            }
+            var before = (Pools(world, a), Pools(world, b));
+
+            Fight(world, a, b, new MeleeOnlyPolicy(), new MeleeOnlyPolicy(), rounds);
+
+            Assert.Equal(before, (Pools(world, a), Pools(world, b)));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void A_fight_that_cannot_start_throws(bool sideAIncapacitated)
+        {
+            var world = NewWorld(new CountingRandom());
+            var a = NewCaster(world);
+            var b = NewCaster(world);
+            world.EntityService.AddComponent(
+                sideAIncapacitated ? a : b,
+                new EntityStateComponent { ActiveStates = EntityStateFlags.Incapacitated });
+
+            Assert.Throws<InvalidOperationException>(
+                () => Fight(world, a, b, new MeleeOnlyPolicy(), new MeleeOnlyPolicy(), rounds: 1));
         }
 
         [Theory]

@@ -136,6 +136,6 @@ namespace Hedron.Tests.Combat
 
         private static CombatRoundEvent Round(uint attacker, uint defender, bool hit, int damage) =>
             new(attacker, defender, Room, new CombatRoundResult(
-                attacker, defender, damage, hit, hit ? CombatRoundOutcome.Hit : CombatRoundOutcome.Miss));
+                attacker, defender, damage, hit, hit ? CombatRoundOutcome.Hit : CombatRoundOutcome.Miss, DefenderHpBefore: 100, DefenderHpAfter: 100));
     }
 }

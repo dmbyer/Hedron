@@ -12,7 +12,6 @@ using Hedron.Core.Modules.Combat.Systems;
 using Hedron.Core.Modules.Effects.Events;
 using Hedron.Core.Modules.EntityState.Systems;
 using Hedron.Core.Output;
-using Microsoft.Extensions.Logging;
 using Hedron.Core.Systems.Selection;
 
 namespace Hedron.Core.Modules.Abilities.Commands
@@ -35,7 +34,6 @@ namespace Hedron.Core.Modules.Abilities.Commands
         private readonly IEntityStateService _entityStateService;
         private readonly EntityService _entityService;
         private readonly IEventBus _eventBus;
-        private readonly ILogger<AbilityInvocationPipeline> _logger;
 
         public AbilityInvocationPipeline(
             IAbilitySystem abilitySystem,
@@ -43,8 +41,7 @@ namespace Hedron.Core.Modules.Abilities.Commands
             IRoomContentsSystem roomContents,
             IEntityStateService entityStateService,
             EntityService entityService,
-            IEventBus eventBus,
-            ILogger<AbilityInvocationPipeline> logger)
+            IEventBus eventBus)
         {
             _abilitySystem = abilitySystem ?? throw new ArgumentNullException(nameof(abilitySystem));
             _combatSystem = combatSystem ?? throw new ArgumentNullException(nameof(combatSystem));
@@ -52,7 +49,6 @@ namespace Hedron.Core.Modules.Abilities.Commands
             _entityStateService = entityStateService ?? throw new ArgumentNullException(nameof(entityStateService));
             _entityService = entityService ?? throw new ArgumentNullException(nameof(entityService));
             _eventBus = eventBus ?? throw new ArgumentNullException(nameof(eventBus));
-            _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         }
 
         /// <summary>
@@ -63,14 +59,12 @@ namespace Hedron.Core.Modules.Abilities.Commands
         /// <param name="def">Resolved ability definition.</param>
         /// <param name="target">The parsed target (<c>2.rat</c>), or <c>null</c> when none was typed.</param>
         /// <param name="output">Writer for user-facing messages.</param>
-        /// <param name="loggerContext">Caller type name for warning messages.</param>
         public async Task InvokeAsync(
             uint actorId,
             string abilityId,
             AbilityDefinition def,
             TargetSpec? target,
-            IOutputWriter output,
-            string loggerContext)
+            IOutputWriter output)
         {
             bool isOffensive = _abilitySystem.IsOffensive(abilityId);
             bool wasInCombat = _entityStateService.IsInState(actorId, EntityStateFlags.InCombat);
@@ -97,19 +91,12 @@ namespace Hedron.Core.Modules.Abilities.Commands
             if (isOffensive && resolvedTarget.HasValue
                 && !_entityStateService.IsInState(actorId, EntityStateFlags.InCombat))
             {
-                if (!_entityStateService.TryEnterState(actorId, EntityStateFlags.InCombat, out var failReason))
+                if (!_combatSystem.TryStartCombat(actorId, resolvedTarget.Value, out var failReason))
                 {
                     await output.WriteAsync(new PlainMessage(failReason!, OutputSeverity.System, OutputCategory.System))
                         .ConfigureAwait(false);
                     return;
                 }
-
-                if (!_entityStateService.TryEnterState(resolvedTarget.Value, EntityStateFlags.InCombat, out _))
-                    _logger.LogWarning(
-                        "{Context}: target {Id} rejected InCombat state; proceeding anyway.",
-                        loggerContext, resolvedTarget.Value);
-
-                _combatSystem.StartCombat(actorId, resolvedTarget.Value);
 
                 if (!_entityService.TryGet<LocationComponent>(actorId, out var loc1)) return;
                 await _eventBus.PublishAsync(new CombatStartedEvent(actorId, resolvedTarget.Value, loc1.RoomEntityId))

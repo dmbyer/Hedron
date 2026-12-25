@@ -38,6 +38,7 @@ Use the named tiers in `Core/Events/HandlerPriority.cs`: `State` (10), `Domain` 
 
 - **Lower priority = runs earlier.**
 - State-mutating handlers (combat state changes, inventory moves) should run before notification handlers.
+- Handlers of equal priority run in subscription order (INV-7). If gameplay relies on that order, add a composition test; across tiers, use `Priority`.
 
 In short: a between-tier `HandlerPriority.X + n` only for a no-observer mechanical follow-up of tier X (precedent `PoolReconcileTickHandler`, `Domain + 10`); otherwise split into a phased event, and never use an arbitrary literal (like 37).
 

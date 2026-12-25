@@ -38,9 +38,9 @@ namespace Hedron.Tests.Harness
             {
                 if (!_handlers.TryGetValue(typeof(TEvent), out var list))
                     _handlers[typeof(TEvent)] = list = new List<object>();
-                list.Add(handler);
-                list.Sort((a, b) => ((IEventHandler<TEvent>)a).Priority
-                    .CompareTo(((IEventHandler<TEvent>)b).Priority));
+                // Same insertion as EventBus, so ties dispatch here as they do in play.
+                var index = list.FindLastIndex(h => ((IEventHandler<TEvent>)h).Priority <= handler.Priority);
+                list.Insert(index + 1, handler);
             }
         }
 

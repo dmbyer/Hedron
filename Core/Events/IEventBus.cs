@@ -7,7 +7,7 @@ namespace Hedron.Core.Events
     /// </summary>
     /// <remarks>
     /// Per-handler dispatch order is determined by <see cref="IEventHandler{TEvent}.Priority"/>
-    /// (lower first). See <c>docs/architecture/03-events.md</c>.
+    /// (lower first); handlers of equal priority run in subscription order. See <c>docs/architecture/03-events.md</c>.
     /// </remarks>
     public interface IEventBus
     {

@@ -93,13 +93,13 @@ namespace Hedron.Tests.Progression
                 RelativePower = new RelativePowerSystem(Ecs, Stats, new PowerBudgetSystem(TestTunables.Frozen));
 
                 var aspects = new AspectSystem(Ecs);
-                Combat = new CombatSystem(Ecs, Stats, attributes, aspects, rng);
                 EntityState = new EntityStateService(Ecs);
+                Combat = new CombatSystem(Ecs, Stats, attributes, aspects, EntityState, rng);
 
                 Bus = new RecordingEventBus(dispatch: true);
 
                 var deathSystem = new NoOpDeathSystem();
-                var tickHandler = new CombatTickHandler(Ecs, Combat, EntityState, deathSystem, Stats, Bus, NullLogger<CombatTickHandler>.Instance);
+                var tickHandler = new CombatTickHandler(Ecs, Combat, EntityState, deathSystem, Bus, NullLogger<CombatTickHandler>.Instance);
                 var mobDeathHandler = new CombatMobDeathHandler(Ecs, EntityState, Combat, Bus);
                 Broadcast = new RecordingBroadcastSystem();
                 Preferences = new PreferenceSystem(Ecs);
@@ -109,7 +109,7 @@ namespace Hedron.Tests.Progression
                 var abilities = new AbilitySystem(
                     Ecs, new AbilityRegistry(), effects, new Hedron.Core.Modules.Effects.EffectRegistry(), attributes, EntityState);
                 Pipeline = new AbilityInvocationPipeline(
-                    abilities, Combat, TestSelection.Rooms(Ecs), EntityState, Ecs, Bus, NullLogger<AbilityInvocationPipeline>.Instance);
+                    abilities, Combat, TestSelection.Rooms(Ecs), EntityState, Ecs, Bus);
                 var strikeHandler = new AbilityStrikeHandler(Ecs, Broadcast, new AbilityRegistry(), Bus, Combat);
 
                 Bus.Subscribe<Hedron.Core.Modules.Time.Events.HeartbeatTickEvent>(tickHandler);
@@ -146,9 +146,9 @@ namespace Hedron.Tests.Progression
         [Fact]
         public async Task MobDeath_awards_combat_experience_and_folds_into_effective_score()
         {
-            // combat: hit face=400, minimum damage (kills the 1-HP wounded mob); progression: Body base=12,
+            // combat: toss 0 (the player opens), hit face=400, minimum damage (kills the 1-HP wounded mob); progression: Body base=12,
             // HpMax base=12 (killer/victim at equal effective power → peer scale 1.0, full base each).
-            var rng = new FakeRandom(400, CombatConstants.DamageRollMin, 12, 12);
+            var rng = new FakeRandom(0, 400, CombatConstants.DamageRollMin, 12, 12);
             var world = new TestWorld(rng);
 
             const uint roomId = 1u;
@@ -163,9 +163,7 @@ namespace Hedron.Tests.Progression
 
             var bodyBefore = world.Stats.Get(playerId, ScoreId.Body);
 
-            world.EntityState.TryEnterState(playerId, EntityStateFlags.InCombat, out _);
-            world.EntityState.TryEnterState(mobId, EntityStateFlags.InCombat, out _);
-            world.Combat.StartCombat(playerId, mobId);
+            world.Combat.TryStartCombat(playerId, mobId, out _);
 
             await world.Bus.PublishAsync(Ticks.At(1));
 
@@ -196,9 +194,9 @@ namespace Hedron.Tests.Progression
         public async Task MobDeath_threshold_crossing_raises_effective_score_via_contributor()
         {
             // Enough combat kills to cross the first Body threshold (100) via repeated 12-XP awards.
-            // Each kill draws 4 ints (combat hit+damage, progression Body+HpMax base); 9 kills
+            // Each kill draws 5 ints (combat toss+hit+damage, progression Body+HpMax base); 9 kills
             // (9 * 12 = 108 >= 100) comfortably cross the threshold — queue extra sets as a margin.
-            var perKill = new[] { 400, CombatConstants.DamageRollMin, 12, 12 };
+            var perKill = new[] { 0, 400, CombatConstants.DamageRollMin, 12, 12 };
             var rngValues = Enumerable.Repeat(perKill, 15).SelectMany(x => x).ToArray();
             var rng = new FakeRandom(rngValues);
             var world = new TestWorld(rng);
@@ -217,9 +215,7 @@ namespace Hedron.Tests.Progression
             while (world.Progression.GetImprovementCount(playerId, ScoreId.Body) == 0 && tick < 20)
             {
                 var mobId = MakeMob();
-                world.EntityState.TryEnterState(playerId, EntityStateFlags.InCombat, out _);
-                world.EntityState.TryEnterState(mobId, EntityStateFlags.InCombat, out _);
-                world.Combat.StartCombat(playerId, mobId);
+                world.Combat.TryStartCombat(playerId, mobId, out _);
                 await world.Bus.PublishAsync(Ticks.At(tick));
                 tick++;
             }
@@ -241,8 +237,8 @@ namespace Hedron.Tests.Progression
         [Fact]
         public async Task The_same_kill_awards_less_once_the_killer_wears_gear()
         {
-            // Two kills, 4 ints each: combat hit+damage, then progression Body+HpMax base (12, 12).
-            var rng = new FakeRandom(400, CombatConstants.DamageRollMin, 12, 12, 400, CombatConstants.DamageRollMin, 12, 12);
+            // Two kills, 5 ints each: combat toss+hit+damage, then progression Body+HpMax base (12, 12).
+            var rng = new FakeRandom(0, 400, CombatConstants.DamageRollMin, 12, 12, 0, 400, CombatConstants.DamageRollMin, 12, 12);
             var world = new TestWorld(rng);
 
             const uint roomId = 5u;
@@ -253,9 +249,7 @@ namespace Hedron.Tests.Progression
             {
                 var mobId = MakeWoundedPeerRat(world.Ecs, roomId);
                 var before = world.Progression.GetXp(playerId, ScoreId.Body);
-                world.EntityState.TryEnterState(playerId, EntityStateFlags.InCombat, out _);
-                world.EntityState.TryEnterState(mobId, EntityStateFlags.InCombat, out _);
-                world.Combat.StartCombat(playerId, mobId);
+                world.Combat.TryStartCombat(playerId, mobId, out _);
                 await world.Bus.PublishAsync(Ticks.At(tick));
                 Assert.False(world.Ecs.HasComponent<MobDataComponent>(mobId), "the mob must have died");
                 return world.Progression.GetXp(playerId, ScoreId.Body) - before;
@@ -312,7 +306,7 @@ namespace Hedron.Tests.Progression
 
             var output = new RecordingOutput();
             await world.Pipeline.InvokeAsync(
-                playerId, "kick", new AbilityRegistry().Get("kick"), TargetSpec.Parse("rat"), output.WriterFor(playerId), "test");
+                playerId, "kick", new AbilityRegistry().Get("kick"), TargetSpec.Parse("rat"), output.WriterFor(playerId));
 
             Assert.False(world.Ecs.HasComponent<MobDataComponent>(mobId), "the kick must have killed and destroyed the mob");
             var activated = Assert.Single(world.Bus.Published.OfType<Hedron.Core.Modules.Abilities.Events.AbilityActivatedEvent>());
@@ -344,7 +338,7 @@ namespace Hedron.Tests.Progression
 
             var output = new RecordingOutput();
             await world.Pipeline.InvokeAsync(
-                playerId, "empower", new AbilityRegistry().Get("empower"), null, output.WriterFor(playerId), "test");
+                playerId, "empower", new AbilityRegistry().Get("empower"), null, output.WriterFor(playerId));
 
             var activated = Assert.Single(world.Bus.Published.OfType<Hedron.Core.Modules.Abilities.Events.AbilityActivatedEvent>());
             Assert.False(activated.IsOffensive);
@@ -372,7 +366,7 @@ namespace Hedron.Tests.Progression
 
             var output = new RecordingOutput();
             await world.Pipeline.InvokeAsync(
-                playerId, "empower", new AbilityRegistry().Get("empower"), TargetSpec.Parse("rat"), output.WriterFor(playerId), "test");
+                playerId, "empower", new AbilityRegistry().Get("empower"), TargetSpec.Parse("rat"), output.WriterFor(playerId));
 
             var activated = Assert.Single(world.Bus.Published.OfType<Hedron.Core.Modules.Abilities.Events.AbilityActivatedEvent>());
             Assert.Equal(playerId, activated.TargetEntityId);
@@ -569,7 +563,7 @@ namespace Hedron.Tests.Progression
             {
                 await world.Bus.PublishAsync(new CombatRoundEvent(
                     attackerId, defenderId, 60u,
-                    new CombatRoundResult(attackerId, defenderId, DamageDealt: 120, AttackerHit: true, CombatRoundOutcome.Hit)));
+                    new CombatRoundResult(attackerId, defenderId, DamageDealt: 120, AttackerHit: true, CombatRoundOutcome.Hit, DefenderHpBefore: 100, DefenderHpAfter: 100)));
             }
 
             Assert.True(world.Progression.GetXp(defenderId, ScoreId.Body) > 0,
@@ -585,7 +579,7 @@ namespace Hedron.Tests.Progression
         [Fact]
         public async Task Turning_the_xp_preference_off_silences_narration_but_xp_still_accrues()
         {
-            var world = new TestWorld(new FakeRandom(400, CombatConstants.DamageRollMin, 12, 12));
+            var world = new TestWorld(new FakeRandom(0, 400, CombatConstants.DamageRollMin, 12, 12));
 
             const uint roomId = 70u;
             var playerId = new EntityBuilder(world.Ecs)
@@ -602,9 +596,7 @@ namespace Hedron.Tests.Progression
 
             Assert.False(world.Preferences.IsEnabled(playerId, PreferenceId.ProgressionXpMessages));
 
-            world.EntityState.TryEnterState(playerId, EntityStateFlags.InCombat, out _);
-            world.EntityState.TryEnterState(mobId, EntityStateFlags.InCombat, out _);
-            world.Combat.StartCombat(playerId, mobId);
+            world.Combat.TryStartCombat(playerId, mobId, out _);
             await world.Bus.PublishAsync(Ticks.At(1));
 
             Assert.Equal(12, world.Progression.GetXp(playerId, ScoreId.Body));

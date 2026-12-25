@@ -80,8 +80,8 @@ namespace Hedron.Tests.Modules.Economy
                 var attributes = new AttributeSystem(Ecs, noEffects, deathOpts);
                 var stats = new StatSystem(attributes, noEffects);
                 var aspects = new AspectSystem(Ecs);
-                Combat = new CombatSystem(Ecs, stats, attributes, aspects, rng);
                 EntityState = new EntityStateService(Ecs);
+                Combat = new CombatSystem(Ecs, stats, attributes, aspects, EntityState, rng);
                 Wallets = new WalletSystem(Ecs);
 
                 var lootSystem = new CurrencyLootSystem(Ecs, rng);
@@ -96,7 +96,6 @@ namespace Hedron.Tests.Modules.Economy
                     Combat,
                     EntityState,
                     deathSystem,
-                    stats,
                     Bus,
                     NullLogger<CombatTickHandler>.Instance);
 
@@ -118,15 +117,16 @@ namespace Hedron.Tests.Modules.Economy
         ///
         /// The IRandom is shared between CombatSystem and CurrencyLootSystem. The FakeRandom
         /// prescribes enough values:
+        ///   strike-order toss=0 (the lower id, the player, opens),
         ///   hit face=400, minimum damage (combat — 1-HP mob dies instantly), then
         ///   loot_roll=25 (CurrencyLootSystem draws from the same IRandom).
-        /// CombatSystem draws 2 ints per round (hit + damage); loot draws 1.
+        /// CombatSystem draws 1 toss per mutual exchange and 2 ints per hit (hit + damage); loot draws 1.
         /// </summary>
         [Fact]
         public async Task MobDeath_with_loot_increases_killer_wallet_by_seeded_roll()
         {
-            // Sequence: combat hit face=400, minimum damage (kills 1-HP mob), then loot roll=25 (range [10,50]).
-            var rng = new FakeRandom(400, CombatConstants.DamageRollMin, 25);
+            // Sequence: toss (player opens), combat hit face=400, minimum damage (kills 1-HP mob), then loot roll=25 (range [10,50]).
+            var rng = new FakeRandom(0, 400, CombatConstants.DamageRollMin, 25);
             var world = new TestWorld(rng);
 
             const uint roomId = 1u;
@@ -147,9 +147,7 @@ namespace Hedron.Tests.Modules.Economy
                 .With(new CurrencyLootComponent { Ranges = { [CurrencyId.Coin] = (10, 50) } })
                 .Build();
 
-            world.EntityState.TryEnterState(playerId, EntityStateFlags.InCombat, out _);
-            world.EntityState.TryEnterState(mobId, EntityStateFlags.InCombat, out _);
-            world.Combat.StartCombat(playerId, mobId);
+            world.Combat.TryStartCombat(playerId, mobId, out _);
 
             // Pump one heartbeat tick.
             await world.Bus.PublishAsync(Ticks.At(1));
@@ -161,7 +159,7 @@ namespace Hedron.Tests.Modules.Economy
         [Fact]
         public async Task MobDeath_with_loot_publishes_CurrencyAwardedEvent()
         {
-            var rng = new FakeRandom(400, CombatConstants.DamageRollMin, 30);
+            var rng = new FakeRandom(0, 400, CombatConstants.DamageRollMin, 30);
             var world = new TestWorld(rng);
 
             const uint roomId = 2u;
@@ -182,9 +180,7 @@ namespace Hedron.Tests.Modules.Economy
                 .With(new CurrencyLootComponent { Ranges = { [CurrencyId.Coin] = (1, 100) } })
                 .Build();
 
-            world.EntityState.TryEnterState(playerId, EntityStateFlags.InCombat, out _);
-            world.EntityState.TryEnterState(mobId, EntityStateFlags.InCombat, out _);
-            world.Combat.StartCombat(playerId, mobId);
+            world.Combat.TryStartCombat(playerId, mobId, out _);
 
             await world.Bus.PublishAsync(Ticks.At(1));
 
@@ -199,7 +195,7 @@ namespace Hedron.Tests.Modules.Economy
         [Fact]
         public async Task MobDeath_without_loot_component_does_not_publish_CurrencyAwardedEvent()
         {
-            var rng = new FakeRandom(400, CombatConstants.DamageRollMin);
+            var rng = new FakeRandom(0, 400, CombatConstants.DamageRollMin);
             var world = new TestWorld(rng);
 
             const uint roomId = 3u;
@@ -220,9 +216,7 @@ namespace Hedron.Tests.Modules.Economy
                 .With(new BlueprintComponent { BlueprintId = "mob.skeleton" })
                 .Build();
 
-            world.EntityState.TryEnterState(playerId, EntityStateFlags.InCombat, out _);
-            world.EntityState.TryEnterState(mobId, EntityStateFlags.InCombat, out _);
-            world.Combat.StartCombat(playerId, mobId);
+            world.Combat.TryStartCombat(playerId, mobId, out _);
 
             await world.Bus.PublishAsync(Ticks.At(1));
 

@@ -18,6 +18,7 @@ sequenceDiagram
 
     HBS->>Loop: post "heartbeat" (awaited)
     Loop->>Bus: PublishAsync(HeartbeatTickEvent{TickId, Timestamp, Elapsed})
+    Note over Bus,D20: equal priority runs in subscription order: effects → cooldowns → combat → regen
     Bus->>D20: effect tick (effects) · cooldowns · combat rounds (Flow 17) · regen · bleed-out · shops
     Bus->>PRTH: ReconcileAllPools → stored current above effective cap written down
     Bus->>OFTH: FlushAllPendingAsync → drain buffers + append prompt per session
@@ -37,7 +38,7 @@ sequenceDiagram
 7. **Output flush.** `OutputFlushTickHandler` (p=85) calls `ISessionBufferRegistry.FlushAllPendingAsync`: for each session with pending output, drains the buffer, formats and sends messages, then appends one prompt reflecting post-tick state.
 8. **Respawns.** `SpawnSystem` (p=95) checks spawn slots for due respawns. See [death system](../../features/combat/death-system.md).
 
-**Order within priority 20.** Steps 2–5c share priority 20. They currently run in subscription order (`CompositionRoot.Subscriptions.cs`), but that order is not guaranteed: `EventBus` sorts handlers with an unstable sort.
+**Order within priority 20.** Steps 2–5c share priority 20. They run in subscription order (`CompositionRoot.Subscriptions.cs`), which `EventBus` guarantees for handlers of equal priority (INV-7). Gameplay relies on effects → cooldowns → combat → regeneration; `CompositionGuardTests` covers it.
 
 **Overrun.** The service awaits each item before waiting for the next timer tick, so ticks never pile up in the loop's queue. A tick slower than `IntervalMs` is followed by the next one as soon as it ends, behind whatever was posted meanwhile.
 

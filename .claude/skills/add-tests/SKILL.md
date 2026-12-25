@@ -51,9 +51,9 @@ var ecs = new EntityService();
 var attacker = new EntityBuilder(ecs).AsPlayer().WithBody(20).Build();
 var defender = new EntityBuilder(ecs).AsMob().WithPools(hp: 30).Build();
 // d400 hit die (face 400 always hits); Body 20 → AttackPower 10, so damage draws from [20, 30].
-var sys = new CombatSystem(ecs, statSystem, attrSystem, aspectSystem, new FakeRandom(rolls: [400, 30]));
+var sys = new CombatSystem(ecs, statSystem, attrSystem, aspectSystem, new EntityStateService(ecs), new FakeRandom(rolls: [400, 30]));
 
-var result = sys.ExecuteRound(attacker, defender);
+var result = sys.ResolveMeleeStrike(attacker, defender);
 
 Assert.Equal(CombatRoundOutcome.MobDied, result.Outcome);          // the decision
 Assert.True(statSystem.GetCurrentHp(defender) <= 0);               // the invisible state

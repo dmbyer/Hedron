@@ -112,9 +112,9 @@ public class EventBus : IEventBus
         {
             if (!_handlers.TryGetValue(typeof(T), out var list))
                 _handlers[typeof(T)] = list = new();
-            list.Add(handler);
-            list.Sort((a, b) =>
-                ((IEventHandler<T>)a).Priority.CompareTo(((IEventHandler<T>)b).Priority));
+            // After the last handler of equal or lower priority, so ties keep subscription order.
+            var index = list.FindLastIndex(h => ((IEventHandler<T>)h).Priority <= handler.Priority);
+            list.Insert(index + 1, handler);
         }
     }
 
@@ -201,6 +201,8 @@ public class NotificationHandler : IEventHandler<PlayerDeathEvent>  { public int
 ```
 
 Priority is not a replacement for phased events — if ordering implies phases, split the event instead.
+
+**Handlers of equal priority run in subscription order** (INV-7). The subscription order lives in `CompositionRoot.SubscribeGameplayHandlers`. An order that gameplay relies on has a composition test (the heartbeat's effects → cooldowns → combat → regeneration is one); across tiers, use `Priority`.
 
 **Use the named tiers** in `Core/Events/HandlerPriority.cs` — `State` (10), `Domain` (20), `Notification` (80), `OutputFlush` (85), `Persistence` (90), `Ai` (95) — never an arbitrary literal. **A between-tier value (`HandlerPriority.X + n`) is legitimate only for a mechanical follow-up of tier X with no observer of its own:** it must see every tier-X writer's result within the same event, and a phased event would add a type nothing else subscribes to. Precedent: `PoolReconcileTickHandler` at `Domain + 10` writes pool clamp-downs back after every p=20 heartbeat pool writer. If anything else must react to the follow-up, or both handlers carry game rules, split into a phased event instead.
 

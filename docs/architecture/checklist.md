@@ -34,7 +34,7 @@
 
 **INV-6 — Events are past-tense, thin facts.** Named for what happened (`PlayerMovedEvent`, not `MovePlayerEvent`). Payload is minimal unless point-in-time capture is required for correctness. Explanation: [03-events.md](03-events.md).
 
-**INV-7 — Intra-event ordering via priority or multi-phase events, never a god-handler.** Multiple handlers on one event use explicit `Priority`; sequenced phases use ordered past-tense events. No single handler that calls every system in sequence. Explanation: [03-events.md](03-events.md#handler-priorities--ordering), [04-pitfalls.md](04-pitfalls.md).
+**INV-7 — Intra-event ordering via priority or multi-phase events, never a god-handler.** Multiple handlers on one event use explicit `Priority`; sequenced phases use ordered past-tense events. No single handler that calls every system in sequence. Handlers of equal priority run in subscription order; an order that gameplay relies on has a composition test; across tiers, use `Priority`. Explanation: [03-events.md](03-events.md#handler-priorities--ordering), [04-pitfalls.md](04-pitfalls.md).
 
 ## C. Initiators (commands & heartbeat)
 

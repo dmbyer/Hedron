@@ -1,9 +1,9 @@
 # Tier 0 power budget
 
 - **Status:** deferred until content exists (2026-12-23). It is the balance pass, slice 9 of the [current focus](../roadmap/plan.md#current-focus), and starts once a player can choose between two or three real builds. Re-refine it then: the figures and the ability list will have changed.
-- **In force until then:** the pace (R4, R5) and the gear and skills shares (R2, R3) as rough targets for new content, and the XP source rule (R14–R16, relaxed to a rough estimate). The improvements share isn't met until R13 lands; [Tier 0 progression](tier-0-progression.md) decides whether that happens earlier. The rough trim of `kick` and `empower` moves to [one combat round](../roadmap/backlog.md#-one-combat-round-for-live-play-and-the-simulator).
+- **In force until then:** the pace (R4, R5) and the gear and skills shares (R2, R3) as rough targets for new content, and the XP source rule (R14–R16, relaxed to a rough estimate). The improvements share isn't met until R13 lands; [Tier 0 progression](tier-0-progression.md) decides whether that happens earlier. The rough trim of `kick` and `empower` shipped with [one combat round](../roadmap/completed/one-combat-round.md).
 - **Actors:** Administrator (designer), Player, System
-- **Depends on:** [one combat round](../roadmap/backlog.md#-one-combat-round-for-live-play-and-the-simulator) and the slices before it in the [order](../roadmap/plan.md#current-focus). The [simulator slice](../roadmap/completed/sim-ability-fidelity.md) it needed has shipped.
+- **Depends on:** [one combat round](../roadmap/completed/one-combat-round.md) (shipped) and the slices before it in the [order](../roadmap/plan.md#current-focus). The [simulator slice](../roadmap/completed/sim-ability-fidelity.md) it needed has shipped.
 - **Module:** `Core/Modules/BalanceInspection` (budget targets, reference builds), `Core/Modules/Abilities` (ability prices), `Core/Modules/Progression` (the power read, the improvement step). Feature home: [`docs/features/progression/`](../features/progression/progression.md).
 
 **Description.** Tier 0 gets a stated power budget: how much of a character's growth comes from improvements, gear and skills, how much is held back for features that don't exist yet, and how fast it is earned. New XP sources share that budget instead of adding to it. The slice retunes what breaks the budget today (the improvement step and all five abilities) and makes ability power visible to the balance tools. It is a deliberately flexible starting point: few abilities and little gear exist, so the shares are targets a designer can change, not rules the game enforces.
@@ -198,7 +198,7 @@ So the ability target is likely to use the reserve, leaving little for a special
 
 *(Added 2026-12-22 by the [simulator slice](../roadmap/completed/sim-ability-fidelity.md)'s planning and review.)*
 
-- **The simulator regenerates pools during a fight; live play doesn't.** Both fighters regain 20 of every pool every third round, which also pays for extra ability uses. The simulator slice leaves this alone because fixing it moves every melee result. **[One combat round](../roadmap/backlog.md#-one-combat-round-for-live-play-and-the-simulator) fixes it before this slice starts** (moved there 2026-12-23), so no price is measured on the old round.
+- **The simulator no longer regenerates pools during a fight** *(fixed 2026-12-24 by [one combat round](../roadmap/completed/one-combat-round.md))*, so prices are measured on the live round.
 - That slice also replaces any `SimulationInvariantTests` pin or simulator-slice melee report pin it moves with a relationship (or deletes it), re-runs the 12 hunts against their win-rate windows, and re-runs calibration (implied weights and hunting offset).
 - **Every simulated figure in this document predates that fix**, including the tables below. Treat them as approximate and re-measure them before using them as targets.
 - **The offset grid's gap counts tracked scores only.** From the simulator slice on, its opponent carries no ability kit. Once reference kits fill, the kit's power must be added to that gap.
@@ -221,7 +221,7 @@ To convert, +10 / 20 / 30 / 40 / 50 / 60 Body and HP (33 power a point) win 31 /
 - **R10, R11 and scope item 3 now cover all five abilities.** Trimming `kick` alone can't meet R18.
 - **`kick` needs a cost change as well as a damage change.** At 200 stamina its strength stops falling below about 80 base damage, near 330 power: `AbilityStrikeMinDamage` applies to each of five uses. Points near the 200 target: 60 damage at 400 stamina (26.8%), 100 at 500 (26.2%).
 - **`empower` near +5 Body** gives 25.2%, a little over 100 power.
-- **The rough trim ships stronger than these points** *(added 2026-12-24)*: `kick` 150 for 500 stamina and `empower` +10 Body, because at 60 damage nearly every kick hits for the minimum. `blood_pact` shares `empower`'s effect and becomes a net loss until this slice reprices it. Measurements: [one combat round](one-combat-round.md#measurements).
+- **The rough trim shipped stronger than these points** *(added 2026-12-24)*: `kick` 150 for 500 stamina and `empower` +10 Body, because at 60 damage nearly every kick hits for the minimum. `blood_pact` shares `empower`'s effect and becomes a net loss until this slice reprices it. Measurements: [one combat round](../roadmap/completed/one-combat-round.md#measurements).
 - **The sample `power` line becomes about 10500**: `kick` 200 plus `empower` about 100.
 
 ### Placement and seams

@@ -47,8 +47,8 @@ public static partial class CompositionRoot
     /// Wires every gameplay handler to the event bus. The single subscription home for every
     /// composition that runs gameplay: the telnet host (<c>Program.Main</c>) and each playtest
     /// world (<c>PlaytestEngineComposer</c>). Call once per container, after it is built and before
-    /// any hosted service starts. The order below is dispatch-neutral (the bus sorts by priority)
-    /// but is kept stable so subscription inspection stays readable.
+    /// any hosted service starts. The order below matters: handlers of one event
+    /// with equal priority run in the order subscribed here (INV-7).
     /// </summary>
     /// <remarks>
     /// Guarded: <c>Program.cs</c> holds no <c>Subscribe</c> call, and every DI-registered

@@ -53,6 +53,8 @@ namespace Hedron.Tests.Modules.Economy
         {
             public bool TryEnterState(uint entityId, EntityStateFlags state, out string? failReason)
             { failReason = null; return true; }
+            public bool CanEnterState(uint entityId, EntityStateFlags state, out string? failReason)
+            { failReason = null; return true; }
             public void ExitState(uint entityId, EntityStateFlags state) { }
             public bool IsInState(uint entityId, EntityStateFlags state) => false;
             public EntityStateFlags GetStates(uint entityId) => EntityStateFlags.None;

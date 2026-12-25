@@ -1,3 +1,4 @@
+using System.Linq;
 using Hedron.Core.Modules.Abilities;
 using Hedron.Core.Modules.Abilities.Systems;
 using Hedron.Core.Modules.Combat;
@@ -16,10 +17,12 @@ namespace Hedron.Core.Modules.Simulation.Systems
 
     /// <summary>
     /// Drives one 1v1 combat run to completion: a synthetic heartbeat that calls system methods
-    /// directly — no bus, no handlers (INV-5). One round is: initiative draw; ability phase (each
-    /// living combatant's policy may use one ability); effects and cooldowns advance by the round
-    /// length; swings (each living combatant melees); regen; pool reconcile. An ability comes on top
-    /// of the swing, as live. Holds only immutable configuration, so reuse across runs is safe.
+    /// directly — no bus, no handlers (INV-5). The fight starts once, and each round is: plan the
+    /// exchange (which tosses the strike order); ability phase (each living combatant's policy may use
+    /// one ability); effects and cooldowns advance by the round length; the exchange's strikes; regen;
+    /// pool reconcile. An ability comes on top of the swing, as live. Pairing, order and stopping
+    /// belong to <c>ICombatSystem</c>, so a simulated fight follows the live round. Holds only
+    /// immutable configuration, so reuse across runs is safe.
     /// </summary>
     public sealed class CombatScenarioExecutor
     {
@@ -38,6 +41,7 @@ namespace Hedron.Core.Modules.Simulation.Systems
             _abilityRegistry = abilityRegistry;
         }
 
+        /// <exception cref="System.InvalidOperationException">The fight cannot start.</exception>
         public RunRecord ExecuteRun(
             SandboxWorld world,
             uint entityA,
@@ -47,6 +51,10 @@ namespace Hedron.Core.Modules.Simulation.Systems
             int maxTicksPerRun,
             int runIndex)
         {
+            if (!world.Combat.TryStartCombat(entityA, entityB, out var failReason))
+                throw new System.InvalidOperationException(
+                    $"Combat between entities {entityA} and {entityB} could not start: {failReason}");
+
             var damageA = 0;
             var damageB = 0;
             int? winnerSide = null;
@@ -56,11 +64,9 @@ namespace Hedron.Core.Modules.Simulation.Systems
             {
                 ticksElapsed = tick + 1;
 
-                // 1. Draw initiative order from the run's IRandom — a fixed actor order would give
-                // side A a structural first-strike advantage, silently biasing the equal-cell 50%
-                // expectation the CI invariant exists to catch.
-                var aFirst = world.Random.Next(2) == 0;
-                var order = aFirst
+                // 1. Plan the round: one mutual exchange, its strike order decided before anything acts.
+                var exchange = world.Combat.PlanExchanges().Single();
+                var order = exchange.FirstStrikerId == entityA
                     ? new[] { (Self: entityA, Opponent: entityB, Policy: policyA, IsSideA: true),
                                (Self: entityB, Opponent: entityA, Policy: policyB, IsSideA: false) }
                     : new[] { (Self: entityB, Opponent: entityA, Policy: policyB, IsSideA: false),
@@ -105,26 +111,19 @@ namespace Hedron.Core.Modules.Simulation.Systems
                 // 4. Advance ability cooldowns.
                 world.Abilities.AdvanceCooldowns(_roundLength);
 
-                // 5. Swings, in the same initiative order.
-                foreach (var (selfId, opponentId, _, isSideA) in order)
+                // 5. The exchange's strikes.
+                foreach (var swing in world.Combat.ResolveExchange(exchange))
                 {
-                    if (EitherIsDown(world, selfId, opponentId))
-                        break;
-
-                    var swing = world.Combat.ExecuteRound(selfId, opponentId);
+                    var isSideA = swing.AttackerEntityId == entityA;
                     if (isSideA) damageA += swing.DamageDealt; else damageB += swing.DamageDealt;
                     if (swing.Outcome == CombatRoundOutcome.MobDied)
-                    {
                         winnerSide = isSideA ? 0 : 1;
-                        break;
-                    }
                 }
 
                 if (winnerSide.HasValue)
                     break;
 
-                // 6. Regeneration. Nothing in the sandbox sets InCombat, so both sides do
-                // regenerate mid-fight.
+                // 6. Baseline regeneration, as live: it skips fighters in combat.
                 world.Regeneration.ApplyTickRegen(tick);
 
                 // 7. Pool reconcile (mirrors the live PoolReconcileTickHandler): write any pool

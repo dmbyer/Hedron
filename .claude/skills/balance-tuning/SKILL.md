@@ -56,8 +56,8 @@ the change mechanics:
    > **not** validate that either. Until the sweep is generalized onto the `XpSource` vocabulary
    > ([backlog](../../../docs/roadmap/backlog.md) · [balance.md Known gaps](../../../docs/design/balance.md)),
    > tune those rows conservatively and say in the plan that the change is unvalidated.
-3. **Re-run the sweep.** `SimulationInvariantTests` (`Hedron.Tests/Simulation/`) still pins some
-   win rates and kills-to-improvement exactly at fixed seeds. Replace a pin your change moved with a
+3. **Re-run the sweep.** `SimulationInvariantTests` (`Hedron.Tests/Simulation/`) still pins
+   kills-to-improvement exactly at a fixed seed. Replace a pin your change moved with a
    relationship (a higher band wins more often), or delete it; a test going red you didn't expect
    means the change did more than intended.
 4. If the change alters what the balance catalog says (a new knob, a moved home, a changed
@@ -158,9 +158,6 @@ The oracle's numbers are **measured**, not guessed. To re-derive them after a me
   ability on top. Abilities resolve first, then effects and cooldowns advance by
   `Heartbeat:IntervalMs`, then the swings. A kit only matters under a policy that uses it
   (`melee-only` never does).
-- **Regeneration caveat.** Simulated fighters regenerate mid-fight, which live ones don't, so long
-  fights and pool-limited abilities read high. Don't price an ability until that is fixed
-  ([backlog](../../../docs/roadmap/backlog.md)).
 - Determinism: identical scenario + seed + heartbeat interval ⇒ identical report; sweep comparisons
   are apples-to-apples only at the same seed and iteration count.
 
@@ -188,7 +185,7 @@ The oracle's numbers are **measured**, not guessed. To re-derive them after a me
   effective `Body` and the effective `HpMax` cap, so the Ascension baseline (and every `Body`/`HpMax`
   modifier) changes fights. Any slice touching `StatSystem`'s derivations, `AscensionConstants`, the
   oracle's tier projection, or the win-rate tolerances must consult the "Ascension tier tuning"
-  backlog entry first — the pinned one-band-higher test encodes today's *measured* outcome, not a
+  backlog entry first — the one-band-higher test passes on today's *measured* outcome, not a
   design target. Combat-input changes move `SimulationInvariantTests` values: compare before and
   after sweeps that include ability-kit combatants.
 - **Chance/time in systems resolve through `IRandom`/`IClock`** (INV-26) — sim determinism

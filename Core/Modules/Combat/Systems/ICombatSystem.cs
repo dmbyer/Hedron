@@ -22,7 +22,25 @@ namespace Hedron.Core.Modules.Combat.Systems
         /// </summary>
         bool CanBeAttacked(uint targetEntityId);
 
-        void StartCombat(uint attackerEntityId, uint defenderEntityId);
+        /// <summary>
+        /// Puts both fighters in <c>InCombat</c> and pairs them, or returns <c>false</c> with a reason
+        /// worded for the attacker and changes nothing. A mob already fighting is re-paired to the
+        /// newest attacker.
+        /// </summary>
+        bool TryStartCombat(uint attackerEntityId, uint defenderEntityId, out string? failReason);
+
+        /// <summary>
+        /// The round's exchanges from the current pairings, with each strike order decided: a mutual
+        /// pair is one exchange whose opener is tossed, and a fighter whose opponent names someone
+        /// else strikes alone.
+        /// </summary>
+        IReadOnlyList<CombatExchange> PlanExchanges();
+
+        /// <summary>
+        /// Applies an exchange's strikes one at a time and returns one result per strike, in order.
+        /// No counterattack follows a strike that ends the fight.
+        /// </summary>
+        IReadOnlyList<CombatRoundResult> ResolveExchange(CombatExchange exchange);
 
         /// <summary>Removes both pairings, for a fight that ends with a death.</summary>
         void EndCombat(uint attackerEntityId, uint defenderEntityId);
@@ -41,10 +59,10 @@ namespace Hedron.Core.Modules.Combat.Systems
         IReadOnlyList<uint> DisengageAll(uint opponentEntityId);
 
         /// <summary>
-        /// Executes one round of melee combat. Composition source: the attacker's entity
+        /// Resolves one melee strike. Composition source: the attacker's entity
         /// affinity (<c>IAspectSystem.Affinity</c>), empty if untyped.
         /// </summary>
-        CombatRoundResult ExecuteRound(uint attackerEntityId, uint defenderEntityId);
+        CombatRoundResult ResolveMeleeStrike(uint attackerEntityId, uint defenderEntityId);
 
         /// <summary>
         /// Resolves an ability-powered strike that always hits (no hit/miss roll).

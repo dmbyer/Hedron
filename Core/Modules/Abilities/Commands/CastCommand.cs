@@ -79,8 +79,7 @@ namespace Hedron.Core.Modules.Abilities.Commands
                 spellId!,
                 def,
                 target,
-                context.Output,
-                nameof(CastCommand))
+                context.Output)
                 .ConfigureAwait(false);
         }
     }

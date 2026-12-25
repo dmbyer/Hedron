@@ -7,7 +7,8 @@ namespace Hedron.Core.Events
     /// publish follow-on events but contain no game logic themselves.
     /// </summary>
     /// <remarks>
-    /// Priorities tie-break within one event type — lower runs first. See
+    /// Priorities tie-break within one event type — lower runs first, and equal priorities run in
+    /// subscription order. See
     /// <see cref="HandlerPriority"/> for canonical tiers and
     /// <c>docs/architecture/03-events.md</c> for when to use phased events vs. priorities.
     /// </remarks>

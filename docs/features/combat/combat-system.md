@@ -4,7 +4,7 @@
 
 ## What it is / does
 
-`CombatSystem` is a **domain-tier pure system** that owns combat round resolution. It resolves who a player can fight in a room, attaches and removes the `CombatStateComponent` that pairs two combatants, computes each round's hit check and damage, applies aspect math, mutates HP, and returns a structured result. It never publishes events, never calls persistence (INV-5, INV-8), and never calls `IEntityStateService` — state-flag coordination is the command/handler's job, not the round engine's.
+`CombatSystem` is a **domain-tier pure system** that owns combat round resolution. It decides who can be attacked, starts a fight, attaches and removes the `CombatStateComponent` that pairs combatants, plans each tick's exchanges and their strike order, computes each strike's hit check and damage, applies aspect math, mutates HP, and returns structured results. It never publishes events and never calls persistence (INV-5, INV-8). Live combat and the simulator use the same verbs for pairing and strikes.
 
 ## How it works
 
@@ -14,7 +14,7 @@ Finding the mob is not a combat rule: `kill`, `consider` and the ability pipelin
 
 ### Combat state lifecycle
 
-`StartCombat(attackerId, defenderId)` attaches `CombatStateComponent { OpponentEntityId }` to both entities — the metadata that `CombatTickHandler` uses to find active pairs each tick. `EndCombat` removes the component from both, for a fight that ends with a death.
+`TryStartCombat(attackerId, defenderId, out failReason)` checks that both fighters can enter `InCombat` before changing either, then enters both and attaches `CombatStateComponent { OpponentEntityId }` to both — the metadata `PlanExchanges` reads each tick. A blocked attacker gets their own state reason; a blocked target gives "You can't do that right now.", since the target's reason is worded for the target. A mob already fighting is re-paired to the newest attacker. `EndCombat` removes the component from both, for a fight that ends with a death.
 
 A component names one opponent, but several fighters can name the same mob, and the mob names only the latest attacker. The rule is that **while anyone names a mob, the mob names one of them**:
 
@@ -25,7 +25,9 @@ The caller takes an entity out of `InCombat` when it no longer holds a component
 
 ### Round deduplication
 
-`CombatTickHandler` treats a **mutual** pairing (each names the other) as one exchange, so A→B and B→A do not each run as separate rounds per tick. A one-sided pairing (the fighter names a mob that names someone else) is its own exchange with no counterattack, so every attacker swings each tick and the mob swings once, at the fighter it names. The exchanges are planned before the first strike, so re-pointing a mob mid-tick cannot give it a second swing. Within a mutual pair the lower entity id only orders the two strikes: it strikes first, and the other entity counterattacks in the same tick unless the first strike ended the fight. Both strikes route their terminal outcome the same way, so a mob dies (and a player is incapacitated) whichever strike lands the blow. This matters because boot-spawned mobs always hold lower ids than players who connect later, so in the live world the player's blow is usually the counterattack.
+`PlanExchanges` treats a **mutual** pairing (each names the other) as one exchange, so A→B and B→A do not each run as separate rounds per tick. A one-sided pairing (the fighter names a mob that names someone else) is its own exchange with no counterattack, so every attacker swings each tick and the mob swings once, at the fighter it names. The exchanges are planned before the first strike, so re-pointing a mob mid-tick cannot give it a second swing.
+
+Within a mutual pair an even `IRandom` toss picks who strikes first, fresh each tick; a one-sided exchange makes no toss. The toss is made in one private method that takes both ids, which is the place for any condition that should favor a side. `ResolveExchange` resolves the strikes one at a time and stops after one that kills a mob or incapacitates a player (`CombatRoundResult.EndsFight`), so a fighter stopped before striking deals no damage and gets no line. Each result carries `DefenderHpBefore` and `DefenderHpAfter`, so the handler can route a terminal outcome without reading HP before the strike.
 
 ### Hit and damage formula
 
@@ -41,19 +43,19 @@ After raw damage is computed, `IAspectSystem.Affinity(attackerId)` returns the a
 
 ### Outcomes
 
-`CombatRoundOutcome`: `Hit`, `Miss`, `MobDied` (HP ≤ 0 for a `MobDataComponent` entity), `PlayerIncapacitated` (HP ≤ 0 for a `CharacterComponent` entity). `CombatTickHandler` reads the outcome and routes accordingly — it publishes events; the system returns results.
+`CombatRoundOutcome`: `Hit`, `Miss`, `MobDied` (HP ≤ 0 for a `MobDataComponent` entity), `PlayerIncapacitated` (HP ≤ 0 for a `CharacterComponent` entity). `CombatTickHandler` reads each result's outcome, in strike order, and routes accordingly — it publishes events; the system returns results.
 
 ## Interface
 
-- [`ICombatSystem.cs`](../../../Core/Modules/Combat/Systems/ICombatSystem.cs) — `CanBeAttacked`, `StartCombat`, `EndCombat`, `Disengage`, `DisengageAll`, `ExecuteRound`, `ResolveAbilityStrike`. Pure: returns `CombatRoundResult`; never touches the bus or persistence.
+- [`ICombatSystem.cs`](../../../Core/Modules/Combat/Systems/ICombatSystem.cs) — `CanBeAttacked`, `TryStartCombat`, `EndCombat`, `Disengage`, `DisengageAll`, `PlanExchanges`, `ResolveExchange`, `ResolveMeleeStrike`, `ResolveAbilityStrike`. Pure: returns `CombatExchange` and `CombatRoundResult` values; never touches the bus or persistence.
 
 ## Considerations
 
 - **`CombatStateComponent` is not `[Persistent]`** (INV-14 by exclusion) — see [combat.md](combat.md) § How it works.
-- **`ICombatSystem` does not call `IEntityStateService`** — a cohesion choice (Domain→Domain is permitted per INV-2), not an invariant obligation. State-flag coordination belongs in the commands and handlers that bridge peer domain services.
+- **`ICombatSystem` calls `IEntityStateService` only to start a fight** (Domain→Domain is permitted per INV-2), so the two flags and the two pairings change together or not at all. Leaving a fight (`ExitState`) stays with the commands and handlers that bridge the two services.
 - **`DefenderName` point-in-time capture.** `CombatTickHandler` reads `MobDataComponent.Name` from the mob entity **before** publishing `CombatEndedEvent(MobDied)` so `CombatHandler` can render the kill narrative from the payload without accessing a destroyed entity.
 - **`flee` always succeeds.** No fail-chance roll. A skills slice can add a chance-to-fail mechanic if needed.
-- **No mob aggro.** `StartCombat` is a public seam; a future mob-AI tick calls it directly when aggro conditions are met.
+- **No mob aggro.** `TryStartCombat` is a public seam; a future mob-AI tick calls it directly when aggro conditions are met.
 - **The combat stat scale (gap slice 5e).** Every score is ×20, so +1 is a small step that fits a gear slot's rung. The round's stat-unit literals scale with the scores, which keeps the odds of a fight unchanged.
   - **The hit check is a scaled die,** not a d20 with the stat difference divided by 20. Integer division would make most +1 Defense items do nothing.
   - **The threshold is 181 (9×20 + 1), not 200.** A d20 face *r* maps to the scaled faces `[20(r−1)+1, 20r]`, so "≥ 10 + Defense" becomes "≥ 181 + Defense" exactly. A threshold of 200 would cost 19/400 of hit chance at every stat pair.
