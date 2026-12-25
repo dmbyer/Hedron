@@ -14,7 +14,7 @@ namespace Hedron.Core.Modules.Effects
         {
             new EffectDefinition(
                 "empower", EffectKind.StatModifier,
-                new EffectParams(ScoreId.Body, 100),
+                new EffectParams(ScoreId.Body, 10),
                 EffectCategory.Buff, "fixed", 30f,
                 StackPolicy.HighestWins, EffectPhase.Normal),
 
@@ -44,7 +44,7 @@ namespace Hedron.Core.Modules.Effects
 
             new EffectDefinition(
                 "kick_damage", EffectKind.Instant,
-                new EffectParams(ScoreId.HpCurrent, -300),
+                new EffectParams(ScoreId.HpCurrent, -150),
                 EffectCategory.Debuff, "fixed", 0f,
                 StackPolicy.Replace, EffectPhase.Normal),
 

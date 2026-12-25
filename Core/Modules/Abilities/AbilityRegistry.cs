@@ -27,7 +27,7 @@ namespace Hedron.Core.Modules.Abilities
             new AbilityDefinition(
                 "kick", "Kick",
                 AbilityKind.Skill, Activation.Active, Targeting.Target,
-                Costs: new List<ResourceCost> { new ResourceCost(ResourceType.Stamina, 200) },
+                Costs: new List<ResourceCost> { new ResourceCost(ResourceType.Stamina, 500) },
                 Effects: new List<string> { "kick_damage" },
                 CooldownSeconds: 6f,
                 XpAttributeTrack: ScoreId.Body),

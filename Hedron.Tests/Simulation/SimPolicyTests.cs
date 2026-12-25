@@ -125,7 +125,7 @@ namespace Hedron.Tests.Simulation
         {
             var world = NewWorld();
             var self = NewCombatant(world, stamina: 0, mana: 1000);
-            world.Abilities.Learn(self, "kick");    // costs 200 stamina — unaffordable
+            world.Abilities.Learn(self, "kick");    // costs 500 stamina — unaffordable
             world.Abilities.Learn(self, "empower"); // costs 200 mana — affordable
 
             var policy = new CooldownFirstPolicy(new AbilityRegistry(), new EffectRegistry());

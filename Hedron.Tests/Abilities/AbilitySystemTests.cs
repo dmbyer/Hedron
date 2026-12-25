@@ -404,7 +404,7 @@ namespace Hedron.Tests.Abilities
         public void Activate_with_insufficient_stamina_returns_InsufficientResources()
         {
             var (system, ecs, attributes, _, _) = Build();
-            // kick costs 200 Stamina; seed with 0.
+            // kick costs 500 Stamina; seed with 0.
             var actor = PlayerWith(ecs, attributes, system, stamina: 0);
             system.Learn(actor, "kick");
 
@@ -556,8 +556,8 @@ namespace Hedron.Tests.Abilities
             var result = system.Activate(actor, "kick", target);
 
             Assert.Equal(AbilityActivationOutcome.Activated, result.Outcome);
-            // kick costs 200 Stamina.
-            Assert.Equal(800, attributes.GetCurrentStamina(actor));
+            // kick costs 500 Stamina.
+            Assert.Equal(500, attributes.GetCurrentStamina(actor));
         }
 
         // ═══════════════════════════════════════════════════════════════════════════
@@ -620,7 +620,7 @@ namespace Hedron.Tests.Abilities
             // The damage effect must NOT have been applied via the effect system.
             Assert.DoesNotContain(effects.ApplyCalls, call => call.Def.EffectId == "kick_damage");
 
-            // OffensivePower must be set (the raw BaseMagnitude of the kick_damage effect is 15).
+            // OffensivePower is the kick_damage effect's raw magnitude.
             Assert.NotNull(result.OffensivePower);
             Assert.True(result.OffensivePower > 0, "OffensivePower must be positive");
         }
