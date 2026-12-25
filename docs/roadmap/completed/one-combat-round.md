@@ -97,4 +97,6 @@ HpMax is the one the fix pushes further from its setting. Adopting new weights w
 - WP1: also renamed the one `ExecuteRound` mention in `simulation-engine.md`, which the package's docs list omitted.
 - WP1: the `PlaytestRunnerTests.FullPlan` fixture moved from seed 1 to 2 (seeds 1–30 passing: 3 before, 1 after). The plan is fragile, not the change: its walker dies in the back-to-back wolf hunt, respawns and never routes back.
 - WP2: renamed two `SimulationInvariantTests` whose names claimed deleted pins (and the one backlog line naming one), and corrected two `balance-tuning` sentences that still said the invariant tests pin win rates.
+- Review fix: the live round is reported in the player's room, not the opener's. Following the toss would have dropped a separated player's lines at random.
+- Follow-up: walking out of a fight doesn't end it, and the full-session playtest fixture is fragile ([`../backlog.md`](../backlog.md)).
 - Follow-up: [retire the Simulation page](../backlog.md#-retire-the-simulation-page-after-one-combat-round) is unblocked.

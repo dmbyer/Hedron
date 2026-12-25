@@ -356,7 +356,7 @@ namespace Hedron.Tests.Combat
 
         // ── Exchanges ────────────────────────────────────────────────────────────
 
-        /// <summary>A fighter with 100 Body and a mob, paired by hand so no other system takes a draw.</summary>
+        /// <summary>A fighter with 200 Body and a mob, paired by hand so no other system takes a draw.</summary>
         private static (CombatSystem Combat, AttributeSystem Attributes, uint Player, uint Mob) Pair(
             FakeRandom rng, bool mutual, int mobHp = 2000)
         {

@@ -413,7 +413,8 @@ and respawning at the raw `HpMax` — not the death check. Combat now reads effe
 **What remains (Phase 6, with Tier 1 content and the player-facing ascension trigger):**
 - **Tier step magnitude.** One tier up now wins almost every reference-build fight
   (`SimulationInvariantTests.OneBandHigher_ReferenceBuild_WinRate_AboveFloor` guards the floor;
-  2000-run sweep 98.9%, T1B1 vs T0B3 100%), and equal tier-2 fights end in ~15 ticks instead of ~44.
+  2000-run sweep 98.9%, T1B1 vs T0B3 100%), and equal tier-2 fights end in ~15 ticks instead of ~44
+  (measured before simulated fighters stopped regenerating mid-fight).
   Tune `AscensionConstants.TierBaselineStep`/`TrackedScores` (and its mirror in the standards
   tunables) and/or `HigherBandWinRateFloor` against Tier-1 content, under the `balance-tuning` skill.
 - **The oracle's tier projection asymmetry.** `PowerBudgetMath` projects the tier baseline onto the
@@ -437,6 +438,14 @@ typed member: `AbilitySystem.ApplyInstantMagnitude`, `EffectTickHandler`, `Affec
 `SetPlayerCommand`. They are correct today (the wrappers route through the keyed verbs).
 **On-touch ratchet:** a slice that edits one of them collapses its switch onto the keyed verb. No
 dedicated slice.
+
+### 🟡 Walking out of a fight doesn't end it (found 2026-12-24)
+
+Movement neither refuses a fighter in combat nor unpairs them, so after `kill rat` then `east` both sides keep striking across rooms. The round is reported in the player's room. Decide whether moving is refused, counts as `flee`, or ends the fight.
+
+### 🟢 The full-session playtest fixture passes on few seeds
+
+`PlaytestRunnerTests.FullPlan` passes on 1 of seeds 1–30: its walker dies in the back-to-back wolf hunt, respawns and never routes back. The next change to combat draws will likely break it. Separate the two wolf hunts, or let the walker recover from a death.
 
 ### 🟡 Retire the Simulation page (after one combat round)
 

@@ -327,6 +327,31 @@ namespace Hedron.Tests.Combat
                 Assert.Equal(mobId, Assert.IsType<CombatRoundEvent>(fight[0]).AttackerEntityId);
         }
 
+        // ── The event room follows the player, not the toss ──────────────────────
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        public async Task Round_is_reported_in_the_players_room_when_the_fighters_are_apart(int toss)
+        {
+            // Toss, then two misses.
+            var world = new TestWorld(new FakeRandom(toss, 1, 1));
+
+            var mobId = new EntityBuilder(world.Ecs)
+                .AsMob("rat").WithAttributes(body: 200).WithPools(hp: 2000).InRoom(1).Build();
+            var playerId = new EntityBuilder(world.Ecs)
+                .AsPlayer().WithAttributes(body: 200).WithPools(hp: 2000).InRoom(2)
+                .With(new PlayerComponent())
+                .Build();
+            world.Combat.TryStartCombat(playerId, mobId, out _);
+
+            await world.Bus.PublishAsync(Ticks.At(1));
+
+            var strikes = world.Bus.Published.OfType<CombatRoundEvent>().ToList();
+            Assert.Equal(2, strikes.Count);
+            Assert.All(strikes, s => Assert.Equal(2u, s.RoomEntityId));
+        }
+
         // ── INV-21: BlueprintComponent not explicitly cleared before DestroyEntity ──
 
         /// <summary>

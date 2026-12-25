@@ -56,7 +56,12 @@ namespace Hedron.Core.Modules.Combat.Handlers
                 if (!_entityService.TryGet<LocationComponent>(exchange.FirstStrikerId, out var loc))
                     continue;
 
-                var roomEntityId = loc.RoomEntityId;
+                // Lines reach one room only, and nothing unpairs fighters who walk apart, so the
+                // toss must not choose it: a player who is struck second still gets the room.
+                var roomEntityId = _entityService.HasComponent<PlayerComponent>(exchange.SecondStrikerId)
+                    && _entityService.TryGet<LocationComponent>(exchange.SecondStrikerId, out var playerLoc)
+                        ? playerLoc.RoomEntityId
+                        : loc.RoomEntityId;
 
                 foreach (var result in _combatSystem.ResolveExchange(exchange))
                     await ReportStrikeAsync(result, roomEntityId).ConfigureAwait(false);
