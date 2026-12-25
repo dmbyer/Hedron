@@ -19,7 +19,8 @@ namespace Hedron.Tests.Combat
     /// </summary>
     /// <remarks>
     /// <c>bootSpawned</c> picks the id order: a boot-spawned wolf has a lower id than the players,
-    /// one spawned after they joined has a higher id.
+    /// one spawned after they joined has a higher id. Strike order is tossed, so neither the pairings
+    /// nor who swings may depend on which id is lower.
     /// </remarks>
     public sealed class SharedTargetPairingFlowTests
     {

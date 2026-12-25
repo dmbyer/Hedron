@@ -39,7 +39,7 @@ for each (aspect, weight) in composition:
 sum all final_portions; clamp to [0, int.MaxValue]
 ```
 
-Empty composition → magnitude returned unchanged. Called in both `CombatSystem.ExecuteRound` (melee affinity) and `ResolveAbilityStrike` (ability `Aspect` field). Pure: no events, no persistence, no domain calls (INV-2, INV-5).
+Empty composition → magnitude returned unchanged. Called in both `CombatSystem.ResolveMeleeStrike` (melee affinity) and `ResolveAbilityStrike` (ability `Aspect` field). Pure: no events, no persistence, no domain calls (INV-2, INV-5).
 
 ### `AspectAffinitiesComponent`
 
@@ -98,5 +98,5 @@ No new events. `CombatRoundEvent` and `AbilityStrikeResolvedEvent` carry `Aspect
 - [`../../design/gameplay-model.md`](../../design/gameplay-model.md) — Spine A (Aspect), Spine F (Registry layer), and decisions R1–R7.
 - [`systems.md`](../../reference/systems.md) · [`components.md`](../../reference/components.md) — `IAspectSystem`, `IAspectRegistry` and `AspectAffinitiesComponent` in the generated indexes.
 - [`../../roadmap/completed/aspect-foundation.md`](../../roadmap/completed/aspect-foundation.md) — as-built record and decision history (slice 11-d).
-- **Combat** — [`../combat/combat-system.md`](../combat/combat-system.md) for how `IAspectSystem.Resolve` is called in `ExecuteRound` / `ResolveAbilityStrike`.
+- **Combat** — [`../combat/combat-system.md`](../combat/combat-system.md) for how `IAspectSystem.Resolve` is called in `ResolveMeleeStrike` / `ResolveAbilityStrike`.
 - **Registry infrastructure** — [`DefinitionRegistry.cs`](../../../Core/Systems/DefinitionRegistry.cs); the skill doc in [`.claude/skills/add-core-system/SKILL.md`](../../../.claude/skills/add-core-system/SKILL.md) for the enum-vs-string key rule.

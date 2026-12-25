@@ -91,7 +91,7 @@ PlayerRespawnedEvent → SpawnHandler, UIHandler
 
 ### Explicit handler priorities — for intra-event tie-breaking
 
-Within a single event, when multiple handlers legitimately subscribe and one concern must resolve before another, use `Priority`. Not a substitute for phased events — use phases when the ordering represents phases.
+Within a single event, when multiple handlers legitimately subscribe and one concern must resolve before another, use `Priority`. Not a substitute for phased events — use phases when the ordering represents phases. Handlers of equal priority run in subscription order; if gameplay relies on that order, a composition test covers it, and an order across tiers is stated with `Priority`, never left to subscription (INV-7).
 
 ```csharp
 public class CombatHandler : IEventHandler<PlayerDeathEvent>       { public int Priority => 10; }

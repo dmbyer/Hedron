@@ -43,6 +43,6 @@ Rule: "enrich" means capture **state at publish time that subscribers can't reco
 - **Service/system publishing an event.** Systems return results; the Initiator (command or scheduled tick) or Handler that called the system publishes.
 - **Logic in an event handler that belongs in a system.** Handlers call systems; systems compute. Keep handlers thin.
 - **Over-enriched payloads.** If three handlers each read `player.Name` from the event payload, that's fine. If the payload carries the entire player snapshot, redesign.
-- **Missing order intent.** If handler B needs B's effect to happen after handler A's, set priorities — don't rely on registration order.
+- **Missing order intent.** If handler B needs B's effect to happen after handler A's, set priorities. Handlers of equal priority run in subscription order (INV-7): an order gameplay relies on within one tier needs a composition test, and an order across tiers uses `Priority`.
 
 See [docs/architecture/04-pitfalls.md](../../../docs/architecture/04-pitfalls.md) for worked anti-patterns.

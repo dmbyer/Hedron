@@ -126,7 +126,7 @@ and an ability comes on top of the swing. Each round:
    does not cost the swing.
 3. `IEffectSystem.AdvanceTick`, apply due periodics directly (no `EffectExpiredEvent` — no bus),
    check for a combatant at 0 HP, then `IAbilitySystem.AdvanceCooldowns`.
-4. **Swings**, in the same order: each living combatant calls `ICombatSystem.ExecuteRound`.
+4. **Swings**, in the same order: each living combatant calls `ICombatSystem.ResolveMeleeStrike`.
 5. `IRegenerationSystem.ApplyTickRegen`, then `IAttributeSystem.ReconcileAllPools`. Nothing in the
    sandbox sets `InCombat`, so both sides regenerate mid-fight, which live players don't
    ([backlog](../../roadmap/backlog.md)).

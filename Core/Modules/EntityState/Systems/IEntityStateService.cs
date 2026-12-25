@@ -11,6 +11,9 @@ namespace Hedron.Core.Modules.EntityState.Systems
     public interface IEntityStateService
     {
         bool TryEnterState(uint entityId, EntityStateFlags state, out string? failReason);
+
+        /// <summary>The transition-rule check of <see cref="TryEnterState"/>, without entering.</summary>
+        bool CanEnterState(uint entityId, EntityStateFlags state, out string? failReason);
         void ExitState(uint entityId, EntityStateFlags state);
         bool IsInState(uint entityId, EntityStateFlags state);
         EntityStateFlags GetStates(uint entityId);

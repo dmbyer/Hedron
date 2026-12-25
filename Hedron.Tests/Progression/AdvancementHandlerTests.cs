@@ -296,7 +296,7 @@ namespace Hedron.Tests.Progression
 
             await world.Handler.HandleAsync(new CombatRoundEvent(
                 attacker, defender, RoomEntityId: 1u,
-                new CombatRoundResult(attacker, defender, DamageDealt: 7, AttackerHit: true, CombatRoundOutcome.Hit)));
+                new CombatRoundResult(attacker, defender, DamageDealt: 7, AttackerHit: true, CombatRoundOutcome.Hit, DefenderHpBefore: 100, DefenderHpAfter: 100)));
 
             var awarded = world.Bus.Published.OfType<ExperienceAwardedEvent>().ToList();
             Assert.Equal(ProgressionConstants.CombatTracks.Count, awarded.Count);
@@ -319,7 +319,7 @@ namespace Hedron.Tests.Progression
 
             await world.Handler.HandleAsync(new CombatRoundEvent(
                 attacker, defender, RoomEntityId: 1u,
-                new CombatRoundResult(attacker, defender, DamageDealt: 7, AttackerHit: true, CombatRoundOutcome.Hit)));
+                new CombatRoundResult(attacker, defender, DamageDealt: 7, AttackerHit: true, CombatRoundOutcome.Hit, DefenderHpBefore: 100, DefenderHpAfter: 100)));
 
             Assert.Empty(world.Bus.Published);
             Assert.Equal(0, world.Progression.GetXp(defender, ScoreId.Body));
@@ -334,7 +334,7 @@ namespace Hedron.Tests.Progression
 
             await world.Handler.HandleAsync(new CombatRoundEvent(
                 attacker, defender, RoomEntityId: 1u,
-                new CombatRoundResult(attacker, defender, DamageDealt: 0, AttackerHit: false, CombatRoundOutcome.Miss)));
+                new CombatRoundResult(attacker, defender, DamageDealt: 0, AttackerHit: false, CombatRoundOutcome.Miss, DefenderHpBefore: 100, DefenderHpAfter: 100)));
 
             Assert.Empty(world.Bus.Published);
         }
@@ -352,7 +352,7 @@ namespace Hedron.Tests.Progression
 
             await world.Handler.HandleAsync(new AbilityStrikeResolvedEvent(
                 attacker, defender, RoomEntityId: 1u,
-                new CombatRoundResult(attacker, defender, DamageDealt: 5, AttackerHit: true, CombatRoundOutcome.Hit),
+                new CombatRoundResult(attacker, defender, DamageDealt: 5, AttackerHit: true, CombatRoundOutcome.Hit, DefenderHpBefore: 100, DefenderHpAfter: 100),
                 AbilityId: "kick", DefenderName: "rat"));
 
             var awarded = world.Bus.Published.OfType<ExperienceAwardedEvent>().ToList();
@@ -370,7 +370,7 @@ namespace Hedron.Tests.Progression
 
             await world.Handler.HandleAsync(new CombatRoundEvent(
                 attacker, mob, RoomEntityId: 1u,
-                new CombatRoundResult(attacker, mob, DamageDealt: 9, AttackerHit: true, CombatRoundOutcome.Hit)));
+                new CombatRoundResult(attacker, mob, DamageDealt: 9, AttackerHit: true, CombatRoundOutcome.Hit, DefenderHpBefore: 100, DefenderHpAfter: 100)));
 
             Assert.Empty(world.Bus.Published);
             Assert.Empty(world.Progression.GetTrackedTracks(mob));

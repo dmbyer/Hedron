@@ -51,7 +51,7 @@ namespace Hedron.Core.Modules.Abilities.Commands
             // A bare skill verb has no argument schema; its raw tail is the target, parsed by the
             // same grammar every entity-target argument uses.
             var target = string.IsNullOrWhiteSpace(rawTail) ? null : TargetSpec.Parse(rawTail);
-            await _pipeline.InvokeAsync(actorId, abilityId, def, target, output, nameof(SkillInvocationCommand))
+            await _pipeline.InvokeAsync(actorId, abilityId, def, target, output)
                 .ConfigureAwait(false);
         }
     }

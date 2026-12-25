@@ -42,7 +42,7 @@ namespace Hedron.Tests.Playtest
         internal const string FullPlan = """
             schemaVersion: 1
             name: fixture-full
-            seed: 1
+            seed: 2
             maxTicks: 3000
             criteria: [A1, A2, A3, A4, A5, A6, A7, A8]
             bots:

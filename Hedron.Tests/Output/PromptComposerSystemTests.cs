@@ -47,6 +47,12 @@ namespace Hedron.Tests.Output
             public bool IsInState(uint entityId, EntityStateFlags state) =>
                 (GetStates(entityId) & state) != 0;
 
+            public bool CanEnterState(uint entityId, EntityStateFlags state, out string? failReason)
+            {
+                failReason = null;
+                return true;
+            }
+
             public bool TryEnterState(uint entityId, EntityStateFlags state, out string? failReason)
             {
                 SetState(entityId, GetStates(entityId) | state);

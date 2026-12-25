@@ -12,7 +12,7 @@ It deliberately does not call `IEventBus` or persistence (INV-5). Commands and h
 
 ### The two-layer state model
 
-`EntityStateComponent.ActiveStates` (the observable `[Flags]` enum) and `CombatStateComponent.OpponentEntityId` (the combat-specific metadata) coexist. The flag gates state-gated commands; the metadata drives the combat pulse. `ICombatSystem` does not call `IEntityStateService` — a cohesion choice, not an INV-2 obligation (Domain→Domain is permitted). Commands and handlers are the right coordinators between peer domain services.
+`EntityStateComponent.ActiveStates` (the observable `[Flags]` enum) and `CombatStateComponent.OpponentEntityId` (the combat-specific metadata) coexist. The flag gates state-gated commands; the metadata drives the combat pulse. `ICombatSystem.TryStartCombat` calls this service so both fighters' flags and pairings change together (Domain→Domain is permitted); leaving a fight is coordinated by commands and handlers.
 
 ### `EntityStateFlags`
 
@@ -20,7 +20,7 @@ It deliberately does not call `IEventBus` or persistence (INV-5). Commands and h
 
 ### Transition rules
 
-Enforced by `TryEnterState`:
+Enforced by `TryEnterState`, and readable without entering through `CanEnterState`:
 
 | State to enter | Blocked while | Auto-exits |
 |---|---|---|
@@ -40,7 +40,7 @@ With three flags and four rule entries a general state machine framework would b
 
 ## Interface
 
-- [`IEntityStateService.cs`](../../../Core/Modules/EntityState/Systems/IEntityStateService.cs) — `TryEnterState(entityId, state, out failReason)`, `ExitState(entityId, state)`, `IsInState(entityId, state)`, `GetStates(entityId)`.
+- [`IEntityStateService.cs`](../../../Core/Modules/EntityState/Systems/IEntityStateService.cs) — `TryEnterState(entityId, state, out failReason)`, `CanEnterState(entityId, state, out failReason)` (the rule check, no mutation), `ExitState(entityId, state)`, `IsInState(entityId, state)`, `GetStates(entityId)`.
 
 ## Considerations
 
@@ -55,7 +55,7 @@ With three flags and four rule entries a general state machine framework would b
 
 ## Related
 
-- [`combat.md`](combat.md) — the primary consumer; `KillCommand` calls `TryEnterState(InCombat)`, `FleeCommand` calls `ExitState(InCombat)`.
+- [`combat.md`](combat.md) — the primary consumer; `KillCommand` enters `InCombat` through `ICombatSystem.TryStartCombat`, `FleeCommand` calls `ExitState(InCombat)`.
 - [`death-system.md`](death-system.md) — `Incapacitated` flag; `IDeathSystem.OnHpChanged` calls `TryEnterState(Incapacitated)` on the service.
 - [`systems.md`](../../reference/systems.md) · [`components.md`](../../reference/components.md) — `IEntityStateService` and `EntityStateComponent` in the generated indexes.
 - [`../../roadmap/completed/slice-9a-entity-state-management.md`](../../roadmap/completed/slice-9a-entity-state-management.md) — as-built record and design decisions including the namespace/type collision resolution.

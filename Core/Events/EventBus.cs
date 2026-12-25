@@ -9,7 +9,8 @@ namespace Hedron.Core.Events
     /// In-memory <see cref="IEventBus"/> implementation.
     /// </summary>
     /// <remarks>
-    /// Subscribers are kept sorted by <see cref="IEventHandler{TEvent}.Priority"/>. A
+    /// Subscribers are kept sorted by <see cref="IEventHandler{TEvent}.Priority"/>, equal priorities
+    /// in subscription order. A
     /// publish takes a snapshot of the subscriber list under lock and dispatches outside
     /// the lock so handlers can subscribe/unsubscribe as a side effect without deadlock.
     /// Not yet tuned for high-throughput contention — see the Phase 4 hardening pass.
@@ -31,9 +32,10 @@ namespace Hedron.Core.Events
                     _handlers[typeof(TEvent)] = list;
                 }
 
-                list.Add(handler);
-                list.Sort((a, b) => ((IEventHandler<TEvent>)a).Priority
-                    .CompareTo(((IEventHandler<TEvent>)b).Priority));
+                // Insertion, not List.Sort: the sort is unstable, and equal priorities must keep
+                // subscription order (INV-7).
+                var index = list.FindLastIndex(h => ((IEventHandler<TEvent>)h).Priority <= handler.Priority);
+                list.Insert(index + 1, handler);
             }
         }
 

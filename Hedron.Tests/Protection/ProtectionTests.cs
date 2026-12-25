@@ -23,7 +23,6 @@ using Hedron.Core.Modules.Stats.Systems;
 using Hedron.Core.Output;
 using Hedron.Core.Systems;
 using Hedron.Tests.Harness;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Xunit;
 using Hedron.Core.Systems.Selection;
@@ -285,8 +284,7 @@ namespace Hedron.Tests.Protection
 
             ecs.AddComponent(mobId, new ProtectionComponent { Flags = ProtectionFlags.Untargetable });
 
-            var cmd = new KillCommand(combatSystem, TestSelection.Rooms(ecs), entityStateService, ecs, bus,
-                NullLogger<KillCommand>.Instance);
+            var cmd = new KillCommand(combatSystem, TestSelection.Rooms(ecs), entityStateService, ecs, bus);
 
             var output = new RecordingOutput();
             var writer = output.WriterFor(playerId);
@@ -339,8 +337,7 @@ namespace Hedron.Tests.Protection
                 .InRoom(roomId)
                 .Build();
 
-            var cmd = new KillCommand(combatSystem, TestSelection.Rooms(ecs), entityStateService, ecs, bus,
-                NullLogger<KillCommand>.Instance);
+            var cmd = new KillCommand(combatSystem, TestSelection.Rooms(ecs), entityStateService, ecs, bus);
 
             var output = new RecordingOutput();
             var args = MakeArgs(new Dictionary<string, object?> { ["target"] = TargetSpec.Parse("goblin") });
@@ -464,7 +461,7 @@ namespace Hedron.Tests.Protection
             var attributes = new AttributeSystem(ecs, noEffects, deathOpts);
             var stats = new StatSystem(attributes, noEffects);
             var aspects = new AspectSystem(ecs);
-            return new CombatSystem(ecs, stats, attributes, aspects, rng);
+            return new CombatSystem(ecs, stats, attributes, aspects, new EntityStateService(ecs), rng);
         }
 
         private static IEffectRegistry BuildEffectRegistry()

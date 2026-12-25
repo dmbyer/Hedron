@@ -111,7 +111,7 @@ namespace Hedron.Core.Modules.Simulation.Systems
                     if (EitherIsDown(world, selfId, opponentId))
                         break;
 
-                    var swing = world.Combat.ExecuteRound(selfId, opponentId);
+                    var swing = world.Combat.ResolveMeleeStrike(selfId, opponentId);
                     if (isSideA) damageA += swing.DamageDealt; else damageB += swing.DamageDealt;
                     if (swing.Outcome == CombatRoundOutcome.MobDied)
                     {

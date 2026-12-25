@@ -63,9 +63,9 @@ namespace Hedron.Tests.Progression
                 var effects = new EffectSystem(Ecs, new IEffectContributor[] { new EquipmentEffectContributor(Ecs) });
                 var attributes = new AttributeSystem(Ecs, effects, Options.Create(new DeathOptions { HpFloor = -10 }));
                 var stats = new StatSystem(attributes, effects);
-                var combat = new CombatSystem(Ecs, stats, attributes, new AspectSystem(Ecs), new FakeRandom(1));
-                RelativePower = new RelativePowerSystem(Ecs, stats, new PowerBudgetSystem(TestTunables.Frozen));
                 EntityState = new EntityStateService(Ecs);
+                var combat = new CombatSystem(Ecs, stats, attributes, new AspectSystem(Ecs), EntityState, new FakeRandom(1));
+                RelativePower = new RelativePowerSystem(Ecs, stats, new PowerBudgetSystem(TestTunables.Frozen));
                 Command = new ConsiderCommand(RelativePower, combat, TestSelection.Rooms(Ecs), TestSelection.Items(Ecs), Ecs, Bus);
             }
 

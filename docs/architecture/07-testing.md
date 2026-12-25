@@ -55,8 +55,8 @@ For tricky math, edge cases, saved data and validation — not every public meth
 ```
 arrange:  var ecs = new EntityService();
           var attacker = new EntityBuilder(ecs).AsPlayer().WithBody(20).Build();
-          var sys = new CombatSystem(ecs, statSystem, attrSystem, aspectSystem, new FakeRandom(rolls: [15, 8]));
-act:      var result = sys.ExecuteRound(attacker, defender);
+          var sys = new CombatSystem(ecs, statSystem, attrSystem, aspectSystem, entityStates, new FakeRandom(rolls: [400, 30]));
+act:      var result = sys.ResolveMeleeStrike(attacker, defender);
 assert:   result.Outcome == Hit;  result.DamageDealt == <deterministic>;
           statSystem.GetCurrentHp(defender) == startHp - result.DamageDealt;
 ```

@@ -83,8 +83,8 @@ namespace Hedron.Tests.Combat
                 Attributes = new AttributeSystem(Ecs, noEffects, deathOpts);
                 Stats = new StatSystem(Attributes, noEffects);
                 Aspects = new AspectSystem(Ecs);
-                Combat = new CombatSystem(Ecs, Stats, Attributes, Aspects, rng);
                 EntityState = new EntityStateService(Ecs);
+                Combat = new CombatSystem(Ecs, Stats, Attributes, Aspects, EntityState, rng);
 
                 // Recording bus with dispatch=true so handlers fire automatically.
                 Bus = new RecordingEventBus(dispatch: true);
@@ -96,7 +96,6 @@ namespace Hedron.Tests.Combat
                     Combat,
                     EntityState,
                     deathSystem,
-                    Stats,
                     Bus,
                     NullLogger<CombatTickHandler>.Instance);
 
@@ -124,14 +123,14 @@ namespace Hedron.Tests.Combat
         [Fact]
         public async Task Kill_flow_publishes_CombatEndedEvent_MobDied_and_destroys_mob()
         {
-            // face 400 (hit guaranteed), then the minimum damage (kills 1-HP mob)
-            var rng = new FakeRandom(400, CombatConstants.DamageRollMin, 400, CombatConstants.DamageRollMin, 400, CombatConstants.DamageRollMin, 400, CombatConstants.DamageRollMin); // extra pairs for safety
+            // toss 0 (the lower id opens), face 400 (hit guaranteed), then the minimum damage (kills 1-HP mob)
+            var rng = new FakeRandom(0, 400, CombatConstants.DamageRollMin);
             var world = new TestWorld(rng);
 
             const uint roomId = 1u;
 
-            // Player has the lower ID here, so dedup makes its strike the pair's opening strike.
-            // The mob-lower-ID case (a boot-spawned mob) is covered by the Counterattack_* tests below.
+            // The player is created first, so a toss of 0 gives it the opening strike.
+            // The case where the player strikes second is covered by the Counterattack_* tests below.
             var playerId = new EntityBuilder(world.Ecs)
                 .AsPlayer()
                 .WithAttributes(body: 200)
@@ -148,9 +147,7 @@ namespace Hedron.Tests.Combat
                 .Build();
 
             // Put both in InCombat state and link CombatStateComponents.
-            world.EntityState.TryEnterState(playerId, EntityStateFlags.InCombat, out _);
-            world.EntityState.TryEnterState(mobId, EntityStateFlags.InCombat, out _);
-            world.Combat.StartCombat(playerId, mobId);
+            world.Combat.TryStartCombat(playerId, mobId, out _);
 
             // Fire the tick.
             await world.Bus.PublishAsync(Ticks.At(1));
@@ -171,7 +168,7 @@ namespace Hedron.Tests.Combat
         [Fact]
         public async Task Kill_flow_mob_entity_is_destroyed_after_MobDied()
         {
-            var rng = new FakeRandom(400, CombatConstants.DamageRollMin, 400, CombatConstants.DamageRollMin);
+            var rng = new FakeRandom(0, 400, CombatConstants.DamageRollMin);
             var world = new TestWorld(rng);
 
             const uint roomId = 1u;
@@ -183,9 +180,7 @@ namespace Hedron.Tests.Combat
                 .With(new BlueprintComponent { BlueprintId = "mob.rat" })
                 .Build();
 
-            world.EntityState.TryEnterState(playerId, EntityStateFlags.InCombat, out _);
-            world.EntityState.TryEnterState(mobId, EntityStateFlags.InCombat, out _);
-            world.Combat.StartCombat(playerId, mobId);
+            world.Combat.TryStartCombat(playerId, mobId, out _);
 
             await world.Bus.PublishAsync(Ticks.At(1));
 
@@ -199,7 +194,7 @@ namespace Hedron.Tests.Combat
         [Fact]
         public async Task Kill_flow_survivor_exits_InCombat_after_MobDied()
         {
-            var rng = new FakeRandom(400, CombatConstants.DamageRollMin, 400, CombatConstants.DamageRollMin);
+            var rng = new FakeRandom(0, 400, CombatConstants.DamageRollMin);
             var world = new TestWorld(rng);
 
             const uint roomId = 1u;
@@ -211,9 +206,7 @@ namespace Hedron.Tests.Combat
                 .With(new BlueprintComponent { BlueprintId = "mob.rat" })
                 .Build();
 
-            world.EntityState.TryEnterState(playerId, EntityStateFlags.InCombat, out _);
-            world.EntityState.TryEnterState(mobId, EntityStateFlags.InCombat, out _);
-            world.Combat.StartCombat(playerId, mobId);
+            world.Combat.TryStartCombat(playerId, mobId, out _);
 
             await world.Bus.PublishAsync(Ticks.At(1));
 
@@ -225,14 +218,13 @@ namespace Hedron.Tests.Combat
         // ── Flow: the killing blow lands on the counterattack ────────────────────
 
         /// <summary>
-        /// Builds the live-world shape: a boot-spawned mob (lower entity id) fights a player who
-        /// connected later (higher id). Dedup makes the mob's strike the pair's opening strike, so
-        /// the player's blow is the counterattack. Rolls: mob face 1 (miss vs threshold 231), player
-        /// face 400 (hit), minimum damage → the 1-HP mob dies on the counterattack.
+        /// A mob that tosses the opening strike, so the player's blow is the counterattack. Rolls:
+        /// toss 0 (the lower id, the mob, opens), mob face 1 (miss vs threshold 231), player face 400
+        /// (hit), minimum damage → the 1-HP mob dies on the counterattack.
         /// </summary>
         private static (TestWorld World, uint MobId, uint PlayerId) MobFirstWorld()
         {
-            var world = new TestWorld(new FakeRandom(1, 400, CombatConstants.DamageRollMin, 1, 400, CombatConstants.DamageRollMin));
+            var world = new TestWorld(new FakeRandom(0, 1, 400, CombatConstants.DamageRollMin));
 
             const uint roomId = 1u;
             var mobId = new EntityBuilder(world.Ecs)
@@ -244,9 +236,7 @@ namespace Hedron.Tests.Combat
 
             Assert.True(mobId < playerId, "precondition: the mob holds the lower entity id");
 
-            world.EntityState.TryEnterState(playerId, EntityStateFlags.InCombat, out _);
-            world.EntityState.TryEnterState(mobId, EntityStateFlags.InCombat, out _);
-            world.Combat.StartCombat(playerId, mobId);
+            world.Combat.TryStartCombat(playerId, mobId, out _);
             return (world, mobId, playerId);
         }
 
@@ -280,10 +270,10 @@ namespace Hedron.Tests.Combat
         }
 
         [Fact]
-        public async Task Opening_strike_by_lower_id_mob_incapacitates_player_and_ends_combat()
+        public async Task Opening_strike_by_mob_incapacitates_player_and_ends_combat()
         {
-            // Mob (lower id) strikes first: face 400 hits, damage 120 drops the 1-HP player. No counterattack follows.
-            var world = new TestWorld(new FakeRandom(400, 120));
+            // Toss 0 (the lower id, the mob, opens): face 400 hits, damage 120 drops the 1-HP player. No counterattack follows.
+            var world = new TestWorld(new FakeRandom(0, 400, 120));
 
             const uint roomId = 1u;
             var mobId = new EntityBuilder(world.Ecs)
@@ -292,9 +282,7 @@ namespace Hedron.Tests.Combat
                 .AsPlayer().WithAttributes(body: 200).WithPools(hp: 1).InRoom(roomId).Build();
             Assert.True(mobId < playerId, "precondition: the mob holds the lower entity id");
 
-            world.EntityState.TryEnterState(playerId, EntityStateFlags.InCombat, out _);
-            world.EntityState.TryEnterState(mobId, EntityStateFlags.InCombat, out _);
-            world.Combat.StartCombat(playerId, mobId);
+            world.Combat.TryStartCombat(playerId, mobId, out _);
 
             await world.Bus.PublishAsync(Ticks.At(1));
 
@@ -306,6 +294,37 @@ namespace Hedron.Tests.Combat
             Assert.False(world.EntityState.IsInState(playerId, EntityStateFlags.InCombat));
             Assert.False(world.EntityState.IsInState(mobId, EntityStateFlags.InCombat));
             Assert.False(world.Ecs.HasComponent<CombatStateComponent>(mobId));
+        }
+
+        // ── A kill's events follow the strikes, whoever opens ────────────────────
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task Kill_publishes_the_killing_strike_then_the_end_and_nothing_more_from_the_mob(bool playerOpens)
+        {
+            // Toss, then (when the mob opens) its miss, then the player's lethal hit.
+            var rolls = playerOpens
+                ? new[] { 0, 400, CombatConstants.DamageRollMin }
+                : new[] { 1, 1, 400, CombatConstants.DamageRollMin };
+            var world = new TestWorld(new FakeRandom(rolls));
+
+            var playerId = new EntityBuilder(world.Ecs)
+                .AsPlayer().WithAttributes(body: 200).WithPools(hp: 2000).InRoom(1).Build();
+            var mobId = new EntityBuilder(world.Ecs)
+                .AsMob("rat").WithAttributes(body: 200).WithPools(hp: 1).InRoom(1)
+                .With(new BlueprintComponent { BlueprintId = "mob.rat" })
+                .Build();
+            world.Combat.TryStartCombat(playerId, mobId, out _);
+
+            await world.Bus.PublishAsync(Ticks.At(1));
+
+            var fight = world.Bus.Published.Where(e => e is CombatRoundEvent or CombatEndedEvent).ToList();
+            Assert.Equal(playerOpens ? 2 : 3, fight.Count);
+            Assert.Equal(playerId, Assert.IsType<CombatRoundEvent>(fight[^2]).AttackerEntityId);
+            Assert.Equal(CombatEndOutcome.MobDied, Assert.IsType<CombatEndedEvent>(fight[^1]).Outcome);
+            if (!playerOpens)
+                Assert.Equal(mobId, Assert.IsType<CombatRoundEvent>(fight[0]).AttackerEntityId);
         }
 
         // ── INV-21: BlueprintComponent not explicitly cleared before DestroyEntity ──
@@ -330,7 +349,7 @@ namespace Hedron.Tests.Combat
         [Fact]
         public async Task INV21_BlueprintComponent_not_explicitly_cleared_before_DestroyEntity()
         {
-            var rng = new FakeRandom(400, CombatConstants.DamageRollMin, 400, CombatConstants.DamageRollMin);
+            var rng = new FakeRandom(0, 400, CombatConstants.DamageRollMin);
             var world = new TestWorld(rng);
 
             const uint roomId = 1u;
@@ -344,9 +363,7 @@ namespace Hedron.Tests.Combat
                 .With(new BlueprintComponent { BlueprintId = blueprintId })
                 .Build();
 
-            world.EntityState.TryEnterState(playerId, EntityStateFlags.InCombat, out _);
-            world.EntityState.TryEnterState(mobId, EntityStateFlags.InCombat, out _);
-            world.Combat.StartCombat(playerId, mobId);
+            world.Combat.TryStartCombat(playerId, mobId, out _);
 
             await world.Bus.PublishAsync(Ticks.At(1));
 
@@ -367,43 +384,35 @@ namespace Hedron.Tests.Combat
         // ── Dedup: pair processed exactly once per tick ──────────────────────────
 
         /// <summary>
-        /// The dedup guard: process only when <c>entityId &lt; opponentEntityId</c>.
-        /// Both entities have <see cref="CombatStateComponent"/>; only the lower-id entity
-        /// triggers a round. This means exactly one <see cref="CombatRoundEvent"/> is published
-        /// (plus possibly a counter-round from the same pair). We verify that the initial
-        /// attack is not duplicated: the pair is not processed from BOTH sides.
-        ///
-        /// Strategy: after the tick, count <see cref="CombatRoundEvent"/>s whose
-        /// <c>AttackerEntityId == lowerEntityId</c>. Must be exactly 1 (one tick → one round).
+        /// The dedup guard: both entities have a <see cref="CombatStateComponent"/>, but a mutual pair
+        /// is one exchange, so each swings once per tick: the player's strike is not repeated because
+        /// the pair is also listed from the mob's side.
         /// </summary>
         [Fact]
-        public async Task Dedup_pair_processed_exactly_once_as_primary_attacker_per_tick()
+        public async Task Dedup_each_fighter_of_a_mutual_pair_swings_once_per_tick()
         {
             // Scripted for hit then a counter-attack miss to keep both alive across 2 rounds.
-            // roll sequence: hit=400, minimum damage (for primary round, non-lethal), then counter miss=1
-            var rng = new FakeRandom(400, CombatConstants.DamageRollMin, 1);   // hit, damage, counter miss
+            // roll sequence: toss=0 (player opens), hit=400, minimum damage (non-lethal), then counter miss=1
+            var rng = new FakeRandom(0, 400, CombatConstants.DamageRollMin, 1);
             var world = new TestWorld(rng);
 
             const uint roomId = 5u;
 
-            // Build player first so playerId < mobId (deterministic ordering).
+            // Build player first so a toss of 0 means the player opens.
             var playerId = new EntityBuilder(world.Ecs)
                 .AsPlayer().WithAttributes(body: 200).WithPools(hp: 2000).InRoom(roomId).Build();
 
             var mobId = new EntityBuilder(world.Ecs)
                 .AsMob("troll").WithAttributes(body: 200).WithPools(hp: 2000).InRoom(roomId).Build();
 
-            // Verify the dedup assumption: player was created first → lower id.
             Assert.True(playerId < mobId,
                 "Test assumes player entity was allocated before mob entity (lower id)");
 
-            world.EntityState.TryEnterState(playerId, EntityStateFlags.InCombat, out _);
-            world.EntityState.TryEnterState(mobId, EntityStateFlags.InCombat, out _);
-            world.Combat.StartCombat(playerId, mobId);
+            world.Combat.TryStartCombat(playerId, mobId, out _);
 
             await world.Bus.PublishAsync(Ticks.At(1));
 
-            // Count rounds where the lower-id entity (player) was the primary attacker.
+            // Count the player's strikes this tick.
             var playerAttackRounds = world.Bus.Published
                 .OfType<Hedron.Core.Modules.Combat.Events.CombatRoundEvent>()
                 .Where(e => e.AttackerEntityId == playerId && e.DefenderEntityId == mobId)
@@ -411,7 +420,7 @@ namespace Hedron.Tests.Combat
 
             Assert.True(
                 playerAttackRounds.Count == 1,
-                $"Player must be the primary attacker exactly once per tick; " +
+                $"Player must strike exactly once per tick; " +
                 $"got {playerAttackRounds.Count} rounds");
         }
 
@@ -432,7 +441,7 @@ namespace Hedron.Tests.Combat
             var directMobId = new EntityBuilder(directEcs)
                 .AsMob("rat").WithAttributes(body: 200).WithPools(hp: 1).Build();
 
-            directCombat.ExecuteRound(directPlayerId, directMobId);
+            directCombat.ResolveMeleeStrike(directPlayerId, directMobId);
 
             var hpAfter = directAttributes.GetCurrentHp(directMobId);
             Assert.True(hpAfter >= new DeathOptions().HpFloor,
@@ -492,7 +501,7 @@ namespace Hedron.Tests.Combat
             var attributes = new AttributeSystem(ecs, noEffects, deathOpts);
             var stats = new StatSystem(attributes, noEffects);
             var aspects = new AspectSystem(ecs);
-            var combat = new CombatSystem(ecs, stats, attributes, aspects, rng);
+            var combat = new CombatSystem(ecs, stats, attributes, aspects, new EntityStateService(ecs), rng);
             return (combat, attributes, ecs);
         }
 
@@ -507,7 +516,7 @@ namespace Hedron.Tests.Combat
             var attributes = new AttributeSystem(ecs, effects, deathOpts);
             var stats = new StatSystem(attributes, effects);
             var aspects = new AspectSystem(ecs);
-            var combat = new CombatSystem(ecs, stats, attributes, aspects, rng);
+            var combat = new CombatSystem(ecs, stats, attributes, aspects, new EntityStateService(ecs), rng);
             return (combat, attributes, ecs);
         }
 
@@ -540,7 +549,7 @@ namespace Hedron.Tests.Combat
             var defender = new EntityBuilder(ecs)
                 .AsMob("dummy").WithAttributes(body: 160).WithPools(hp: 2000).Build();
 
-            var result = combat.ExecuteRound(attacker, defender);
+            var result = combat.ResolveMeleeStrike(attacker, defender);
 
             Assert.True(result.AttackerHit);
             Assert.Equal(200, result.DamageDealt);

@@ -3,7 +3,7 @@ using Hedron.Core.Modules.Aspects;
 namespace Hedron.Core.Modules.Combat
 {
     /// <summary>
-    /// Outcome of a single combat round returned by <see cref="Systems.ICombatSystem.ExecuteRound"/>.
+    /// Outcome of a single strike, melee or ability.
     /// Defined at the <c>Combat</c> namespace level so event and handler types can reference it
     /// without importing the <c>Systems</c> namespace.
     /// <para>
@@ -17,7 +17,13 @@ namespace Hedron.Core.Modules.Combat
         int DamageDealt,
         bool AttackerHit,
         CombatRoundOutcome Outcome,
-        AspectComposition? AspectComposition = null);
+        int DefenderHpBefore,
+        int DefenderHpAfter,
+        AspectComposition? AspectComposition = null)
+    {
+        /// <summary>Whether this strike ends the fight, so no counterattack follows it.</summary>
+        public bool EndsFight => Outcome is CombatRoundOutcome.MobDied or CombatRoundOutcome.PlayerIncapacitated;
+    }
 
     public enum CombatRoundOutcome { Hit, Miss, MobDied, PlayerIncapacitated }
 }

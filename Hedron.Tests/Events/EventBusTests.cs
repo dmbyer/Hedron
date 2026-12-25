@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Hedron.Core.Events;
@@ -56,6 +57,26 @@ namespace Hedron.Tests.Events
                     (typeof(PongEvent), typeof(Early), 50),
                 },
                 subs.Select(s => (s.EventType, s.HandlerType, s.Priority)).ToArray());
+        }
+
+        private sealed class Numbered(int number, List<int> order) : IEventHandler<PingEvent>
+        {
+            public int Priority => 20;
+            public Task HandleAsync(PingEvent e) { order.Add(number); return Task.CompletedTask; }
+        }
+
+        // 20 handlers: a sort of 16 or fewer is an insertion sort, which keeps ties by accident.
+        [Fact]
+        public async Task Handlers_of_equal_priority_run_in_subscription_order()
+        {
+            var bus = new EventBus();
+            var order = new List<int>();
+            for (var i = 0; i < 20; i++)
+                bus.Subscribe<PingEvent>(new Numbered(i, order));
+
+            await bus.PublishAsync(new PingEvent());
+
+            Assert.Equal(Enumerable.Range(0, 20), order);
         }
 
         [Fact]

@@ -34,7 +34,7 @@ namespace Hedron.Core.Modules.EntityState.Systems
             _entityService = entityService;
         }
 
-        public bool TryEnterState(uint entityId, EntityStateFlags state, out string? failReason)
+        public bool CanEnterState(uint entityId, EntityStateFlags state, out string? failReason)
         {
             var current = GetStates(entityId);
 
@@ -50,6 +50,15 @@ namespace Hedron.Core.Modules.EntityState.Systems
                 }
             }
 
+            failReason = null;
+            return true;
+        }
+
+        public bool TryEnterState(uint entityId, EntityStateFlags state, out string? failReason)
+        {
+            if (!CanEnterState(entityId, state, out failReason))
+                return false;
+
             if (_autoExits.TryGetValue(state, out var toExit))
                 ExitState(entityId, toExit);
 
@@ -62,7 +71,6 @@ namespace Hedron.Core.Modules.EntityState.Systems
                 _entityService.AddComponent(entityId, new EntityStateComponent { ActiveStates = state });
             }
 
-            failReason = null;
             return true;
         }
 

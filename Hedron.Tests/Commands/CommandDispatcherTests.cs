@@ -231,6 +231,7 @@ namespace Hedron.Tests.Commands
         {
             public bool Incapacitated { get; set; }
             public bool TryEnterState(uint entityId, EntityStateFlags state, out string? failReason) { failReason = null; return true; }
+            public bool CanEnterState(uint entityId, EntityStateFlags state, out string? failReason) { failReason = null; return true; }
             public void ExitState(uint entityId, EntityStateFlags state) { }
             public bool IsInState(uint entityId, EntityStateFlags state) => Incapacitated && state.HasFlag(EntityStateFlags.Incapacitated);
             public EntityStateFlags GetStates(uint entityId) => Incapacitated ? EntityStateFlags.Incapacitated : default;

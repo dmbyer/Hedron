@@ -9,6 +9,7 @@ using Hedron.Core.Modules.Combat;
 using Hedron.Core.Modules.Combat.Systems;
 using Hedron.Core.Modules.Death;
 using Hedron.Core.Modules.Effects.Systems;
+using Hedron.Core.Modules.EntityState.Systems;
 using Hedron.Core.Modules.Mobs.Templates;
 using Hedron.Core.Modules.Progression;
 using Hedron.Core.Modules.Progression.Components;
@@ -40,7 +41,7 @@ namespace Hedron.Tests.Combat
             var effects = new EffectSystem(ecs, new IEffectContributor[] { new ProgressionEffectContributor(progression) });
             var attributes = new AttributeSystem(ecs, effects, Options.Create(new DeathOptions()));
             var stats = new StatSystem(attributes, effects);
-            var combat = new CombatSystem(ecs, stats, attributes, new AspectSystem(ecs), new FakeRandom(Seed));
+            var combat = new CombatSystem(ecs, stats, attributes, new AspectSystem(ecs), new EntityStateService(ecs), new FakeRandom(Seed));
 
             var registry = new TemplateRegistry(ecs);
             registry.Register("mob.test.brute", new MobTemplate("mob.test.brute") { Name = "brute", Body = 240, MaxHp = 2200 });
@@ -68,8 +69,8 @@ namespace Hedron.Tests.Combat
 
                 while (true)
                 {
-                    if (combat.ExecuteRound(player, mob).Outcome == CombatRoundOutcome.MobDied) { wins++; break; }
-                    if (combat.ExecuteRound(mob, player).Outcome == CombatRoundOutcome.PlayerIncapacitated) break;
+                    if (combat.ResolveMeleeStrike(player, mob).Outcome == CombatRoundOutcome.MobDied) { wins++; break; }
+                    if (combat.ResolveMeleeStrike(mob, player).Outcome == CombatRoundOutcome.PlayerIncapacitated) break;
                 }
                 ecs.DestroyEntity(mob);
             }

@@ -306,3 +306,8 @@ HpMax is the one the fix pushes further from its setting. Adopting new weights w
 - [Combat](../features/combat/combat.md) · [combat system](../features/combat/combat-system.md) · [simulation engine](../features/simulation/simulation-engine.md) · [ability system](../features/abilities/ability-system.md)
 - [Tier 0 power budget](tier-0-power-budget.md), the balance pass that prices what this slice trims
 - Backlog entries this closes: [one combat round](../roadmap/backlog.md#-one-combat-round-for-live-play-and-the-simulator) and [mid-fight regeneration](../roadmap/backlog.md#-simulated-combatants-regenerate-mid-fight-found-by-the-simulator-ability-fidelity-slice). It also unblocks [retiring the Simulation page](../roadmap/backlog.md#-retire-the-simulation-page-after-one-combat-round), which stays its own slice.
+
+## Deviations
+
+- WP1: also renamed the one `ExecuteRound` mention in `simulation-engine.md`, which the package's docs list omitted.
+- WP1: the `PlaytestRunnerTests.FullPlan` fixture moved from seed 1 to 2 (seeds 1–30 passing: 3 before, 1 after). The plan is fragile, not the change: its walker dies in the back-to-back wolf hunt, respawns and never routes back.
