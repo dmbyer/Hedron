@@ -139,6 +139,10 @@ The combat-flavored ability mechanics 11-b deliberately deferred: **hit/miss/par
 
 **First strike** *(added 2026-12-24)*: skills may grant it or change who opens a round. [One combat round](../implementation-plans/one-combat-round.md) keeps that rule in one method that sees both fighters, ready for a condition.
 
+### 🔵 Combat line order within a round (deferred from one-combat-round, 2026-12-24)
+
+The [output standard](../design/output-standards.md#combat-narration) (D5) says a fighter reads their own attacks first, then attacks on them. Live output follows strike order instead. **Why deferred:** sorting the lines by reader could put a kill line before the blow that caused it, so it needs a round-level summary, not a reorder of single strikes. **Trigger:** the slice that reworks combat narration (the damage-verb scale, or bystanders reading only the room-changing beats), or slice 6 if several strikes per round make the log hard to follow.
+
 ### 🔵 Configurable / richer resource regeneration (deferred from slice 11-c)
 
 Slice 11-c ([`../implementation-plans/resource-regeneration.md`](../features/character-stats/character-stats.md)) ships flat, **hardcoded** out-of-combat regeneration (idle 1/pool/3-ticks; resting ~3×) so ability resource costs are recoverable. Surfacing the rates as configuration — and the richer model (per-area/terrain rates, stat-derived regen, food/effect interaction, a "fully rested" notification) — is a dedicated regeneration use-case that depends on a more robust configuration model (a separate backlog concern). Until then the constants live isolated in `RegenerationSystem` for a cheap later promotion.
