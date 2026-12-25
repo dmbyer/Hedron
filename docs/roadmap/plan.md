@@ -43,7 +43,7 @@ Phase 3's slice queue (the full historical table of every slice and sub-slice) h
 |---|---|---|---|
 | 1 | ✅ **Lean delivery controls** | Every later slice pays the cost of the current doc and test rules | [record](completed/lean-delivery-controls.md) |
 | 2 | ✅ **Single game loop** | Live world state isn't thread-safe, and ordinary play changes it from several threads | [record](completed/single-game-loop.md) |
-| 3 | **One combat round** for live play and the simulator | The simulator's own copy has drifted from the live game. Includes a rough trim of `kick` and `empower`, which win almost every simulated fight | [plan](../implementation-plans/one-combat-round.md) |
+| 3 | ✅ **One combat round** for live play and the simulator | The simulator's own copy has drifted from the live game. Includes a rough trim of `kick` and `empower`, which win almost every simulated fight | [record](completed/one-combat-round.md) |
 | 4 | **Maintainer playtest**, an hour or two by hand | Pacing has only been judged by bots. What it shows feeds slice 5 | [pacing target](../design/balance.md#pacing-target-provisional) |
 | 5 | **Tier 0 progression**, `/refine` then `/advise` | Decides what a character works toward, how abilities are learned and what choices a player makes | [seed](../implementation-plans/tier-0-progression.md) |
 | 6 | **Combat rules that shape abilities** | Settled before abilities are written in volume, so they aren't redone | [action economy](backlog.md#-combat-action-economy--command-queue-acknowledged-debt-from-slice-11-b), [resolution and reactions](backlog.md#-combat-depth--resolution--reactions-follow-up-to-slice-11-b), [several strikes per round](backlog.md#-several-strikes-per-round-resolved-in-sequence-requirement-2026-12-24) |
@@ -53,7 +53,7 @@ Phase 3's slice queue (the full historical table of every slice and sub-slice) h
 
 Slices 6–8 are provisional: slice 5 confirms or changes them. Until slice 9, new content aims at the budget's rough targets (about 10 hours for the tier, 1,000–1,200 power from gear and 400 from skills) without being measured precisely. Improvements still give about 2,000 of the tier's 2,400 power, not the budget's 800, so slice 5 also decides whether to shrink them before slice 9.
 
-**Next** is slice 3, one combat round for live play and the simulator. Its [plan](../implementation-plans/one-combat-round.md) is complete and spec-reviewed: run `implement-plan` on it in a fresh Sonnet session.
+**Next** is slice 4, the maintainer playtest: an hour or two of play by hand. It needs no plan or agent session, and what it shows starts slice 5's `/refine`.
 
 **Paused:** new balance and simulator tooling beyond slices 3 and 9, and the playtest program's persona layer (PT-4) and editor page (PT-5) ([program](../implementation-plans/playtest-automation-program.md)). Until PT-4 is reconsidered, one agent playing over telnet covers qualitative checks.
 

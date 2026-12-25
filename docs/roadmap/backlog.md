@@ -137,7 +137,7 @@ Slice 11-b ([`../implementation-plans/ability-invocation.md`](../features/abilit
 
 The combat-flavored ability mechanics 11-b deliberately deferred: **hit/miss/partial-success** resolution, distinct **offensive vs defensive ratings**, and **triggered** abilities (dodge/parry/riposte) wired into the round with a stat-scaled trigger chance. 11-b ships only a defense-mitigated landed strike (no to-hit roll) and carries the `Triggered` activation mode as data-not-wired. Lands as one or two combat-depth use-cases after the ability cluster.
 
-**First strike** *(added 2026-12-24)*: skills may grant it or change who opens a round. [One combat round](../implementation-plans/one-combat-round.md) keeps that rule in one method that sees both fighters, ready for a condition.
+**First strike** *(added 2026-12-24)*: skills may grant it or change who opens a round. [One combat round](completed/one-combat-round.md) keeps that rule in one method that sees both fighters, ready for a condition.
 
 ### 🔵 Several strikes per round, resolved in sequence (requirement, 2026-12-24)
 
@@ -151,7 +151,7 @@ Today each fighter in a pairing strikes at most once per round. Later a fighter 
 - **Everyone reads the actions in the order they happened** ([output standard](../design/output-standards.md#combat-narration), D5).
 - **Live play and the simulator share the sequence.**
 
-**Not decided:** what grants extra actions, and how the sequence is ordered. **Starting point:** [one combat round](../implementation-plans/one-combat-round.md) already resolves one strike at a time and stops at an ending one, but plans at most one strike per fighter.
+**Not decided:** what grants extra actions, and how the sequence is ordered. **Starting point:** [one combat round](completed/one-combat-round.md) already resolves one strike at a time and stops at an ending one, but plans at most one strike per fighter.
 
 ### 🔵 Configurable / richer resource regeneration (deferred from slice 11-c)
 
@@ -437,24 +437,6 @@ typed member: `AbilitySystem.ApplyInstantMagnitude`, `EffectTickHandler`, `Affec
 `SetPlayerCommand`. They are correct today (the wrappers route through the keyed verbs).
 **On-touch ratchet:** a slice that edits one of them collapses its switch onto the keyed verb. No
 dedicated slice.
-
-### 🟡 Simulated combatants regenerate mid-fight (found by the simulator ability-fidelity slice)
-
-`RegenerationSystem` skips an entity in the `InCombat` state, but nothing in the sandbox sets that state. Both sides of a simulated fight regain 20 of every pool every third round: up to 300 HP each over a 45-round fight, against 2,000 HP. It also funds abilities: a fighter with 1,000 stamina gets a sixth `kick` at about round 28 that a live one never gets. Live combatants regenerate nothing in combat.
-
-Fixing it moves every melee result and could push hunts out of their win-rate windows. **It must be fixed before any ability is priced.** **Assigned to** [one combat round](#-one-combat-round-for-live-play-and-the-simulator), below, which re-checks every hunting mob.
-
-### 🟢 One combat round for live play and the simulator
-
-The live round (`CombatTickHandler`) and the simulated one (`CombatScenarioExecutor`) are separate copies, and they have drifted:
-- **Abilities** followed different rules until [the ability-fidelity slice](completed/sim-ability-fidelity.md): `empower` won 0.2% of simulated fights before it and 97.3% after.
-- **Regeneration** still differs (the entry above).
-- **Strike order** differs: live, the lower entity id strikes first; simulated, a coin toss decides each round.
-- **A live-only bug** hid behind the split: mobs didn't die on a counterattack kill ([#173](https://github.com/dmbyer/Hedron/pull/173)).
-
-**Slice 3 of the [current focus](plan.md#current-focus).** Put the round in one place that both call. The live handler keeps the events and the simulator keeps batching, seeds and grading. Framed 2026-12-24: the [plan](../implementation-plans/one-combat-round.md) settles the strike-order rule (a coin toss for each exchange) and holds the hunt and calibration measurements.
-
-**Includes a rough trim of the starting abilities,** so the maintainer playtest and new content can be judged fairly. `kick` becomes 150 damage for 500 stamina and `empower` +10 Body, stronger than the [power budget's figures](../implementation-plans/tier-0-power-budget.md#new-facts-that-change-the-requirements): at 60 damage nearly every kick hits for the minimum. Exact prices wait for the balance pass.
 
 ### 🟡 Retire the Simulation page (after one combat round)
 
