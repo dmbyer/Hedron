@@ -139,6 +139,20 @@ The combat-flavored ability mechanics 11-b deliberately deferred: **hit/miss/par
 
 **First strike** *(added 2026-12-24)*: skills may grant it or change who opens a round. [One combat round](../implementation-plans/one-combat-round.md) keeps that rule in one method that sees both fighters, ready for a condition.
 
+### 🔵 Several strikes per round, resolved in sequence (requirement, 2026-12-24)
+
+*Slice 6 of the [current focus](plan.md#current-focus), framed by [Tier 0 progression](../implementation-plans/tier-0-progression.md).*
+
+Today each fighter in a pairing strikes at most once per round. Later a fighter may act several times, for example because they are fast. The maintainer set these rules for that work:
+
+- **A round is one ordered sequence of actions, not two sides taking turns.** Both sides' strikes and abilities can interleave: player, player, rat, player, rat.
+- **Each action resolves completely before the next begins.** Its damage and any outcome, such as a death, happen then, not at the end of the round.
+- **An outcome that ends the fight ends the sequence.** A fast character can kill a mob before it acts at all. The mob then deals no damage and gets no message.
+- **Everyone reads the actions in the order they happened** ([output standard](../design/output-standards.md#combat-narration), D5).
+- **Live play and the simulator share the sequence.**
+
+**Not decided:** what grants extra actions, and how the sequence is ordered. **Starting point:** [one combat round](../implementation-plans/one-combat-round.md) already resolves one strike at a time and stops at an ending one, but plans at most one strike per fighter.
+
 ### 🔵 Configurable / richer resource regeneration (deferred from slice 11-c)
 
 Slice 11-c ([`../implementation-plans/resource-regeneration.md`](../features/character-stats/character-stats.md)) ships flat, **hardcoded** out-of-combat regeneration (idle 1/pool/3-ticks; resting ~3×) so ability resource costs are recoverable. Surfacing the rates as configuration — and the richer model (per-area/terrain rates, stat-derived regen, food/effect interaction, a "fully rested" notification) — is a dedicated regeneration use-case that depends on a more robust configuration model (a separate backlog concern). Until then the constants live isolated in `RegenerationSystem` for a cheap later promotion.

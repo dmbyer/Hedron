@@ -301,16 +301,32 @@ the scale is built:
 A player who wants numbers turns on a **damage-numbers preference**; their own Self and Target lines
 then end with the amount in parentheses ("You maul the rat. (14)"). Room lines never show numbers.
 
-**Round order** *(D5)*. Within one round, a combatant reads: their own attacks → attacks on them →
-others' attacks on others, one line each. A player present but not in the fight sees only the beats
-that change the room: the fight starting, a kill, a flee, an incapacitation — not each swing.
+**Round order** *(D5)*. Lines appear in the order the actions happened, whoever acted. Every reader
+sees the same order: lines are never grouped by side or sorted for one reader. An action's outcome
+follows it at once, before the next action. An outcome that ends the fight ends the sequence, so a
+fighter killed before striking gets no line, not even a miss.
+
+A player present but not in the fight sees only the beats that change the room, in that same order:
+the fight starting, a kill, a flee, an incapacitation — not each swing.
 
 ```
-[you]   You maul the rat.
-[you]   The rat scratches you.
+[you]   The rat scratches you.        # the rat struck first
 [you]   Bo grazes the rat.
+[you]   You maul the rat.
+[you]   You have slain a rat!         # nothing more from the rat
 [room]  Ann attacks a rat!            # bystander: fight starts
 [room]  Ann has slain a rat!          # bystander: kill
+```
+
+The same rule covers a fighter who strikes several times in a round, with strikes from both sides
+interleaved ([planned](../roadmap/backlog.md#-several-strikes-per-round-resolved-in-sequence-requirement-2026-12-24)):
+
+```
+[you]   You graze the rat.
+[you]   You hit the rat.
+[you]   The rat scratches you.
+[you]   You maul the rat.
+[you]   The rat misses you.
 ```
 
 ## Color
@@ -476,7 +492,7 @@ Resolved by the designer on 2026-12-12; each is now a rule above. Kept here as t
 | D2 | Contractions? | Yes | Shorter and warmer across a lot of reading |
 | D3 | Refusal color | Uncolored; red only for parse errors | Red then means "the game didn't understand you"; refusals stay in the fiction |
 | D4 | Damage in combat narration | Damage-verb scale by share of max HP; numbers behind a player preference | Character in the verb (ROM as a guide, our own verbs); numbers for players who want them |
-| D5 | Combat round order | Own attacks → attacks on you → others; bystanders see only room-changing beats | A round reads from the player's point of view; spectators aren't flooded |
+| D5 | Combat round order | The order the actions happened, the same for every reader; bystanders see only room-changing beats *(amended 2026-12-24; was own attacks → attacks on you → others)* | The log is a true account of the fight. Sorting by reader could show a mob striking after it was killed. Spectators aren't flooded |
 | D6 | Room view order | Exits → characters (players, then mobs) → items, one row per line *(amended 2026-12-17; was exits → items → characters)* | Who's here is what a player reacts to first, so characters lead and stay together, players before mobs; one fact per line (Principle 1) keeps every row scannable and gives a stack its own `(xN)` line |
 | D7 | Headers | Sheets `[ Name ]`; lists `=== Title ===`; possessions as a sentence | Header style signals the kind of view |
 | D8 | Speech | `Ann says, 'hello'` | Reads as prose; MUD-familiar |

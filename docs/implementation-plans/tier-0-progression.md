@@ -27,6 +27,7 @@
 
 ## Constraints
 
+- Combat resolves one action at a time, in sequence, and stops when the fight ends. The rules are already set: [several strikes per round](../roadmap/backlog.md#-several-strikes-per-round-resolved-in-sequence-requirement-2026-12-24).
 - Aim at the [power budget's](tier-0-power-budget.md) pace and split as rough targets. Don't measure exact ability prices or build new balance tooling.
 - A new XP source needs only a rough estimate of its pace.
 - Start from what the maintainer playtest found.
