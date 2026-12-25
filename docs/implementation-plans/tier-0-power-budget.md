@@ -221,6 +221,7 @@ To convert, +10 / 20 / 30 / 40 / 50 / 60 Body and HP (33 power a point) win 31 /
 - **R10, R11 and scope item 3 now cover all five abilities.** Trimming `kick` alone can't meet R18.
 - **`kick` needs a cost change as well as a damage change.** At 200 stamina its strength stops falling below about 80 base damage, near 330 power: `AbilityStrikeMinDamage` applies to each of five uses. Points near the 200 target: 60 damage at 400 stamina (26.8%), 100 at 500 (26.2%).
 - **`empower` near +5 Body** gives 25.2%, a little over 100 power.
+- **The rough trim ships stronger than these points** *(added 2026-12-24)*: `kick` 150 for 500 stamina and `empower` +10 Body, because at 60 damage nearly every kick hits for the minimum. `blood_pact` shares `empower`'s effect and becomes a net loss until this slice reprices it. Measurements: [one combat round](one-combat-round.md#measurements).
 - **The sample `power` line becomes about 10500**: `kick` 200 plus `empower` about 100.
 
 ### Placement and seams
