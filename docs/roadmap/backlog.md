@@ -139,9 +139,19 @@ The combat-flavored ability mechanics 11-b deliberately deferred: **hit/miss/par
 
 **First strike** *(added 2026-12-24)*: skills may grant it or change who opens a round. [One combat round](../implementation-plans/one-combat-round.md) keeps that rule in one method that sees both fighters, ready for a condition.
 
-### 🔵 Combat line order within a round (deferred from one-combat-round, 2026-12-24)
+### 🔵 Several strikes per round, resolved in sequence (requirement, 2026-12-24)
 
-The [output standard](../design/output-standards.md#combat-narration) (D5) says a fighter reads their own attacks first, then attacks on them. Live output follows strike order instead. **Why deferred:** sorting the lines by reader could put a kill line before the blow that caused it, so it needs a round-level summary, not a reorder of single strikes. **Trigger:** the slice that reworks combat narration (the damage-verb scale, or bystanders reading only the room-changing beats), or slice 6 if several strikes per round make the log hard to follow.
+*Slice 6 of the [current focus](plan.md#current-focus), framed by [Tier 0 progression](../implementation-plans/tier-0-progression.md).*
+
+Today each fighter in a pairing strikes at most once per round. Later a fighter may act several times, for example because they are fast. The maintainer set these rules for that work:
+
+- **A round is one ordered sequence of actions, not two sides taking turns.** Both sides' strikes and abilities can interleave: player, player, rat, player, rat.
+- **Each action resolves completely before the next begins.** Its damage and any outcome, such as a death, happen then, not at the end of the round.
+- **An outcome that ends the fight ends the sequence.** A fast character can kill a mob before it acts at all. The mob then deals no damage and gets no message.
+- **Everyone reads the actions in the order they happened** ([output standard](../design/output-standards.md#combat-narration), D5).
+- **Live play and the simulator share the sequence.**
+
+**Not decided:** what grants extra actions, and how the sequence is ordered. **Starting point:** [one combat round](../implementation-plans/one-combat-round.md) already resolves one strike at a time and stops at an ending one, but plans at most one strike per fighter.
 
 ### 🔵 Configurable / richer resource regeneration (deferred from slice 11-c)
 

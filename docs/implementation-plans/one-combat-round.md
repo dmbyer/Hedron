@@ -16,7 +16,7 @@
 
 - **P1.** Pairing, strike order and stopping are decided only in `CombatSystem`. Neither `CombatTickHandler` nor `CombatScenarioExecutor` holds a copy.
 - **P2.** In every mutual exchange an even toss from `IRandom` picks who strikes first, live and simulated. A one-sided exchange makes no toss.
-- **P3.** An exchange stops after a strike that kills a mob or incapacitates a player.
+- **P3.** Strikes resolve one at a time, and an exchange stops after one that kills a mob or incapacitates a player. A fighter stopped before striking deals no damage and gets no line.
 - **P4.** `TryStartCombat` puts both fighters in `InCombat` and pairs them, or returns a player-facing reason and changes nothing. `KillCommand`, `AbilityInvocationPipeline` and the simulator all use it.
 - **P5.** No pool rises from baseline regeneration during a simulated fight.
 - **P6.** Handlers of one event with equal priority run in subscription order, guaranteed. INV-7 and the docs and skills that explain it say so.
@@ -80,7 +80,7 @@ An offensive ability shows the same two texts (`kick rat`), still as a `PlainMes
 
 `skills` and `help kick` show the new stamina cost through the existing cost field. Their layout doesn't change.
 
-**Deviation from the standard.** Round order rule D5 in the [output standards](../design/output-standards.md#combat-narration) puts a player's own attacks first. Live output doesn't follow it today, and this slice keeps lines in strike order so a kill line never precedes its blow. It is added to the standard's known deviations and tracked in the backlog: [combat line order](../roadmap/backlog.md#-combat-line-order-within-a-round-deferred-from-one-combat-round-2026-12-24).
+This follows round order rule D5 in the [output standards](../design/output-standards.md#combat-narration), amended 2026-12-24: every reader sees the actions in the order they happened.
 
 ## Events fired
 
@@ -143,7 +143,6 @@ No new event. `CombatStartedEvent`, `CombatRoundEvent` (once per strike), `Comba
 - [`ability-system.md`](../features/abilities/ability-system.md): the "Combat entry" row.
 - [`aspect-system.md`](../features/aspects/aspect-system.md): two `ExecuteRound` mentions.
 - [`commands.md`](../reference/commands.md): the `kill` description.
-- [`output-standards.md`](../design/output-standards.md#known-deviations-as-built-vs-this-standard): the round-order deviation, linked to its backlog entry.
 - [`07-testing.md`](../architecture/07-testing.md) and [`add-tests`](../../.claude/skills/add-tests/SKILL.md): the example's constructor call and `ExecuteRound`.
 
 **Out of scope.** The executor's round shape, ability numbers, and how a fight is left (`EndCombat`, `Disengage`, `DisengageAll`).
@@ -210,7 +209,7 @@ No new state, data shape, command or template. Ability and effect rows stay comp
 | Event bus | **Gap exposed, closed here** | Four tick handlers and the simulator rely on equal-priority order that nothing guaranteed. WP1 guarantees and tests it (INV-7) |
 | Starting a fight | **Gap exposed, closed here** | The simulator would be the third copy of enter-and-pair, so it becomes one verb (INV-19) |
 | Commands | Adequate | Same verbs, arguments and refusal kinds |
-| Output | **Acknowledged debt** | Existing messages and audiences. Round order rule D5 stays unmet, recorded as a known deviation in the output standards, and tracked in the backlog: [combat line order](../roadmap/backlog.md#-combat-line-order-within-a-round-deferred-from-one-combat-round-2026-12-24) |
+| Output | Adequate | Existing messages and audiences. Strike order is what round order rule D5 asks for |
 | Persistence | Adequate | No entity construction path or save site changes. `CombatStateComponent` and `EntityStateComponent` stay transient: a restart ends every fight (INV-14, INV-22, INV-23) |
 | ECS queries | Adequate | One existing query moves from handler to system |
 | Randomness | Adequate | The toss uses the injected `IRandom` (INV-26) |
@@ -257,7 +256,7 @@ Neither index row changes. The other four flows are not affected.
 - **The simulator doesn't run the live handlers.** It has no event bus by design (guard-tested), and a full game composition per run would be too slow for thousands of runs. Sharing the decisions is enough.
 - **Resolving before publishing has two small live effects.** An improvement earned from the opening strike's damage applies after the counterattack, not before it. Experience rolls also come after both strikes' dice, so seeded live runs shift. Message order doesn't change.
 - **Today's equal-priority order already holds in practice,** because .NET sorts short lists stably. The change makes it a promise, with no live effect.
-- **Later work this leaves room for:** abilities inside the round (slice 6), and hit rolls, dodge, parry and riposte. Each extends resolving an exchange, and both callers get it. Leaving a fight and several fighters per side are left alone.
+- **Later work this leaves room for:** [several strikes per round, interleaved between the sides](../roadmap/backlog.md#-several-strikes-per-round-resolved-in-sequence-requirement-2026-12-24) (slice 6). `ResolveExchange` returns an ordered list and checks for an ending after each strike, so a longer sequence changes what is planned, not how callers read it. Anything that must affect the next strike belongs in resolving, not in an event handler. Also abilities inside the round (slice 6), and hit rolls, dodge, parry and riposte. Each extends resolving an exchange, and both callers get it. Leaving a fight and several fighters per side are left alone.
 
 ### Measurements
 
@@ -299,7 +298,8 @@ HpMax is the one the fix pushes further from its setting. Adopting new weights w
 2. **`kick` becomes 150 base damage for 500 stamina; `empower` becomes +10 Body.** Cooldowns, `empower`'s cost and its duration don't change. *Rejected:* the backlog's 60 for 400 and +5. The bear has 59 Defense, so a 60-damage kick deals the 20-damage minimum about 98% of the time, against about 70 for a normal hit. The chosen pair is worth roughly twice the budget's skills target. That is accepted: both must be noticeable in the maintainer playtest, and exact prices wait for the balance pass.
 3. **`blood_pact`, `mend` and `toughness` are not retuned.** No player can learn them. `blood_pact` shares `empower`'s effect and becomes a net loss (4.6% against the bear, 24.8% with no ability); the [balance pass](tier-0-power-budget.md) reprices all five.
 4. **No mob, score weight or hunting offset changes.** The balance pass revisits the weights, HpMax first.
-5. **Planning defaults** (2026-12-24): lines follow strike order rather than rule D5; a blocked target is refused, where today the fight goes ahead with a logged warning; equal-priority order becomes part of INV-7, rather than giving the four tick handlers separate priorities, because the between-tier values are reserved for follow-ups with no game rules; exact simulator pins that move are deleted, not re-captured.
+5. **Lines follow the order of the strikes, the same for every reader** (maintainer, 2026-12-24). The output standard was amended to match.
+6. **Planning defaults** (2026-12-24): a blocked target is refused, where today the fight goes ahead with a logged warning; equal-priority order becomes part of INV-7, rather than giving the four tick handlers separate priorities, because the between-tier values are reserved for follow-ups with no game rules; exact simulator pins that move are deleted, not re-captured.
 
 ## Related
 
