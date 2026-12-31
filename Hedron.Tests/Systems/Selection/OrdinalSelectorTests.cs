@@ -15,8 +15,9 @@ namespace Hedron.Tests.Systems.Selection
             ["horned cap"] = new[] { "a horn-studded cap", "cap" },
             ["horn"] = new[] { "a bleached horn", "horn" },
             ["bone"] = new[] { "an old bone", "bone" },
-            ["keeper"] = new[] { "The night keeper", "keeper" },
-            ["theatre mask"] = new[] { "theatre mask", "mask" },
+            ["boots"] = new[] { "a pair of hide boots", "boots", "hide", "armor" },
+            ["hide"] = new[] { "a scrap of hide", "hide", "scrap" },
+            ["axe"] = new[] { "an iron hand axe", "axe", "hand", "iron" },
         };
 
         private static bool Pick(string[] ordered, string typed, out string picked) =>
@@ -57,11 +58,13 @@ namespace Hedron.Tests.Systems.Selection
         [InlineData("FIELD RA", "field rat")]
         [InlineData("a field rat", "field rat")]
         [InlineData("old bone", "bone")]
-        [InlineData("night keeper", "keeper")]
-        [InlineData("theatre mask", "theatre mask")]
-        public void Several_words_match_the_name_without_its_leading_article(string typed, string expected)
+        [InlineData("hide boots", "boots")]
+        [InlineData("iron axe", "axe")]
+        [InlineData("horn cap", "horned cap")]
+        [InlineData("hide armor", "boots")]
+        public void Several_words_match_when_each_begins_a_word_of_the_name_or_a_keyword(string typed, string expected)
         {
-            Assert.True(Pick(new[] { "rat", "field rat", "bone", "keeper", "theatre mask" }, typed, out var picked));
+            Assert.True(Pick(new[] { "rat", "field rat", "hide", "horn", "bone", "boots", "axe", "horned cap" }, typed, out var picked));
             Assert.Equal(expected, picked);
         }
 
@@ -77,7 +80,14 @@ namespace Hedron.Tests.Systems.Selection
         }
 
         [Fact]
-        public void One_word_never_matches_the_name_without_its_article()
+        public void A_typed_article_asks_for_the_name_as_shown()
+        {
+            Assert.True(Pick(new[] { "field rat", "rat" }, "a rat", out var picked));
+            Assert.Equal("rat", picked);
+        }
+
+        [Fact]
+        public void One_word_never_matches_a_later_word_of_the_name()
         {
             // Otherwise "horn" would start meaning the cap, and every `N.horn` would shift by one.
             Assert.True(Pick(new[] { "horned cap", "horn" }, "horn", out var picked));
@@ -89,7 +99,7 @@ namespace Hedron.Tests.Systems.Selection
         [InlineData("3.rat")]
         [InlineData("2.")]
         [InlineData("dragon")]
-        [InlineData("rat field")]
+        [InlineData("hide rat")]
         [InlineData("field rats")]
         public void Misses(string typed)
         {

@@ -19,6 +19,7 @@ namespace Hedron.Tests.Systems.Selection
         [InlineData("\"2.short sword\"", "short sword", 2)]
         [InlineData("\"short sword", "short sword", 1)]
         [InlineData("\"\"", "", 1)]
+        [InlineData("2.short \t sword", "short sword", 2)]
         public void Parse_splits_a_leading_digits_dot_into_an_ordinal(string text, string keyword, int ordinal)
         {
             var spec = TargetSpec.Parse(text);

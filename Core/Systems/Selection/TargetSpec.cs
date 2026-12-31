@@ -25,8 +25,8 @@ namespace Hedron.Core.Systems.Selection
         /// Parses <paramref name="text"/>. A leading run of ASCII digits followed by a dot is an
         /// ordinal (keywords never contain a dot); anything else is a keyword with ordinal 1.
         /// <c>-1.sword</c> is therefore the keyword <c>-1.sword</c>. Digits too large for an
-        /// <see cref="int"/> clamp to <see cref="int.MaxValue"/> (a miss in practice). Inner spaces
-        /// are kept, so a rest-of-line target such as <c>2.field rat</c> keeps the keyword
+        /// <see cref="int"/> clamp to <see cref="int.MaxValue"/> (a miss in practice). Words stay
+        /// separated by one space, however they were typed, so a rest-of-line target such as <c>2.field rat</c> keeps the keyword
         /// <c>field rat</c>. Text opening with a double quote is read up to the closing one, so a
         /// quoted name means the same however the argument is bound.
         /// </summary>
@@ -34,7 +34,8 @@ namespace Hedron.Core.Systems.Selection
         {
             var trimmed = (text ?? string.Empty).Trim();
             if (trimmed.StartsWith('"'))
-                trimmed = trimmed[1..].Split('"')[0].Trim();
+                trimmed = trimmed[1..].Split('"')[0];
+            trimmed = string.Join(' ', trimmed.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
             var digits = 0;
             while (digits < trimmed.Length && trimmed[digits] >= '0' && trimmed[digits] <= '9')

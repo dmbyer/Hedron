@@ -45,6 +45,7 @@ namespace Hedron.Tests.Commands
         private const string RatPelt = "item.ot.ratpelt";
         private const string Ring = "item.ot.ring";
         private const string SilverRing = "item.ot.silverring";
+        private const string HideBoots = "item.ot.hideboots";
 
         // ── Harness ──────────────────────────────────────────────────────────────
 
@@ -204,6 +205,8 @@ namespace Hedron.Tests.Commands
                 ItemYaml(Ring, "a copper ring", "- ring", 1, "\n- finger"));
             File.WriteAllText(Path.Combine(root, "items", $"{SilverRing}.yaml"),
                 ItemYaml(SilverRing, "a silver ring", "- ring", 1, "\n- finger2"));
+            File.WriteAllText(Path.Combine(root, "items", $"{HideBoots}.yaml"),
+                ItemYaml(HideBoots, "a pair of hide boots", "- boots", 1, "\n- feet"));
         }
 
         // ── get / drop / wear / remove ───────────────────────────────────────────
@@ -330,6 +333,10 @@ namespace Hedron.Tests.Commands
 
         // ── the displayed name, without its article ──────────────────────────────
 
+        /// <summary>
+        /// The miss these tests pin hid behind an assumption that players type keywords: every
+        /// earlier test did, while the name was matched only with its article in front.
+        /// </summary>
         [Fact]
         public async Task Kill_and_consider_accept_the_name_the_room_shows()
         {
@@ -380,6 +387,21 @@ namespace Hedron.Tests.Commands
             Assert.Equal(silver, Assert.Single(unequipped.Seen).ItemEntityId);
             await scene.Send("drop \"silver ring\"");
             Assert.Equal(silver, Assert.Single(dropped.Seen).ItemEntityId);
+        }
+
+        [Theory]
+        [InlineData("wear hide boots")]
+        [InlineData("wear pair  of hide boots")]
+        [InlineData("wear a pair of hide boots")]
+        public async Task A_measure_phrase_name_answers_to_its_short_and_full_forms(string line)
+        {
+            await using var scene = await Scene.StartAsync(Spawn(HideBoots));
+            var equipped = scene.Record<ItemEquippedEvent>();
+
+            await scene.Send("get hide boots");
+            await scene.Send(line);
+
+            Assert.Equal(scene.Spawned(HideBoots).Single(), Assert.Single(equipped.Seen).ItemEntityId);
         }
 
         // ── look ─────────────────────────────────────────────────────────────────
