@@ -61,7 +61,7 @@ namespace Hedron.Core.Modules.Shopping.Commands
 
             ArgumentSchema = new CommandArgumentSchema(new[]
             {
-                new CommandArgument("shopkeeper", typeof(TargetSpec), CommandArgumentKind.Token,
+                new CommandArgument("shopkeeper", typeof(TargetSpec), CommandArgumentKind.RestOfLine,
                     Required: false, "Name or keyword of the shopkeeper."),
             });
         }

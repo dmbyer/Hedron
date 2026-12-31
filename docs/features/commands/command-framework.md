@@ -59,7 +59,7 @@ Each command declares a `CommandArgumentSchema`: an ordered list of `CommandArgu
 | `RestOfLine` | Everything from current position to end-of-line |
 | `Quantified` | Leading count + token (deferred; not used in slice 3) |
 
-Type coercion supports `string`, `int`, `uint`, any `enum`, and `TargetSpec`. Enum coercion uses prefix matching (`n` → `North`). A `TargetSpec` argument (a `Token` or a `RestOfLine`) binds the typed target syntax — `2.rat` → ordinal 2, keyword `rat` — and never runs a resolver; see [Targeting](#targeting). `Token string` arguments that declare a non-null `IArgumentResolver` have prefix matching applied against the candidate list; that path is for **non-entity names only** (today `KnownSpellResolver`). No-arg commands use `CommandArgumentSchema.Empty`.
+Type coercion supports `string`, `int`, `uint`, any `enum`, and `TargetSpec`. Enum coercion uses prefix matching (`n` → `North`). A `TargetSpec` argument (a `Token` or a `RestOfLine`) binds the typed target syntax — `2.rat` → ordinal 2, keyword `rat` — with an opening double quote read up to its closing one, and never runs a resolver; see [Targeting](#targeting). `Token string` arguments that declare a non-null `IArgumentResolver` have prefix matching applied against the candidate list; that path is for **non-entity names only** (today `KnownSpellResolver`). No-arg commands use `CommandArgumentSchema.Empty`.
 
 See [`Core/Commands/CommandArgumentParser.cs`](../../../Core/Commands/CommandArgumentParser.cs) · [`Core/Commands/CommandArgumentSchema.cs`](../../../Core/Commands/CommandArgumentSchema.cs).
 
@@ -91,13 +91,15 @@ How a command finds the entity a player names (`kill rat`, `get 2.sword`, `look 
 
 **Listing and targeting read one ordered view.** Stacking reorders instances (rat#1, field rat#2, rat#3 lists as `(x2) a rat`, `a field rat`, so ordinals run 1, 3, 2). The listing and the finder both consume the same per-domain view and the selector counts its **expanded** instance order, so `2.rat` is always the second rat the player's own list shows. Stack key: `BlueprintId` + displayed name (a shop row also keys on price and shelf); players and blueprint-less entities never stack ([stack rule](../../design/output-standards.md#stacks-and-ordinals)).
 
-**The order rule.** Room contents: entity id ascending (stable spawn order). Held collections (inventory, shop stock): their list order. Equipment: `WornSlot` enum order, the order the `equipment` readout uses; an item worn in several slots counts once, at its first slot. Matching is a case-insensitive prefix of the entity's name or any keyword (a player's display name); each instance counts once however many of its words match.
+**The order rule.** Room contents: entity id ascending (stable spawn order). Held collections (inventory, shop stock): their list order. Equipment: `WornSlot` enum order, the order the `equipment` readout uses; an item worn in several slots counts once, at its first slot. Each instance counts once however many of its words match.
+
+**The match rule.** Typed text matches an entity when it is a case-insensitive prefix of its name or any keyword (a player's display name). Text of **several words** also matches the name without its leading `a`/`an`/`the`, so the name a list shows works as typed: `kill field rat`, `2.field rat`, `buy short sword`. A single word never does: `horn` would otherwise match "a horn-studded cap" and shift the ordinal of everything called `horn`; one-word targeting stays with the authored keywords. An entity target that ends its command is therefore `RestOfLine`; a `Token` would drop every word after the first (`buy leather cap` meaning the first `leather`).
 
 **Finding a mob is not a combat rule.** Room lookup lives in the core-tier `IRoomContentsSystem`; combat keeps only the eligibility rule (`ICombatSystem.CanBeAttacked`). The shopkeeper `buy`/`sell`/`list` deal with is chosen by one shared rule, `IShopSystem.TryFindShopkeeper` (the first perceived `ShopComponent` mob in room-view order).
 
 **Perception is state, never a per-view roll.** Every view passes each entity through one choke point, `IPerceptionSystem.CanPerceive(observer, entity)` — true for everything today. When stealth, darkness or invisibility arrive ([backlog](../../roadmap/backlog.md)), a skill check must set lasting state ("has noticed X") that the check reads, never roll on each `look`; otherwise the line a player read and the entity `2.rat` hits could differ between two commands.
 
-**Guard.** `TargetingGuardTests` (architecture tier) fails on a `Player`-category (or `power`) `string` argument outside its (command, argument) allowlist of non-entity names, on a `TryFind*` finder that takes a raw `string`, and on any `IArgumentResolver` other than the non-entity ones.
+**Guard.** `TargetingGuardTests` (architecture tier) fails on a `Player`-category (or `power`) `string` argument outside its (command, argument) allowlist of non-entity names, on a final entity target that isn't `RestOfLine`, on a `TryFind*` finder that takes a raw `string`, and on any `IArgumentResolver` other than the non-entity ones.
 
 ### Privilege gate
 
