@@ -137,6 +137,7 @@ The concrete keys and defaults live in the `appsettings.json` files and are not 
 
 - [`CLAUDE.md`](CLAUDE.md) — entry point for contributors and agents; architecture ground rules.
 - [`docs/`](docs/) — architecture, reference catalogs, use cases, and the roadmap.
+- [Using a local LLM](docs/deployment/local-llm.md) — optional; run the agent tooling on your own machine instead of a paid subscription.
 
 ## Community
 

@@ -45,6 +45,8 @@ Launched via the `Agent` tool with `subagent_type` set to the agent's name. The 
 | [`bug-reviewer`](agents/bug-reviewer.md) | Opus | Reading a diff with production C# for correctness bugs, beside the code-mode review |
 | [`implementation-planner`](agents/implementation-planner.md) | Opus | Turning a gameplay idea into an implementation plan + build plan |
 
+To run Claude Code on a local model instead of a subscription (optional), see [Using a local LLM](../docs/deployment/local-llm.md). That setup remaps the pinned models too, so its reviews do not count as the pre-merge gates.
+
 ## Slash commands (`commands/`)
 
 | Command | Effect |
