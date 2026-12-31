@@ -92,6 +92,7 @@ Rows marked *(target)* describe locations that are rebuilt as part of Phase 2. T
 | [../design/output-standards.md](../design/output-standards.md) | Output standard: the shape, order and voice of everything the engine says to a player (message archetypes, lexicon, known deviations) |
 | [../design/world-prose-standards.md](../design/world-prose-standards.md) | World prose standard: how authored room, area, mob and item prose is written (hard rules H1–H8, onboarding exemption, names and keywords) |
 | [../design/client-tier.md](../design/client-tier.md) | The client-tier decision: the editor stays Blazor, the player client is open |
+| [../deployment/local-llm.md](../deployment/local-llm.md) | Optional: running the agent tooling, or an agent player, on a local LLM instead of a paid subscription |
 | [../roadmap/plan.md](../roadmap/plan.md) | Strategy, end goal, phase summary, current focus |
 | [../roadmap/done.md](../roadmap/done.md) | Short ledger of completed phases / slices |
 | [../roadmap/completed/](../roadmap/completed/) | Per-slice history: what shipped, the as-built record, and the design decisions (the durable home for shipped-slice rationale) |
