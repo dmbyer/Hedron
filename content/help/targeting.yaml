@@ -13,6 +13,7 @@ body: |
   'look keeper'. Any word that begins one of a thing's names or keywords works, so
   'kill ra' finds a rat too. Several words narrow it down: 'kill field rat' or
   'buy short sword' finds only a thing that answers to every word you type.
+  Leave off 'a', 'an' or 'the' unless you type the name exactly as shown.
 
   When several things answer to the same word, the plain word means the first of them,
   in the order you see them listed. To pick another, put its position and a dot in
