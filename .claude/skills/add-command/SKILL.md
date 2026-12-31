@@ -30,7 +30,7 @@ public sealed class DrinkCommand : ICommand
     public CommandArgumentSchema ArgumentSchema { get; } = new(new[]
     {
         // An entity target is a TargetSpec (`2.potion` = the second match), never a raw string.
-        new CommandArgument("item", typeof(TargetSpec), CommandArgumentKind.Token,
+        new CommandArgument("item", typeof(TargetSpec), CommandArgumentKind.RestOfLine,
             Required: true, "Name or keyword of the potion to drink (2.potion for the second)."),
     });
 
@@ -82,7 +82,7 @@ public sealed class DrinkCommand : ICommand
 2. **Implement `ICommand`** — all eight interface members. Use `CommandArgumentSchema.Empty` for no-arg commands.
 3. **Argument kinds:**
    - `Token` — single whitespace-delimited token (or double-quoted group). Works for strings, ints, uints, enums and `TargetSpec`.
-   - `RestOfLine` — everything after previous tokens. Use for `say`, `tell`, multi-word freeform input, and for a target whose keyword may be several words (`kill a field rat`) — a `TargetSpec` `RestOfLine` keeps the spaces.
+   - `RestOfLine` — everything after previous tokens. Use for `say`, `tell`, multi-word freeform input, and for an entity target that ends the command: players type whole names (`kill field rat`, `buy short sword`), and a `Token` would drop every word after the first (`TargetingGuardTests` fails on it).
    - `Quantified` — leading count + token. Deferred; not yet used.
    - **Entity targets** (anything in the world a player names — an item, mob, player, shopkeeper) are **always** `typeof(TargetSpec)`. The parser binds syntax only (`2.rat` → keyword `rat`, ordinal 2; bare `rat` → ordinal 1) and never fails as ambiguous. The command then (a) **finds** through its domain finder — `IItemSystem.TryFindItemInRoom/InInventory`, `IEquipmentSystem.TryFindEquippedItem`, `IRoomContentsSystem.TryFindMob/Player/Item`, `IShopSystem.TryFindStockItem`, `ILookSystem.TryFindTarget` — passing the invoker as the observer, sending its existing not-found refusal on a miss; and (b) applies **its own eligibility** through its domain system (`ICombatSystem.CanBeAttacked`, `IEquipmentSystem.GetWornSlots`, …), **refusing an ineligible pick, never skipping** to the next match. A command that searches several places concatenates their views in its search order as one sequence. Rules and rationale: [command-framework.md — Targeting](../../../docs/features/commands/command-framework.md#targeting).
    - `IArgumentResolver` is for **non-entity names only** (a spell name: `KnownSpellResolver`). Never write an entity resolver. `TargetingGuardTests` fails on a `Player`-category (or `power`) `string` argument that is not on its **(command, argument)** allowlist — `(say, message)`, `(help, topic)`, `(cast, spell)`, `(config, name)`, `(config, state)` — on a raw-`string` `TryFind*` finder, and on any entity resolver. Add a genuinely non-entity string argument to that allowlist in the same PR.

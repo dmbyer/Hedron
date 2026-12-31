@@ -9,7 +9,7 @@ Every interaction a player or admin can make with the game world is a command. A
 The framework has three cooperating pieces at the orchestration level:
 
 - **`CommandDispatcher`** (`Core/Commands/`) — the central router. Parses verb from raw tail, runs the three-phase verb lookup (exact → prefix → ability-verb fallback), enforces the incapacitation gate and the structural privilege gate, invokes `ICommandArgumentParser`, builds `CommandContext`, calls `ICommand.ExecuteAsync`, publishes `CommandExecutedEvent`, and flushes the session buffer in a `finally` block.
-- **`ICommandArgumentParser`** (`Core/Commands/`) — shared declarative parser. Single-pass tokenization; applies each argument's `Kind` (`Token` / `RestOfLine`) and coerces to the CLR type; invokes `IArgumentResolver` for entity-name prefix matching when configured.
+- **`ICommandArgumentParser`** (`Core/Commands/`) — shared declarative parser. Single-pass tokenization; applies each argument's `Kind` (`Token` / `RestOfLine`) and coerces to the CLR type; invokes `IArgumentResolver` for prefix matching of non-entity names (a spell) when configured.
 - **`IVerbRegistry`** (implemented by `CommandDispatcher`) — read-only view of the registered command namespace, consumed by `HelpCommand` and the future tab-completion seam.
 
 The full design — ICommand shape, verb resolution rules, argument schema, resolver model, privilege gate, incapacitation gate, audit event, `AbilityInvocationPipeline` — is the [command-framework design doc](command-framework.md).

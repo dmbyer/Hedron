@@ -46,7 +46,7 @@ namespace Hedron.Core.Modules.Items.Commands
 
             ArgumentSchema = new CommandArgumentSchema(new[]
             {
-                new CommandArgument("item", typeof(TargetSpec), CommandArgumentKind.Token,
+                new CommandArgument("item", typeof(TargetSpec), CommandArgumentKind.RestOfLine,
                     Required: true, "Name or keyword of the item to drop."),
             });
         }

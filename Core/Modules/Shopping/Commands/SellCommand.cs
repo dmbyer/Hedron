@@ -71,7 +71,7 @@ namespace Hedron.Core.Modules.Shopping.Commands
 
             ArgumentSchema = new CommandArgumentSchema(new[]
             {
-                new CommandArgument("item", typeof(TargetSpec), CommandArgumentKind.Token,
+                new CommandArgument("item", typeof(TargetSpec), CommandArgumentKind.RestOfLine,
                     Required: true, "Name or keyword of the item to sell (2.sword for the second)."),
             });
         }

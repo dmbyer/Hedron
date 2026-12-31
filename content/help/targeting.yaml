@@ -11,11 +11,14 @@ seeAlso:
 body: |
   Most commands name what they act on by a word from its name: 'kill rat', 'get sword',
   'look keeper'. Any word that begins one of a thing's names or keywords works, so
-  'kill ra' finds a rat too.
+  'kill ra' finds a rat too. Several words narrow it down: 'kill field rat' or
+  'buy short sword' finds only a thing that answers to every word you type.
+  Leave off 'a', 'an' or 'the' unless you type the name exactly as shown.
 
   When several things answer to the same word, the plain word means the first of them,
   in the order you see them listed. To pick another, put its position and a dot in
-  front: 'kill 2.rat' attacks the second rat, 'get 3.sword' picks up the third sword.
+  front: 'kill 2.rat' attacks the second rat, 'get 3.sword' picks up the third sword,
+  and 'kill 2.field rat' attacks the second field rat.
 
   The order is the order on your screen. In a room, characters come before items, and
   each list keeps the order it shows; your inventory counts in the order you carry

@@ -110,7 +110,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Location:** `Core/Modules/Items/Commands/DropCommand.cs`  
 **Description:** Drops a named item from the player's inventory to the ground in the current room. The `TargetSpec` resolves through `IItemSystem.TryFindItemInInventory(invoker, invoker, spec)` over the carried order the `inventory` readout shows (an ordinal picks the Nth match: [Targeting](../features/commands/command-framework.md#targeting)). On no match: "You aren't carrying that." `IItemSystem.DropToRoom` mutates ECS state; the command saves nothing (the periodic flush covers the player); the item entity is **not** saved (drop-and-vanish policy — see [`../features/items/item-inventory-system.md`](../features/items/item-inventory-system.md)). Broadcasts drop messages to the room via `ItemInteractionHandler`.  
 **Usage:** `drop <item>`  
-**Schema:** `Token TargetSpec "item"` (required)  
+**Schema:** `RestOfLine TargetSpec "item"` (required)  
 **Dependencies:** `IItemSystem`, `EntityService`, `IEventBus`  
 **Events:** `ItemDroppedEvent`
 
@@ -164,7 +164,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Description:** Picks up a named item from the ground in the current room and adds it to the player's inventory. The `TargetSpec` resolves through `IItemSystem.TryFindItemInRoom(invoker, room, spec)` over the room view's item order (an ordinal picks the Nth match: [Targeting](../features/commands/command-framework.md#targeting)). On no match: "You don't see that here." `IItemSystem.MoveToInventory` mutates ECS state (removes `LocationComponent` from item, appends to `InventoryComponent`); the command saves nothing; the periodic flush writes both. Broadcasts pickup messages to the room via `ItemInteractionHandler`.  
 **Usage:** `get <item>`  
 **Typed output:** refusals are `CommandRefusalMessage` (`NoLocation`, `MissingArgument`, `TargetNotFound`), written through `RefuseAsync`, so the dispatch reports `CommandOutcome.Rejected`.  
-**Schema:** `Token TargetSpec "item"` (required)  
+**Schema:** `RestOfLine TargetSpec "item"` (required)  
 **Dependencies:** `IItemSystem`, `EntityService`, `IEventBus`  
 **Events:** `ItemPickedUpEvent`
 
@@ -258,7 +258,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Location:** `Core/Modules/Items/Commands/RemoveCommand.cs`  
 **Description:** Takes off a worn or wielded item and returns it to the player's inventory. The `TargetSpec` resolves through `IEquipmentSystem.TryFindEquippedItem(invoker, invoker, spec)` in `WornSlot` order, the order the `equipment` readout uses (an ordinal picks the Nth match: [Targeting](../features/commands/command-framework.md#targeting)). On no match: "You aren't wearing that." `IEquipmentSystem.RemoveItem` clears the slot(s) in `EquipmentComponent` and appends the item id to `InventoryComponent`; player entity is saved immediately. Broadcasts remove messages to the room via `EquipmentInteractionHandler`.  
 **Usage:** `remove <item>`  
-**Schema:** `Token TargetSpec "item"` (required)  
+**Schema:** `RestOfLine TargetSpec "item"` (required)  
 **Dependencies:** `IEquipmentSystem`, `IEventBus`, `IPersistenceSystem`  
 **Events:** `ItemUnequippedEvent`
 
@@ -286,7 +286,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Description:** Browses a shopkeeper's wares — base stock and the buy-back shelf together — showing each item's name and compute-on-read buy price (via `CurrencyFormatter`); acquired (buy-back) rows are flagged, and identical rows (same blueprint, name, price and shelf) stack with a leading `(xN)` (`IShopSystem.GetListing(observer, shop)`) — the order `buy` ordinals count. The shopkeeper may be named (`IRoomContentsSystem.TryFindMob`; a pick without a shop gets the `NoShopkeeper` refusal) or, on no argument or a miss, defaults to the room's first shopkeeper (`IShopSystem.TryFindShopkeeper`). No state mutation. (Distinct from the admin `listents` entity inspector.)  
 **Usage:** `list [shopkeeper]`  
 **Typed output:** a `ShopListingMessage` (one `ShopListingLine` per row); refusals are `CommandRefusalMessage` (`NoLocation`, `NoShopkeeper`), written through `RefuseAsync`, so the dispatch reports `CommandOutcome.Rejected`.  
-**Schema:** `Token TargetSpec "shopkeeper"` (optional)  
+**Schema:** `RestOfLine TargetSpec "shopkeeper"` (optional)  
 **Dependencies:** `IShopSystem`, `EntityService`, `ICurrencyRegistry`, `IRoomContentsSystem`  
 **Events:** none
 
@@ -300,7 +300,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Description:** Buys a named item from the shopkeeper in the current room — works for both base stock and buy-back-shelf items (same verb). Resolves the room's shopkeeper (`IShopSystem.TryFindShopkeeper`) and the item (`IShopSystem.TryFindStockItem` over the `list` order (an ordinal picks the Nth match: [Targeting](../features/commands/command-framework.md#targeting)); an unaffordable pick is refused, never swapped for a cheaper match), calls `IShopSystem.TryResolveBuy` (price + affordability), and on success does `IWalletSystem.Transfer(player → till)` + `IItemSystem.MoveBetweenInventories(shop → player)` and publishes `ItemBoughtEvent`. Insufficient funds → refusal, no mutation. All pricing/affordability rules live in `IShopSystem` (INV-8).  
 **Usage:** `buy <item>`  
 **Typed output:** refusals are `CommandRefusalMessage` (`NoLocation`, `MissingArgument`, `NoShopkeeper`, `NotStocked`, `Declined`), written through `RefuseAsync`, so the dispatch reports `CommandOutcome.Rejected`.  
-**Schema:** `Token TargetSpec "item"` (required)  
+**Schema:** `RestOfLine TargetSpec "item"` (required)  
 **Dependencies:** `IShopSystem`, `IItemSystem`, `IWalletSystem`, `EntityService`, `IEventBus`  
 **Events:** `ItemBoughtEvent`
 
@@ -314,7 +314,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Description:** Sells a named item from the player's inventory (`IItemSystem.TryFindItemInInventory`, carried order (an ordinal picks the Nth match: [Targeting](../features/commands/command-framework.md#targeting))) to the room's shopkeeper (`IShopSystem.TryFindShopkeeper`). Calls `IShopSystem.TryResolveSell` (price = `Value × SellRatio`; rejects `Value == 0`; checks the till can afford; returns the clock-derived `ExpiresAt`), then `IWalletSystem.Transfer(till → player)` + `IItemSystem.MoveBetweenInventories(player → shop)`, stamps `ShopStockComponent { Acquired, ExpiresAt }`, and publishes `ItemSoldEvent`. Dry till or valueless item → refusal, no mutation.  
 **Usage:** `sell <item>`  
 **Typed output:** refusals are `CommandRefusalMessage` (`NoLocation`, `MissingArgument`, `NoShopkeeper`, `NotCarrying`, `Declined`), written through `RefuseAsync`, so the dispatch reports `CommandOutcome.Rejected`.  
-**Schema:** `Token TargetSpec "item"` (required)  
+**Schema:** `RestOfLine TargetSpec "item"` (required)  
 **Dependencies:** `IShopSystem`, `IItemSystem`, `IWalletSystem`, `EntityService`, `IEventBus`  
 **Events:** `ItemSoldEvent`
 
@@ -422,7 +422,7 @@ Each line ends with the **rank block** — the ability track's rank and `xp <ear
 **Description:** Puts on a wearable or wieldable item from the player's inventory. The `TargetSpec` resolves through `IItemSystem.TryFindItemInInventory` over the carried order (an ordinal picks the Nth match: [Targeting](../features/commands/command-framework.md#targeting)); an unwearable pick is refused, never skipped. Validates the item has `ItemDataComponent.WornSlots` populated; if not, writes "You can't wear that." `IEquipmentSystem.EquipItem` handles the full slot lifecycle: implicitly removes any item occupying the target slot(s) (silently, no event), then moves the new item from `InventoryComponent` into `EquipmentComponent.Slots`. Player entity is saved immediately. Broadcasts wear messages via `EquipmentInteractionHandler`.  
 **Usage:** `wear <item>`  
 **Typed output:** refusals are `CommandRefusalMessage` (`MissingArgument`, `NotCarrying`, `NotWearable`), written through `RefuseAsync`, so the dispatch reports `CommandOutcome.Rejected`.  
-**Schema:** `Token TargetSpec "item"` (required)  
+**Schema:** `RestOfLine TargetSpec "item"` (required)  
 **Dependencies:** `IItemSystem`, `IEquipmentSystem`, `IEventBus`, `IPersistenceSystem`  
 **Events:** `ItemEquippedEvent`
 

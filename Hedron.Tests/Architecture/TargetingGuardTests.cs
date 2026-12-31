@@ -67,6 +67,26 @@ namespace Hedron.Tests.Architecture
                 string.Join(", ", offenders));
         }
 
+        /// <summary>
+        /// A <c>Token</c> stops at the first space and drops the rest unseen, so `buy leather cap`
+        /// would mean the first thing called `leather`.
+        /// </summary>
+        [Fact]
+        public void A_final_entity_target_takes_the_rest_of_the_line()
+        {
+            var (_, provider) = TestComposition.Build(subscribe: false);
+
+            var offenders = provider.GetServices<ICommand>()
+                .Select(c => (Command: c.Name, Last: c.ArgumentSchema.Arguments.LastOrDefault()))
+                .Where(x => x.Last?.ClrType == typeof(TargetSpec) && x.Last.Kind != CommandArgumentKind.RestOfLine)
+                .Select(x => $"{x.Command} {x.Last!.Name}")
+                .ToList();
+
+            Assert.True(offenders.Count == 0,
+                "These commands read only the first word of the name a player types: declare the final " +
+                "entity target as RestOfLine: " + string.Join(", ", offenders));
+        }
+
         [Fact]
         public void Finders_take_a_TargetSpec_never_a_raw_string()
         {

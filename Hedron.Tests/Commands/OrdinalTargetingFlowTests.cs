@@ -45,6 +45,7 @@ namespace Hedron.Tests.Commands
         private const string RatPelt = "item.ot.ratpelt";
         private const string Ring = "item.ot.ring";
         private const string SilverRing = "item.ot.silverring";
+        private const string HideBoots = "item.ot.hideboots";
 
         // ── Harness ──────────────────────────────────────────────────────────────
 
@@ -204,6 +205,8 @@ namespace Hedron.Tests.Commands
                 ItemYaml(Ring, "a copper ring", "- ring", 1, "\n- finger"));
             File.WriteAllText(Path.Combine(root, "items", $"{SilverRing}.yaml"),
                 ItemYaml(SilverRing, "a silver ring", "- ring", 1, "\n- finger2"));
+            File.WriteAllText(Path.Combine(root, "items", $"{HideBoots}.yaml"),
+                ItemYaml(HideBoots, "a pair of hide boots", "- boots", 1, "\n- feet"));
         }
 
         // ── get / drop / wear / remove ───────────────────────────────────────────
@@ -328,6 +331,79 @@ namespace Hedron.Tests.Commands
             Assert.Equal(text, refusal.GetProperty("text").GetString());
         }
 
+        // ── the displayed name, without its article ──────────────────────────────
+
+        /// <summary>
+        /// The miss these tests pin hid behind an assumption that players type keywords: every
+        /// earlier test did, while the name was matched only with its article in front.
+        /// </summary>
+        [Fact]
+        public async Task Kill_and_consider_accept_the_name_the_room_shows()
+        {
+            await using var scene = await Scene.StartAsync(Spawn(Rat), Spawn(FieldRat), Spawn(FieldRat));
+            var fieldRats = scene.Spawned(FieldRat);
+            var considered = scene.Record<MobConsideredEvent>();
+            var started = scene.Record<CombatStartedEvent>();
+
+            await scene.Send("consider field rat");
+            Assert.Equal(FieldRat, Assert.Single(considered.Seen).MobBlueprintId);
+
+            Assert.Equal("targetNotFound", Kind(Refusal(await scene.Send("kill 3.field rat")))); // the plain rat takes no ordinal
+            await scene.Send("kill 2.field rat");
+            Assert.Equal(fieldRats[1], Assert.Single(started.Seen).DefenderEntityId);
+        }
+
+        [Fact]
+        public async Task Kill_field_rat_attacks_the_first_field_rat()
+        {
+            await using var scene = await Scene.StartAsync(Spawn(Rat), Spawn(FieldRat));
+            var started = scene.Record<CombatStartedEvent>();
+
+            await scene.Send("kill field rat");
+
+            Assert.Equal(scene.Spawned(FieldRat).Single(), Assert.Single(started.Seen).DefenderEntityId);
+        }
+
+        /// <summary>
+        /// The two rings share the keyword <c>ring</c> and neither adjective is a keyword, so only
+        /// the whole typed name can tell them apart.
+        /// </summary>
+        [Fact]
+        public async Task Item_commands_read_the_whole_name_not_just_its_first_word()
+        {
+            await using var scene = await Scene.StartAsync(Spawn(Ring), Spawn(SilverRing));
+            var silver = scene.Spawned(SilverRing).Single();
+            var picked = scene.Record<ItemPickedUpEvent>();
+            var equipped = scene.Record<ItemEquippedEvent>();
+            var unequipped = scene.Record<ItemUnequippedEvent>();
+            var dropped = scene.Record<ItemDroppedEvent>();
+
+            await scene.Send("get a silver ring");
+            Assert.Equal(silver, Assert.Single(picked.Seen).ItemEntityId);
+            await scene.Send("get copper ring");
+            await scene.Send("wear silver ring");
+            Assert.Equal(silver, Assert.Single(equipped.Seen).ItemEntityId);
+            await scene.Send("remove silver ring");
+            Assert.Equal(silver, Assert.Single(unequipped.Seen).ItemEntityId);
+            await scene.Send("drop \"silver ring\"");
+            Assert.Equal(silver, Assert.Single(dropped.Seen).ItemEntityId);
+        }
+
+        [Theory]
+        [InlineData("wear hide boots")]
+        [InlineData("wear pair  of hide boots")]
+        [InlineData("wear a pair of hide boots")]
+        public async Task A_measure_phrase_name_answers_to_its_short_and_full_forms(string line)
+        {
+            await using var scene = await Scene.StartAsync(Spawn(HideBoots));
+            var equipped = scene.Record<ItemEquippedEvent>();
+
+            await scene.Send("get hide boots");
+            await scene.Send(line);
+
+            Assert.Equal(scene.Spawned(HideBoots).Single(), Assert.Single(equipped.Seen).ItemEntityId);
+        }
+
         // ── look ─────────────────────────────────────────────────────────────────
 
         [Fact]
@@ -381,6 +457,23 @@ namespace Hedron.Tests.Commands
 
             Assert.Equal(swords[1], Assert.Single(bought.Seen).ItemEntityId);
             Assert.Equal("notStocked", Kind(Refusal(await scene.Send("buy 2.sword"))));
+        }
+
+        [Fact]
+        public async Task Buy_and_sell_accept_the_name_the_listing_shows()
+        {
+            await using var scene = await Scene.StartAsync(Spawn(RustySword), Spawn(WoodenSword), Spawn(Ring), "setwallet Bota coin 500");
+            var ring = scene.Spawned(Ring).Single();
+            Stock(scene, scene.Spawned(RustySword).Concat(scene.Spawned(WoodenSword)).Append(ring));
+            var bought = scene.Record<ItemBoughtEvent>();
+            var sold = scene.Record<ItemSoldEvent>();
+
+            await scene.Send("buy rusty sword");
+            await scene.Send("buy copper ring");
+            Assert.Equal(new[] { scene.Spawned(RustySword).Single(), ring }, bought.Seen.Select(b => b.ItemEntityId));
+
+            await scene.Send("sell rusty sword");
+            Assert.Equal(scene.Spawned(RustySword).Single(), Assert.Single(sold.Seen).ItemEntityId);
         }
 
         [Fact]
